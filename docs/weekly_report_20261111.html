@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>HeroJourney 每周实验开发文档 2026-11-11</title>
+  <style>
+    :root {
+      --ink: #202621;
+      --muted: #5f6a62;
+      --green: #244c3d;
+      --green-2: #38765d;
+      --gold: #b98a35;
+      --paper: #f7f4ea;
+      --line: #d7d0bd;
+      --soft: #ede8da;
+      --risk: #9f4b36;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #fff; color: var(--ink); }
+    body {
+      font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
+      font-size: 11px;
+      line-height: 1.62;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    @page { size: A4; margin: 13mm 14mm 15mm; }
+    .page { page-break-after: always; }
+    .page:last-child { page-break-after: auto; }
+    .cover {
+      min-height: 260mm;
+      padding: 24mm 18mm 18mm;
+      color: #f7f0dd;
+      background:
+        radial-gradient(circle at 89% 12%, rgba(214, 166, 70, .25), transparent 25%),
+        linear-gradient(145deg, #19382f 0%, #2c604c 57%, #162f29 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .cover::after {
+      content: "";
+      position: absolute;
+      width: 160mm;
+      height: 160mm;
+      border: 1px solid rgba(232, 205, 143, .25);
+      border-radius: 50%;
+      right: -68mm;
+      bottom: -75mm;
+    }
+    .kicker { letter-spacing: 3px; font-size: 10px; color: #d8bf88; font-weight: 700; }
+    .cover h1 {
+      margin: 20mm 0 4mm;
+      font-size: 34px;
+      line-height: 1.25;
+      letter-spacing: 2px;
+      font-weight: 700;
+    }
+    .cover h2 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.5;
+      color: #e6d4aa;
+      font-weight: 500;
+    }
+    .cover .rule { width: 44mm; height: 3px; background: #d4ad5b; margin: 9mm 0; }
+    .cover-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4mm 10mm;
+      margin-top: 15mm;
+      font-size: 11px;
+    }
+    .cover-meta div {
+      border-top: 1px solid rgba(239, 222, 177, .28);
+      padding-top: 2.5mm;
+    }
+    .cover-meta span { display: block; color: #bead87; font-size: 9px; letter-spacing: 1px; }
+    .cover-foot {
+      position: absolute;
+      left: 18mm;
+      right: 18mm;
+      bottom: 17mm;
+      display: flex;
+      justify-content: space-between;
+      color: #c8c4b4;
+      font-size: 9px;
+    }
+    .section { padding-top: 1mm; }
+    h2.section-title {
+      margin: 0 0 5mm;
+      padding: 2.5mm 0 2.5mm 4mm;
+      border-left: 5px solid var(--gold);
+      background: linear-gradient(90deg, rgba(185,138,53,.13), transparent);
+      font-size: 18px;
+      color: var(--green);
+      letter-spacing: .5px;
+    }
+    h3 { margin: 5mm 0 2mm; font-size: 13px; color: var(--green); }
+    p { margin: 1.6mm 0; }
+    ul, ol { margin: 1.5mm 0 2mm 5mm; padding-left: 4mm; }
+    li { margin: .8mm 0; }
+    .note {
+      margin: 3mm 0;
+      padding: 3mm 4mm;
+      border-left: 3px solid var(--gold);
+      background: #f4efe2;
+      color: #4d534d;
+    }
+    .warn {
+      border-left-color: var(--risk);
+      background: #f8ece6;
+    }
+    .ok { color: #246640; font-weight: 700; }
+    .pending { color: #a14d2d; font-weight: 700; }
+    .placeholder {
+      display: inline-block;
+      min-width: 16mm;
+      padding: 0 1.5mm;
+      border-bottom: 1px dashed #9f5b38;
+      color: #9f4b36;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      margin: 2mm 0 4mm;
+      font-size: 9.5px;
+      page-break-inside: auto;
+    }
+    tr { page-break-inside: avoid; break-inside: avoid; }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 2mm 2.2mm;
+      vertical-align: top;
+      word-break: break-word;
+    }
+    th { background: var(--green); color: #fff8e7; font-weight: 700; }
+    tr:nth-child(even) td { background: #faf8f1; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2.5mm;
+      margin: 2mm 0 4mm;
+    }
+    .meta-card {
+      min-height: 17mm;
+      padding: 2.5mm;
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--green-2);
+      background: #fbf9f2;
+    }
+    .meta-card span { display: block; color: var(--muted); font-size: 8.5px; }
+    .meta-card strong { display: block; margin-top: 1.2mm; font-size: 11px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+    .stat {
+      padding: 3mm 4mm;
+      border: 1px solid #cad5c9;
+      background: #f3f7ef;
+    }
+    .stat strong { color: var(--green); font-size: 17px; }
+    .evidence-image {
+      width: 100%;
+      max-height: 100mm;
+      object-fit: contain;
+      display: block;
+      margin: 2mm auto 1mm;
+      border: 1px solid var(--line);
+      background: #12201d;
+    }
+    .caption { text-align: center; color: var(--muted); font-size: 8.5px; margin-bottom: 3mm; }
+    .asset-row { display: flex; align-items: center; gap: 6mm; margin: 2mm 0 3mm; }
+    .asset-row img { width: 13mm; max-height: 45mm; object-fit: contain; background: #171c1b; padding: 1mm; }
+    .tag {
+      display: inline-block;
+      padding: .5mm 2mm;
+      margin-right: 1mm;
+      border-radius: 10px;
+      background: #e4eadf;
+      color: var(--green);
+      font-size: 8px;
+      font-weight: 700;
+    }
+    .path { font-family: Consolas, monospace; font-size: 8.5px; color: #385348; }
+    .checklist { columns: 2; column-gap: 8mm; }
+    .checklist div { break-inside: avoid; margin-bottom: 1.5mm; }
+    .checklist div::before { content: "□  "; color: var(--gold); font-weight: 700; }
+    .score-total {
+      margin-top: 4mm;
+      padding: 4mm 6mm;
+      background: var(--green);
+      color: #fff5dc;
+      font-size: 15px;
+      text-align: right;
+    }
+    .score-total strong { font-size: 26px; color: #f0c96f; }
+    .footer-note { font-size: 8.5px; color: #777; margin-top: 4mm; }
+  </style>
+</head>
+<body>
+  <section class="page cover">
+    <div class="kicker">GAME DEVELOPMENT &amp; COMPUTER GRAPHICS · WEEKLY REPORT</div>
+    <h1>每周实验开发文档</h1>
+    <h2>HeroJourney / 《赤冠之龙》<br>序章多场景重构与原素材地图落地</h2>
+    <div class="rule"></div>
+    <p>统计周期：2026-11-09 至 2026-11-11</p>
+    <div class="cover-meta">
+      <div><span>课程 / COURSE</span>游戏开发与计算机图形学</div>
+      <div><span>项目 / PROJECT</span>HeroJourney《赤冠之龙》</div>
+      <div><span>小组 / GROUP</span><span class="placeholder">第 __ 组</span></div>
+      <div><span>周次 / WEEK</span><span class="placeholder">第 __ 周</span></div>
+      <div><span>文档版本 / DOC</span>HJ-WEEKLY-20261111-01</div>
+      <div><span>构建标识 / BUILD</span>local_20261111 / Godot 4.7.2</div>
+    </div>
+    <div class="cover-foot">
+      <span>状态：可直接运行检查，姓名与组号待填写</span>
+      <span>证据位置：res://docs、res://scenes/prologue</span>
+    </div>
+  </section>
+
+  <section class="page section">
+    <h2 class="section-title">01 基本信息与本周目标</h2>
+    <div class="meta-grid">
+      <div class="meta-card"><span>日期</span><strong>2026-11-11</strong></div>
+      <div class="meta-card"><span>项目状态</span><strong>序章可运行 / 主要流程闭环</strong></div>
+      <div class="meta-card"><span>版本控制</span><strong>本地版本，未初始化 Git</strong></div>
+    </div>
+    <table>
+      <tr><th style="width:12%">优先级</th><th style="width:31%">本周计划问题</th><th style="width:35%">计划新增或优化</th><th>完成判定</th></tr>
+      <tr><td>P0</td><td>原序章由单个大场景承担全部流程，地图、NPC、转职、战斗耦合。</td><td>拆分为玩家屋内、加雷斯屋子、中央广场、铁匠铺、东门和村庄枢纽。</td><td class="ok">已完成，跨场景流程可运行。</td></tr>
+      <tr><td>P0</td><td>旧地图与“赤冠之龙”故事不符，腐化地表和旧剧情仍在。</td><td>保留原地图轮廓与主路，室外统一改用 grass.png；移除旧序章场景。</td><td class="ok">已完成草地 TileMap 与村庄枢纽。</td></tr>
+      <tr><td>P0</td><td>角色 UI 只有文本，装备和物品栏无法交互。</td><td>重做角色/技能页；主物品栏与背包物品栏共用数据；装备栏支持拖放。</td><td class="ok">已完成并验证数量同步。</td></tr>
+      <tr><td>P1</td><td>攻击方向吸附四方向，游侠箭矢仍是程序绘制圆点。</td><td>攻击使用鼠标精确方向；接入 arrow.png 并按 1/3 等比显示。</td><td class="ok">已完成箭头旋转与尺寸验证。</td></tr>
+      <tr><td>P1</td><td>存在暂停菜单 bool 转换、篝火制作提示、地面遮挡玩家等报错。</td><td>清理旧兼容问题，修正 HUD 接口、TileMap 与角色层级。</td><td class="ok">关键报错已修复。</td></tr>
+    </table>
+    <div class="note">
+      <strong>本周结果摘要：</strong>序章由“单场景演示”推进为“从玩家屋内开始的多场景流程”。项目当前具备六个可切换的游戏场景、三职业基础战斗、角色与技能界面、共享物品栏、装备栏、检查点存档、两波袭击和裂翼兽战。
+    </div>
+    <h3>历史连续性</h3>
+    <p>本周期延续 2026-11-06 至 11-09 的主菜单、存档、角色与基础战斗改动；本周重点是从旧腐败岛序章迁移到《赤冠之龙》的灰杉村序章，并将地图重构与 UI/物品系统联动。</p>
+  </section>
+
+  <section class="page section">
+    <h2 class="section-title">02 开发与改进</h2>
+    <table>
+      <tr><th style="width:18%">改进项</th><th style="width:31%">新增 / 修改内容</th><th style="width:25%">原因</th><th style="width:26%">实现方法 / 关键文件</th></tr>
+      <tr>
+        <td>序章多场景</td>
+        <td>新增玩家屋内、加雷斯屋子、中央广场、铁匠铺、东门及灰杉村枢纽。</td>
+        <td>降低单场景耦合，让每个地点承担明确教学或剧情职责。</td>
+        <td>公共场景基类负责玩家、HUD、跨场景状态和检查点；各场景独立写交互。见 <span class="path">prologue_scene_base.gd</span>。</td>
+      </tr>
+      <tr>
+        <td>地图重制</td>
+        <td>室外改用 grass.png 铺设 TileMap，道路使用 soil.png，树木、山体、房屋继续复用原素材。</td>
+        <td>满足“在原地图轮廓上替换草地并拆成多场景”的确认方案。</td>
+        <td>运行时创建 TileSetAtlasSource 与 TileMapLayer；修正负层级导致的遮挡。灰杉村枢纽确认生成 360 个草地 Tile。</td>
+      </tr>
+      <tr>
+        <td>跨场景流程</td>
+        <td>新游戏从玩家屋内开始；流程为屋内 → 村庄 → 加雷斯 → 广场 → 铁匠铺 → 东门。</td>
+        <td>让序章叙事、职业教学和战斗逐步开放。</td>
+        <td>场景切换前保存 pending player data，目标场景根据 spawn id 决定入口位置。见 <span class="path">globals/save_game.gd</span>。</td>
+      </tr>
+      <tr>
+        <td>角色与技能 UI</td>
+        <td>重做角色页：四装备槽、角色预览、四格物品栏、16 格背包；新增技能页：主动 1/2/3、被动和技能详情。</td>
+        <td>替换原纯文本角色面板，满足参考图布局和可用性要求。</td>
+        <td>独立场景 <span class="path">character_ui.tscn / character_ui.gd</span>；右侧“背包/技能”页签切换。</td>
+      </tr>
+      <tr>
+        <td>共享物品栏</td>
+        <td>主 HUD 与角色页显示同一 4 格快捷栏；支持拖放、交换、回收和堆叠数量。</td>
+        <td>避免两套物品状态不一致。</td>
+        <td>Global 保存 hotbar、hotbar_counts、equipment；拖放通过 inventory_slot / hotbar_slot / equipment_slot 三类脚本完成。</td>
+      </tr>
+      <tr>
+        <td>装备与数量守恒</td>
+        <td>背包→物品栏/装备栏时数量减少 1；替换或拖回背包时退回原物品。</td>
+        <td>让装备栏与物品栏成为真实容器，而非无限复制快捷方式。</td>
+        <td>统一 move_item_to_hotbar / move_item_to_equipment / clear_hotbar_slot / clear_equipment_slot 规则。</td>
+      </tr>
+      <tr>
+        <td>战斗方向与箭矢</td>
+        <td>普通攻击、特技、职业技能和弹道改用鼠标精确角度；游侠替换为 arrow.png。</td>
+        <td>解决四方向吸附与圆点弹道不匹配职业表现的问题。</td>
+        <td>新增 <span class="path">graphics/projectiles/arrow.png</span>；裁除透明边并按 1/3 显示，箭尖随方向旋转。</td>
+      </tr>
+      <tr>
+        <td>错误修复与清理</td>
+        <td>修复 show_hint 缺失、暂停菜单 bool 构造错误、篝火制作误提示、玩家被地面覆盖和篝火三帧同时显示。</td>
+        <td>用户现场运行暴露出旧组件接口与层级问题。</td>
+        <td>补齐 HUD 兼容接口；显式比较 HUD 状态；普通篝火改为纯装饰；玩家 z_index 调整为 10。</td>
+      </tr>
+    </table>
+    <div class="two-col">
+      <div class="stat"><span>本周新增核心场景</span><br><strong>6</strong><br>玩家屋内、村庄枢纽、加雷斯屋子、广场、铁匠铺、东门</div>
+      <div class="stat"><span>本周验证状态</span><br><strong>可运行</strong><br>场景切换、UI、物品数量、草地与箭矢均已执行自动检查</div>
+    </div>
+  </section>
+
+  <section class="page section">
+    <h2 class="section-title">03 地图与场景成果证据</h2>
+    <div class="note">
+      <strong>当前正式地图：</strong>世界地图由七张透明区域内容场景缩小拼接而成。白鹿地区共用连续主大陆底层，烬冠岛独立位于东北海面。101～140 五条道路使用原有土壤图块连接区域。
+    </div>
+    <p class="path">世界地图：res://scenes/level/game.tscn</p>
+    <p class="path">区域内容：res://scenes/maps/content/</p>
+    <p class="path">区域页面：res://scenes/maps/*.tscn</p>
+    <p class="path">道路地图：res://scenes/maps/road_*.tscn</p>
+    <div class="note">
+      <strong>素材来源：</strong>草地、土壤、水域、树木、山体、木地板、门、桥梁和遗迹均来自项目原有素材库。旧的截图式地图包已从工程中删除。
+    </div>
+  </section>
+
+  <section class="page section">
+    <h2 class="section-title">04 验证结果</h2>
+    <table>
+      <tr><th style="width:19%">验证项</th><th style="width:42%">测试步骤 / 核验方法</th><th style="width:19%">结果</th><th>证据</th></tr>
+      <tr><td>项目导入</td><td>Godot 4.7.2 headless editor 扫描全部脚本与资源。</td><td class="ok">通过，无脚本解析错误</td><td>构建标识 local_20261111；控制台记录。</td></tr>
+      <tr><td>跨场景主流程</td><td>自动依次打开玩家屋内→村庄→加雷斯屋子→广场→铁匠铺→东门。</td><td class="ok">通过</td><td>输出 SCENE_FLOW_SMOKE_OK。</td></tr>
+      <tr><td>草地 TileMap</td><td>场景运行后遍历 TileMapLayer，读取贴图路径和 used cells。</td><td class="ok">通过</td><td>grass.png：360 个 Tile；输出 GRASS_TILEMAP_OK。</td></tr>
+      <tr><td>物品栏同步</td><td>背包物品拖入主/角色物品栏，确认两处显示一致；交换与清除。</td><td class="ok">通过</td><td>输出 HOTBAR_SMOKE_OK；Global.hotbar_counts。</td></tr>
+      <tr><td>装备与数量</td><td>背包→装备栏扣 1；装备→空背包格退回；装备→物品栏与反向移动。</td><td class="ok">通过</td><td>输出 CONTAINER_SMOKE_OK / EQUIPMENT_UI_SMOKE_OK。</td></tr>
+      <tr><td>箭矢方向与尺寸</td><td>以右方向发射 arrow style，检查 rotation、style 与绘制尺寸。</td><td class="ok">通过</td><td>输出 ARROW_SMOKE_OK；显示尺寸约 2.67×9.6。</td></tr>
+      <tr><td>暂停与 HUD 兼容</td><td>合成 pause 输入，检查无 bool 构造错误，暂停可打开和关闭。</td><td class="ok">通过</td><td>输出 PAUSE_SMOKE_OK。</td></tr>
+      <tr><td>旧剧情清理</td><td>搜索序章流程中的船难、腐化岛、腐根兽、抗污面罩等文本。</td><td class="ok">通过</td><td>序章流程未检出旧剧情关键词。</td></tr>
+    </table>
+    <h3>仍存在的限制</h3>
+    <ul>
+      <li>地图和室内场景已可运行，但房屋、道具密度与像素级视觉仍需人工打磨。</li>
+      <li>本次自动测试覆盖流程、数量和关键交互；完整战斗数值与 10–15 分钟节奏仍需人工试玩。</li>
+      <li>项目未初始化 Git，缺少提交哈希；目前以文件路径、修改时间和运行记录作为版本证据。</li>
+      <li>小组成员姓名、组号及课程周次尚未提供，个人贡献表不能完整对应到具体人员。</li>
+      <li>当前为本地源码构建，尚未导出独立可执行包。</li>
+    </ul>
+    <div class="asset-row">
+      <img src="../graphics/projectiles/arrow.png" alt="arrow asset">
+      <div>
+        <strong>资源证据：arrow.png</strong><br>
+        已裁剪透明边缘并接入游侠弹道；文件路径 <span class="path">res://graphics/projectiles/arrow.png</span>。运行时按原显示尺寸的 1/3 等比绘制。
+      </div>
+    </div>
+  </section>
+
+  <section class="page section">
+    <h2 class="section-title">05 问题与决策</h2>
+    <table>
+      <tr><th style="width:20%">问题</th><th style="width:28%">尝试 / 观察</th><th style="width:31%">最终决策</th><th>结果</th></tr>
+      <tr><td>第一版地图不符合方向</td><td>先制作横向椭圆形灰杉村概念图。</td><td>明确否决；保留原地图轮廓，草地替换后用五个独立场景承载玩法。</td><td>v2 获确认并落地。</td></tr>
+      <tr><td>旧序章单场景耦合</td><td>在同一脚本继续扩展交互。</td><td>抽取 PrologueSceneBase，按地点拆场景；Global 保存跨场景状态。</td><td>流程可逐步演示，责任更清晰。</td></tr>
+      <tr><td>草地与玩家不可见</td><td>TileMap 使用负 z_index；玩家先于 TileMap 创建。</td><td>TileMap 回到地面层；玩家 z_index=10；道路按创建顺序覆盖草地。</td><td>草地和角色正确显示。</td></tr>
+      <tr><td>物品栏“同步”的语义</td><td>最初只保存物品 ID，作为快捷引用。</td><td>改为真实容器：hotbar_counts 与 equipment 持久化；移动时扣背包、退回时恢复。</td><td>两处同步且数量守恒。</td></tr>
+      <tr><td>暂停菜单报错</td><td>对不存在的 HUD 属性调用 bool(hud.get(...))。</td><td>显式检查属性是否为 true，并兼容序章 HUD 的对话/角色/死亡状态。</td><td>错误消失。</td></tr>
+      <tr><td>篝火误显示三帧</td><td>直接绘制 96×32 图集。</td><td>AtlasTexture 裁切第一帧 32×32。</td><td>只显示单个篝火。</td></tr>
+    </table>
+    <div class="note">
+      <strong>关键判断：</strong>本周优先保证“能从新游戏开始完整走到东门并展示各场景”，其次再做美术精修。这样验收时能够展示真实进度，也便于逐场景定位问题。
+    </div>
+    <h3>下周计划</h3>
+    <table>
+      <tr><th style="width:26%">具体任务</th><th style="width:16%">负责人</th><th style="width:31%">预期结果</th><th>风险 / 处理</th></tr>
+      <tr><td>完整序章试玩与战斗数值调整</td><td class="pending">待填写</td><td>10–15 分钟完成；三职业均能通关裂翼兽。</td><td>远程职业命中与 Boss 距离需重点调参。</td></tr>
+      <tr><td>五个场景美术与碰撞精修</td><td class="pending">待填写</td><td>补齐墙体、门、家具、雪地/林地边界和遮挡顺序。</td><td>仅用现有素材，避免风格混用。</td></tr>
+      <tr><td>背包/装备边界测试</td><td class="pending">待填写</td><td>堆叠、交换、满背包、消耗、存档恢复无复制或丢失。</td><td>优先补充可重复运行的回归测试。</td></tr>
+      <tr><td>继续游戏与旧存档迁移</td><td class="pending">待填写</td><td>各场景检查点均可恢复；旧存档提示不出错。</td><td>需要在各场景手动保存后逐一恢复。</td></tr>
+      <tr><td>打包并建立版本记录</td><td class="pending">待填写</td><td>生成本周 Windows 构建和变更记录。</td><td>当前无 Git；至少建立 ZIP 快照与版本说明。</td></tr>
+    </table>
+  </section>
+
+  <section class="page section">
+    <h2 class="section-title">06 个人贡献记录</h2>
+    <div class="warn note">
+      通知要求逐人记录，不能以“参与开发”代替。当前只确认一位项目执行者，无法推断其他成员信息。请将姓名和其余成员补入下表后，个人贡献项才能获得完整分。
+    </div>
+    <table>
+      <tr><th style="width:12%">成员</th><th style="width:27%">本周具体任务</th><th style="width:29%">完成产出</th><th style="width:22%">核验依据</th><th>下周任务</th></tr>
+      <tr>
+        <td><span class="placeholder">姓名待填</span></td>
+        <td>需求拆分；序章多场景重构；地图草地与场景实现；角色/技能 UI；物品栏与装备同步；鼠标方向攻击；资源接入与问题修复。</td>
+        <td>6 个可运行场景；共享快捷栏/装备容器；角色与技能界面；地图方案 v2；箭矢资源；关键错误修复。</td>
+        <td><span class="path">scenes/prologue/*</span><br><span class="path">globals/global.gd</span><br><span class="path">scenes/player/player.gd</span><br><span class="path">docs/*.png</span></td>
+        <td>完整战斗试玩、视觉精修与回归测试。</td>
+      </tr>
+      <tr>
+        <td><span class="placeholder">成员待填</span></td>
+        <td><span class="placeholder">填写明确任务</span></td>
+        <td><span class="placeholder">填写可演示产出</span></td>
+        <td><span class="placeholder">文件 / 截图 / 测试记录</span></td>
+        <td><span class="placeholder">填写责任</span></td>
+      </tr>
+      <tr>
+        <td><span class="placeholder">成员待填</span></td>
+        <td><span class="placeholder">填写明确任务</span></td>
+        <td><span class="placeholder">填写可演示产出</span></td>
+        <td><span class="placeholder">文件 / 截图 / 测试记录</span></td>
+        <td><span class="placeholder">填写责任</span></td>
+      </tr>
+    </table>
+    <h3>投入与证据说明</h3>
+    <ul>
+      <li>本周实际改动集中在 <span class="path">scenes/prologue</span>、<span class="path">scenes/player/player.gd</span>、<span class="path">globals</span>、<span class="path">graphics/projectiles</span> 与 <span class="path">docs</span>。</li>
+      <li>地图 v2、场景布局、角色 UI、物品同步与箭矢资源均有对应文件或运行测试，不以口头描述代替。</li>
+      <li>未提供 Git 提交记录，因此版本证据以文件修改时间和本地构建标识补足；这是当前材料的主要缺口。</li>
+    </ul>
+  </section>
+
+  <section class="page section">
+    <h2 class="section-title">07 平时成绩自评与现场检查</h2>
+    <table>
+      <tr><th style="width:25%">评分部分</th><th style="width:10%">分值</th><th style="width:14%">自评</th><th>依据 / 扣分原因</th></tr>
+      <tr><td>文档完整与规范</td><td>15</td><td>13</td><td>七个必备模块齐全；组号、周次和成员姓名待填。</td></tr>
+      <tr><td>改进内容与可追踪性</td><td>20</td><td>18</td><td>列出改动原因、实现方式和文件路径；缺少 Git 提交记录。</td></tr>
+      <tr><td>个人贡献记录</td><td>15</td><td>9</td><td>执行任务明确，但成员姓名与其他成员贡献尚未补齐。</td></tr>
+      <tr><td>问题分析与迭代计划</td><td>10</td><td>9</td><td>记录地图否决、层级、HUD、物品语义等问题；计划有负责人占位。</td></tr>
+      <tr><td>现场成果与进度</td><td>20</td><td>17</td><td>可运行多场景流程，主要功能完成；视觉与战斗数值仍需试玩。</td></tr>
+      <tr><td>现场说明与问答</td><td>10</td><td>8</td><td>实现思路和验证记录完整；其他成员问答情况无法预判。</td></tr>
+      <tr><td>协作与检查准备</td><td>10</td><td>7</td><td>材料和工程可直接打开；缺少正式构建包与 Git 历史。</td></tr>
+    </table>
+    <div class="score-total">文档自检预计：<strong>81</strong> / 100（最终以教师现场检查为准）</div>
+    <h3>现场检查演示顺序</h3>
+    <div class="checklist">
+      <div>Godot 4.7.2 打开项目，确认无脚本错误。</div>
+      <div>从主菜单开始新游戏，展示玩家屋内。</div>
+      <div>离开住宅，展示草地、道路、玩家遮挡层级。</div>
+      <div>进入加雷斯屋子并完成对话。</div>
+      <div>前往中央广场，展示三职业选择与训练。</div>
+      <div>按 E 展示角色页、技能页和 16 格背包。</div>
+      <div>将背包物品拖入快捷栏，展示主 HUD 同步与数量减少。</div>
+      <div>将皮甲拖入胸甲槽，展示装备和数量变化。</div>
+      <div>前往铁匠铺打开补给宝箱并确认自动存档。</div>
+      <div>前往东门展示两波袭击与裂翼兽三招式。</div>
+      <div>使用游侠射击，展示 arrow.png 方向和大小的修正。</div>
+      <div>退出并继续，确认最近场景与检查点可恢复。</div>
+    </div>
+    <h3>提交前必须补齐</h3>
+    <table>
+      <tr><th>字段</th><th>当前状态</th><th>填写要求</th></tr>
+      <tr><td>课程周次</td><td class="pending">待填写</td><td>按课程日历填写实际周次。</td></tr>
+      <tr><td>小组编号</td><td class="pending">待填写</td><td>填写学校分组编号。</td></tr>
+      <tr><td>成员姓名与分工</td><td class="pending">待填写</td><td>每位成员至少一条具体任务、一项产出和一个证据位置。</td></tr>
+      <tr><td>构建包</td><td class="pending">可选补充</td><td>建议导出 Windows 构建或以日期命名 ZIP 快照。</td></tr>
+    </table>
+    <p class="footer-note">编制日期：2026-11-11。文档内容基于当前本地工程实际文件与运行验证整理；不虚构未提供的成员、组号和构建信息。</p>
+  </section>
+</body>
+</html>

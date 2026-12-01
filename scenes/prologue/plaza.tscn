@@ -1,0 +1,255 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://scenes/prologue/plaza.gd" id="1_rkq5h"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_v51o8"]
+[ext_resource type="Script" path="res://scenes/player/player.gd" id="3_8jeep"]
+[ext_resource type="Texture2D" path="res://graphics/tilesets/grass.png" id="4_2542t"]
+[ext_resource type="Texture2D" path="res://graphics/tilesets/soil.png" id="5_t8od4"]
+[ext_resource type="Texture2D" path="res://graphics/camp/gate_closed.png" id="6_1rmg7"]
+[ext_resource type="Texture2D" path="res://graphics/camp/campfire.png" id="7_4i2ju"]
+[ext_resource type="Texture2D" path="res://graphics/tilesets/hills_wood.png" id="8_2ai6l"]
+[ext_resource type="PackedScene" path="res://scenes/prologue/training_dummy.tscn" id="9_hvvxl"]
+[ext_resource type="Texture2D" path="res://graphics/tilesets/trees.png" id="10_v4b6x"]
+[ext_resource type="PackedScene" path="res://scenes/prologue/prologue_hud.tscn" id="11_ww6uq"]
+[ext_resource type="Script" path="res://scenes/prologue/prologue_hud.gd" id="12_7xk8f"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="13_wpsln"]
+[ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="14_xahe7"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_47lwl"]
+texture = ExtResource("4_2542t")
+1:1/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_isr0e"]
+sources/0 = SubResource("TileSetAtlasSource_47lwl")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_wao3w"]
+texture = ExtResource("5_t8od4")
+1:1/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_1mhjh"]
+sources/0 = SubResource("TileSetAtlasSource_wao3w")
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m2c2y"]
+size = Vector2(600, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_y26bn"]
+size = Vector2(600, 36)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_mb7ra"]
+size = Vector2(24, 330)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_4h4jb"]
+size = Vector2(24, 330)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_y86wi"]
+atlas = ExtResource("7_4i2ju")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_imxlq"]
+atlas = ExtResource("10_v4b6x")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6j6vp"]
+atlas = ExtResource("10_v4b6x")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7k3ip"]
+atlas = ExtResource("10_v4b6x")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0346b"]
+atlas = ExtResource("10_v4b6x")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="SystemFont" id="SystemFont_gtjaa"]
+font_names = PackedStringArray("Microsoft YaHei", "KaiTi")
+
+[node name="GrayfirPlaza" type="Node2D" unique_id=413600187]
+script = ExtResource("1_rkq5h")
+
+[node name="Objects" type="Node2D" parent="." unique_id=1273640721]
+
+[node name="Player" type="CharacterBody2D" parent="Objects" unique_id=717950352 groups=["Player"] instance=ExtResource("2_v51o8")]
+z_index = 10
+position = Vector2(300, 292)
+collision_layer = 2
+collision_mask = 5
+platform_floor_layers = 4294901762
+platform_wall_layers = 13
+script = ExtResource("3_8jeep")
+
+[node name="@TileMapLayer@385" type="TileMapLayer" parent="Objects" unique_id=614533341]
+position = Vector2(24, 24)
+scale = Vector2(2, 2)
+tile_map_data = PackedByteArray("AAAAAAAAAAABAAEAAAABAAAAAAABAAEAAAACAAAAAAABAAEAAAADAAAAAAABAAEAAAAEAAAAAAABAAEAAAAFAAAAAAABAAEAAAAGAAAAAAABAAEAAAAHAAAAAAABAAEAAAAIAAAAAAABAAEAAAAJAAAAAAABAAEAAAAKAAAAAAABAAEAAAALAAAAAAABAAEAAAAMAAAAAAABAAEAAAANAAAAAAABAAEAAAAOAAAAAAABAAEAAAAPAAAAAAABAAEAAAAQAAAAAAABAAEAAAARAAAAAAABAAEAAAAAAAEAAAABAAEAAAABAAEAAAABAAEAAAACAAEAAAABAAEAAAADAAEAAAABAAEAAAAEAAEAAAABAAEAAAAFAAEAAAABAAEAAAAGAAEAAAABAAEAAAAHAAEAAAABAAEAAAAIAAEAAAABAAEAAAAJAAEAAAABAAEAAAAKAAEAAAABAAEAAAALAAEAAAABAAEAAAAMAAEAAAABAAEAAAANAAEAAAABAAEAAAAOAAEAAAABAAEAAAAPAAEAAAABAAEAAAAQAAEAAAABAAEAAAARAAEAAAABAAEAAAAAAAIAAAABAAEAAAABAAIAAAABAAEAAAACAAIAAAABAAEAAAADAAIAAAABAAEAAAAEAAIAAAABAAEAAAAFAAIAAAABAAEAAAAGAAIAAAABAAEAAAAHAAIAAAABAAEAAAAIAAIAAAABAAEAAAAJAAIAAAABAAEAAAAKAAIAAAABAAEAAAALAAIAAAABAAEAAAAMAAIAAAABAAEAAAANAAIAAAABAAEAAAAOAAIAAAABAAEAAAAPAAIAAAABAAEAAAAQAAIAAAABAAEAAAARAAIAAAABAAEAAAAAAAMAAAABAAEAAAABAAMAAAABAAEAAAACAAMAAAABAAEAAAADAAMAAAABAAEAAAAEAAMAAAABAAEAAAAFAAMAAAABAAEAAAAGAAMAAAABAAEAAAAHAAMAAAABAAEAAAAIAAMAAAABAAEAAAAJAAMAAAABAAEAAAAKAAMAAAABAAEAAAALAAMAAAABAAEAAAAMAAMAAAABAAEAAAANAAMAAAABAAEAAAAOAAMAAAABAAEAAAAPAAMAAAABAAEAAAAQAAMAAAABAAEAAAARAAMAAAABAAEAAAAAAAQAAAABAAEAAAABAAQAAAABAAEAAAACAAQAAAABAAEAAAADAAQAAAABAAEAAAAEAAQAAAABAAEAAAAFAAQAAAABAAEAAAAGAAQAAAABAAEAAAAHAAQAAAABAAEAAAAIAAQAAAABAAEAAAAJAAQAAAABAAEAAAAKAAQAAAABAAEAAAALAAQAAAABAAEAAAAMAAQAAAABAAEAAAANAAQAAAABAAEAAAAOAAQAAAABAAEAAAAPAAQAAAABAAEAAAAQAAQAAAABAAEAAAARAAQAAAABAAEAAAAAAAUAAAABAAEAAAABAAUAAAABAAEAAAACAAUAAAABAAEAAAADAAUAAAABAAEAAAAEAAUAAAABAAEAAAAFAAUAAAABAAEAAAAGAAUAAAABAAEAAAAHAAUAAAABAAEAAAAIAAUAAAABAAEAAAAJAAUAAAABAAEAAAAKAAUAAAABAAEAAAALAAUAAAABAAEAAAAMAAUAAAABAAEAAAANAAUAAAABAAEAAAAOAAUAAAABAAEAAAAPAAUAAAABAAEAAAAQAAUAAAABAAEAAAARAAUAAAABAAEAAAAAAAYAAAABAAEAAAABAAYAAAABAAEAAAACAAYAAAABAAEAAAADAAYAAAABAAEAAAAEAAYAAAABAAEAAAAFAAYAAAABAAEAAAAGAAYAAAABAAEAAAAHAAYAAAABAAEAAAAIAAYAAAABAAEAAAAJAAYAAAABAAEAAAAKAAYAAAABAAEAAAALAAYAAAABAAEAAAAMAAYAAAABAAEAAAANAAYAAAABAAEAAAAOAAYAAAABAAEAAAAPAAYAAAABAAEAAAAQAAYAAAABAAEAAAARAAYAAAABAAEAAAAAAAcAAAABAAEAAAABAAcAAAABAAEAAAACAAcAAAABAAEAAAADAAcAAAABAAEAAAAEAAcAAAABAAEAAAAFAAcAAAABAAEAAAAGAAcAAAABAAEAAAAHAAcAAAABAAEAAAAIAAcAAAABAAEAAAAJAAcAAAABAAEAAAAKAAcAAAABAAEAAAALAAcAAAABAAEAAAAMAAcAAAABAAEAAAANAAcAAAABAAEAAAAOAAcAAAABAAEAAAAPAAcAAAABAAEAAAAQAAcAAAABAAEAAAARAAcAAAABAAEAAAAAAAgAAAABAAEAAAABAAgAAAABAAEAAAACAAgAAAABAAEAAAADAAgAAAABAAEAAAAEAAgAAAABAAEAAAAFAAgAAAABAAEAAAAGAAgAAAABAAEAAAAHAAgAAAABAAEAAAAIAAgAAAABAAEAAAAJAAgAAAABAAEAAAAKAAgAAAABAAEAAAALAAgAAAABAAEAAAAMAAgAAAABAAEAAAANAAgAAAABAAEAAAAOAAgAAAABAAEAAAAPAAgAAAABAAEAAAAQAAgAAAABAAEAAAARAAgAAAABAAEAAAAAAAkAAAABAAEAAAABAAkAAAABAAEAAAACAAkAAAABAAEAAAADAAkAAAABAAEAAAAEAAkAAAABAAEAAAAFAAkAAAABAAEAAAAGAAkAAAABAAEAAAAHAAkAAAABAAEAAAAIAAkAAAABAAEAAAAJAAkAAAABAAEAAAAKAAkAAAABAAEAAAALAAkAAAABAAEAAAAMAAkAAAABAAEAAAANAAkAAAABAAEAAAAOAAkAAAABAAEAAAAPAAkAAAABAAEAAAAQAAkAAAABAAEAAAARAAkAAAABAAEAAAAAAAoAAAABAAEAAAABAAoAAAABAAEAAAACAAoAAAABAAEAAAADAAoAAAABAAEAAAAEAAoAAAABAAEAAAAFAAoAAAABAAEAAAAGAAoAAAABAAEAAAAHAAoAAAABAAEAAAAIAAoAAAABAAEAAAAJAAoAAAABAAEAAAAKAAoAAAABAAEAAAALAAoAAAABAAEAAAAMAAoAAAABAAEAAAANAAoAAAABAAEAAAAOAAoAAAABAAEAAAAPAAoAAAABAAEAAAAQAAoAAAABAAEAAAARAAoAAAABAAEAAAA=")
+tile_set = SubResource("TileSet_isr0e")
+
+[node name="@TileMapLayer@386" type="TileMapLayer" parent="Objects" unique_id=91606683]
+position = Vector2(120, 70)
+scale = Vector2(2, 2)
+tile_map_data = PackedByteArray("AAAAAAAAAAABAAEAAAABAAAAAAABAAEAAAACAAAAAAABAAEAAAADAAAAAAABAAEAAAAEAAAAAAABAAEAAAAFAAAAAAABAAEAAAAGAAAAAAABAAEAAAAHAAAAAAABAAEAAAAIAAAAAAABAAEAAAAJAAAAAAABAAEAAAAKAAAAAAABAAEAAAALAAAAAAABAAEAAAAAAAEAAAABAAEAAAABAAEAAAABAAEAAAACAAEAAAABAAEAAAADAAEAAAABAAEAAAAEAAEAAAABAAEAAAAFAAEAAAABAAEAAAAGAAEAAAABAAEAAAAHAAEAAAABAAEAAAAIAAEAAAABAAEAAAAJAAEAAAABAAEAAAAKAAEAAAABAAEAAAALAAEAAAABAAEAAAAAAAIAAAABAAEAAAABAAIAAAABAAEAAAACAAIAAAABAAEAAAADAAIAAAABAAEAAAAEAAIAAAABAAEAAAAFAAIAAAABAAEAAAAGAAIAAAABAAEAAAAHAAIAAAABAAEAAAAIAAIAAAABAAEAAAAJAAIAAAABAAEAAAAKAAIAAAABAAEAAAALAAIAAAABAAEAAAAAAAMAAAABAAEAAAABAAMAAAABAAEAAAACAAMAAAABAAEAAAADAAMAAAABAAEAAAAEAAMAAAABAAEAAAAFAAMAAAABAAEAAAAGAAMAAAABAAEAAAAHAAMAAAABAAEAAAAIAAMAAAABAAEAAAAJAAMAAAABAAEAAAAKAAMAAAABAAEAAAALAAMAAAABAAEAAAAAAAQAAAABAAEAAAABAAQAAAABAAEAAAACAAQAAAABAAEAAAADAAQAAAABAAEAAAAEAAQAAAABAAEAAAAFAAQAAAABAAEAAAAGAAQAAAABAAEAAAAHAAQAAAABAAEAAAAIAAQAAAABAAEAAAAJAAQAAAABAAEAAAAKAAQAAAABAAEAAAALAAQAAAABAAEAAAAAAAUAAAABAAEAAAABAAUAAAABAAEAAAACAAUAAAABAAEAAAADAAUAAAABAAEAAAAEAAUAAAABAAEAAAAFAAUAAAABAAEAAAAGAAUAAAABAAEAAAAHAAUAAAABAAEAAAAIAAUAAAABAAEAAAAJAAUAAAABAAEAAAAKAAUAAAABAAEAAAALAAUAAAABAAEAAAAAAAYAAAABAAEAAAABAAYAAAABAAEAAAACAAYAAAABAAEAAAADAAYAAAABAAEAAAAEAAYAAAABAAEAAAAFAAYAAAABAAEAAAAGAAYAAAABAAEAAAAHAAYAAAABAAEAAAAIAAYAAAABAAEAAAAJAAYAAAABAAEAAAAKAAYAAAABAAEAAAALAAYAAAABAAEAAAAAAAcAAAABAAEAAAABAAcAAAABAAEAAAACAAcAAAABAAEAAAADAAcAAAABAAEAAAAEAAcAAAABAAEAAAAFAAcAAAABAAEAAAAGAAcAAAABAAEAAAAHAAcAAAABAAEAAAAIAAcAAAABAAEAAAAJAAcAAAABAAEAAAAKAAcAAAABAAEAAAALAAcAAAABAAEAAAA=")
+tile_set = SubResource("TileSet_1mhjh")
+
+[node name="@StaticBody2D@388" type="StaticBody2D" parent="Objects" unique_id=1328708404]
+position = Vector2(300, 12)
+
+[node name="@CollisionShape2D@387" type="CollisionShape2D" parent="Objects/@StaticBody2D@388" unique_id=315088472]
+shape = SubResource("RectangleShape2D_m2c2y")
+
+[node name="@StaticBody2D@390" type="StaticBody2D" parent="Objects" unique_id=2135864680]
+position = Vector2(300, 372)
+
+[node name="@CollisionShape2D@389" type="CollisionShape2D" parent="Objects/@StaticBody2D@390" unique_id=1015876993]
+shape = SubResource("RectangleShape2D_y26bn")
+
+[node name="@StaticBody2D@392" type="StaticBody2D" parent="Objects" unique_id=1858483490]
+position = Vector2(12, 189)
+
+[node name="@CollisionShape2D@391" type="CollisionShape2D" parent="Objects/@StaticBody2D@392" unique_id=64432892]
+shape = SubResource("RectangleShape2D_mb7ra")
+
+[node name="@StaticBody2D@394" type="StaticBody2D" parent="Objects" unique_id=832183914]
+position = Vector2(588, 189)
+
+[node name="@CollisionShape2D@393" type="CollisionShape2D" parent="Objects/@StaticBody2D@394" unique_id=499888821]
+shape = SubResource("RectangleShape2D_4h4jb")
+
+[node name="@Sprite2D@395" type="Sprite2D" parent="Objects" unique_id=1384520404]
+texture_filter = 1
+position = Vector2(300, 330)
+scale = Vector2(1.6, 1.6)
+texture = ExtResource("6_1rmg7")
+
+[node name="@Sprite2D@396" type="Sprite2D" parent="Objects" unique_id=1483670577]
+texture_filter = 1
+position = Vector2(300, 205)
+scale = Vector2(1.5, 1.5)
+texture = SubResource("AtlasTexture_y86wi")
+
+[node name="@Sprite2D@397" type="Sprite2D" parent="Objects" unique_id=188256745]
+texture_filter = 1
+position = Vector2(185, 125)
+scale = Vector2(1.2, 1.2)
+texture = ExtResource("8_2ai6l")
+
+[node name="@Sprite2D@398" type="Sprite2D" parent="Objects" unique_id=1139479801]
+texture_filter = 1
+position = Vector2(300, 153)
+scale = Vector2(1.2, 1.2)
+texture = ExtResource("8_2ai6l")
+
+[node name="@Sprite2D@399" type="Sprite2D" parent="Objects" unique_id=1419204391]
+texture_filter = 1
+position = Vector2(415, 125)
+scale = Vector2(1.2, 1.2)
+texture = ExtResource("8_2ai6l")
+
+[node name="TrainingDummy1" parent="Objects" instance=ExtResource("9_hvvxl")]
+position = Vector2(210, 208)
+
+[node name="TrainingDummy2" parent="Objects" instance=ExtResource("9_hvvxl")]
+position = Vector2(390, 208)
+
+[node name="@Sprite2D@402" type="Sprite2D" parent="Objects" unique_id=184316411]
+texture_filter = 1
+position = Vector2(70, 70)
+scale = Vector2(1.25, 1.25)
+texture = SubResource("AtlasTexture_imxlq")
+
+[node name="@Sprite2D@403" type="Sprite2D" parent="Objects" unique_id=813135914]
+texture_filter = 1
+position = Vector2(90, 290)
+scale = Vector2(1.25, 1.25)
+texture = SubResource("AtlasTexture_6j6vp")
+
+[node name="@Sprite2D@404" type="Sprite2D" parent="Objects" unique_id=1432128636]
+texture_filter = 1
+position = Vector2(530, 65)
+scale = Vector2(1.25, 1.25)
+texture = SubResource("AtlasTexture_7k3ip")
+
+[node name="@Sprite2D@405" type="Sprite2D" parent="Objects" unique_id=133013726]
+texture_filter = 1
+position = Vector2(515, 300)
+scale = Vector2(1.25, 1.25)
+texture = SubResource("AtlasTexture_0346b")
+
+[node name="@Label@406" type="Label" parent="Objects" unique_id=1093430224]
+z_index = 20
+offset_left = 244.0
+offset_top = 31.0
+offset_right = 354.0
+offset_bottom = 54.0
+theme_override_colors/font_color = Color(1, 0.84, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_gtjaa")
+theme_override_font_sizes/font_size = 12
+text = "中央广场"
+horizontal_alignment = 1
+
+[node name="@Label@407" type="Label" parent="Objects" unique_id=2078130901]
+z_index = 20
+offset_left = 143.0
+offset_top = 90.0
+offset_right = 253.0
+offset_bottom = 113.0
+theme_override_colors/font_color = Color(0.96, 0.62, 0.3, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_gtjaa")
+theme_override_font_sizes/font_size = 6
+text = "战士石碑"
+horizontal_alignment = 1
+
+[node name="@Label@408" type="Label" parent="Objects" unique_id=435977204]
+z_index = 20
+offset_left = 258.0
+offset_top = 118.0
+offset_right = 368.0
+offset_bottom = 141.0
+theme_override_colors/font_color = Color(0.55, 0.9, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_gtjaa")
+theme_override_font_sizes/font_size = 6
+text = "游侠石碑"
+horizontal_alignment = 1
+
+[node name="@Label@409" type="Label" parent="Objects" unique_id=291514658]
+z_index = 20
+offset_left = 373.0
+offset_top = 90.0
+offset_right = 483.0
+offset_bottom = 113.0
+theme_override_colors/font_color = Color(0.55, 0.72, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_gtjaa")
+theme_override_font_sizes/font_size = 6
+text = "法师石碑"
+horizontal_alignment = 1
+
+[node name="@Label@410" type="Label" parent="Objects" unique_id=1088956891]
+z_index = 20
+offset_left = 262.0
+offset_top = 244.0
+offset_right = 372.0
+offset_bottom = 267.0
+theme_override_colors/font_color = Color(0.9, 0.82, 0.64, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_gtjaa")
+theme_override_font_sizes/font_size = 6
+text = "训练木桩"
+horizontal_alignment = 1
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=969772321 instance=ExtResource("11_ww6uq")]
+process_mode = 3
+layer = 20
+script = ExtResource("12_7xk8f")
+
+[node name="PauseMenu" type="CanvasLayer" parent="." unique_id=1666770863 instance=ExtResource("13_wpsln")]
+process_mode = 3
+layer = 30
+script = ExtResource("14_xahe7")

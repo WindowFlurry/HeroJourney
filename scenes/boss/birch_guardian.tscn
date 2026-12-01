@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/boss/boss.tscn" id="1_boss"]
+[ext_resource type="Script" path="res://scenes/boss/birch_guardian.gd" id="2_guardian"]
+
+[node name="BirchGuardian" instance=ExtResource("1_boss")]
+script = ExtResource("2_guardian")
+max_health = 280
+move_speed = 16.0
+claw_damage = 20
+orb_damage = 14
+root_damage = 9
+slam_damage = 12

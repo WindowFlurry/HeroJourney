@@ -75,9 +75,9 @@ func _build() -> void:
 	panel.anchor_top = 0.5
 	panel.anchor_bottom = 0.5
 	panel.offset_left = -100.0
-	panel.offset_top = -95.0
+	panel.offset_top = -110.0
 	panel.offset_right = 100.0
-	panel.offset_bottom = 95.0
+	panel.offset_bottom = 110.0
 	panel.add_theme_stylebox_override("panel", _style(Color(0.07, 0.06, 0.05, 0.98), Color(0.72, 0.58, 0.32)))
 	_root.add_child(panel)
 
@@ -85,9 +85,10 @@ func _build() -> void:
 	title.position = Vector2(14, 10)
 	panel.add_child(title)
 
-	var labels := ["继续游戏", "保存并返回主菜单", "操作说明", "设置", "退出游戏"]
+	var labels := ["继续游戏", "任务日志", "保存并返回主菜单", "操作说明", "设置", "退出游戏"]
 	var calls: Array[Callable] = [
 		Callable(self, "close"),
+		Callable(self, "_open_quests"),
 		Callable(self, "_save_and_menu"),
 		Callable(self, "_open_controls"),
 		Callable(self, "_open_settings"),
@@ -105,7 +106,7 @@ func _build() -> void:
 		y += 28
 
 	_info_label = _label("当前存档：营地", 5, Color(0.6, 0.56, 0.48))
-	_info_label.position = Vector2(14, 174)
+	_info_label.position = Vector2(14, 206)
 	panel.add_child(_info_label)
 
 	_settings_panel = SETTINGS_PANEL.instantiate()
@@ -122,15 +123,14 @@ func _build() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("pause"):
 		return
+	if QuestSystem.log_open:
+		return
 	if _settings_panel != null and _settings_panel.visible:
 		return
 	if _controls_panel != null and _controls_panel.visible:
 		return
 	var hud = get_tree().get_first_node_in_group("HUD")
 	if hud != null and _hud_blocks_pause(hud):
-		return
-	var victory = get_tree().get_first_node_in_group("VictoryScreen")
-	if victory != null and victory.has_method("is_open") and bool(victory.call("is_open")):
 		return
 	get_viewport().set_input_as_handled()
 	if _root.visible:
@@ -141,11 +141,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _hud_blocks_pause(hud: Node) -> bool:
 	for property_name in [
+		"diary_open",
 		"crafting_open",
-		"character_open",
 		"dialog_active",
 		"select_active",
-		"test_menu_open",
+		"character_open",
 		"death_open",
 	]:
 		if hud.get(property_name) == true:
@@ -189,6 +189,11 @@ func _open_settings() -> void:
 	for b in _buttons:
 		b.focus_mode = Control.FOCUS_NONE
 	_settings_panel.call("open")
+
+
+func _open_quests() -> void:
+	close()
+	QuestSystem.open_log()
 
 
 func _open_controls() -> void:

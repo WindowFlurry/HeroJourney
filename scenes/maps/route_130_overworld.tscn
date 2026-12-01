@@ -1,0 +1,452 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://scenes/maps/emerald_overworld.gd" id="1_dgho6"]
+[ext_resource type="Texture2D" path="res://graphics/tilesets/grass.png" id="2_w746r"]
+[ext_resource type="Texture2D" path="res://graphics/tilesets/soil.png" id="3_vmv3p"]
+[ext_resource type="Texture2D" path="res://graphics/tilesets/hills_wood.png" id="4_bqjbv"]
+[ext_resource type="Texture2D" path="res://graphics/objects/waste_bones.png" id="5_u0aa0"]
+[ext_resource type="Texture2D" path="res://graphics/tilesets/trees.png" id="6_n1d0d"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="7_n36sq"]
+[ext_resource type="Script" path="res://scenes/player/player.gd" id="8_146qi"]
+[ext_resource type="PackedScene" path="res://scenes/prologue/prologue_hud.tscn" id="9_ctm70"]
+[ext_resource type="Script" path="res://scenes/prologue/prologue_hud.gd" id="10_p1yw0"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="11_14af8"]
+[ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="12_dh3vy"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_sakfl"]
+texture = ExtResource("2_w746r")
+1:1/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_qp063"]
+sources/0 = SubResource("TileSetAtlasSource_sakfl")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_i1ko4"]
+texture = ExtResource("3_vmv3p")
+1:1/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_wh85x"]
+sources/0 = SubResource("TileSetAtlasSource_i1ko4")
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6vvjx"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_g5gev"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ujwqe"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xr0g5"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_a2bgj"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2k4th"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qhqq2"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_y50nm"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5kfsi"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bpgt3"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_frv65"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_skmx1"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_a0dmx"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8jlhf"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_473k2"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hhn6c"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gwafq"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6l75c"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_y3y5m"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cjax6"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_l76yu"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mjcpo"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rg5t7"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_li02f"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ts84p"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xq6yi"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hcm44"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_oajeu"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c0vpb"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7p3ji"]
+atlas = ExtResource("6_n1d0d")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_t56u1"]
+size = Vector2(960, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rvqko"]
+size = Vector2(960, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_2ospd"]
+size = Vector2(10, 500)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vjikg"]
+size = Vector2(10, 500)
+
+[sub_resource type="SystemFont" id="SystemFont_rc50f"]
+font_names = PackedStringArray("Microsoft YaHei", "KaiTi")
+
+[node name="Route130Overworld" type="Node2D" unique_id=957408554]
+script = ExtResource("1_dgho6")
+map_id = "route_130"
+
+[node name="World" type="Node2D" parent="." unique_id=461536340]
+
+[node name="Grass" type="TileMapLayer" parent="World" unique_id=1865255431]
+modulate = Color(0.72, 0.75, 0.92, 1)
+position = Vector2(28, 28)
+scale = Vector2(2, 2)
+tile_map_data = PackedByteArray("AAAAAAAAAAABAAEAAAABAAAAAAABAAEAAAACAAAAAAABAAEAAAADAAAAAAABAAEAAAAEAAAAAAABAAEAAAAFAAAAAAABAAEAAAAGAAAAAAABAAEAAAAHAAAAAAABAAEAAAAIAAAAAAABAAEAAAAJAAAAAAABAAEAAAAKAAAAAAABAAEAAAALAAAAAAABAAEAAAAMAAAAAAABAAEAAAANAAAAAAABAAEAAAAOAAAAAAABAAEAAAAPAAAAAAABAAEAAAAQAAAAAAABAAEAAAARAAAAAAABAAEAAAASAAAAAAABAAEAAAATAAAAAAABAAEAAAAUAAAAAAABAAEAAAAVAAAAAAABAAEAAAAWAAAAAAABAAEAAAAXAAAAAAABAAEAAAAYAAAAAAABAAEAAAAZAAAAAAABAAEAAAAaAAAAAAABAAEAAAAbAAAAAAABAAEAAAAcAAAAAAABAAEAAAAAAAEAAAABAAEAAAABAAEAAAABAAEAAAACAAEAAAABAAEAAAADAAEAAAABAAEAAAAEAAEAAAABAAEAAAAFAAEAAAABAAEAAAAGAAEAAAABAAEAAAAHAAEAAAABAAEAAAAIAAEAAAABAAEAAAAJAAEAAAABAAEAAAAKAAEAAAABAAEAAAALAAEAAAABAAEAAAAMAAEAAAABAAEAAAANAAEAAAABAAEAAAAOAAEAAAABAAEAAAAPAAEAAAABAAEAAAAQAAEAAAABAAEAAAARAAEAAAABAAEAAAASAAEAAAABAAEAAAATAAEAAAABAAEAAAAUAAEAAAABAAEAAAAVAAEAAAABAAEAAAAWAAEAAAABAAEAAAAXAAEAAAABAAEAAAAYAAEAAAABAAEAAAAZAAEAAAABAAEAAAAaAAEAAAABAAEAAAAbAAEAAAABAAEAAAAcAAEAAAABAAEAAAAAAAIAAAABAAEAAAABAAIAAAABAAEAAAACAAIAAAABAAEAAAADAAIAAAABAAEAAAAEAAIAAAABAAEAAAAFAAIAAAABAAEAAAAGAAIAAAABAAEAAAAHAAIAAAABAAEAAAAIAAIAAAABAAEAAAAJAAIAAAABAAEAAAAKAAIAAAABAAEAAAALAAIAAAABAAEAAAAMAAIAAAABAAEAAAANAAIAAAABAAEAAAAOAAIAAAABAAEAAAAPAAIAAAABAAEAAAAQAAIAAAABAAEAAAARAAIAAAABAAEAAAASAAIAAAABAAEAAAATAAIAAAABAAEAAAAUAAIAAAABAAEAAAAVAAIAAAABAAEAAAAWAAIAAAABAAEAAAAXAAIAAAABAAEAAAAYAAIAAAABAAEAAAAZAAIAAAABAAEAAAAaAAIAAAABAAEAAAAbAAIAAAABAAEAAAAcAAIAAAABAAEAAAAAAAMAAAABAAEAAAABAAMAAAABAAEAAAACAAMAAAABAAEAAAADAAMAAAABAAEAAAAEAAMAAAABAAEAAAAFAAMAAAABAAEAAAAGAAMAAAABAAEAAAAHAAMAAAABAAEAAAAIAAMAAAABAAEAAAAJAAMAAAABAAEAAAAKAAMAAAABAAEAAAALAAMAAAABAAEAAAAMAAMAAAABAAEAAAANAAMAAAABAAEAAAAOAAMAAAABAAEAAAAPAAMAAAABAAEAAAAQAAMAAAABAAEAAAARAAMAAAABAAEAAAASAAMAAAABAAEAAAATAAMAAAABAAEAAAAUAAMAAAABAAEAAAAVAAMAAAABAAEAAAAWAAMAAAABAAEAAAAXAAMAAAABAAEAAAAYAAMAAAABAAEAAAAZAAMAAAABAAEAAAAaAAMAAAABAAEAAAAbAAMAAAABAAEAAAAcAAMAAAABAAEAAAAAAAQAAAABAAEAAAABAAQAAAABAAEAAAACAAQAAAABAAEAAAADAAQAAAABAAEAAAAEAAQAAAABAAEAAAAFAAQAAAABAAEAAAAGAAQAAAABAAEAAAAHAAQAAAABAAEAAAAIAAQAAAABAAEAAAAJAAQAAAABAAEAAAAKAAQAAAABAAEAAAALAAQAAAABAAEAAAAMAAQAAAABAAEAAAANAAQAAAABAAEAAAAOAAQAAAABAAEAAAAPAAQAAAABAAEAAAAQAAQAAAABAAEAAAARAAQAAAABAAEAAAASAAQAAAABAAEAAAATAAQAAAABAAEAAAAUAAQAAAABAAEAAAAVAAQAAAABAAEAAAAWAAQAAAABAAEAAAAXAAQAAAABAAEAAAAYAAQAAAABAAEAAAAZAAQAAAABAAEAAAAaAAQAAAABAAEAAAAbAAQAAAABAAEAAAAcAAQAAAABAAEAAAAAAAUAAAABAAEAAAABAAUAAAABAAEAAAACAAUAAAABAAEAAAADAAUAAAABAAEAAAAEAAUAAAABAAEAAAAFAAUAAAABAAEAAAAGAAUAAAABAAEAAAAHAAUAAAABAAEAAAAIAAUAAAABAAEAAAAJAAUAAAABAAEAAAAKAAUAAAABAAEAAAALAAUAAAABAAEAAAAMAAUAAAABAAEAAAANAAUAAAABAAEAAAAOAAUAAAABAAEAAAAPAAUAAAABAAEAAAAQAAUAAAABAAEAAAARAAUAAAABAAEAAAASAAUAAAABAAEAAAATAAUAAAABAAEAAAAUAAUAAAABAAEAAAAVAAUAAAABAAEAAAAWAAUAAAABAAEAAAAXAAUAAAABAAEAAAAYAAUAAAABAAEAAAAZAAUAAAABAAEAAAAaAAUAAAABAAEAAAAbAAUAAAABAAEAAAAcAAUAAAABAAEAAAAAAAYAAAABAAEAAAABAAYAAAABAAEAAAACAAYAAAABAAEAAAADAAYAAAABAAEAAAAEAAYAAAABAAEAAAAFAAYAAAABAAEAAAAGAAYAAAABAAEAAAAHAAYAAAABAAEAAAAIAAYAAAABAAEAAAAJAAYAAAABAAEAAAAKAAYAAAABAAEAAAALAAYAAAABAAEAAAAMAAYAAAABAAEAAAANAAYAAAABAAEAAAAOAAYAAAABAAEAAAAPAAYAAAABAAEAAAAQAAYAAAABAAEAAAARAAYAAAABAAEAAAASAAYAAAABAAEAAAATAAYAAAABAAEAAAAUAAYAAAABAAEAAAAVAAYAAAABAAEAAAAWAAYAAAABAAEAAAAXAAYAAAABAAEAAAAYAAYAAAABAAEAAAAZAAYAAAABAAEAAAAaAAYAAAABAAEAAAAbAAYAAAABAAEAAAAcAAYAAAABAAEAAAAAAAcAAAABAAEAAAABAAcAAAABAAEAAAACAAcAAAABAAEAAAADAAcAAAABAAEAAAAEAAcAAAABAAEAAAAFAAcAAAABAAEAAAAGAAcAAAABAAEAAAAHAAcAAAABAAEAAAAIAAcAAAABAAEAAAAJAAcAAAABAAEAAAAKAAcAAAABAAEAAAALAAcAAAABAAEAAAAMAAcAAAABAAEAAAANAAcAAAABAAEAAAAOAAcAAAABAAEAAAAPAAcAAAABAAEAAAAQAAcAAAABAAEAAAARAAcAAAABAAEAAAASAAcAAAABAAEAAAATAAcAAAABAAEAAAAUAAcAAAABAAEAAAAVAAcAAAABAAEAAAAWAAcAAAABAAEAAAAXAAcAAAABAAEAAAAYAAcAAAABAAEAAAAZAAcAAAABAAEAAAAaAAcAAAABAAEAAAAbAAcAAAABAAEAAAAcAAcAAAABAAEAAAAAAAgAAAABAAEAAAABAAgAAAABAAEAAAACAAgAAAABAAEAAAADAAgAAAABAAEAAAAEAAgAAAABAAEAAAAFAAgAAAABAAEAAAAGAAgAAAABAAEAAAAHAAgAAAABAAEAAAAIAAgAAAABAAEAAAAJAAgAAAABAAEAAAAKAAgAAAABAAEAAAALAAgAAAABAAEAAAAMAAgAAAABAAEAAAANAAgAAAABAAEAAAAOAAgAAAABAAEAAAAPAAgAAAABAAEAAAAQAAgAAAABAAEAAAARAAgAAAABAAEAAAASAAgAAAABAAEAAAATAAgAAAABAAEAAAAUAAgAAAABAAEAAAAVAAgAAAABAAEAAAAWAAgAAAABAAEAAAAXAAgAAAABAAEAAAAYAAgAAAABAAEAAAAZAAgAAAABAAEAAAAaAAgAAAABAAEAAAAbAAgAAAABAAEAAAAcAAgAAAABAAEAAAAAAAkAAAABAAEAAAABAAkAAAABAAEAAAACAAkAAAABAAEAAAADAAkAAAABAAEAAAAEAAkAAAABAAEAAAAFAAkAAAABAAEAAAAGAAkAAAABAAEAAAAHAAkAAAABAAEAAAAIAAkAAAABAAEAAAAJAAkAAAABAAEAAAAKAAkAAAABAAEAAAALAAkAAAABAAEAAAAMAAkAAAABAAEAAAANAAkAAAABAAEAAAAOAAkAAAABAAEAAAAPAAkAAAABAAEAAAAQAAkAAAABAAEAAAARAAkAAAABAAEAAAASAAkAAAABAAEAAAATAAkAAAABAAEAAAAUAAkAAAABAAEAAAAVAAkAAAABAAEAAAAWAAkAAAABAAEAAAAXAAkAAAABAAEAAAAYAAkAAAABAAEAAAAZAAkAAAABAAEAAAAaAAkAAAABAAEAAAAbAAkAAAABAAEAAAAcAAkAAAABAAEAAAAAAAoAAAABAAEAAAABAAoAAAABAAEAAAACAAoAAAABAAEAAAADAAoAAAABAAEAAAAEAAoAAAABAAEAAAAFAAoAAAABAAEAAAAGAAoAAAABAAEAAAAHAAoAAAABAAEAAAAIAAoAAAABAAEAAAAJAAoAAAABAAEAAAAKAAoAAAABAAEAAAALAAoAAAABAAEAAAAMAAoAAAABAAEAAAANAAoAAAABAAEAAAAOAAoAAAABAAEAAAAPAAoAAAABAAEAAAAQAAoAAAABAAEAAAARAAoAAAABAAEAAAASAAoAAAABAAEAAAATAAoAAAABAAEAAAAUAAoAAAABAAEAAAAVAAoAAAABAAEAAAAWAAoAAAABAAEAAAAXAAoAAAABAAEAAAAYAAoAAAABAAEAAAAZAAoAAAABAAEAAAAaAAoAAAABAAEAAAAbAAoAAAABAAEAAAAcAAoAAAABAAEAAAAAAAsAAAABAAEAAAABAAsAAAABAAEAAAACAAsAAAABAAEAAAADAAsAAAABAAEAAAAEAAsAAAABAAEAAAAFAAsAAAABAAEAAAAGAAsAAAABAAEAAAAHAAsAAAABAAEAAAAIAAsAAAABAAEAAAAJAAsAAAABAAEAAAAKAAsAAAABAAEAAAALAAsAAAABAAEAAAAMAAsAAAABAAEAAAANAAsAAAABAAEAAAAOAAsAAAABAAEAAAAPAAsAAAABAAEAAAAQAAsAAAABAAEAAAARAAsAAAABAAEAAAASAAsAAAABAAEAAAATAAsAAAABAAEAAAAUAAsAAAABAAEAAAAVAAsAAAABAAEAAAAWAAsAAAABAAEAAAAXAAsAAAABAAEAAAAYAAsAAAABAAEAAAAZAAsAAAABAAEAAAAaAAsAAAABAAEAAAAbAAsAAAABAAEAAAAcAAsAAAABAAEAAAAAAAwAAAABAAEAAAABAAwAAAABAAEAAAACAAwAAAABAAEAAAADAAwAAAABAAEAAAAEAAwAAAABAAEAAAAFAAwAAAABAAEAAAAGAAwAAAABAAEAAAAHAAwAAAABAAEAAAAIAAwAAAABAAEAAAAJAAwAAAABAAEAAAAKAAwAAAABAAEAAAALAAwAAAABAAEAAAAMAAwAAAABAAEAAAANAAwAAAABAAEAAAAOAAwAAAABAAEAAAAPAAwAAAABAAEAAAAQAAwAAAABAAEAAAARAAwAAAABAAEAAAASAAwAAAABAAEAAAATAAwAAAABAAEAAAAUAAwAAAABAAEAAAAVAAwAAAABAAEAAAAWAAwAAAABAAEAAAAXAAwAAAABAAEAAAAYAAwAAAABAAEAAAAZAAwAAAABAAEAAAAaAAwAAAABAAEAAAAbAAwAAAABAAEAAAAcAAwAAAABAAEAAAAAAA0AAAABAAEAAAABAA0AAAABAAEAAAACAA0AAAABAAEAAAADAA0AAAABAAEAAAAEAA0AAAABAAEAAAAFAA0AAAABAAEAAAAGAA0AAAABAAEAAAAHAA0AAAABAAEAAAAIAA0AAAABAAEAAAAJAA0AAAABAAEAAAAKAA0AAAABAAEAAAALAA0AAAABAAEAAAAMAA0AAAABAAEAAAANAA0AAAABAAEAAAAOAA0AAAABAAEAAAAPAA0AAAABAAEAAAAQAA0AAAABAAEAAAARAA0AAAABAAEAAAASAA0AAAABAAEAAAATAA0AAAABAAEAAAAUAA0AAAABAAEAAAAVAA0AAAABAAEAAAAWAA0AAAABAAEAAAAXAA0AAAABAAEAAAAYAA0AAAABAAEAAAAZAA0AAAABAAEAAAAaAA0AAAABAAEAAAAbAA0AAAABAAEAAAAcAA0AAAABAAEAAAAAAA4AAAABAAEAAAABAA4AAAABAAEAAAACAA4AAAABAAEAAAADAA4AAAABAAEAAAAEAA4AAAABAAEAAAAFAA4AAAABAAEAAAAGAA4AAAABAAEAAAAHAA4AAAABAAEAAAAIAA4AAAABAAEAAAAJAA4AAAABAAEAAAAKAA4AAAABAAEAAAALAA4AAAABAAEAAAAMAA4AAAABAAEAAAANAA4AAAABAAEAAAAOAA4AAAABAAEAAAAPAA4AAAABAAEAAAAQAA4AAAABAAEAAAARAA4AAAABAAEAAAASAA4AAAABAAEAAAATAA4AAAABAAEAAAAUAA4AAAABAAEAAAAVAA4AAAABAAEAAAAWAA4AAAABAAEAAAAXAA4AAAABAAEAAAAYAA4AAAABAAEAAAAZAA4AAAABAAEAAAAaAA4AAAABAAEAAAAbAA4AAAABAAEAAAAcAA4AAAABAAEAAAAAAA8AAAABAAEAAAABAA8AAAABAAEAAAACAA8AAAABAAEAAAADAA8AAAABAAEAAAAEAA8AAAABAAEAAAAFAA8AAAABAAEAAAAGAA8AAAABAAEAAAAHAA8AAAABAAEAAAAIAA8AAAABAAEAAAAJAA8AAAABAAEAAAAKAA8AAAABAAEAAAALAA8AAAABAAEAAAAMAA8AAAABAAEAAAANAA8AAAABAAEAAAAOAA8AAAABAAEAAAAPAA8AAAABAAEAAAAQAA8AAAABAAEAAAARAA8AAAABAAEAAAASAA8AAAABAAEAAAATAA8AAAABAAEAAAAUAA8AAAABAAEAAAAVAA8AAAABAAEAAAAWAA8AAAABAAEAAAAXAA8AAAABAAEAAAAYAA8AAAABAAEAAAAZAA8AAAABAAEAAAAaAA8AAAABAAEAAAAbAA8AAAABAAEAAAAcAA8AAAABAAEAAAA=")
+tile_set = SubResource("TileSet_qp063")
+
+[node name="Road" type="TileMapLayer" parent="World" unique_id=1939897409]
+position = Vector2(24, 24)
+scale = Vector2(2, 2)
+tile_map_data = PackedByteArray("AAACAAcAAAABAAEAAAADAAcAAAABAAEAAAAEAAcAAAABAAEAAAAFAAcAAAABAAEAAAAGAAcAAAABAAEAAAAOAAcAAAABAAEAAAAPAAcAAAABAAEAAAAQAAcAAAABAAEAAAAAAAgAAAABAAEAAAABAAgAAAABAAEAAAACAAgAAAABAAEAAAADAAgAAAABAAEAAAAGAAgAAAABAAEAAAAHAAgAAAABAAEAAAAIAAgAAAABAAEAAAAJAAgAAAABAAEAAAAKAAgAAAABAAEAAAALAAgAAAABAAEAAAAMAAgAAAABAAEAAAANAAgAAAABAAEAAAAOAAgAAAABAAEAAAAPAAgAAAABAAEAAAAQAAgAAAABAAEAAAARAAgAAAABAAEAAAASAAgAAAABAAEAAAATAAgAAAABAAEAAAAUAAgAAAABAAEAAAAVAAgAAAABAAEAAAAWAAgAAAABAAEAAAAXAAgAAAABAAEAAAAYAAgAAAABAAEAAAAZAAgAAAABAAEAAAAaAAgAAAABAAEAAAAbAAgAAAABAAEAAAAcAAgAAAABAAEAAAA=")
+tile_set = SubResource("TileSet_wh85x")
+
+[node name="Grave" type="Sprite2D" parent="World" unique_id=1134501795]
+modulate = Color(0.65, 0.66, 0.74, 1)
+texture_filter = 1
+position = Vector2(260, 150)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("4_bqjbv")
+
+[node name="@Sprite2D@165" type="Sprite2D" parent="World" unique_id=1732125417]
+modulate = Color(0.65, 0.66, 0.74, 1)
+texture_filter = 1
+position = Vector2(370, 400)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("4_bqjbv")
+
+[node name="@Sprite2D@166" type="Sprite2D" parent="World" unique_id=408603083]
+modulate = Color(0.65, 0.66, 0.74, 1)
+texture_filter = 1
+position = Vector2(590, 160)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("4_bqjbv")
+
+[node name="@Sprite2D@167" type="Sprite2D" parent="World" unique_id=1758296818]
+modulate = Color(0.65, 0.66, 0.74, 1)
+texture_filter = 1
+position = Vector2(720, 410)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("4_bqjbv")
+
+[node name="Bones" type="Sprite2D" parent="World" unique_id=207058236]
+texture_filter = 1
+position = Vector2(480, 420)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("5_u0aa0")
+
+[node name="Tree" type="Sprite2D" parent="World" unique_id=529922361]
+texture_filter = 1
+position = Vector2(65, 64)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_6vvjx")
+
+[node name="@Sprite2D@168" type="Sprite2D" parent="World" unique_id=131652525]
+texture_filter = 1
+position = Vector2(83, 478)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_g5gev")
+
+[node name="@Sprite2D@169" type="Sprite2D" parent="World" unique_id=801155360]
+texture_filter = 1
+position = Vector2(140, 64)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_ujwqe")
+
+[node name="@Sprite2D@170" type="Sprite2D" parent="World" unique_id=1063668687]
+texture_filter = 1
+position = Vector2(158, 478)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_xr0g5")
+
+[node name="@Sprite2D@171" type="Sprite2D" parent="World" unique_id=420558316]
+texture_filter = 1
+position = Vector2(215, 64)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_a2bgj")
+
+[node name="@Sprite2D@172" type="Sprite2D" parent="World" unique_id=1859674464]
+texture_filter = 1
+position = Vector2(233, 478)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_2k4th")
+
+[node name="@Sprite2D@173" type="Sprite2D" parent="World" unique_id=1218754338]
+texture_filter = 1
+position = Vector2(290, 64)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_qhqq2")
+
+[node name="@Sprite2D@174" type="Sprite2D" parent="World" unique_id=1807217125]
+texture_filter = 1
+position = Vector2(308, 478)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_y50nm")
+
+[node name="@Sprite2D@175" type="Sprite2D" parent="World" unique_id=77217444]
+texture_filter = 1
+position = Vector2(365, 64)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_5kfsi")
+
+[node name="@Sprite2D@176" type="Sprite2D" parent="World" unique_id=812657511]
+texture_filter = 1
+position = Vector2(383, 478)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_bpgt3")
+
+[node name="@Sprite2D@177" type="Sprite2D" parent="World" unique_id=1110323574]
+texture_filter = 1
+position = Vector2(440, 64)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_frv65")
+
+[node name="@Sprite2D@178" type="Sprite2D" parent="World" unique_id=706365980]
+texture_filter = 1
+position = Vector2(458, 478)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_skmx1")
+
+[node name="@Sprite2D@179" type="Sprite2D" parent="World" unique_id=140920715]
+texture_filter = 1
+position = Vector2(515, 64)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_a0dmx")
+
+[node name="@Sprite2D@180" type="Sprite2D" parent="World" unique_id=734376268]
+texture_filter = 1
+position = Vector2(533, 478)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_8jlhf")
+
+[node name="@Sprite2D@181" type="Sprite2D" parent="World" unique_id=309542071]
+texture_filter = 1
+position = Vector2(590, 64)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_473k2")
+
+[node name="@Sprite2D@182" type="Sprite2D" parent="World" unique_id=1708675992]
+texture_filter = 1
+position = Vector2(608, 478)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_hhn6c")
+
+[node name="@Sprite2D@183" type="Sprite2D" parent="World" unique_id=1949377483]
+texture_filter = 1
+position = Vector2(665, 64)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_gwafq")
+
+[node name="@Sprite2D@184" type="Sprite2D" parent="World" unique_id=1307716074]
+texture_filter = 1
+position = Vector2(683, 478)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_6l75c")
+
+[node name="@Sprite2D@185" type="Sprite2D" parent="World" unique_id=1203049525]
+texture_filter = 1
+position = Vector2(740, 64)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_y3y5m")
+
+[node name="@Sprite2D@186" type="Sprite2D" parent="World" unique_id=1612957318]
+texture_filter = 1
+position = Vector2(758, 478)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_cjax6")
+
+[node name="@Sprite2D@187" type="Sprite2D" parent="World" unique_id=1639977901]
+texture_filter = 1
+position = Vector2(815, 64)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_l76yu")
+
+[node name="@Sprite2D@188" type="Sprite2D" parent="World" unique_id=2035777672]
+texture_filter = 1
+position = Vector2(833, 478)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_mjcpo")
+
+[node name="@Sprite2D@189" type="Sprite2D" parent="World" unique_id=254646728]
+texture_filter = 1
+position = Vector2(890, 64)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_rg5t7")
+
+[node name="@Sprite2D@190" type="Sprite2D" parent="World" unique_id=1877546747]
+texture_filter = 1
+position = Vector2(908, 478)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_li02f")
+
+[node name="@Sprite2D@191" type="Sprite2D" parent="World" unique_id=592516283]
+texture_filter = 1
+position = Vector2(58, 150)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_ts84p")
+
+[node name="@Sprite2D@192" type="Sprite2D" parent="World" unique_id=10983915]
+texture_filter = 1
+position = Vector2(62, 260)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_xq6yi")
+
+[node name="@Sprite2D@193" type="Sprite2D" parent="World" unique_id=2084889313]
+texture_filter = 1
+position = Vector2(55, 420)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_hcm44")
+
+[node name="@Sprite2D@194" type="Sprite2D" parent="World" unique_id=1684759841]
+texture_filter = 1
+position = Vector2(885, 140)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_oajeu")
+
+[node name="@Sprite2D@195" type="Sprite2D" parent="World" unique_id=278520161]
+texture_filter = 1
+position = Vector2(895, 230)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_c0vpb")
+
+[node name="@Sprite2D@196" type="Sprite2D" parent="World" unique_id=1131921449]
+texture_filter = 1
+position = Vector2(880, 420)
+scale = Vector2(1.15, 1.15)
+texture = SubResource("AtlasTexture_7p3ji")
+
+[node name="@StaticBody2D@198" type="StaticBody2D" parent="World" unique_id=158316179]
+position = Vector2(480, 10)
+
+[node name="@CollisionShape2D@197" type="CollisionShape2D" parent="World/@StaticBody2D@198" unique_id=747131215]
+shape = SubResource("RectangleShape2D_t56u1")
+
+[node name="@StaticBody2D@200" type="StaticBody2D" parent="World" unique_id=187968764]
+position = Vector2(480, 530)
+
+[node name="@CollisionShape2D@199" type="CollisionShape2D" parent="World/@StaticBody2D@200" unique_id=969783043]
+shape = SubResource("RectangleShape2D_rvqko")
+
+[node name="@StaticBody2D@202" type="StaticBody2D" parent="World" unique_id=1110291494]
+position = Vector2(5, 270)
+
+[node name="@CollisionShape2D@201" type="CollisionShape2D" parent="World/@StaticBody2D@202" unique_id=160504613]
+shape = SubResource("RectangleShape2D_2ospd")
+
+[node name="@StaticBody2D@204" type="StaticBody2D" parent="World" unique_id=1977689214]
+position = Vector2(955, 270)
+
+[node name="@CollisionShape2D@203" type="CollisionShape2D" parent="World/@StaticBody2D@204" unique_id=317275245]
+shape = SubResource("RectangleShape2D_vjikg")
+
+[node name="@Label@205" type="Label" parent="World" unique_id=582840664]
+offset_left = 330.0
+offset_top = 45.0
+offset_right = 750.0
+offset_bottom = 69.0
+theme_override_colors/font_color = Color(0.98, 0.86, 0.56, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.015, 0.95)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = SubResource("SystemFont_rc50f")
+theme_override_font_sizes/font_size = 20
+text = "130 · 失誓朝圣路"
+horizontal_alignment = 1
+
+[node name="Player" type="CharacterBody2D" parent="." unique_id=717950352 groups=["Player"] instance=ExtResource("7_n36sq")]
+z_index = 10
+position = Vector2(100, 300)
+collision_layer = 2
+collision_mask = 5
+platform_floor_layers = 4294901762
+platform_wall_layers = 13
+script = ExtResource("8_146qi")
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=969772321 instance=ExtResource("9_ctm70")]
+process_mode = 3
+layer = 20
+script = ExtResource("10_p1yw0")
+
+[node name="PauseMenu" type="CanvasLayer" parent="." unique_id=1521496391 instance=ExtResource("11_14af8")]
+process_mode = 3
+layer = 30
+script = ExtResource("12_dh3vy")

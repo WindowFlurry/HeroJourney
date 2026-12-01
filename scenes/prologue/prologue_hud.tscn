@@ -1,6 +1,1094 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://scenes/prologue/prologue_hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scenes/prologue/prologue_hud.gd" id="1_d8sxe"]
+[ext_resource type="Script" path="res://scenes/prologue/hotbar_slot.gd" id="2_36bb1"]
+[ext_resource type="PackedScene" path="res://scenes/prologue/character_ui.tscn" id="3_bysyi"]
+[ext_resource type="Script" path="res://scenes/prologue/character_ui.gd" id="4_wlfgw"]
 
-[node name="HUD" type="CanvasLayer"]
-script = ExtResource("1_hud")
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sqx0x"]
+bg_color = Color(0.045, 0.035, 0.025, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.62, 0.46, 0.22, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="SystemFont" id="SystemFont_6uqkx"]
+font_names = PackedStringArray("Microsoft YaHei", "KaiTi")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_f7fno"]
+bg_color = Color(0.16, 0.045, 0.03, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.38, 0.12, 0.07, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qton2"]
+bg_color = Color(0.72, 0.12, 0.06, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.95, 0.36, 0.2, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ju2qj"]
+bg_color = Color(0.04, 0.035, 0.03, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.73, 0.55, 0.24, 0.68)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dqtic"]
+bg_color = Color(0.04, 0.03, 0.025, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.56, 0.3, 0.72)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_3346s"]
+bg_color = Color(0.035, 0.025, 0.02, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.82, 0.58, 0.24, 0.8)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4m7j2"]
+bg_color = Color(0.04, 0.03, 0.025, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.43, 0.26, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1x5no"]
+bg_color = Color(0.08, 0.06, 0.04, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.25, 0.16, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_h5k8d"]
+bg_color = Color(0.08, 0.06, 0.04, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.25, 0.16, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sfx0u"]
+bg_color = Color(0.08, 0.06, 0.04, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.25, 0.16, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tvoec"]
+bg_color = Color(0.08, 0.06, 0.04, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.25, 0.16, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_3ngrf"]
+bg_color = Color(0.04, 0.03, 0.025, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.58, 0.45, 0.25, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0xiij"]
+bg_color = Color(0.045, 0.025, 0.02, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.8, 0.3, 0.14, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_a0rlp"]
+bg_color = Color(0.15, 0.035, 0.02, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.35, 0.09, 0.04, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_c242n"]
+bg_color = Color(0.76, 0.12, 0.045, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.36, 0.12, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_uvevw"]
+bg_color = Color(0.035, 0.028, 0.022, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.53, 0.25, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_x6u61"]
+bg_color = Color(0.09, 0.07, 0.045, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.42, 0.23, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ss6jm"]
+bg_color = Color(0.26, 0.16, 0.06, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.8, 0.34, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_x5do2"]
+bg_color = Color(0.18, 0.12, 0.055, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.72, 0.28, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gn8y2"]
+bg_color = Color(0.1, 0.075, 0.045, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.34, 0.27, 0.18, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vxk2m"]
+bg_color = Color(0.1, 0.075, 0.045, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.34, 0.27, 0.18, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nkpkj"]
+bg_color = Color(0.1, 0.075, 0.045, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.34, 0.27, 0.18, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1pypt"]
+bg_color = Color(0.09, 0.07, 0.045, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.42, 0.23, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vl4mf"]
+bg_color = Color(0.26, 0.16, 0.06, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.8, 0.34, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tfsec"]
+bg_color = Color(0.18, 0.12, 0.055, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.72, 0.28, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0onr6"]
+bg_color = Color(0.09, 0.07, 0.045, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.42, 0.23, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1lpde"]
+bg_color = Color(0.26, 0.16, 0.06, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.8, 0.34, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_m7nci"]
+bg_color = Color(0.18, 0.12, 0.055, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.72, 0.28, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_eu2ga"]
+bg_color = Color(0.09, 0.07, 0.045, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.42, 0.23, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4fhek"]
+bg_color = Color(0.26, 0.16, 0.06, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.8, 0.34, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4vfl1"]
+bg_color = Color(0.18, 0.12, 0.055, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.72, 0.28, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="HUD" type="CanvasLayer" unique_id=969772321]
+process_mode = 3
+layer = 20
+script = ExtResource("1_d8sxe")
+
+[node name="Root" type="Control" parent="." unique_id=1199667810]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="@Panel@10" type="Panel" parent="Root" unique_id=1083315786]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 232.0
+offset_right = 128.0
+offset_bottom = 259.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sqx0x")
+
+[node name="Profession" type="Label" parent="Root/@Panel@10" unique_id=901375622]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 1.0
+offset_right = 113.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(1, 0.82, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 6
+text = "见习冒险者"
+
+[node name="HealthBar" type="ProgressBar" parent="Root/@Panel@10" unique_id=710465276]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 12.0
+offset_right = 113.0
+offset_bottom = 39.0
+theme_override_styles/background = SubResource("StyleBoxFlat_f7fno")
+theme_override_styles/fill = SubResource("StyleBoxFlat_qton2")
+show_percentage = false
+
+[node name="HealthText" type="Label" parent="Root/@Panel@10" unique_id=488960907]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 11.0
+offset_right = 113.0
+offset_bottom = 34.0
+theme_override_colors/font_color = Color(1, 0.93, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 6
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ObjectivePanel" type="Panel" parent="Root" unique_id=1709363685]
+layout_mode = 0
+offset_left = 92.0
+offset_top = 6.0
+offset_right = 388.0
+offset_bottom = 29.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ju2qj")
+
+[node name="ObjectiveLabel" type="Label" parent="Root/ObjectivePanel" unique_id=446899800]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(1, 0.9, 0.64, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 7
+text = "序章 · 灰杉村的黎明"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="InteractionLabel" type="Label" parent="Root" unique_id=1644346152]
+visible = false
+layout_mode = 0
+offset_left = 80.0
+offset_top = 211.0
+offset_right = 400.0
+offset_bottom = 234.0
+theme_override_colors/font_color = Color(1, 0.9, 0.62, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 7
+horizontal_alignment = 1
+
+[node name="TutorialPanel" type="Panel" parent="Root" unique_id=1939589362]
+visible = false
+layout_mode = 0
+offset_left = 74.0
+offset_top = 218.0
+offset_right = 406.0
+offset_bottom = 234.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dqtic")
+
+[node name="TutorialLabel" type="Label" parent="Root/TutorialPanel" unique_id=1636805163]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(0.96, 0.9, 0.74, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 6
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NoticePanel" type="Panel" parent="Root" unique_id=1983429240]
+visible = false
+layout_mode = 0
+offset_left = 110.0
+offset_top = 51.0
+offset_right = 370.0
+offset_bottom = 71.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_3346s")
+
+[node name="NoticeLabel" type="Label" parent="Root/NoticePanel" unique_id=431912218]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(1, 0.87, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 7
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="QuickPanel" type="Panel" parent="Root" unique_id=840281147]
+layout_mode = 0
+offset_left = 185.0
+offset_top = 232.0
+offset_right = 295.0
+offset_bottom = 259.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_4m7j2")
+
+[node name="QuickRow" type="HBoxContainer" parent="Root/QuickPanel" unique_id=99451819]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 3.0
+offset_right = 106.0
+offset_bottom = 24.0
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="QuickSlot0" type="Panel" parent="Root/QuickPanel/QuickRow" unique_id=586660969]
+custom_minimum_size = Vector2(23, 21)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_1x5no")
+script = ExtResource("2_36bb1")
+
+[node name="Text" type="Label" parent="Root/QuickPanel/QuickRow/QuickSlot0" unique_id=2081254995]
+layout_mode = 0
+offset_left = 1.0
+offset_top = 3.0
+offset_right = 22.0
+offset_bottom = 26.0
+theme_override_colors/font_color = Color(0.94, 0.88, 0.75, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 5
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Key" type="Label" parent="Root/QuickPanel/QuickRow/QuickSlot0" unique_id=1800546538]
+layout_mode = 0
+offset_left = 1.0
+offset_right = 21.0
+offset_bottom = 23.0
+theme_override_colors/font_color = Color(1, 0.82, 0.46, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 4
+horizontal_alignment = 2
+
+[node name="QuickSlot1" type="Panel" parent="Root/QuickPanel/QuickRow" unique_id=1837291436]
+custom_minimum_size = Vector2(23, 21)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_h5k8d")
+script = ExtResource("2_36bb1")
+
+[node name="Text" type="Label" parent="Root/QuickPanel/QuickRow/QuickSlot1" unique_id=1486803619]
+layout_mode = 0
+offset_left = 1.0
+offset_top = 3.0
+offset_right = 22.0
+offset_bottom = 26.0
+theme_override_colors/font_color = Color(0.94, 0.88, 0.75, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 5
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Key" type="Label" parent="Root/QuickPanel/QuickRow/QuickSlot1" unique_id=1656378036]
+layout_mode = 0
+offset_left = 1.0
+offset_right = 21.0
+offset_bottom = 23.0
+theme_override_colors/font_color = Color(1, 0.82, 0.46, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 4
+horizontal_alignment = 2
+
+[node name="QuickSlot2" type="Panel" parent="Root/QuickPanel/QuickRow" unique_id=1408196743]
+custom_minimum_size = Vector2(23, 21)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sfx0u")
+script = ExtResource("2_36bb1")
+
+[node name="Text" type="Label" parent="Root/QuickPanel/QuickRow/QuickSlot2" unique_id=2043430303]
+layout_mode = 0
+offset_left = 1.0
+offset_top = 3.0
+offset_right = 22.0
+offset_bottom = 26.0
+theme_override_colors/font_color = Color(0.94, 0.88, 0.75, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 5
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Key" type="Label" parent="Root/QuickPanel/QuickRow/QuickSlot2" unique_id=1438856559]
+layout_mode = 0
+offset_left = 1.0
+offset_right = 21.0
+offset_bottom = 23.0
+theme_override_colors/font_color = Color(1, 0.82, 0.46, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 4
+horizontal_alignment = 2
+
+[node name="QuickSlot3" type="Panel" parent="Root/QuickPanel/QuickRow" unique_id=954187412]
+custom_minimum_size = Vector2(23, 21)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_tvoec")
+script = ExtResource("2_36bb1")
+
+[node name="Text" type="Label" parent="Root/QuickPanel/QuickRow/QuickSlot3" unique_id=570685704]
+layout_mode = 0
+offset_left = 1.0
+offset_top = 3.0
+offset_right = 22.0
+offset_bottom = 26.0
+theme_override_colors/font_color = Color(0.94, 0.88, 0.75, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 5
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Key" type="Label" parent="Root/QuickPanel/QuickRow/QuickSlot3" unique_id=280193992]
+layout_mode = 0
+offset_left = 1.0
+offset_right = 21.0
+offset_bottom = 23.0
+theme_override_colors/font_color = Color(1, 0.82, 0.46, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 4
+horizontal_alignment = 2
+
+[node name="SkillPanel" type="Panel" parent="Root" unique_id=1524910847]
+layout_mode = 0
+offset_left = 385.0
+offset_top = 229.0
+offset_right = 469.0
+offset_bottom = 260.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_3ngrf")
+
+[node name="SkillName" type="Label" parent="Root/SkillPanel" unique_id=178780964]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 2.0
+offset_right = 80.0
+offset_bottom = 25.0
+theme_override_colors/font_color = Color(1, 0.88, 0.6, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 6
+text = "职业技能"
+horizontal_alignment = 1
+
+[node name="SkillKey" type="Label" parent="Root/SkillPanel" unique_id=1626190411]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 12.0
+offset_right = 80.0
+offset_bottom = 35.0
+theme_override_colors/font_color = Color(0.88, 0.8, 0.65, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 5
+horizontal_alignment = 1
+
+[node name="SkillFill" type="ColorRect" parent="Root/SkillPanel" unique_id=1598621350]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 29.0
+offset_right = 81.0
+offset_bottom = 30.5
+mouse_filter = 2
+color = Color(0.78, 0.46, 0.16, 0.92)
+
+[node name="BannerTitle" type="Label" parent="Root" unique_id=1633650044]
+visible = false
+layout_mode = 0
+offset_left = 40.0
+offset_top = 92.0
+offset_right = 440.0
+offset_bottom = 127.0
+theme_override_colors/font_color = Color(1, 0.76, 0.4, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
+[node name="BannerSubtitle" type="Label" parent="Root" unique_id=990930653]
+visible = false
+layout_mode = 0
+offset_left = 60.0
+offset_top = 128.0
+offset_right = 420.0
+offset_bottom = 151.0
+theme_override_colors/font_color = Color(0.96, 0.88, 0.72, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 1
+
+[node name="DialogPanel" type="Panel" parent="Root" unique_id=1994770608]
+visible = false
+layout_mode = 0
+offset_left = 80.0
+offset_top = 176.0
+offset_right = 400.0
+offset_bottom = 219.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_uvevw")
+
+[node name="DialogTitle" type="Label" parent="Root/DialogPanel" unique_id=133108464]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 4.0
+offset_right = 312.0
+offset_bottom = 27.0
+theme_override_colors/font_color = Color(1, 0.76, 0.36, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 7
+
+[node name="DialogBody" type="Label" parent="Root/DialogPanel" unique_id=1233589484]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 15.0
+offset_right = 312.0
+offset_bottom = 38.0
+theme_override_colors/font_color = Color(0.94, 0.9, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 6
+autowrap_mode = 3
+
+[node name="DialogContinue" type="Button" parent="Root/DialogPanel" unique_id=113227223]
+custom_minimum_size = Vector2(42, 12)
+layout_mode = 0
+offset_left = 273.0
+offset_top = 31.0
+offset_right = 315.0
+offset_bottom = 62.0
+theme_override_colors/font_color = Color(0.96, 0.9, 0.76, 1)
+theme_override_colors/font_hover_color = Color(1, 0.82, 0.38, 1)
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 6
+theme_override_styles/normal = SubResource("StyleBoxFlat_x6u61")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_ss6jm")
+theme_override_styles/hover = SubResource("StyleBoxFlat_x5do2")
+text = "继续"
+
+[node name="ProfessionSelect" type="Control" parent="Root" unique_id=915477873]
+visible = false
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="@ColorRect@11" type="ColorRect" parent="Root/ProfessionSelect" unique_id=1548395649]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.015, 0.012, 0.01, 0.86)
+
+[node name="@Label@12" type="Label" parent="Root/ProfessionSelect" unique_id=828909301]
+layout_mode = 0
+offset_left = 35.0
+offset_top = 24.0
+offset_right = 445.0
+offset_bottom = 47.0
+theme_override_colors/font_color = Color(1, 0.82, 0.46, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 15
+text = "选择你的职业"
+horizontal_alignment = 1
+
+[node name="@Label@13" type="Label" parent="Root/ProfessionSelect" unique_id=58548347]
+layout_mode = 0
+offset_left = 35.0
+offset_top = 48.0
+offset_right = 445.0
+offset_bottom = 71.0
+theme_override_colors/font_color = Color(0.78, 0.72, 0.62, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 7
+text = "职业决定初始生命、防御、武器与战斗方式"
+horizontal_alignment = 1
+
+[node name="SelectCards" type="HBoxContainer" parent="Root/ProfessionSelect" unique_id=1341676233]
+layout_mode = 0
+offset_left = 31.0
+offset_top = 70.0
+offset_right = 449.0
+offset_bottom = 202.0
+theme_override_constants/separation = 9
+
+[node name="Card0" type="Panel" parent="Root/ProfessionSelect/SelectCards" unique_id=2122268928]
+custom_minimum_size = Vector2(133, 128)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_gn8y2")
+metadata/base_color = Color(0.96, 0.62, 0.3, 1)
+
+[node name="@Label@14" type="Label" parent="Root/ProfessionSelect/SelectCards/Card0" unique_id=235975842]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 5.0
+offset_right = 126.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(0.96, 0.62, 0.3, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 10
+text = "战士"
+horizontal_alignment = 1
+
+[node name="@Label@15" type="Label" parent="Root/ProfessionSelect/SelectCards/Card0" unique_id=1004021335]
+layout_mode = 0
+offset_left = 43.0
+offset_top = 20.0
+offset_right = 107.0
+offset_bottom = 43.0
+theme_override_colors/font_color = Color(0.2, 0.12, 0.04, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 5
+text = "推荐新手"
+horizontal_alignment = 1
+
+[node name="@Label@16" type="Label" parent="Root/ProfessionSelect/SelectCards/Card0" unique_id=1029001130]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 34.0
+offset_right = 134.0
+offset_bottom = 161.0
+theme_override_colors/font_color = Color(0.9, 0.86, 0.77, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 6
+text = "近战 / 承伤 / 击退
+生命 120  防御 3
+旧铁长剑
+Z：破阵冲锋
+右键：横斩"
+autowrap_mode = 3
+
+[node name="Card1" type="Panel" parent="Root/ProfessionSelect/SelectCards" unique_id=1028570551]
+custom_minimum_size = Vector2(133, 128)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_vxk2m")
+metadata/base_color = Color(0.56, 0.88, 0.44, 1)
+
+[node name="@Label@17" type="Label" parent="Root/ProfessionSelect/SelectCards/Card1" unique_id=2098669778]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 5.0
+offset_right = 126.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(0.56, 0.88, 0.44, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 10
+text = "游侠"
+horizontal_alignment = 1
+
+[node name="@Label@18" type="Label" parent="Root/ProfessionSelect/SelectCards/Card1" unique_id=763812512]
+layout_mode = 0
+offset_left = 43.0
+offset_top = 20.0
+offset_right = 91.0
+offset_bottom = 43.0
+theme_override_colors/font_color = Color(0.2, 0.12, 0.04, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 5
+text = "机动"
+horizontal_alignment = 1
+
+[node name="@Label@19" type="Label" parent="Root/ProfessionSelect/SelectCards/Card1" unique_id=2009927514]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 34.0
+offset_right = 166.0
+offset_bottom = 161.0
+theme_override_colors/font_color = Color(0.9, 0.86, 0.77, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 6
+text = "中距 / 机动 / 持续输出
+生命 95  防御 2
+猎弓
+Z：翻滚
+右键：三连射"
+autowrap_mode = 3
+
+[node name="Card2" type="Panel" parent="Root/ProfessionSelect/SelectCards" unique_id=366846618]
+custom_minimum_size = Vector2(133, 128)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_nkpkj")
+metadata/base_color = Color(0.55, 0.72, 1, 1)
+
+[node name="@Label@20" type="Label" parent="Root/ProfessionSelect/SelectCards/Card2" unique_id=590440390]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 5.0
+offset_right = 126.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(0.55, 0.72, 1, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 10
+text = "法师"
+horizontal_alignment = 1
+
+[node name="@Label@21" type="Label" parent="Root/ProfessionSelect/SelectCards/Card2" unique_id=887598216]
+layout_mode = 0
+offset_left = 43.0
+offset_top = 20.0
+offset_right = 91.0
+offset_bottom = 43.0
+theme_override_colors/font_color = Color(0.2, 0.12, 0.04, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 5
+text = "爆发"
+horizontal_alignment = 1
+
+[node name="@Label@22" type="Label" parent="Root/ProfessionSelect/SelectCards/Card2" unique_id=1797321532]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 34.0
+offset_right = 134.0
+offset_bottom = 161.0
+theme_override_colors/font_color = Color(0.9, 0.86, 0.77, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 6
+text = "远程 / 爆发 / 位移
+生命 85  防御 1
+见习法杖
+Z：闪现
+右键：蓄力火球"
+autowrap_mode = 3
+
+[node name="ConfirmProfession" type="Button" parent="Root/ProfessionSelect" unique_id=1809772620]
+custom_minimum_size = Vector2(114, 23)
+layout_mode = 0
+offset_left = 183.0
+offset_top = 215.0
+offset_right = 297.0
+offset_bottom = 246.0
+theme_override_colors/font_color = Color(0.96, 0.9, 0.76, 1)
+theme_override_colors/font_hover_color = Color(1, 0.82, 0.38, 1)
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 8
+theme_override_styles/normal = SubResource("StyleBoxFlat_1pypt")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_vl4mf")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tfsec")
+text = "确认职业"
+
+[node name="Cancel" type="Button" parent="Root/ProfessionSelect" unique_id=1952093044]
+custom_minimum_size = Vector2(114, 18)
+layout_mode = 0
+offset_left = 183.0
+offset_top = 244.0
+offset_right = 297.0
+offset_bottom = 275.0
+theme_override_colors/font_color = Color(0.96, 0.9, 0.76, 1)
+theme_override_colors/font_hover_color = Color(1, 0.82, 0.38, 1)
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 7
+theme_override_styles/normal = SubResource("StyleBoxFlat_0onr6")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_1lpde")
+theme_override_styles/hover = SubResource("StyleBoxFlat_m7nci")
+text = "暂不选择"
+
+[node name="CharacterUI" type="Control" parent="Root" unique_id=155209506 instance=ExtResource("3_bysyi")]
+process_mode = 3
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("4_wlfgw")
+
+[node name="DeathOverlay" type="Control" parent="Root" unique_id=1655652802]
+visible = false
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="@ColorRect@23" type="ColorRect" parent="Root/DeathOverlay" unique_id=1769890170]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.03, 0.008, 0.006, 0.82)
+
+[node name="@Label@24" type="Label" parent="Root/DeathOverlay" unique_id=80794841]
+layout_mode = 0
+offset_left = 90.0
+offset_top = 93.0
+offset_right = 390.0
+offset_bottom = 125.0
+theme_override_colors/font_color = Color(0.9, 0.28, 0.18, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 20
+text = "你倒下了"
+horizontal_alignment = 1
+
+[node name="@Label@25" type="Label" parent="Root/DeathOverlay" unique_id=802814611]
+layout_mode = 0
+offset_left = 90.0
+offset_top = 128.0
+offset_right = 390.0
+offset_bottom = 151.0
+theme_override_colors/font_color = Color(0.9, 0.82, 0.7, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 7
+text = "在广场检查点复活，职业与物品不会丢失"
+horizontal_alignment = 1
+
+[node name="ReviveButton" type="Button" parent="Root/DeathOverlay" unique_id=1880703467]
+layout_mode = 0
+offset_left = 185.0
+offset_top = 154.0
+offset_right = 295.0
+offset_bottom = 185.0
+theme_override_colors/font_color = Color(0.96, 0.9, 0.76, 1)
+theme_override_colors/font_hover_color = Color(1, 0.82, 0.38, 1)
+theme_override_fonts/font = SubResource("SystemFont_6uqkx")
+theme_override_font_sizes/font_size = 8
+theme_override_styles/normal = SubResource("StyleBoxFlat_eu2ga")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_4fhek")
+theme_override_styles/hover = SubResource("StyleBoxFlat_4vfl1")
+text = "在检查点复活"

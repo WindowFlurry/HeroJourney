@@ -236,6 +236,12 @@ func _spaced_name(name: String) -> String:
 func _area_display_name() -> String:
 	if player == null:
 		return ""
+	if get_tree().current_scene != null and get_tree().current_scene.scene_file_path.ends_with("ember_crown_island_overworld.tscn"):
+		if player.global_position.y >= 1250.0:
+			return "烬脊峰 · 龙巢"
+		if player.global_position.x >= 560.0:
+			return "白桦旧营地"
+		return "烬冠岛"
 	for zone in get_tree().get_nodes_in_group("SafeZones"):
 		if zone.has_method("contains_point") and bool(zone.call("contains_point", player.global_position)):
 			return str(zone.get("location_name"))

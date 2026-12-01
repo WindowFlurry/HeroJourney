@@ -1,6 +1,191 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=4]
 
-[ext_resource type="Script" path="res://scenes/prologue/blacksmith.gd" id="1_scene"]
+[ext_resource type="Script" path="res://scenes/prologue/blacksmith.gd" id="1_xhnbx"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_l8xui"]
+[ext_resource type="Script" path="res://scenes/player/player.gd" id="3_qelrr"]
+[ext_resource type="Texture2D" path="res://graphics/camp/camp_floor.png" id="4_e6518"]
+[ext_resource type="Texture2D" path="res://graphics/camp/campfire.png" id="5_p71i3"]
+[ext_resource type="Texture2D" path="res://graphics/camp/diary_table.png" id="6_acpxb"]
+[ext_resource type="Texture2D" path="res://graphics/camp/camp_log.png" id="7_dep3b"]
+[ext_resource type="Texture2D" path="res://graphics/items/shield_up.png" id="8_cggu0"]
+[ext_resource type="Texture2D" path="res://graphics/objects/waste_sword.png" id="9_5dkoh"]
+[ext_resource type="Texture2D" path="res://graphics/camp/gate_closed.png" id="10_fspju"]
+[ext_resource type="Texture2D" path="res://graphics/characters/player_animations.png" id="11_hv6o2"]
+[ext_resource type="PackedScene" path="res://scenes/prologue/prologue_hud.tscn" id="12_bsac3"]
+[ext_resource type="Script" path="res://scenes/prologue/prologue_hud.gd" id="13_ua8ry"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="14_tdshb"]
+[ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="15_5rv3m"]
 
-[node name="GrayfirBlacksmith" type="Node2D"]
-script = ExtResource("1_scene")
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_maomw"]
+texture = ExtResource("4_e6518")
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_ctsws"]
+sources/0 = SubResource("TileSetAtlasSource_maomw")
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_0cri4"]
+size = Vector2(576, 55)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_thtr6"]
+size = Vector2(576, 45)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_s4rni"]
+size = Vector2(48, 250)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_43gus"]
+size = Vector2(48, 250)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0pncp"]
+atlas = ExtResource("5_p71i3")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_munx3"]
+atlas = ExtResource("11_hv6o2")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="SystemFont" id="SystemFont_3uqqb"]
+font_names = PackedStringArray("Microsoft YaHei", "KaiTi")
+
+[node name="GrayfirBlacksmith" type="Node2D" unique_id=1862830722]
+script = ExtResource("1_xhnbx")
+
+[node name="Objects" type="Node2D" parent="." unique_id=2043687466]
+
+[node name="Player" type="CharacterBody2D" parent="Objects" unique_id=717950352 groups=["Player"] instance=ExtResource("2_l8xui")]
+z_index = 10
+position = Vector2(425, 276)
+collision_layer = 2
+collision_mask = 5
+platform_floor_layers = 4294901762
+platform_wall_layers = 13
+script = ExtResource("3_qelrr")
+
+[node name="@TileMapLayer@525" type="TileMapLayer" parent="Objects" unique_id=1483712570]
+position = Vector2(48, 55)
+scale = Vector2(2, 2)
+tile_map_data = PackedByteArray("AAAAAAAAAAACAAAAAAABAAAAAAACAAAAAAACAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAEAAAAAAABAAAAAAAFAAAAAAABAAAAAAAGAAAAAAADAAAAAAAHAAAAAAABAAAAAAAIAAAAAAADAAAAAAAJAAAAAAADAAAAAAAKAAAAAAADAAAAAAALAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAANAAAAAAACAAAAAAAOAAAAAAABAAAAAAAAAAEAAAADAAAAAAABAAEAAAAAAAAAAAACAAEAAAACAAAAAAADAAEAAAABAAAAAAAEAAEAAAADAAAAAAAFAAEAAAACAAAAAAAGAAEAAAACAAAAAAAHAAEAAAACAAAAAAAIAAEAAAABAAAAAAAJAAEAAAAAAAAAAAAKAAEAAAADAAAAAAALAAEAAAAAAAAAAAAMAAEAAAACAAAAAAANAAEAAAAAAAAAAAAOAAEAAAACAAAAAAAAAAIAAAABAAAAAAABAAIAAAABAAAAAAACAAIAAAACAAAAAAADAAIAAAAAAAAAAAAEAAIAAAABAAAAAAAFAAIAAAACAAAAAAAGAAIAAAACAAAAAAAHAAIAAAAAAAAAAAAIAAIAAAABAAAAAAAJAAIAAAAAAAAAAAAKAAIAAAAAAAAAAAALAAIAAAACAAAAAAAMAAIAAAADAAAAAAANAAIAAAAAAAAAAAAOAAIAAAADAAAAAAAAAAMAAAABAAAAAAABAAMAAAADAAAAAAACAAMAAAACAAAAAAADAAMAAAACAAAAAAAEAAMAAAACAAAAAAAFAAMAAAAAAAAAAAAGAAMAAAAAAAAAAAAHAAMAAAAAAAAAAAAIAAMAAAAAAAAAAAAJAAMAAAABAAAAAAAKAAMAAAAAAAAAAAALAAMAAAADAAAAAAAMAAMAAAADAAAAAAANAAMAAAABAAAAAAAOAAMAAAABAAAAAAAAAAQAAAADAAAAAAABAAQAAAADAAAAAAACAAQAAAADAAAAAAADAAQAAAAAAAAAAAAEAAQAAAADAAAAAAAFAAQAAAABAAAAAAAGAAQAAAAAAAAAAAAHAAQAAAAAAAAAAAAIAAQAAAADAAAAAAAJAAQAAAABAAAAAAAKAAQAAAACAAAAAAALAAQAAAADAAAAAAAMAAQAAAACAAAAAAANAAQAAAAAAAAAAAAOAAQAAAAAAAAAAAAAAAUAAAAAAAAAAAABAAUAAAABAAAAAAACAAUAAAACAAAAAAADAAUAAAABAAAAAAAEAAUAAAABAAAAAAAFAAUAAAADAAAAAAAGAAUAAAACAAAAAAAHAAUAAAAAAAAAAAAIAAUAAAABAAAAAAAJAAUAAAABAAAAAAAKAAUAAAADAAAAAAALAAUAAAAAAAAAAAAMAAUAAAACAAAAAAANAAUAAAADAAAAAAAOAAUAAAAAAAAAAAAAAAYAAAABAAAAAAABAAYAAAADAAAAAAACAAYAAAADAAAAAAADAAYAAAABAAAAAAAEAAYAAAABAAAAAAAFAAYAAAAAAAAAAAAGAAYAAAABAAAAAAAHAAYAAAACAAAAAAAIAAYAAAABAAAAAAAJAAYAAAAAAAAAAAAKAAYAAAABAAAAAAALAAYAAAACAAAAAAAMAAYAAAACAAAAAAANAAYAAAABAAAAAAAOAAYAAAAAAAAAAAAAAAcAAAABAAAAAAABAAcAAAABAAAAAAACAAcAAAADAAAAAAADAAcAAAADAAAAAAAEAAcAAAABAAAAAAAFAAcAAAABAAAAAAAGAAcAAAAAAAAAAAAHAAcAAAAAAAAAAAAIAAcAAAAAAAAAAAAJAAcAAAACAAAAAAAKAAcAAAAAAAAAAAALAAcAAAAAAAAAAAAMAAcAAAADAAAAAAANAAcAAAABAAAAAAAOAAcAAAABAAAAAAA=")
+tile_set = SubResource("TileSet_ctsws")
+
+[node name="@StaticBody2D@527" type="StaticBody2D" parent="Objects" unique_id=1717229636]
+position = Vector2(288, 27.5)
+
+[node name="@CollisionShape2D@526" type="CollisionShape2D" parent="Objects/@StaticBody2D@527" unique_id=1471644420]
+shape = SubResource("RectangleShape2D_0cri4")
+
+[node name="@StaticBody2D@529" type="StaticBody2D" parent="Objects" unique_id=1911385690]
+position = Vector2(288, 327.5)
+
+[node name="@CollisionShape2D@528" type="CollisionShape2D" parent="Objects/@StaticBody2D@529" unique_id=1904516627]
+shape = SubResource("RectangleShape2D_thtr6")
+
+[node name="@StaticBody2D@531" type="StaticBody2D" parent="Objects" unique_id=1566296339]
+position = Vector2(24, 180)
+
+[node name="@CollisionShape2D@530" type="CollisionShape2D" parent="Objects/@StaticBody2D@531" unique_id=558575958]
+shape = SubResource("RectangleShape2D_s4rni")
+
+[node name="@StaticBody2D@533" type="StaticBody2D" parent="Objects" unique_id=743809443]
+position = Vector2(552, 180)
+
+[node name="@CollisionShape2D@532" type="CollisionShape2D" parent="Objects/@StaticBody2D@533" unique_id=541502092]
+shape = SubResource("RectangleShape2D_43gus")
+
+[node name="@Sprite2D@534" type="Sprite2D" parent="Objects" unique_id=1478955402]
+texture_filter = 1
+position = Vector2(135, 190)
+scale = Vector2(1.6, 1.6)
+texture = SubResource("AtlasTexture_0pncp")
+
+[node name="@Sprite2D@535" type="Sprite2D" parent="Objects" unique_id=1421543781]
+texture_filter = 1
+position = Vector2(270, 120)
+scale = Vector2(1.7, 1.7)
+texture = ExtResource("6_acpxb")
+
+[node name="@Sprite2D@536" type="Sprite2D" parent="Objects" unique_id=26737902]
+texture_filter = 1
+position = Vector2(295, 206)
+scale = Vector2(1.4, 1.4)
+texture = ExtResource("7_dep3b")
+
+[node name="@Sprite2D@537" type="Sprite2D" parent="Objects" unique_id=164003638]
+modulate = Color(1, 0.84, 0.45, 1)
+texture_filter = 1
+position = Vector2(295, 188)
+scale = Vector2(2.2, 2.2)
+texture = ExtResource("8_cggu0")
+
+[node name="@Sprite2D@538" type="Sprite2D" parent="Objects" unique_id=2086732058]
+texture_filter = 1
+position = Vector2(432, 125)
+scale = Vector2(1.8, 1.8)
+texture = ExtResource("9_5dkoh")
+
+[node name="@Sprite2D@539" type="Sprite2D" parent="Objects" unique_id=1961422908]
+texture_filter = 1
+position = Vector2(425, 318)
+scale = Vector2(1.7, 1.7)
+texture = ExtResource("10_fspju")
+
+[node name="@Sprite2D@540" type="Sprite2D" parent="Objects" unique_id=446244995]
+modulate = Color(0.92, 0.64, 0.34, 1)
+z_index = 3
+texture_filter = 1
+position = Vector2(180, 150)
+scale = Vector2(1.4, 1.4)
+texture = SubResource("AtlasTexture_munx3")
+
+[node name="@Label@541" type="Label" parent="Objects" unique_id=1272341289]
+z_index = 20
+offset_left = 245.0
+offset_top = 31.0
+offset_right = 355.0
+offset_bottom = 54.0
+theme_override_colors/font_color = Color(1, 0.84, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_3uqqb")
+theme_override_font_sizes/font_size = 12
+text = "铁匠铺"
+horizontal_alignment = 1
+
+[node name="@Label@542" type="Label" parent="Objects" unique_id=2102179777]
+z_index = 20
+offset_left = 145.0
+offset_top = 102.0
+offset_right = 255.0
+offset_bottom = 125.0
+theme_override_colors/font_color = Color(0.96, 0.72, 0.46, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_3uqqb")
+theme_override_font_sizes/font_size = 7
+text = "铁匠奥托"
+horizontal_alignment = 1
+
+[node name="@Label@543" type="Label" parent="Objects" unique_id=943262211]
+z_index = 20
+offset_left = 261.0
+offset_top = 236.0
+offset_right = 371.0
+offset_bottom = 259.0
+theme_override_colors/font_color = Color(0.96, 0.78, 0.42, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_3uqqb")
+theme_override_font_sizes/font_size = 7
+text = "补给宝箱"
+horizontal_alignment = 1
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=969772321 instance=ExtResource("12_bsac3")]
+process_mode = 3
+layer = 20
+script = ExtResource("13_ua8ry")
+
+[node name="PauseMenu" type="CanvasLayer" parent="." unique_id=1350892242 instance=ExtResource("14_tdshb")]
+process_mode = 3
+layer = 30
+script = ExtResource("15_5rv3m")

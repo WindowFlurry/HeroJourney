@@ -13,6 +13,7 @@ const ITEM_NAMES := {
 	"vine": "焦枯藤蔓",
 	"material": "建材",
 	"mask": "灰烬护符",
+	"potion": "初级生命药水",
 	"warrior_weapon": "旧铁长剑",
 	"ranger_weapon": "猎弓",
 	"mage_weapon": "见习法杖",
@@ -26,8 +27,6 @@ const ITEM_CAPS := {
 	"herb": 5,
 }
 const HOTBAR_SIZE := 4
-const WHITE_DEER_TOWN_SCENE := "res://scenes/prologue/white_deer_town.tscn"
-const WHITE_DEER_GUILD_RETURN := Vector2(360, 190)
 const EQUIPMENT_SLOTS := ["helmet", "chest", "pants", "shoes"]
 
 var inventory := {
@@ -38,6 +37,7 @@ var inventory := {
 	"vine": 0,
 	"material": 0,
 	"mask": 0,
+	"potion": 0,
 	"warrior_weapon": 0,
 	"ranger_weapon": 0,
 	"mage_weapon": 0,
@@ -68,6 +68,8 @@ var boss_defeated := false
 # 《赤冠之龙》序章状态。旧剧情字段继续保留，只用于兼容旧玩法模块。
 var prologue_started := false
 var prologue_completed := false
+var prologue_intro_seen := false
+var player_title := ""
 var gareth_talked := false
 var profession := ""
 var profession_reselects := 0
@@ -82,6 +84,7 @@ var east_gate_cleared := false
 var prologue_scene_spawn := ""
 var prologue_travel := false
 var guild_registered := false
+var skill_points := 0
 var first_stele_lit := false
 var roland_defeated := false
 var second_stele_lit := false
@@ -107,8 +110,10 @@ var coast_chest_opened := false
 var coast_vault_opened := false
 var ska_defeated := false
 var third_stele_lit := false
+var valos_phase := 0
+var valos_defeated := false
+var all_main_completed := false
 var town_return_pending := false
-var pending_route_unlock := ""
 
 
 func _ready() -> void:
@@ -132,25 +137,32 @@ func quit_game() -> void:
 func return_to_white_deer_town() -> void:
 	if town_return_pending:
 		return
-	if get_tree().current_scene != null and get_tree().current_scene.scene_file_path == WHITE_DEER_TOWN_SCENE:
+	var target := "res://scenes/maps/white_deer_town_overworld.tscn"
+	var spawn_id := ""
+	var current_path := ""
+	if get_tree().current_scene != null:
+		current_path = get_tree().current_scene.scene_file_path
+	match current_path:
+		"res://scenes/maps/oathbreak_abbey_overworld.tscn":
+			target = "res://scenes/maps/route_130_overworld.tscn"
+			spawn_id = "east"
+		"res://scenes/maps/red_ash_coast_overworld.tscn":
+			target = "res://scenes/maps/route_140_overworld.tscn"
+			spawn_id = "south"
+		"res://scenes/maps/ember_crown_island_overworld.tscn":
+			target = "res://scenes/maps/red_ash_coast_overworld.tscn"
+			spawn_id = "east"
+	if current_path == target:
 		return
 	var player := get_tree().get_first_node_in_group("Player")
 	if player == null:
 		return
 	town_return_pending = true
-	var test_jump := get_tree().root.get_node_or_null("TestJump")
-	if test_jump != null and bool(test_jump.get("is_open")):
-		test_jump.call("close_menu")
-	var data: Dictionary = player.call("get_save_data")
-	data["position"] = [WHITE_DEER_GUILD_RETURN.x, WHITE_DEER_GUILD_RETURN.y]
-	SaveGame.pending_player_data = data
-	prologue_scene_spawn = "guild"
+	SaveGame.pending_player_data = player.call("get_save_data")
+	prologue_scene_spawn = spawn_id
 	prologue_travel = true
-	prologue_completed = true
-	if player.has_method("set_input_locked"):
-		player.call("set_input_locked", true)
 	get_tree().paused = false
-	get_tree().change_scene_to_file(WHITE_DEER_TOWN_SCENE)
+	get_tree().change_scene_to_file(target)
 
 
 func _notification(what: int) -> void:
@@ -363,7 +375,7 @@ func ensure_hotbar_defaults(fill_empty: bool = true) -> void:
 			"mage": "mage_weapon",
 		}.get(profession, ""),
 		"recruit_armor",
-		"herb",
+		"potion",
 		"silver_oath_sigil",
 	]
 	if fill_empty:
@@ -406,10 +418,6 @@ func apply_save_data(data: Dictionary) -> void:
 	if saved_inventory is Dictionary:
 		for id in inventory:
 			inventory[id] = int(saved_inventory.get(id, 0))
-		# 旧存档中的药水统一折算为草药
-		var legacy_potions := int(saved_inventory.get("potion", 0))
-		if legacy_potions > 0:
-			inventory["herb"] = mini(inventory["herb"] + legacy_potions, item_cap("herb"))
 	var flags = data.get("flags", {})
 	if flags is Dictionary:
 		bridge_repaired = bool(flags.get("bridge_repaired", false))
@@ -428,6 +436,8 @@ func apply_save_data(data: Dictionary) -> void:
 		boss_defeated = bool(flags.get("boss_defeated", false))
 		prologue_started = bool(flags.get("prologue_started", false))
 		prologue_completed = bool(flags.get("prologue_completed", false))
+		prologue_intro_seen = bool(flags.get("prologue_intro_seen", false))
+		player_title = str(flags.get("player_title", ""))
 		gareth_talked = bool(flags.get("gareth_talked", false))
 		profession = str(flags.get("profession", ""))
 		profession_reselects = int(flags.get("profession_reselects", 0))
@@ -440,6 +450,7 @@ func apply_save_data(data: Dictionary) -> void:
 		wave2_cleared = bool(flags.get("wave2_cleared", false))
 		east_gate_cleared = bool(flags.get("east_gate_cleared", flags.get("riftwing_defeated", false)))
 		guild_registered = bool(flags.get("guild_registered", false))
+		skill_points = int(flags.get("skill_points", 0))
 		first_stele_lit = bool(flags.get("first_stele_lit", false))
 		roland_defeated = bool(flags.get("roland_defeated", false))
 		second_stele_lit = bool(flags.get("second_stele_lit", false))
@@ -465,17 +476,9 @@ func apply_save_data(data: Dictionary) -> void:
 		coast_vault_opened = bool(flags.get("coast_vault_opened", false))
 		ska_defeated = bool(flags.get("ska_defeated", false))
 		third_stele_lit = bool(flags.get("third_stele_lit", false))
-		# 兼容旧存档：旧版没有 bridge_repair_stage 字段，Boss 击败即视为点碑。
-		# 新流程必须由玩家手动点燃第一关石碑，不能因为 Boss 已死就自动点亮。
-		if boss_defeated and not flags.has("bridge_repair_stage"):
-			first_stele_lit = true
-		# 兼容旧存档：旧版没有 monastery_bell_solved 字段。
-		# 新流程第二关石碑必须由玩家手动点燃。
-		if roland_defeated and not flags.has("monastery_bell_solved"):
-			second_stele_lit = true
-		# 兼容旧存档：旧版没有 coast_beam_aligned 字段；新流程第三关石碑要玩家手动点燃。
-		if ska_defeated and not flags.has("coast_beam_aligned"):
-			third_stele_lit = true
+		valos_phase = int(flags.get("valos_phase", 0))
+		valos_defeated = bool(flags.get("valos_defeated", false))
+		all_main_completed = bool(flags.get("all_main_completed", false))
 	var saved_hotbar = data.get("hotbar", [])
 	hotbar = ["", "", "", ""]
 	hotbar_counts = [0, 0, 0, 0]
@@ -485,8 +488,6 @@ func apply_save_data(data: Dictionary) -> void:
 	if has_saved_hotbar:
 		for i in mini(saved_hotbar.size(), HOTBAR_SIZE):
 			hotbar[i] = str(saved_hotbar[i])
-			if hotbar[i] == "potion":
-				hotbar[i] = "herb"
 		var saved_counts = data.get("hotbar_counts", [])
 		if saved_counts is Array and not saved_counts.is_empty():
 			for i in mini(saved_counts.size(), HOTBAR_SIZE):
@@ -537,6 +538,8 @@ func reset_state() -> void:
 	boss_defeated = false
 	prologue_started = false
 	prologue_completed = false
+	prologue_intro_seen = false
+	player_title = ""
 	gareth_talked = false
 	profession = ""
 	profession_reselects = 0
@@ -548,7 +551,10 @@ func reset_state() -> void:
 	wave1_cleared = false
 	wave2_cleared = false
 	east_gate_cleared = false
+	prologue_scene_spawn = ""
+	prologue_travel = false
 	guild_registered = false
+	skill_points = 0
 	first_stele_lit = false
 	roland_defeated = false
 	second_stele_lit = false
@@ -574,10 +580,10 @@ func reset_state() -> void:
 	coast_vault_opened = false
 	ska_defeated = false
 	third_stele_lit = false
-	prologue_scene_spawn = ""
-	prologue_travel = false
+	valos_phase = 0
+	valos_defeated = false
+	all_main_completed = false
 	town_return_pending = false
-	pending_route_unlock = ""
 	inventory_changed.emit()
 
 func find_reachable_position(pos: Vector2, max_radius: float = 32.0) -> Vector2:

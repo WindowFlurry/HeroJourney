@@ -10,7 +10,6 @@ const WEAPON_DATA := {
 	"sword": {"name": "剑", "damage": 6, "interval": 0.45, "reach": 28.0},
 }
 const ATTACK_UPGRADE_CAP := 8
-const CAMPFIRE_HEAL_RATE := 10.0
 const PROLOGUE_PROJECTILE: PackedScene = preload("res://scenes/prologue/prologue_projectile.tscn")
 
 const PROFESSION_DATA := {
@@ -101,9 +100,6 @@ var has_sword := false
 var current_weapon := "fist"
 var herb_hold := 0.0
 var herb_hold_used := false
-var knockback_timer := 0.0
-var knockback_dir := Vector2.ZERO
-var knockback_speed := 260.0
 var shake_time := 0.0
 var shake_strength := 0.0
 var hitstop_active := false
@@ -124,11 +120,7 @@ var weapon_skill_cd_timer := 0.0
 var selected_quick_slot := 0
 var base_armor_equipped := false
 var mage_charge_timer := 0.0
-var campfire_heal_accum := 0.0
-var campfire_plus_timer := 0.0
 var last_hit_from_boss := false
-var holy_blessing_timer := 0.0
-var holy_blessing_bonus := 0
 
 const LOST_BAG_SCENE: PackedScene = preload("res://scenes/level/lost_bag.tscn")
 const LOST_ITEM_IDS := ["gland", "shell", "slime", "herb", "vine"]
@@ -177,18 +169,10 @@ func _physics_process(delta: float) -> void:
 		invulnerable_timer -= delta
 	if weapon_skill_cd_timer > 0.0:
 		weapon_skill_cd_timer -= delta
-	if holy_blessing_timer > 0.0:
-		holy_blessing_timer = maxf(0.0, holy_blessing_timer - delta)
 
 	if input_locked:
 		direction = Vector2.ZERO
 		velocity = Vector2.ZERO
-		animation()
-		return
-	if knockback_timer > 0.0:
-		knockback_timer -= delta
-		velocity = knockback_dir * knockback_speed
-		move_and_slide()
 		animation()
 		return
 	if mage_charge_timer > 0.0:
@@ -248,7 +232,7 @@ func _physics_process(delta: float) -> void:
 		animation()
 		return
 
-	if Input.is_action_just_pressed("action") and attack_cooldown <= 0.0:
+	if Input.is_action_pressed("action") and attack_cooldown <= 0.0:
 		_attack()
 	if Input.is_action_just_pressed("interact"):
 		_pickup_nearby()
@@ -342,7 +326,7 @@ func _attack_as_profession() -> void:
 		var color := Color(0.95, 0.82, 0.38) if profession == "ranger" else Color(0.55, 0.8, 1.0)
 		_fire_prologue_projectile(
 			mouse_direction,
-			get_weapon_damage(),
+			int(data["damage"]),
 			speed,
 			color,
 			3.0,
@@ -350,7 +334,7 @@ func _attack_as_profession() -> void:
 			"arrow" if profession == "ranger" else "orb",
 		)
 		return
-	if _hit_enemies(float(data["reach"]), get_weapon_damage(), mouse_direction):
+	if _hit_enemies(float(data["reach"]), int(data["damage"]), mouse_direction):
 		Sfx.play("hit")
 		_shake_screen(2.0, 0.12)
 		_hit_stop(0.05)
@@ -391,8 +375,8 @@ func _use_selected_quick_action() -> void:
 		return
 	if item_id == get_profession_weapon_item():
 		_use_profession_weapon_skill()
-	elif item_id == "herb":
-		_use_herb(true)
+	elif item_id == "potion":
+		_use_potion(true)
 	else:
 		var hud := get_tree().get_first_node_in_group("HUD")
 		if hud != null:
@@ -590,23 +574,17 @@ func _hit_enemies(reach: float, damage: int, dir: Vector2, stagger: float = 0.0)
 		if enemy_node == null or enemy_node.is_queued_for_deletion():
 			continue
 		var hit := false
-		var multiplier := 1.0
-		if enemy_node.has_method("get_hit_info"):
-			var info = enemy_node.call("get_hit_info", global_position, dir, reach)
-			hit = bool(info.get("hit", false))
-			multiplier = float(info.get("multiplier", 1.0))
-		elif enemy_node.has_method("is_hit_by_attack"):
+		if enemy_node.has_method("is_hit_by_attack"):
 			hit = bool(enemy_node.call("is_hit_by_attack", global_position, dir, reach))
 		else:
 			var to_enemy: Vector2 = enemy_node.global_position - global_position
 			hit = to_enemy.length() <= reach and to_enemy.dot(dir) > 0.0
 		if hit:
 			hit_any = true
-			var final_damage := maxi(1, int(round(float(damage) * multiplier)))
 			if enemy_node.has_method("take_damage_from"):
-				enemy_node.call("take_damage_from", final_damage, global_position)
+				enemy_node.call("take_damage_from", damage, global_position)
 			else:
-				enemy_node.call("take_damage", final_damage)
+				enemy_node.call("take_damage", damage)
 			if stagger > 0.0 and enemy_node.has_method("apply_stagger"):
 				enemy_node.call("apply_stagger", stagger)
 	return hit_any
@@ -633,11 +611,14 @@ func _dash_damage() -> void:
 		if dash_hit.has(id):
 			continue
 		var hit_center := enemy_node.global_position
+		var is_boss_target: bool = enemy_node.get("is_boss") == true
 		if enemy_node.is_in_group("TrainingDummies"):
 			hit_center += Vector2(0, -16)
+		elif is_boss_target:
+			hit_center += Vector2(0, -66)
 		else:
 			hit_center += Vector2(0, -11)
-		if hit_center.distance_to(global_position) > dash_hit_radius + 3.0:
+		if hit_center.distance_to(global_position) > dash_hit_radius + (24.0 if is_boss_target else 3.0):
 			continue
 		dash_hit[id] = true
 		if enemy_node.has_method("take_damage_from"):
@@ -684,8 +665,7 @@ func _die() -> void:
 	shake_time = 0.0
 	shake_strength = 0.0
 	$Camera2D.offset = Vector2.ZERO
-	# 被 Boss 击败不掉落素材；序章与普通怪战斗仍按原规则处理
-	if not last_hit_from_boss and not prologue_mode:
+	if profession.is_empty():
 		_drop_lost_items()
 	died.emit()
 
@@ -860,17 +840,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func get_weapon_damage() -> int:
-	var bonus := holy_blessing_bonus if holy_blessing_timer > 0.0 else 0
 	if not profession.is_empty():
-		# 主岛的“攻击 +10%”合成升级同样作用于职业武器
-		var base := float(PROFESSION_DATA[profession]["damage"])
-		return maxi(1, int(round(base * (1.0 + attack_upgrades * 0.1))) + bonus)
-	return maxi(1, get_weapon_damage_for_upgrades(attack_upgrades) + bonus)
-
-
-func apply_holy_blessing(duration: float = 60.0, bonus: int = 3) -> void:
-	holy_blessing_timer = maxf(holy_blessing_timer, duration)
-	holy_blessing_bonus = maxi(holy_blessing_bonus, bonus)
+		return int(PROFESSION_DATA[profession]["damage"])
+	return get_weapon_damage_for_upgrades(attack_upgrades)
 
 
 func get_weapon_damage_for_upgrades(upgrades: int) -> int:
@@ -943,59 +915,62 @@ func _pickup_nearby() -> void:
 		item.call("collect")
 
 
-func campfire_heal(delta: float) -> void:
-	if dead:
+func _use_herb() -> void:
+	if not profession.is_empty():
+		_use_potion(false)
 		return
 	if health >= max_health:
-		campfire_heal_accum = 0.0
 		return
-	campfire_heal_accum += delta * CAMPFIRE_HEAL_RATE
-	var amount := int(campfire_heal_accum)
-	if amount > 0:
-		campfire_heal_accum -= float(amount)
-		health = mini(health + amount, max_health)
-		health_changed.emit(health, max_health)
-	campfire_plus_timer -= delta
-	if campfire_plus_timer <= 0.0:
-		campfire_plus_timer = 0.6
-		_spawn_campfire_plus()
-
-
-func campfire_heal_stop() -> void:
-	campfire_heal_accum = 0.0
-	campfire_plus_timer = 0.0
-
-
-func _spawn_campfire_plus() -> void:
-	if DisplayServer.get_name() == "headless":
+	if int(Global.inventory.get("herb", 0)) <= 0:
 		return
-	var plus := Sprite2D.new()
-	plus.texture = heal_plus.texture
-	plus.modulate = Color(0.45, 1.0, 0.55, 1.0)
-	plus.z_index = 3
-	get_parent().add_child(plus)
-	plus.global_position = global_position + Vector2(randf_range(-6.0, 6.0), -16.0)
-	var t := plus.create_tween()
-	t.set_parallel(true)
-	t.tween_property(plus, "position:y", plus.position.y - 18.0, 0.7)
-	t.tween_property(plus, "modulate:a", 0.0, 0.7)
-	t.chain().tween_callback(plus.queue_free)
+	Global.remove_items({"herb": 1})
+	var healed := mini(health + herb_heal_amount, max_health) - health
+	health = mini(health + herb_heal_amount, max_health)
+	health_changed.emit(health, max_health)
+	Global.spawn_float_text(global_position + Vector2(0, -30), "+%d" % healed, Color(0.5, 1.0, 0.6), 9, 16.0, 0.6)
+	Sfx.play("heal")
+	_show_heal_effect()
 
 
-func _use_herb(from_hotbar: bool = false) -> void:
+func _use_potion(from_hotbar: bool) -> void:
 	if dead or health >= max_health:
+		return
+	var available := int(Global.hotbar_counts[selected_quick_slot]) if from_hotbar else int(Global.inventory.get("potion", 0))
+	if available <= 0:
+		var hud := get_tree().get_first_node_in_group("HUD")
+		if hud != null:
+			hud.call("show_notice", "没有初级生命药水")
 		return
 	if from_hotbar:
 		if not Global.consume_hotbar_item(selected_quick_slot, 1):
 			return
 	else:
-		if int(Global.inventory.get("herb", 0)) <= 0:
-			return
-		Global.remove_items({"herb": 1})
-	var healed := mini(health + herb_heal_amount, max_health) - health
-	health = mini(health + herb_heal_amount, max_health)
+		Global.remove_items({"potion": 1})
+	var healed := mini(health + 30, max_health) - health
+	health = mini(health + 30, max_health)
 	health_changed.emit(health, max_health)
 	Global.spawn_float_text(global_position + Vector2(0, -30), "+%d" % healed, Color(0.5, 1.0, 0.6), 9, 16.0, 0.6)
+	Sfx.play("heal")
+	_show_heal_effect()
+
+
+func heal_by(amount: int) -> void:
+	if dead or amount <= 0:
+		return
+	var before := health
+	health = mini(health + amount, max_health)
+	var healed := health - before
+	if healed <= 0:
+		return
+	health_changed.emit(health, max_health)
+	Global.spawn_float_text(
+		global_position + Vector2(0, -30),
+		"+%d" % healed,
+		Color(0.5, 1.0, 0.6),
+		9,
+		16.0,
+		0.6,
+	)
 	Sfx.play("heal")
 	_show_heal_effect()
 
@@ -1024,10 +999,8 @@ func _hide_heal_effect() -> void:
 func revive_at_camp() -> void:
 	health = max_health
 	mage_charge_timer = 0.0
-	last_hit_from_boss = false
 	global_position = spawn_position
 	velocity = Vector2.ZERO
-	input_locked = false
 	invulnerable_timer = invulnerable_time
 	dead = false
 	health_changed.emit(health, max_health)
@@ -1040,14 +1013,6 @@ func set_input_locked(locked: bool) -> void:
 	if locked:
 		direction = Vector2.ZERO
 		velocity = Vector2.ZERO
-
-
-func apply_knockback(dir: Vector2, force_speed: float = 260.0, duration: float = 0.28) -> void:
-	if dead or input_locked or dash_timer > 0.0 or dir == Vector2.ZERO:
-		return
-	knockback_dir = dir.normalized()
-	knockback_speed = force_speed
-	knockback_timer = duration
 
 
 func get_save_data() -> Dictionary:
@@ -1109,20 +1074,6 @@ func debug_set_health(value: int) -> void:
 		return
 	health = clampi(value, 1, max_health)
 	health_changed.emit(health, max_health)
-
-
-func heal_by(amount: int) -> void:
-	if dead or amount <= 0:
-		return
-	var before := health
-	health = mini(health + amount, max_health)
-	var healed := health - before
-	if healed <= 0:
-		return
-	health_changed.emit(health, max_health)
-	Global.spawn_float_text(global_position + Vector2(0, -30), "+%d" % healed, Color(0.5, 1.0, 0.6), 9, 16.0, 0.6)
-	Sfx.play("heal")
-	_show_heal_effect()
 
 
 func _flash_damage() -> void:

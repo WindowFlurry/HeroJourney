@@ -213,7 +213,7 @@ func _on_continue() -> void:
 	if SaveGame.load_into_global():
 		var scene_path := SaveGame.pending_scene_path
 		if scene_path.is_empty():
-			scene_path = "res://scenes/prologue/grayfir_village.tscn"
+			scene_path = "res://scenes/level/game.tscn"
 		get_tree().change_scene_to_file(scene_path)
 
 
@@ -227,9 +227,10 @@ func _on_new_game() -> void:
 func _start_new_game() -> void:
 	SaveGame.delete_save()
 	Global.reset_state()
+	QuestSystem.reset_state(false)
 	SaveGame.pending_player_data = {}
 	Global.prologue_started = true
-	get_tree().change_scene_to_file("res://scenes/prologue/grayfir_village.tscn")
+	get_tree().change_scene_to_file("res://scenes/level/game.tscn")
 
 
 func _open_settings() -> void:

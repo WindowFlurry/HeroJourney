@@ -18,6 +18,7 @@ var transitioning := false
 
 
 func _ready() -> void:
+	Global.town_return_pending = false
 	loaded_from_save = not SaveGame.pending_player_data.is_empty()
 	_create_runtime()
 	player.prologue_mode = true
@@ -26,20 +27,30 @@ func _ready() -> void:
 		player.call("setup_profession", Global.profession, false)
 	hud.revive_requested.connect(_on_revive_requested)
 	on_scene_ready()
+	QuestSystem.call_deferred("announce_current_chapter")
 
 
 func _create_runtime() -> void:
-	objects = Node2D.new()
-	objects.name = "Objects"
-	add_child(objects)
-	player = PLAYER_SCENE.instantiate()
+	player = get_node_or_null("Player")
+	objects = get_node_or_null("Objects") as Node2D
+	if player == null:
+		if objects == null:
+			objects = Node2D.new()
+			objects.name = "Objects"
+			add_child(objects)
+		player = objects.get_node_or_null("Player")
+		if player == null:
+			player = PLAYER_SCENE.instantiate()
+			objects.add_child(player)
 	player.z_index = 10
-	objects.add_child(player)
-	hud = HUD_SCENE.instantiate()
-	add_child(hud)
-	var pause_menu := PAUSE_SCENE.instantiate()
-	pause_menu.name = "PauseMenu"
-	add_child(pause_menu)
+	hud = get_node_or_null("HUD")
+	if hud == null:
+		hud = HUD_SCENE.instantiate()
+		add_child(hud)
+	if get_node_or_null("PauseMenu") == null:
+		var pause_menu := PAUSE_SCENE.instantiate()
+		pause_menu.name = "PauseMenu"
+		add_child(pause_menu)
 
 
 func on_scene_ready() -> void:
@@ -49,7 +60,12 @@ func on_scene_ready() -> void:
 func _process(delta: float) -> void:
 	if transitioning:
 		return
-	if bool(hud.get("dialog_active")) or bool(hud.get("select_active")) or bool(hud.get("test_menu_open")) or bool(hud.get("character_open")) or bool(hud.get("death_open")):
+	var modal_open := false
+	for property_name in ["dialog_active", "select_active", "test_menu_open", "character_open", "death_open"]:
+		if hud.get(property_name) == true:
+			modal_open = true
+			break
+	if modal_open:
 		hud.call("clear_interaction")
 		return
 	on_scene_process(delta)

@@ -8,20 +8,23 @@ const PROFESSION_CARDS := [
 	{
 		"id": "warrior",
 		"name": "战士",
+		"tag": "推荐新手",
 		"color": Color(0.96, 0.62, 0.3),
-		"body": "近战 / 承伤 / 击退\n生命 120  防御 3\n旧铁长剑\n{dash}：破阵冲锋\n{weapon_skill}：横斩",
+		"body": "近战 / 承伤 / 击退\n生命 120  防御 3\n旧铁长剑\nZ：破阵冲锋\n右键：横斩",
 	},
 	{
 		"id": "ranger",
 		"name": "游侠",
+		"tag": "机动",
 		"color": Color(0.56, 0.88, 0.44),
-		"body": "中距 / 机动 / 持续输出\n生命 95  防御 2\n猎弓\n{dash}：翻滚\n{weapon_skill}：三连射",
+		"body": "中距 / 机动 / 持续输出\n生命 95  防御 2\n猎弓\nZ：翻滚\n右键：三连射",
 	},
 	{
 		"id": "mage",
 		"name": "法师",
+		"tag": "爆发",
 		"color": Color(0.55, 0.72, 1.0),
-		"body": "远程 / 爆发 / 位移\n生命 85  防御 1\n见习法杖\n{dash}：闪现\n{weapon_skill}：蓄力火球",
+		"body": "远程 / 爆发 / 位移\n生命 85  防御 1\n见习法杖\nZ：闪现\n右键：蓄力火球",
 	},
 ]
 const CHARACTER_UI_SCENE: PackedScene = preload("res://scenes/prologue/character_ui.tscn")
@@ -54,10 +57,8 @@ var dialog_body: Label
 var dialog_button: Button
 var select_overlay: Control
 var select_cards: HBoxContainer
-var select_title: Label
 var select_confirm: Button
 var selected_profession := ""
-var select_single := false
 var allow_profession_cancel := false
 var character_ui: Control
 var death_overlay: Control
@@ -65,7 +66,6 @@ var banner_label: Label
 var banner_subtitle: Label
 var dialog_active := false
 var select_active := false
-var test_menu_open := false
 var character_open := false
 var death_open := false
 var _notice_generation := 0
@@ -78,12 +78,63 @@ func _ready() -> void:
 	add_to_group("HUD")
 	ui_font = SystemFont.new()
 	ui_font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
-	_build()
+	if has_node("Root"):
+		_bind_static_ui()
+	else:
+		_build()
 	player = get_tree().get_first_node_in_group("Player")
 	if player != null:
 		player.health_changed.connect(_on_health_changed)
 		player.died.connect(_on_player_died)
 		_on_health_changed(player.health, player.max_health)
+
+
+func _bind_static_ui() -> void:
+	root = get_node("Root")
+	health_bar = root.find_child("HealthBar", true, false)
+	health_text = root.find_child("HealthText", true, false)
+	profession_label = root.find_child("Profession", true, false)
+	objective_panel = root.find_child("ObjectivePanel", true, false)
+	objective_label = root.find_child("ObjectiveLabel", true, false)
+	interaction_label = root.find_child("InteractionLabel", true, false)
+	tutorial_panel = root.find_child("TutorialPanel", true, false)
+	tutorial_label = root.find_child("TutorialLabel", true, false)
+	notice_panel = root.find_child("NoticePanel", true, false)
+	notice_label = root.find_child("NoticeLabel", true, false)
+	quick_panel = root.find_child("QuickPanel", true, false)
+	for i in 4:
+		var slot := root.find_child("QuickSlot%d" % i, true, false)
+		quick_slots.append(slot)
+		quick_labels.append(slot.get_node("Text"))
+		quick_keys.append(slot.get_node("Key"))
+		_connect_once(slot, "item_dropped", _on_hotbar_drop)
+	skill_panel = root.find_child("SkillPanel", true, false)
+	skill_name_label = root.find_child("SkillName", true, false)
+	skill_key_label = root.find_child("SkillKey", true, false)
+	skill_fill = root.find_child("SkillFill", true, false)
+	banner_label = root.find_child("BannerTitle", true, false)
+	banner_subtitle = root.find_child("BannerSubtitle", true, false)
+	dialog_panel = root.find_child("DialogPanel", true, false)
+	dialog_title = root.find_child("DialogTitle", true, false)
+	dialog_body = root.find_child("DialogBody", true, false)
+	dialog_button = root.find_child("DialogContinue", true, false)
+	select_overlay = root.find_child("ProfessionSelect", true, false)
+	select_cards = root.find_child("SelectCards", true, false)
+	select_confirm = root.find_child("ConfirmProfession", true, false)
+	character_ui = root.find_child("CharacterUI", true, false)
+	death_overlay = root.find_child("DeathOverlay", true, false)
+	_connect_once(dialog_button, "pressed", close_dialog)
+	_connect_once(select_confirm, "pressed", _confirm_profession)
+	_connect_once(select_overlay.get_node("Cancel"), "pressed", _cancel_profession)
+	_connect_once(character_ui, "closed", _on_character_closed)
+	_connect_once(death_overlay.get_node("ReviveButton"), "pressed", _on_revive_pressed)
+	for card in select_cards.get_children():
+		_connect_once(card, "gui_input", _on_card_gui_input.bind(str(PROFESSION_CARDS[card.get_index()]["id"])))
+
+
+func _connect_once(source: Object, signal_name: StringName, target: Callable) -> void:
+	if not source.is_connected(signal_name, target):
+		source.connect(signal_name, target)
 
 
 func _process(delta: float) -> void:
@@ -137,6 +188,7 @@ func _button(text: String, size: int = 7) -> Button:
 
 func _build() -> void:
 	root = Control.new()
+	root.name = "Root"
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
@@ -161,11 +213,13 @@ func _build_health() -> void:
 	root.add_child(panel)
 
 	profession_label = _label("见习冒险者", 6, Color(1.0, 0.82, 0.45))
+	profession_label.name = "Profession"
 	profession_label.position = Vector2(5, 1)
 	profession_label.size = Vector2(108, 9)
 	panel.add_child(profession_label)
 
 	health_bar = ProgressBar.new()
+	health_bar.name = "HealthBar"
 	health_bar.position = Vector2(5, 12)
 	health_bar.size = Vector2(108, 8)
 	health_bar.show_percentage = false
@@ -174,6 +228,7 @@ func _build_health() -> void:
 	panel.add_child(health_bar)
 
 	health_text = _label("", 6, Color(1.0, 0.93, 0.82))
+	health_text.name = "HealthText"
 	health_text.position = Vector2(5, 11)
 	health_text.size = Vector2(108, 9)
 	health_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -183,12 +238,14 @@ func _build_health() -> void:
 
 func _build_objective() -> void:
 	objective_panel = Panel.new()
+	objective_panel.name = "ObjectivePanel"
 	objective_panel.position = Vector2(92, 6)
 	objective_panel.size = Vector2(296, 23)
 	objective_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	objective_panel.add_theme_stylebox_override("panel", _style(Color(0.04, 0.035, 0.03, 0.78), Color(0.73, 0.55, 0.24, 0.68)))
 	root.add_child(objective_panel)
 	objective_label = _label("序章 · 灰杉村的黎明", 7, Color(1.0, 0.9, 0.64))
+	objective_label.name = "ObjectiveLabel"
 	objective_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	objective_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -197,6 +254,7 @@ func _build_objective() -> void:
 
 func _build_prompts() -> void:
 	interaction_label = _label("", 7, Color(1.0, 0.9, 0.62))
+	interaction_label.name = "InteractionLabel"
 	interaction_label.position = Vector2(80, 211)
 	interaction_label.size = Vector2(320, 12)
 	interaction_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -204,6 +262,7 @@ func _build_prompts() -> void:
 	root.add_child(interaction_label)
 
 	tutorial_panel = Panel.new()
+	tutorial_panel.name = "TutorialPanel"
 	tutorial_panel.position = Vector2(74, 218)
 	tutorial_panel.size = Vector2(332, 16)
 	tutorial_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -211,12 +270,14 @@ func _build_prompts() -> void:
 	tutorial_panel.visible = false
 	root.add_child(tutorial_panel)
 	tutorial_label = _label("", 6, Color(0.96, 0.9, 0.74))
+	tutorial_label.name = "TutorialLabel"
 	tutorial_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tutorial_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tutorial_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tutorial_panel.add_child(tutorial_label)
 
 	notice_panel = Panel.new()
+	notice_panel.name = "NoticePanel"
 	notice_panel.position = Vector2(110, 51)
 	notice_panel.size = Vector2(260, 20)
 	notice_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -224,6 +285,7 @@ func _build_prompts() -> void:
 	notice_panel.visible = false
 	root.add_child(notice_panel)
 	notice_label = _label("", 7, Color(1.0, 0.87, 0.55))
+	notice_label.name = "NoticeLabel"
 	notice_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notice_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -232,6 +294,7 @@ func _build_prompts() -> void:
 
 func _build_quickbar() -> void:
 	quick_panel = Panel.new()
+	quick_panel.name = "QuickPanel"
 	quick_panel.position = Vector2(185, 232)
 	quick_panel.size = Vector2(110, 27)
 	quick_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -239,6 +302,7 @@ func _build_quickbar() -> void:
 	root.add_child(quick_panel)
 
 	var row := HBoxContainer.new()
+	row.name = "QuickRow"
 	row.position = Vector2(4, 3)
 	row.size = Vector2(102, 21)
 	row.add_theme_constant_override("separation", 3)
@@ -246,6 +310,7 @@ func _build_quickbar() -> void:
 	quick_panel.add_child(row)
 	for i in Global.HOTBAR_SIZE:
 		var slot := Panel.new()
+		slot.name = "QuickSlot%d" % i
 		slot.custom_minimum_size = Vector2(23, 21)
 		slot.set_script(HOTBAR_SLOT_SCRIPT)
 		slot.call("setup", i)
@@ -253,6 +318,7 @@ func _build_quickbar() -> void:
 		slot.add_theme_stylebox_override("panel", _style(Color(0.08, 0.06, 0.04, 0.9), Color(0.32, 0.25, 0.16), 2))
 		row.add_child(slot)
 		var text := _label("", 5, Color(0.94, 0.88, 0.75))
+		text.name = "Text"
 		text.position = Vector2(1, 3)
 		text.size = Vector2(21, 14)
 		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -260,6 +326,7 @@ func _build_quickbar() -> void:
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		slot.add_child(text)
 		var key := _label("", 4, Color(1.0, 0.82, 0.46))
+		key.name = "Key"
 		key.position = Vector2(1, 0)
 		key.size = Vector2(20, 7)
 		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -271,22 +338,26 @@ func _build_quickbar() -> void:
 
 func _build_skill() -> void:
 	skill_panel = Panel.new()
+	skill_panel.name = "SkillPanel"
 	skill_panel.position = Vector2(385, 229)
 	skill_panel.size = Vector2(84, 31)
 	skill_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	skill_panel.add_theme_stylebox_override("panel", _style(Color(0.04, 0.03, 0.025, 0.9), Color(0.58, 0.45, 0.25)))
 	root.add_child(skill_panel)
 	skill_name_label = _label("职业技能", 6, Color(1.0, 0.88, 0.6))
+	skill_name_label.name = "SkillName"
 	skill_name_label.position = Vector2(4, 2)
 	skill_name_label.size = Vector2(76, 10)
 	skill_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	skill_panel.add_child(skill_name_label)
 	skill_key_label = _label("", 5, Color(0.88, 0.8, 0.65))
+	skill_key_label.name = "SkillKey"
 	skill_key_label.position = Vector2(4, 12)
 	skill_key_label.size = Vector2(76, 8)
 	skill_key_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	skill_panel.add_child(skill_key_label)
 	skill_fill = ColorRect.new()
+	skill_fill.name = "SkillFill"
 	skill_fill.color = Color(0.78, 0.46, 0.16, 0.92)
 	skill_fill.position = Vector2(3, 29)
 	skill_fill.size = Vector2(78, 1.5)
@@ -296,12 +367,14 @@ func _build_skill() -> void:
 
 func _build_banner() -> void:
 	banner_label = _label("", 20, Color(1.0, 0.76, 0.4))
+	banner_label.name = "BannerTitle"
 	banner_label.position = Vector2(40, 92)
 	banner_label.size = Vector2(400, 35)
 	banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner_label.visible = false
 	root.add_child(banner_label)
 	banner_subtitle = _label("", 8, Color(0.96, 0.88, 0.72))
+	banner_subtitle.name = "BannerSubtitle"
 	banner_subtitle.position = Vector2(60, 128)
 	banner_subtitle.size = Vector2(360, 18)
 	banner_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -311,6 +384,7 @@ func _build_banner() -> void:
 
 func _build_dialog() -> void:
 	dialog_panel = Panel.new()
+	dialog_panel.name = "DialogPanel"
 	dialog_panel.position = Vector2(80, 176)
 	dialog_panel.size = Vector2(320, 43)
 	dialog_panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -318,15 +392,18 @@ func _build_dialog() -> void:
 	dialog_panel.visible = false
 	root.add_child(dialog_panel)
 	dialog_title = _label("", 7, Color(1.0, 0.76, 0.36))
+	dialog_title.name = "DialogTitle"
 	dialog_title.position = Vector2(8, 4)
 	dialog_title.size = Vector2(304, 10)
 	dialog_panel.add_child(dialog_title)
 	dialog_body = _label("", 6, Color(0.94, 0.9, 0.82))
+	dialog_body.name = "DialogBody"
 	dialog_body.position = Vector2(8, 15)
 	dialog_body.size = Vector2(304, 18)
 	dialog_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dialog_panel.add_child(dialog_body)
 	dialog_button = _button("继续", 6)
+	dialog_button.name = "DialogContinue"
 	dialog_button.position = Vector2(273, 31)
 	dialog_button.size = Vector2(42, 12)
 	dialog_button.custom_minimum_size = Vector2(42, 12)
@@ -336,6 +413,7 @@ func _build_dialog() -> void:
 
 func _build_profession_select() -> void:
 	select_overlay = Control.new()
+	select_overlay.name = "ProfessionSelect"
 	select_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	select_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	select_overlay.visible = false
@@ -344,28 +422,25 @@ func _build_profession_select() -> void:
 	dim.color = Color(0.015, 0.012, 0.01, 0.86)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	select_overlay.add_child(dim)
-	select_title = _label("选择你的职业", 15, Color(1.0, 0.82, 0.46))
-	select_title.position = Vector2(35, 24)
-	select_title.size = Vector2(410, 22)
-	select_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	select_overlay.add_child(select_title)
+	var title := _label("选择你的职业", 15, Color(1.0, 0.82, 0.46))
+	title.position = Vector2(35, 24)
+	title.size = Vector2(410, 22)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	select_overlay.add_child(title)
 	var subtitle := _label("职业决定初始生命、防御、武器与战斗方式", 7, Color(0.78, 0.72, 0.62))
 	subtitle.position = Vector2(35, 48)
 	subtitle.size = Vector2(410, 12)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	select_overlay.add_child(subtitle)
-	var esc_hint := _label("[%s] 退出" % Settings.binding_text("pause"), 6, Color(0.68, 0.62, 0.52))
-	esc_hint.position = Vector2(370, 24)
-	esc_hint.size = Vector2(80, 12)
-	esc_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	select_overlay.add_child(esc_hint)
 	select_cards = HBoxContainer.new()
+	select_cards.name = "SelectCards"
 	select_cards.position = Vector2(31, 70)
 	select_cards.size = Vector2(418, 132)
 	select_cards.add_theme_constant_override("separation", 9)
 	select_overlay.add_child(select_cards)
 	for card_data in PROFESSION_CARDS:
 		var card := Panel.new()
+		card.name = "Card%d" % select_cards.get_child_count()
 		card.custom_minimum_size = Vector2(133, 128)
 		card.mouse_filter = Control.MOUSE_FILTER_STOP
 		card.gui_input.connect(_on_card_gui_input.bind(str(card_data["id"])))
@@ -375,18 +450,21 @@ func _build_profession_select() -> void:
 		name_label.size = Vector2(120, 14)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		card.add_child(name_label)
-		var body_text := str(card_data["body"])
-		body_text = body_text.replace("{dash}", Settings.binding_text("dash"))
-		body_text = body_text.replace("{weapon_skill}", Settings.binding_text("weapon_skill"))
-		var body := _label(body_text, 6, Color(0.9, 0.86, 0.77))
-		body.position = Vector2(8, 24)
-		body.size = Vector2(117, 96)
+		var tag := _label(str(card_data["tag"]), 5, Color(0.2, 0.12, 0.04))
+		tag.position = Vector2(43, 20)
+		tag.size = Vector2(48, 9)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		card.add_child(tag)
+		var body := _label(str(card_data["body"]), 6, Color(0.9, 0.86, 0.77))
+		body.position = Vector2(8, 34)
+		body.size = Vector2(117, 86)
 		body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		card.add_child(body)
 		card.set_meta("base_color", card_data["color"])
 		_refresh_card_style(card, false)
 	select_confirm = _button("确认职业", 8)
+	select_confirm.name = "ConfirmProfession"
 	select_confirm.position = Vector2(183, 215)
 	select_confirm.size = Vector2(114, 23)
 	select_confirm.custom_minimum_size = Vector2(114, 23)
@@ -403,12 +481,14 @@ func _build_profession_select() -> void:
 
 func _build_character() -> void:
 	character_ui = CHARACTER_UI_SCENE.instantiate()
+	character_ui.name = "CharacterUI"
 	root.add_child(character_ui)
 	character_ui.closed.connect(_on_character_closed)
 
 
 func _build_death() -> void:
 	death_overlay = Control.new()
+	death_overlay.name = "DeathOverlay"
 	death_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	death_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	death_overlay.visible = false
@@ -422,12 +502,13 @@ func _build_death() -> void:
 	title.size = Vector2(300, 32)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	death_overlay.add_child(title)
-	var hint := _label("在最近的检查点复活，职业与物品不会丢失", 7, Color(0.9, 0.82, 0.7))
+	var hint := _label("在广场检查点复活，职业与物品不会丢失", 7, Color(0.9, 0.82, 0.7))
 	hint.position = Vector2(90, 128)
 	hint.size = Vector2(300, 15)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	death_overlay.add_child(hint)
 	var revive := _button("在检查点复活", 8)
+	revive.name = "ReviveButton"
 	revive.position = Vector2(185, 154)
 	revive.size = Vector2(110, 23)
 	revive.pressed.connect(_on_revive_pressed)
@@ -527,20 +608,8 @@ func open_profession_select(current_id: String = "", allow_cancel: bool = false)
 		return
 	selected_profession = current_id
 	allow_profession_cancel = allow_cancel
-	select_single = not current_id.is_empty()
 	select_active = true
 	select_overlay.visible = true
-	var stone_name := ""
-	for card_data in PROFESSION_CARDS:
-		if str(card_data["id"]) == current_id:
-			stone_name = str(card_data["name"])
-	select_title.text = ("%s石碑" % stone_name) if select_single and not stone_name.is_empty() else "选择你的职业"
-	for i in select_cards.get_child_count():
-		var card := select_cards.get_child(i) as Control
-		card.visible = not select_single or str(PROFESSION_CARDS[i]["id"]) == current_id
-	select_cards.position = Vector2(0 if select_single else 31, 70)
-	select_cards.size = Vector2(480 if select_single else 418, 132)
-	select_cards.alignment = BoxContainer.ALIGNMENT_CENTER if select_single else BoxContainer.ALIGNMENT_BEGIN
 	var cancel_button := select_overlay.get_node_or_null("Cancel") as Button
 	if cancel_button != null:
 		cancel_button.visible = allow_cancel
@@ -590,8 +659,8 @@ func _confirm_profession() -> void:
 	profession_selected.emit(selected_profession)
 
 
-func _cancel_profession(force: bool = false) -> void:
-	if not allow_profession_cancel and not force:
+func _cancel_profession() -> void:
+	if not allow_profession_cancel:
 		return
 	select_active = false
 	select_overlay.visible = false
@@ -641,11 +710,6 @@ func refresh_quick_slots() -> void:
 
 
 func _short_item_name(value: String) -> String:
-	match value:
-		"旧铁长剑": return "长剑"
-		"见习法杖": return "法杖"
-		"见习者皮甲": return "皮甲"
-		"银誓徽记": return "徽记"
 	return value if value.length() <= 3 else value.substr(0, 3)
 
 
@@ -705,14 +769,8 @@ func _on_revive_pressed() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if test_menu_open:
-		return
-	if dialog_active and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
+	if event.is_action_pressed("interact") and dialog_active:
 		close_dialog()
-		get_viewport().set_input_as_handled()
-		return
-	if event.is_action_pressed("pause") and select_active:
-		_cancel_profession(true)
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("character_menu") and not death_open and not dialog_active and not select_active:

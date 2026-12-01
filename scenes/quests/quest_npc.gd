@@ -1,0 +1,70 @@
+extends Node2D
+
+@export var npc_id := ""
+@export var display_name := ""
+@export var label_text := ""
+@export var tint := Color.WHITE
+
+var player
+var hud
+var was_near := false
+var marker: Label
+
+
+func _ready() -> void:
+	add_to_group("QuestNPCs")
+	var sprite := get_node_or_null("Sprite2D") as Sprite2D
+	if sprite != null:
+		sprite.modulate = tint
+		sprite.visible = npc_id not in ["profession_stone", "supply_chest"]
+	marker = Label.new()
+	marker.text = label_text if not label_text.is_empty() else display_name
+	marker.position = Vector2(-58, -58)
+	marker.size = Vector2(116, 16)
+	marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
+	marker.add_theme_font_override("font", font)
+	marker.add_theme_font_size_override("font_size", 8)
+	marker.add_theme_color_override("font_color", Color(1.0, 0.86, 0.52))
+	marker.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.015))
+	marker.add_theme_constant_override("outline_size", 3)
+	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marker.z_index = 20
+	add_child(marker)
+	queue_redraw()
+
+
+func _process(_delta: float) -> void:
+	if player == null or not is_instance_valid(player):
+		player = get_tree().get_first_node_in_group("Player")
+	if hud == null or not is_instance_valid(hud):
+		hud = get_tree().get_first_node_in_group("HUD")
+	if player == null or hud == null:
+		return
+	var near: bool = player.global_position.distance_to(global_position) <= 44.0
+	if near:
+		var prompt := "与%s交谈" % display_name
+		if npc_id == "profession_stone":
+			prompt = "触摸职业石碑"
+		elif npc_id == "supply_chest":
+			prompt = "打开补给箱"
+		hud.call("show_interaction", "[%s] %s" % [Settings.binding_text("interact"), prompt])
+		if Input.is_action_just_pressed("interact"):
+			QuestSystem.interact_with_npc(npc_id, hud)
+		was_near = true
+	elif was_near:
+		hud.call("clear_interaction")
+		was_near = false
+
+
+func _draw() -> void:
+	if npc_id == "profession_stone":
+		draw_rect(Rect2(-17, -35, 34, 35), Color(0.34, 0.36, 0.4))
+		draw_rect(Rect2(-21, -5, 42, 7), Color(0.2, 0.21, 0.24))
+		draw_circle(Vector2(0, -21), 7.0, Color(0.45, 0.72, 1.0))
+		draw_line(Vector2(-9, -21), Vector2(9, -21), Color(0.78, 0.9, 1.0), 2.0)
+	elif npc_id == "supply_chest":
+		draw_rect(Rect2(-20, -25, 40, 25), Color(0.42, 0.27, 0.12))
+		draw_rect(Rect2(-22, -10, 44, 5), Color(0.85, 0.62, 0.2))
+		draw_rect(Rect2(-4, -18, 8, 8), Color(1.0, 0.82, 0.35))

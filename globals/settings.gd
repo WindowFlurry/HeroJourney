@@ -17,6 +17,7 @@ const ACTIONS := [
 	{"action": "character_menu", "label": "角色 / 背包"},
 	{"action": "use_herb", "label": "使用草药"},
 	{"action": "craft", "label": "打开制作"},
+	{"action": "quest_log", "label": "任务日志"},
 	{"action": "weapon_1", "label": "武器 1"},
 	{"action": "weapon_2", "label": "武器 2"},
 	{"action": "weapon_3", "label": "武器 3"},
@@ -50,7 +51,7 @@ func _ensure_default_actions() -> void:
 	_ensure_key_action("pause", KEY_ESCAPE)
 	_ensure_key_action("dash", KEY_Z)
 	_ensure_key_action("character_menu", KEY_E)
-	_ensure_key_action("debug_jump", KEY_TAB)
+	_ensure_key_action("quest_log", KEY_J)
 	_ensure_mouse_action("weapon_skill", MOUSE_BUTTON_RIGHT)
 
 
@@ -87,8 +88,6 @@ func _load_settings() -> void:
 	_apply_volumes()
 	for entry in ACTIONS:
 		var action := str(entry["action"])
-		if not _config.has_section_key("bindings", action):
-			continue
 		var saved = _config.get_value("bindings", action, null)
 		if saved is Dictionary:
 			var ev := _deserialize_event(saved)

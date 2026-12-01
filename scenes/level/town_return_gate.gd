@@ -62,7 +62,7 @@ func _process(_delta: float) -> void:
 		return
 	if player.global_position.distance_to(global_position) <= 44.0:
 		was_near = true
-		hud.call("show_hint", "[%s] 返回白鹿镇公会" % Settings.binding_text("interact"))
+		hud.call("show_hint", "[%s] %s" % [Settings.binding_text("interact"), label_text])
 		if Input.is_action_just_pressed("interact"):
 			Global.return_to_white_deer_town()
 	elif was_near:

@@ -93,6 +93,7 @@ func _light() -> void:
 	if bool(Global.get(lit_flag)):
 		return
 	Global.set(lit_flag, true)
+	QuestSystem.sync_from_flags()
 	match lit_flag:
 		"first_stele_lit":
 			Global.pending_route_unlock = "monastery"

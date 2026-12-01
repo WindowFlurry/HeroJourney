@@ -1,12 +1,12 @@
 extends "res://scenes/prologue/prologue_scene_base.gd"
 
 const ENEMY_SCENE: PackedScene = preload("res://scenes/prologue/prologue_enemy.tscn")
-const DOOR: Texture2D = preload("res://graphics/camp/gate_closed.png")
-const VILLAGE_SCENE := "res://scenes/prologue/grayfir_village.tscn"
-const TOWN_SCENE := "res://scenes/prologue/white_deer_town.tscn"
+const VILLAGE_SCENE := "res://scenes/level/game.tscn"
+const TOWN_SCENE := "res://scenes/maps/route_110_overworld.tscn"
 
 var gate_position := Vector2(735, 180)
 var return_position := Vector2(55, 180)
+var arena_rect := Rect2(410, 65, 320, 225)
 var generation := 0
 var current_wave := ""
 var wave_remaining := 0
@@ -15,7 +15,11 @@ var gate_body: StaticBody2D
 
 
 func on_scene_ready() -> void:
-	build_gate_area()
+	for node in find_children("*", "StaticBody2D", true, false):
+		var body := node as StaticBody2D
+		if absf(body.position.x - 735.0) < 2.0 and body.position.y > 80.0 and body.position.y < 290.0:
+			gate_body = body
+			break
 	resolve_spawn(Vector2(105, 180))
 	player.set_spawn_position(Vector2(105, 180))
 	hud.dialog_finished.connect(_on_dialog_finished)
@@ -27,32 +31,6 @@ func on_scene_ready() -> void:
 		resume_assault()
 	else:
 		refresh_ready_objective()
-
-
-func _draw() -> void:
-	draw_rect(Rect2(-100, -80, 1000, 520), Color(0.11, 0.19, 0.13))
-
-
-func build_gate_area() -> void:
-	add_tile_area(Rect2(0, 0, 800, 370), GRASS, [Vector2i(1, 1)], 2, 81)
-	add_tile_area(Rect2(0, 145, 800, 70), SOIL, [Vector2i(1, 1)], 2, 82)
-	add_tile_area(Rect2(405, 60, 335, 240), SOIL, [Vector2i(1, 1)], 2, 83)
-	add_blocker(Rect2(0, 0, 800, 18))
-	add_blocker(Rect2(0, 355, 800, 15))
-	add_blocker(Rect2(0, 18, 18, 337))
-	add_blocker(Rect2(782, 18, 18, 337))
-	gate_body = add_blocker(Rect2(725, 80, 20, 210))
-	add_sprite(DOOR, gate_position, 1.9)
-	add_sprite(DOOR, return_position, 1.4)
-	for pos in [
-		Vector2(40, 65), Vector2(105, 45), Vector2(185, 42), Vector2(265, 38),
-		Vector2(350, 42), Vector2(435, 35), Vector2(520, 42), Vector2(610, 46),
-		Vector2(700, 55), Vector2(760, 95), Vector2(760, 300),
-		Vector2(40, 310), Vector2(140, 330), Vector2(230, 340),
-	]:
-		add_tree(pos, 1.2, int(pos.x) % 2 == 0)
-	add_world_label("灰杉村东门", Vector2(646, 55), 12, Color(1.0, 0.8, 0.45))
-	add_world_label("返回村庄", return_position + Vector2(-32, -35), 6, Color(0.86, 0.77, 0.6))
 
 
 func can_start_assault() -> bool:
@@ -72,10 +50,10 @@ func refresh_ready_objective() -> void:
 		set_objective("返回村庄，拜访加雷斯")
 		set_tutorial("尚未获得出征许可")
 	elif Global.profession.is_empty():
-		set_objective("返回山谷选择职业")
-		set_tutorial("先在山谷完成职业选择")
+		set_objective("返回中央广场选择职业")
+		set_tutorial("先在中央广场完成职业选择")
 	elif not Global.tutorial_weapon_skill_done:
-		set_objective("返回山谷完成训练")
+		set_objective("返回中央广场完成训练")
 		set_tutorial("尚未完成全部职业训练")
 	else:
 		set_objective("返回铁匠铺领取补给")
@@ -136,6 +114,7 @@ func spawn_wave_two(active_generation: int) -> void:
 func spawn_enemy(kind: String, pos: Vector2, active_generation: int) -> void:
 	var enemy := ENEMY_SCENE.instantiate() as Node2D
 	enemy.call("configure", kind)
+	enemy.set("arena_rect", arena_rect)
 	enemy.position = pos
 	enemy.add_to_group("PrologueCombatant")
 	enemy.connect("died", _on_wave_enemy_died.bind(active_generation))
@@ -153,10 +132,10 @@ func _on_wave_enemy_died(active_generation: int) -> void:
 		if not bool(player.get("dead")):
 			player.call("heal_by", int(float(player.get("max_health")) * 0.25))
 			SaveGame.save_game("灰杉村东门")
-			hud.call("show_notice", "第一波已击退，进度已保存", 2.2)
+			hud.call("show_notice", "第一波已击退，恢复部分生命并自动保存", 2.4)
 		current_wave = "transition"
 		await get_tree().create_timer(0.9).timeout
-		if active_generation == generation and not Global.east_gate_cleared:
+		if active_generation == generation:
 			spawn_wave_two(active_generation)
 	elif current_wave == "wave2":
 		Global.wave2_cleared = true
@@ -170,13 +149,16 @@ func _finish_assault() -> void:
 	if transitioning or Global.east_gate_cleared:
 		return
 	Global.east_gate_cleared = true
+	Global.prologue_completed = true
+	Global.player_title = "初出茅庐"
+	QuestSystem.sync_from_flags()
 	player.call("set_input_locked", true)
 	if int(Global.inventory.get("silver_oath_sigil", 0)) <= 0:
 		Global.add_item("silver_oath_sigil", 1)
 	if int(Global.inventory.get("white_deer_letter", 0)) <= 0:
 		Global.add_item("white_deer_letter", 1)
 	Global.add_item("herb", 1)
-	hud.call("show_banner", "赤冠的爪牙倒下了", "远方传来自龙骨山的龙吼", 2.3)
+	hud.call("show_banner", "赤冠的爪牙倒下了", "两波翼蜥已被击退，远方传来自龙骨山的龙吼", 2.5)
 	Sfx.play("danger", 0.42, 0.0)
 	open_gate()
 	SaveGame.save_game("灰杉村东门")
@@ -185,8 +167,13 @@ func _finish_assault() -> void:
 	await get_tree().create_timer(2.8).timeout
 	if transitioning:
 		return
+	hud.call("show_banner", "序章完成 · 初出茅庐", "银誓徽记与白鹿镇推荐信已收入行囊", 3.0)
 	dialog_context = "victory"
-	hud.call("show_dialog", "加雷斯爵士", "这些翼蜥不是普通野兽。它们只是赤冠之龙的眼睛和爪牙。去白鹿镇找冒险者公会。告诉他们，银誓的封印已经破了。")
+	hud.call(
+		"show_dialog",
+		"加雷斯爵士",
+		"这些翼蜥不是普通野兽。它们只是赤冠之龙的眼睛和爪牙。\n去白鹿镇找冒险者公会。告诉他们，银誓的封印已经破了。",
+	)
 
 
 func open_gate() -> void:

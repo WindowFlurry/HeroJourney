@@ -1,0 +1,30 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/prologue/training_dummy.gd" id="1_dummy"]
+
+[node name="TrainingDummy" type="Node2D" groups=["Enemies", "TrainingDummies"]]
+script = ExtResource("1_dummy")
+
+[node name="Post" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-4, -22, 4, -22, 4, 0, -4, 0)
+color = Color(0.38, 0.23, 0.1, 1)
+
+[node name="Body" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-11, -30, 11, -30, 11, -15, -11, -15)
+color = Color(0.55, 0.34, 0.15, 1)
+
+[node name="Crossbar" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-10, -10, 10, -10, 10, -6, -10, -6)
+color = Color(0.28, 0.16, 0.07, 1)
+
+[node name="ArmLeft" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-6.5, -30, -3.5, -30, -7.5, -38, -10.5, -38)
+color = Color(0.28, 0.16, 0.07, 1)
+
+[node name="ArmRight" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(3.5, -30, 6.5, -30, 10.5, -38, 7.5, -38)
+color = Color(0.28, 0.16, 0.07, 1)
+
+[node name="Target" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(2, -20, 1.41, -21.41, 0, -22, -1.41, -21.41, -2, -20, -1.41, -18.59, 0, -18, 1.41, -18.59)
+color = Color(0.95, 0.48, 0.2, 1)

@@ -1,0 +1,17 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/quests/quest_npc.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://graphics/characters/player_animations.png" id="2_sheet"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_npc"]
+atlas = ExtResource("2_sheet")
+region = Rect2(0, 0, 48, 48)
+
+[node name="QuestNPC" type="Node2D"]
+script = ExtResource("1_npc")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -10)
+scale = Vector2(0.75, 0.75)
+texture = SubResource("AtlasTexture_npc")

@@ -1,0 +1,295 @@
+[gd_scene format=4]
+
+[ext_resource type="Texture2D" path="res://graphics/tilesets/hills.png" id="1_c40hy"]
+[ext_resource type="Texture2D" path="res://graphics/tilesets/soil.png" id="2_l2su6"]
+[ext_resource type="Texture2D" path="res://graphics/camp/camp_floor.png" id="3_lc1pw"]
+[ext_resource type="Texture2D" path="res://graphics/camp/camp_fence.png" id="4_uhh4l"]
+[ext_resource type="Texture2D" path="res://graphics/camp/gate_closed.png" id="5_8r0bp"]
+[ext_resource type="Texture2D" path="res://graphics/tilesets/hills_wood.png" id="6_fway5"]
+[ext_resource type="Texture2D" path="res://graphics/objects/waste_bones.png" id="7_bqxho"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_epcgb"]
+texture = ExtResource("1_c40hy")
+1:1/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_sad17"]
+sources/0 = SubResource("TileSetAtlasSource_epcgb")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_u2nv5"]
+texture = ExtResource("2_l2su6")
+1:1/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_n55h2"]
+sources/0 = SubResource("TileSetAtlasSource_u2nv5")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2gluy"]
+texture = ExtResource("3_lc1pw")
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_4b0r4"]
+sources/0 = SubResource("TileSetAtlasSource_2gluy")
+
+[sub_resource type="SystemFont" id="SystemFont_sqn1v"]
+font_names = PackedStringArray("Microsoft YaHei", "KaiTi")
+
+[node name="MapContent" type="Node2D" unique_id=640872818]
+
+[node name="RegionMap" type="Node2D" parent="." unique_id=1390220534]
+
+[node name="AbbeyGround" type="TileMapLayer" parent="RegionMap" unique_id=610798120]
+modulate = Color(0.62, 0.66, 0.86, 1)
+position = Vector2(8, 34)
+tile_map_data = PackedByteArray("AAAUAAAAAAABAAEAAAADAAEAAAABAAEAAAAEAAEAAAABAAEAAAAFAAEAAAABAAEAAAAGAAEAAAABAAEAAAAHAAEAAAABAAEAAAAIAAEAAAABAAEAAAAJAAEAAAABAAEAAAAKAAEAAAABAAEAAAALAAEAAAABAAEAAAAMAAEAAAABAAEAAAANAAEAAAABAAEAAAAOAAEAAAABAAEAAAAPAAEAAAABAAEAAAAQAAEAAAABAAEAAAARAAEAAAABAAEAAAASAAEAAAABAAEAAAATAAEAAAABAAEAAAAUAAEAAAABAAEAAAAVAAEAAAABAAEAAAAWAAEAAAABAAEAAAAXAAEAAAABAAEAAAAYAAEAAAABAAEAAAAZAAEAAAABAAEAAAACAAIAAAABAAEAAAADAAIAAAABAAEAAAAEAAIAAAABAAEAAAAFAAIAAAABAAEAAAAGAAIAAAABAAEAAAAHAAIAAAABAAEAAAAIAAIAAAABAAEAAAAJAAIAAAABAAEAAAAKAAIAAAABAAEAAAALAAIAAAABAAEAAAAMAAIAAAABAAEAAAANAAIAAAABAAEAAAAOAAIAAAABAAEAAAAPAAIAAAABAAEAAAAQAAIAAAABAAEAAAARAAIAAAABAAEAAAASAAIAAAABAAEAAAATAAIAAAABAAEAAAAUAAIAAAABAAEAAAAVAAIAAAABAAEAAAAWAAIAAAABAAEAAAAXAAIAAAABAAEAAAAYAAIAAAABAAEAAAAZAAIAAAABAAEAAAAaAAIAAAABAAEAAAABAAMAAAABAAEAAAACAAMAAAABAAEAAAADAAMAAAABAAEAAAAEAAMAAAABAAEAAAAFAAMAAAABAAEAAAAGAAMAAAABAAEAAAAHAAMAAAABAAEAAAAIAAMAAAABAAEAAAAJAAMAAAABAAEAAAAKAAMAAAABAAEAAAALAAMAAAABAAEAAAAMAAMAAAABAAEAAAANAAMAAAABAAEAAAAOAAMAAAABAAEAAAAPAAMAAAABAAEAAAAQAAMAAAABAAEAAAARAAMAAAABAAEAAAASAAMAAAABAAEAAAATAAMAAAABAAEAAAAUAAMAAAABAAEAAAAVAAMAAAABAAEAAAAWAAMAAAABAAEAAAAXAAMAAAABAAEAAAAYAAMAAAABAAEAAAAZAAMAAAABAAEAAAAaAAMAAAABAAEAAAABAAQAAAABAAEAAAACAAQAAAABAAEAAAADAAQAAAABAAEAAAAEAAQAAAABAAEAAAAFAAQAAAABAAEAAAAGAAQAAAABAAEAAAAHAAQAAAABAAEAAAAIAAQAAAABAAEAAAAJAAQAAAABAAEAAAAKAAQAAAABAAEAAAALAAQAAAABAAEAAAAMAAQAAAABAAEAAAANAAQAAAABAAEAAAAOAAQAAAABAAEAAAAPAAQAAAABAAEAAAAQAAQAAAABAAEAAAARAAQAAAABAAEAAAASAAQAAAABAAEAAAATAAQAAAABAAEAAAAUAAQAAAABAAEAAAAVAAQAAAABAAEAAAAWAAQAAAABAAEAAAAXAAQAAAABAAEAAAAYAAQAAAABAAEAAAAZAAQAAAABAAEAAAAaAAQAAAABAAEAAAAbAAQAAAABAAEAAAABAAUAAAABAAEAAAACAAUAAAABAAEAAAADAAUAAAABAAEAAAAEAAUAAAABAAEAAAAFAAUAAAABAAEAAAAGAAUAAAABAAEAAAAHAAUAAAABAAEAAAAIAAUAAAABAAEAAAAJAAUAAAABAAEAAAAKAAUAAAABAAEAAAALAAUAAAABAAEAAAAMAAUAAAABAAEAAAANAAUAAAABAAEAAAAOAAUAAAABAAEAAAAPAAUAAAABAAEAAAAQAAUAAAABAAEAAAARAAUAAAABAAEAAAASAAUAAAABAAEAAAATAAUAAAABAAEAAAAUAAUAAAABAAEAAAAVAAUAAAABAAEAAAAWAAUAAAABAAEAAAAXAAUAAAABAAEAAAAYAAUAAAABAAEAAAAZAAUAAAABAAEAAAAaAAUAAAABAAEAAAAbAAUAAAABAAEAAAABAAYAAAABAAEAAAACAAYAAAABAAEAAAADAAYAAAABAAEAAAAEAAYAAAABAAEAAAAFAAYAAAABAAEAAAAGAAYAAAABAAEAAAAHAAYAAAABAAEAAAAIAAYAAAABAAEAAAAJAAYAAAABAAEAAAAKAAYAAAABAAEAAAALAAYAAAABAAEAAAAMAAYAAAABAAEAAAANAAYAAAABAAEAAAAOAAYAAAABAAEAAAAPAAYAAAABAAEAAAAQAAYAAAABAAEAAAARAAYAAAABAAEAAAASAAYAAAABAAEAAAATAAYAAAABAAEAAAAUAAYAAAABAAEAAAAVAAYAAAABAAEAAAAWAAYAAAABAAEAAAAXAAYAAAABAAEAAAAYAAYAAAABAAEAAAAZAAYAAAABAAEAAAAaAAYAAAABAAEAAAAbAAYAAAABAAEAAAABAAcAAAABAAEAAAACAAcAAAABAAEAAAADAAcAAAABAAEAAAAEAAcAAAABAAEAAAAFAAcAAAABAAEAAAAGAAcAAAABAAEAAAAHAAcAAAABAAEAAAAIAAcAAAABAAEAAAAJAAcAAAABAAEAAAAKAAcAAAABAAEAAAALAAcAAAABAAEAAAAMAAcAAAABAAEAAAANAAcAAAABAAEAAAAOAAcAAAABAAEAAAAPAAcAAAABAAEAAAAQAAcAAAABAAEAAAARAAcAAAABAAEAAAASAAcAAAABAAEAAAATAAcAAAABAAEAAAAUAAcAAAABAAEAAAAVAAcAAAABAAEAAAAWAAcAAAABAAEAAAAXAAcAAAABAAEAAAAYAAcAAAABAAEAAAAZAAcAAAABAAEAAAAaAAcAAAABAAEAAAAbAAcAAAABAAEAAAABAAgAAAABAAEAAAACAAgAAAABAAEAAAADAAgAAAABAAEAAAAEAAgAAAABAAEAAAAFAAgAAAABAAEAAAAGAAgAAAABAAEAAAAHAAgAAAABAAEAAAAIAAgAAAABAAEAAAAJAAgAAAABAAEAAAAKAAgAAAABAAEAAAALAAgAAAABAAEAAAAMAAgAAAABAAEAAAANAAgAAAABAAEAAAAOAAgAAAABAAEAAAAPAAgAAAABAAEAAAAQAAgAAAABAAEAAAARAAgAAAABAAEAAAASAAgAAAABAAEAAAATAAgAAAABAAEAAAAUAAgAAAABAAEAAAAVAAgAAAABAAEAAAAWAAgAAAABAAEAAAAXAAgAAAABAAEAAAAYAAgAAAABAAEAAAAZAAgAAAABAAEAAAAaAAgAAAABAAEAAAAbAAgAAAABAAEAAAACAAkAAAABAAEAAAADAAkAAAABAAEAAAAEAAkAAAABAAEAAAAFAAkAAAABAAEAAAAGAAkAAAABAAEAAAAHAAkAAAABAAEAAAAIAAkAAAABAAEAAAAJAAkAAAABAAEAAAAKAAkAAAABAAEAAAALAAkAAAABAAEAAAAMAAkAAAABAAEAAAANAAkAAAABAAEAAAAOAAkAAAABAAEAAAAPAAkAAAABAAEAAAAQAAkAAAABAAEAAAARAAkAAAABAAEAAAASAAkAAAABAAEAAAATAAkAAAABAAEAAAAUAAkAAAABAAEAAAAVAAkAAAABAAEAAAAWAAkAAAABAAEAAAAXAAkAAAABAAEAAAAYAAkAAAABAAEAAAAZAAkAAAABAAEAAAAaAAkAAAABAAEAAAACAAoAAAABAAEAAAADAAoAAAABAAEAAAAEAAoAAAABAAEAAAAFAAoAAAABAAEAAAAGAAoAAAABAAEAAAAHAAoAAAABAAEAAAAIAAoAAAABAAEAAAAJAAoAAAABAAEAAAAKAAoAAAABAAEAAAALAAoAAAABAAEAAAAMAAoAAAABAAEAAAANAAoAAAABAAEAAAAOAAoAAAABAAEAAAAPAAoAAAABAAEAAAAQAAoAAAABAAEAAAARAAoAAAABAAEAAAASAAoAAAABAAEAAAATAAoAAAABAAEAAAAUAAoAAAABAAEAAAAVAAoAAAABAAEAAAAWAAoAAAABAAEAAAAXAAoAAAABAAEAAAAYAAoAAAABAAEAAAAZAAoAAAABAAEAAAAEAAsAAAABAAEAAAAFAAsAAAABAAEAAAAGAAsAAAABAAEAAAAHAAsAAAABAAEAAAAIAAsAAAABAAEAAAAJAAsAAAABAAEAAAAKAAsAAAABAAEAAAALAAsAAAABAAEAAAAMAAsAAAABAAEAAAANAAsAAAABAAEAAAAOAAsAAAABAAEAAAAPAAsAAAABAAEAAAAQAAsAAAABAAEAAAARAAsAAAABAAEAAAASAAsAAAABAAEAAAATAAsAAAABAAEAAAAUAAsAAAABAAEAAAAVAAsAAAABAAEAAAAWAAsAAAABAAEAAAAXAAsAAAABAAEAAAAYAAsAAAABAAEAAAAHAAwAAAABAAEAAAAIAAwAAAABAAEAAAAJAAwAAAABAAEAAAAKAAwAAAABAAEAAAALAAwAAAABAAEAAAAPAAwAAAABAAEAAAAQAAwAAAABAAEAAAARAAwAAAABAAEAAAASAAwAAAABAAEAAAATAAwAAAABAAEAAAAUAAwAAAABAAEAAAA=")
+tile_set = SubResource("TileSet_sad17")
+
+[node name="PilgrimRoad" type="TileMapLayer" parent="RegionMap" unique_id=1691132972]
+position = Vector2(8, 34)
+tile_map_data = PackedByteArray("AAALAAIAAAABAAEAAAALAAMAAAABAAEAAAALAAQAAAABAAEAAAAbAAQAAAABAAEAAAALAAUAAAABAAEAAAAVAAUAAAABAAEAAAAWAAUAAAABAAEAAAAXAAUAAAABAAEAAAALAAYAAAABAAEAAAAMAAYAAAABAAEAAAARAAYAAAABAAEAAAASAAYAAAABAAEAAAAHAAcAAAABAAEAAAAIAAcAAAABAAEAAAAQAAcAAAABAAEAAAACAAgAAAABAAEAAAADAAgAAAABAAEAAAAEAAgAAAABAAEAAAAQAAgAAAABAAEAAAAQAAkAAAABAAEAAAAQAAoAAAABAAEAAAAQAAsAAAABAAEAAAA=")
+tile_set = SubResource("TileSet_n55h2")
+
+[node name="AbbeyHall" type="TileMapLayer" parent="RegionMap" unique_id=1071917570]
+position = Vector2(8, 34)
+tile_map_data = PackedByteArray("AAALAAQAAAAAAAAAAAAMAAQAAAAAAAAAAAANAAQAAAABAAAAAAAOAAQAAAADAAAAAAAPAAQAAAABAAAAAAAQAAQAAAADAAAAAAALAAUAAAAAAAAAAAAMAAUAAAABAAAAAAANAAUAAAAAAAAAAAAOAAUAAAAAAAAAAAAPAAUAAAACAAAAAAAQAAUAAAACAAAAAAALAAYAAAABAAAAAAAMAAYAAAACAAAAAAANAAYAAAABAAAAAAAOAAYAAAADAAAAAAAPAAYAAAABAAAAAAAQAAYAAAACAAAAAAALAAcAAAACAAAAAAAMAAcAAAABAAAAAAANAAcAAAACAAAAAAAOAAcAAAACAAAAAAAPAAcAAAABAAAAAAAQAAcAAAABAAAAAAALAAgAAAADAAAAAAAMAAgAAAABAAAAAAANAAgAAAABAAAAAAAOAAgAAAABAAAAAAAPAAgAAAABAAAAAAAQAAgAAAADAAAAAAA=")
+tile_set = SubResource("TileSet_4b0r4")
+
+[node name="BellTower" type="Sprite2D" parent="RegionMap" unique_id=1088652534]
+modulate = Color(0.7, 0.73, 0.8, 1)
+texture_filter = 1
+position = Vector2(222, 77)
+scale = Vector2(1.4, 1.4)
+texture = ExtResource("4_uhh4l")
+
+[node name="Crypt" type="Sprite2D" parent="RegionMap" unique_id=1333961613]
+modulate = Color(0.7, 0.7, 0.78, 1)
+texture_filter = 1
+position = Vector2(231, 184)
+texture = ExtResource("5_8r0bp")
+
+[node name="Grave" type="Sprite2D" parent="RegionMap" unique_id=1726171604]
+modulate = Color(0.62, 0.62, 0.72, 1)
+texture_filter = 1
+position = Vector2(74, 84)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("6_fway5")
+
+[node name="_Sprite2D_186" type="Sprite2D" parent="RegionMap" unique_id=484612529]
+modulate = Color(0.62, 0.62, 0.72, 1)
+texture_filter = 1
+position = Vector2(108, 110)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("6_fway5")
+
+[node name="_Sprite2D_187" type="Sprite2D" parent="RegionMap" unique_id=217924963]
+modulate = Color(0.62, 0.62, 0.72, 1)
+texture_filter = 1
+position = Vector2(75, 197)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("6_fway5")
+
+[node name="_Sprite2D_188" type="Sprite2D" parent="RegionMap" unique_id=938647222]
+modulate = Color(0.62, 0.62, 0.72, 1)
+texture_filter = 1
+position = Vector2(111, 211)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("6_fway5")
+
+[node name="_Sprite2D_189" type="Sprite2D" parent="RegionMap" unique_id=741114438]
+modulate = Color(0.62, 0.62, 0.72, 1)
+texture_filter = 1
+position = Vector2(356, 78)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("6_fway5")
+
+[node name="_Sprite2D_190" type="Sprite2D" parent="RegionMap" unique_id=1270670193]
+modulate = Color(0.62, 0.62, 0.72, 1)
+texture_filter = 1
+position = Vector2(386, 99)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("6_fway5")
+
+[node name="_Sprite2D_191" type="Sprite2D" parent="RegionMap" unique_id=1648267635]
+modulate = Color(0.62, 0.62, 0.72, 1)
+texture_filter = 1
+position = Vector2(350, 190)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("6_fway5")
+
+[node name="_Sprite2D_192" type="Sprite2D" parent="RegionMap" unique_id=1760246774]
+modulate = Color(0.62, 0.62, 0.72, 1)
+texture_filter = 1
+position = Vector2(386, 214)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("6_fway5")
+
+[node name="Bones" type="Sprite2D" parent="RegionMap" unique_id=932752721]
+texture_filter = 1
+position = Vector2(143, 192)
+scale = Vector2(0.75, 0.75)
+texture = ExtResource("7_bqxho")
+
+[node name="_Sprite2D_193" type="Sprite2D" parent="RegionMap" unique_id=760189772]
+texture_filter = 1
+position = Vector2(323, 174)
+scale = Vector2(0.75, 0.75)
+texture = ExtResource("7_bqxho")
+
+[node name="_Sprite2D_194" type="Sprite2D" parent="RegionMap" unique_id=838846661]
+texture_filter = 1
+position = Vector2(288, 83)
+scale = Vector2(0.75, 0.75)
+texture = ExtResource("7_bqxho")
+
+[node name="_Polygon2D_195" type="Polygon2D" parent="RegionMap" unique_id=1932936795]
+position = Vector2(91, 100)
+color = Color(0.04, 0.055, 0.045, 0.95)
+polygon = PackedVector2Array(10, 0, 9.659258, 2.5881906, 8.660254, 5, 7.071068, 7.071068, 4.9999995, 8.6602545, 2.5881908, 9.659258, -4.371139e-07, 10, -2.5881906, 9.659258, -5.0000005, 8.660254, -7.071068, 7.071068, -8.660254, 5.0000005, -9.659258, 2.5881913, -10, -8.742278e-07, -9.659258, -2.5881908, -8.660254, -4.9999995, -7.0710683, -7.071067, -4.999999, -8.6602545, -2.5881898, -9.659259, 1.1924881e-07, -10, 2.58819, -9.659258, 4.999999, -8.6602545, 7.0710664, -7.071069, 8.660254, -5.000002, 9.659259, -2.5881884)
+
+[node name="_Line2D_196" type="Line2D" parent="RegionMap" unique_id=1954427007]
+position = Vector2(91, 100)
+points = PackedVector2Array(10, 0, 9.659258, 2.5881906, 8.660254, 5, 7.071068, 7.071068, 4.9999995, 8.6602545, 2.5881908, 9.659258, -4.371139e-07, 10, -2.5881906, 9.659258, -5.0000005, 8.660254, -7.071068, 7.071068, -8.660254, 5.0000005, -9.659258, 2.5881913, -10, -8.742278e-07, -9.659258, -2.5881908, -8.660254, -4.9999995, -7.0710683, -7.071067, -4.999999, -8.6602545, -2.5881898, -9.659259, 1.1924881e-07, -10, 2.58819, -9.659258, 4.999999, -8.6602545, 7.0710664, -7.071069, 8.660254, -5.000002, 9.659259, -2.5881884)
+closed = true
+width = 2.0
+default_color = Color(0.94, 0.72, 0.28, 1)
+
+[node name="_Label_197" type="Label" parent="RegionMap" unique_id=1267972316]
+offset_left = 84.0
+offset_top = 92.0
+offset_right = 100.0
+offset_bottom = 115.0
+theme_override_colors/font_color = Color(0.97, 0.82, 0.43, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.015, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_sqn1v")
+theme_override_font_sizes/font_size = 8
+text = "墓"
+horizontal_alignment = 1
+
+[node name="_Label_198" type="Label" parent="RegionMap" unique_id=1407427681]
+offset_left = 57.0
+offset_top = 112.0
+offset_right = 125.0
+offset_bottom = 135.0
+theme_override_colors/font_color = Color(0.93, 0.89, 0.78, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.015, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_sqn1v")
+theme_override_font_sizes/font_size = 6
+text = "墓园"
+horizontal_alignment = 1
+
+[node name="_Polygon2D_199" type="Polygon2D" parent="RegionMap" unique_id=864610101]
+position = Vector2(222, 77)
+color = Color(0.04, 0.055, 0.045, 0.95)
+polygon = PackedVector2Array(10, 0, 9.659258, 2.5881906, 8.660254, 5, 7.071068, 7.071068, 4.9999995, 8.6602545, 2.5881908, 9.659258, -4.371139e-07, 10, -2.5881906, 9.659258, -5.0000005, 8.660254, -7.071068, 7.071068, -8.660254, 5.0000005, -9.659258, 2.5881913, -10, -8.742278e-07, -9.659258, -2.5881908, -8.660254, -4.9999995, -7.0710683, -7.071067, -4.999999, -8.6602545, -2.5881898, -9.659259, 1.1924881e-07, -10, 2.58819, -9.659258, 4.999999, -8.6602545, 7.0710664, -7.071069, 8.660254, -5.000002, 9.659259, -2.5881884)
+
+[node name="_Line2D_200" type="Line2D" parent="RegionMap" unique_id=1899299732]
+position = Vector2(222, 77)
+points = PackedVector2Array(10, 0, 9.659258, 2.5881906, 8.660254, 5, 7.071068, 7.071068, 4.9999995, 8.6602545, 2.5881908, 9.659258, -4.371139e-07, 10, -2.5881906, 9.659258, -5.0000005, 8.660254, -7.071068, 7.071068, -8.660254, 5.0000005, -9.659258, 2.5881913, -10, -8.742278e-07, -9.659258, -2.5881908, -8.660254, -4.9999995, -7.0710683, -7.071067, -4.999999, -8.6602545, -2.5881898, -9.659259, 1.1924881e-07, -10, 2.58819, -9.659258, 4.999999, -8.6602545, 7.0710664, -7.071069, 8.660254, -5.000002, 9.659259, -2.5881884)
+closed = true
+width = 2.0
+default_color = Color(0.94, 0.72, 0.28, 1)
+
+[node name="_Label_201" type="Label" parent="RegionMap" unique_id=260535487]
+offset_left = 215.0
+offset_top = 69.0
+offset_right = 231.0
+offset_bottom = 92.0
+theme_override_colors/font_color = Color(0.97, 0.82, 0.43, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.015, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_sqn1v")
+theme_override_font_sizes/font_size = 8
+text = "钟"
+horizontal_alignment = 1
+
+[node name="_Label_202" type="Label" parent="RegionMap" unique_id=1995894062]
+offset_left = 188.0
+offset_top = 89.0
+offset_right = 256.0
+offset_bottom = 112.0
+theme_override_colors/font_color = Color(0.93, 0.89, 0.78, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.015, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_sqn1v")
+theme_override_font_sizes/font_size = 6
+text = "钟楼"
+horizontal_alignment = 1
+
+[node name="_Polygon2D_203" type="Polygon2D" parent="RegionMap" unique_id=377384324]
+position = Vector2(231, 140)
+color = Color(0.04, 0.055, 0.045, 0.95)
+polygon = PackedVector2Array(10, 0, 9.659258, 2.5881906, 8.660254, 5, 7.071068, 7.071068, 4.9999995, 8.6602545, 2.5881908, 9.659258, -4.371139e-07, 10, -2.5881906, 9.659258, -5.0000005, 8.660254, -7.071068, 7.071068, -8.660254, 5.0000005, -9.659258, 2.5881913, -10, -8.742278e-07, -9.659258, -2.5881908, -8.660254, -4.9999995, -7.0710683, -7.071067, -4.999999, -8.6602545, -2.5881898, -9.659259, 1.1924881e-07, -10, 2.58819, -9.659258, 4.999999, -8.6602545, 7.0710664, -7.071069, 8.660254, -5.000002, 9.659259, -2.5881884)
+
+[node name="_Line2D_204" type="Line2D" parent="RegionMap" unique_id=1428934676]
+position = Vector2(231, 140)
+points = PackedVector2Array(10, 0, 9.659258, 2.5881906, 8.660254, 5, 7.071068, 7.071068, 4.9999995, 8.6602545, 2.5881908, 9.659258, -4.371139e-07, 10, -2.5881906, 9.659258, -5.0000005, 8.660254, -7.071068, 7.071068, -8.660254, 5.0000005, -9.659258, 2.5881913, -10, -8.742278e-07, -9.659258, -2.5881908, -8.660254, -4.9999995, -7.0710683, -7.071067, -4.999999, -8.6602545, -2.5881898, -9.659259, 1.1924881e-07, -10, 2.58819, -9.659258, 4.999999, -8.6602545, 7.0710664, -7.071069, 8.660254, -5.000002, 9.659259, -2.5881884)
+closed = true
+width = 2.0
+default_color = Color(0.94, 0.72, 0.28, 1)
+
+[node name="_Label_205" type="Label" parent="RegionMap" unique_id=437633036]
+offset_left = 224.0
+offset_top = 132.0
+offset_right = 240.0
+offset_bottom = 155.0
+theme_override_colors/font_color = Color(0.97, 0.82, 0.43, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.015, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_sqn1v")
+theme_override_font_sizes/font_size = 8
+text = "院"
+horizontal_alignment = 1
+
+[node name="_Label_206" type="Label" parent="RegionMap" unique_id=287578299]
+offset_left = 197.0
+offset_top = 152.0
+offset_right = 277.0
+offset_bottom = 175.0
+theme_override_colors/font_color = Color(0.93, 0.89, 0.78, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.015, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_sqn1v")
+theme_override_font_sizes/font_size = 6
+text = "失誓修道院"
+horizontal_alignment = 1
+
+[node name="_Polygon2D_207" type="Polygon2D" parent="RegionMap" unique_id=1644165600]
+position = Vector2(231, 184)
+color = Color(0.04, 0.055, 0.045, 0.95)
+polygon = PackedVector2Array(10, 0, 9.659258, 2.5881906, 8.660254, 5, 7.071068, 7.071068, 4.9999995, 8.6602545, 2.5881908, 9.659258, -4.371139e-07, 10, -2.5881906, 9.659258, -5.0000005, 8.660254, -7.071068, 7.071068, -8.660254, 5.0000005, -9.659258, 2.5881913, -10, -8.742278e-07, -9.659258, -2.5881908, -8.660254, -4.9999995, -7.0710683, -7.071067, -4.999999, -8.6602545, -2.5881898, -9.659259, 1.1924881e-07, -10, 2.58819, -9.659258, 4.999999, -8.6602545, 7.0710664, -7.071069, 8.660254, -5.000002, 9.659259, -2.5881884)
+
+[node name="_Line2D_208" type="Line2D" parent="RegionMap" unique_id=4651226]
+position = Vector2(231, 184)
+points = PackedVector2Array(10, 0, 9.659258, 2.5881906, 8.660254, 5, 7.071068, 7.071068, 4.9999995, 8.6602545, 2.5881908, 9.659258, -4.371139e-07, 10, -2.5881906, 9.659258, -5.0000005, 8.660254, -7.071068, 7.071068, -8.660254, 5.0000005, -9.659258, 2.5881913, -10, -8.742278e-07, -9.659258, -2.5881908, -8.660254, -4.9999995, -7.0710683, -7.071067, -4.999999, -8.6602545, -2.5881898, -9.659259, 1.1924881e-07, -10, 2.58819, -9.659258, 4.999999, -8.6602545, 7.0710664, -7.071069, 8.660254, -5.000002, 9.659259, -2.5881884)
+closed = true
+width = 2.0
+default_color = Color(0.94, 0.72, 0.28, 1)
+
+[node name="_Label_209" type="Label" parent="RegionMap" unique_id=21436]
+offset_left = 224.0
+offset_top = 176.0
+offset_right = 240.0
+offset_bottom = 199.0
+theme_override_colors/font_color = Color(0.97, 0.82, 0.43, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.015, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_sqn1v")
+theme_override_font_sizes/font_size = 8
+text = "穴"
+horizontal_alignment = 1
+
+[node name="_Label_210" type="Label" parent="RegionMap" unique_id=1175206512]
+offset_left = 197.0
+offset_top = 196.0
+offset_right = 265.0
+offset_bottom = 219.0
+theme_override_colors/font_color = Color(0.93, 0.89, 0.78, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.015, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_sqn1v")
+theme_override_font_sizes/font_size = 6
+text = "地下墓穴"
+horizontal_alignment = 1

@@ -1,20 +1,106 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scenes/prologue/white_deer_town.gd" id="1_town"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
-[ext_resource type="Script" path="res://scenes/prologue/prologue_hud.gd" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/prologue/prologue_hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="4_pause"]
+
+[sub_resource type="RectangleShape2D" id="Shape_north"]
+size = Vector2(620, 16)
+
+[sub_resource type="RectangleShape2D" id="Shape_south"]
+size = Vector2(620, 16)
+
+[sub_resource type="RectangleShape2D" id="Shape_west"]
+size = Vector2(14, 206)
+
+[sub_resource type="RectangleShape2D" id="Shape_east"]
+size = Vector2(14, 206)
+
+[sub_resource type="RectangleShape2D" id="Shape_guild"]
+size = Vector2(138, 59)
 
 [node name="WhiteDeerTown" type="Node2D"]
 script = ExtResource("1_town")
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="Ground" type="Polygon2D" parent="World"]
+z_index = -10
+polygon = PackedVector2Array(-100, 20, 600, 20, 600, 250, -100, 250)
+color = Color(0.27, 0.39, 0.2, 1)
+
+[node name="Road" type="Polygon2D" parent="World"]
+polygon = PackedVector2Array(-20, 145, 540, 145, 540, 173, -20, 173)
+color = Color(0.48, 0.37, 0.24, 1)
+
+[node name="GuildBody" type="Polygon2D" parent="World"]
+polygon = PackedVector2Array(308, 75, 446, 75, 446, 133, 308, 133)
+color = Color(0.52, 0.4, 0.27, 1)
+
+[node name="GuildRoof" type="Polygon2D" parent="World"]
+polygon = PackedVector2Array(298, 76, 377, 47, 456, 76)
+color = Color(0.24, 0.15, 0.09, 1)
+
+[node name="GuildDoor" type="Polygon2D" parent="World"]
+polygon = PackedVector2Array(358, 101, 396, 101, 396, 133, 358, 133)
+color = Color(0.28, 0.18, 0.1, 1)
+
+[node name="GuildEmblem" type="Polygon2D" parent="World"]
+polygon = PackedVector2Array(377, 82, 387, 92, 377, 102, 367, 92)
+color = Color(0.82, 0.68, 0.3, 0.9)
+
+[node name="Lamp1Glow" type="Polygon2D" parent="World"]
+polygon = PackedVector2Array(105, 138, 115, 138, 115, 148, 105, 148)
+color = Color(1, 0.72, 0.3, 0.35)
+
+[node name="Lamp2Glow" type="Polygon2D" parent="World"]
+polygon = PackedVector2Array(233, 138, 243, 138, 243, 148, 233, 148)
+color = Color(1, 0.72, 0.3, 0.35)
+
+[node name="Lamp3Glow" type="Polygon2D" parent="World"]
+polygon = PackedVector2Array(465, 138, 475, 138, 475, 148, 465, 148)
+color = Color(1, 0.72, 0.3, 0.35)
+
+[node name="Collisions" type="Node2D" parent="World"]
+
+[node name="North" type="StaticBody2D" parent="World/Collisions"]
+position = Vector2(230, 11.5)
+
+[node name="Shape" type="CollisionShape2D" parent="World/Collisions/North"]
+shape = SubResource("Shape_north")
+
+[node name="South" type="StaticBody2D" parent="World/Collisions"]
+position = Vector2(230, 227.5)
+
+[node name="Shape" type="CollisionShape2D" parent="World/Collisions/South"]
+shape = SubResource("Shape_south")
+
+[node name="West" type="StaticBody2D" parent="World/Collisions"]
+position = Vector2(-73, 138)
+
+[node name="Shape" type="CollisionShape2D" parent="World/Collisions/West"]
+shape = SubResource("Shape_west")
+
+[node name="East" type="StaticBody2D" parent="World/Collisions"]
+position = Vector2(517, 138)
+
+[node name="Shape" type="CollisionShape2D" parent="World/Collisions/East"]
+shape = SubResource("Shape_east")
+
+[node name="Guild" type="StaticBody2D" parent="World/Collisions"]
+position = Vector2(377, 70)
+
+[node name="Shape" type="CollisionShape2D" parent="World/Collisions/Guild"]
+position = Vector2(0, 33.5)
+shape = SubResource("Shape_guild")
 
 [node name="Objects" type="Node2D" parent="."]
 
 [node name="Player" parent="Objects" instance=ExtResource("2_player")]
 position = Vector2(62, 154)
-z_index = 5
+z_index = 10
 
-[node name="HUD" type="CanvasLayer" parent="."]
-script = ExtResource("3_hud")
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
 
 [node name="PauseMenu" parent="." instance=ExtResource("4_pause")]

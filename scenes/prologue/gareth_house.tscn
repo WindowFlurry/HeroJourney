@@ -1,6 +1,177 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=4]
 
-[ext_resource type="Script" path="res://scenes/prologue/gareth_house.gd" id="1_scene"]
+[ext_resource type="Script" path="res://scenes/prologue/gareth_house.gd" id="1_3kp15"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_tqvbo"]
+[ext_resource type="Script" path="res://scenes/player/player.gd" id="3_8iseb"]
+[ext_resource type="Texture2D" path="res://graphics/camp/camp_floor.png" id="4_5ly8g"]
+[ext_resource type="Texture2D" path="res://graphics/camp/diary_table.png" id="5_aa7ul"]
+[ext_resource type="Texture2D" path="res://graphics/camp/camp_log.png" id="6_aj6o0"]
+[ext_resource type="Texture2D" path="res://graphics/camp/campfire.png" id="7_di163"]
+[ext_resource type="Texture2D" path="res://graphics/camp/gate_closed.png" id="8_hvpf1"]
+[ext_resource type="Texture2D" path="res://graphics/characters/player_animations.png" id="9_w3tqq"]
+[ext_resource type="PackedScene" path="res://scenes/prologue/prologue_hud.tscn" id="10_25vbe"]
+[ext_resource type="Script" path="res://scenes/prologue/prologue_hud.gd" id="11_hbi0k"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="12_ysdxl"]
+[ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="13_lcwwd"]
 
-[node name="GarethHouse" type="Node2D"]
-script = ExtResource("1_scene")
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2l41k"]
+texture = ExtResource("4_5ly8g")
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_r4vkm"]
+sources/0 = SubResource("TileSetAtlasSource_2l41k")
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_d6pom"]
+size = Vector2(576, 55)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_43kwm"]
+size = Vector2(576, 45)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hyw7m"]
+size = Vector2(48, 250)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_80egf"]
+size = Vector2(48, 250)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_75lt0"]
+atlas = ExtResource("7_di163")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fy7cx"]
+atlas = ExtResource("9_w3tqq")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="SystemFont" id="SystemFont_i4ql0"]
+font_names = PackedStringArray("Microsoft YaHei", "KaiTi")
+
+[node name="GarethHouse" type="Node2D" unique_id=1708283692]
+script = ExtResource("1_3kp15")
+
+[node name="Objects" type="Node2D" parent="." unique_id=405362699]
+
+[node name="Player" type="CharacterBody2D" parent="Objects" unique_id=717950352 groups=["Player"] instance=ExtResource("2_tqvbo")]
+z_index = 10
+position = Vector2(330, 276)
+collision_layer = 2
+collision_mask = 5
+platform_floor_layers = 4294901762
+platform_wall_layers = 13
+script = ExtResource("3_8iseb")
+
+[node name="@TileMapLayer@254" type="TileMapLayer" parent="Objects" unique_id=1747159984]
+position = Vector2(48, 55)
+scale = Vector2(2, 2)
+tile_map_data = PackedByteArray("AAAAAAAAAAACAAAAAAABAAAAAAACAAAAAAACAAAAAAABAAAAAAADAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAFAAAAAAAAAAAAAAAGAAAAAAABAAAAAAAHAAAAAAADAAAAAAAIAAAAAAABAAAAAAAJAAAAAAACAAAAAAAKAAAAAAADAAAAAAALAAAAAAAAAAAAAAAMAAAAAAADAAAAAAANAAAAAAAAAAAAAAAOAAAAAAABAAAAAAAAAAEAAAACAAAAAAABAAEAAAACAAAAAAACAAEAAAAAAAAAAAADAAEAAAADAAAAAAAEAAEAAAABAAAAAAAFAAEAAAAAAAAAAAAGAAEAAAABAAAAAAAHAAEAAAADAAAAAAAIAAEAAAAAAAAAAAAJAAEAAAABAAAAAAAKAAEAAAAAAAAAAAALAAEAAAABAAAAAAAMAAEAAAAAAAAAAAANAAEAAAAAAAAAAAAOAAEAAAAAAAAAAAAAAAIAAAACAAAAAAABAAIAAAACAAAAAAACAAIAAAACAAAAAAADAAIAAAABAAAAAAAEAAIAAAABAAAAAAAFAAIAAAABAAAAAAAGAAIAAAAAAAAAAAAHAAIAAAABAAAAAAAIAAIAAAADAAAAAAAJAAIAAAABAAAAAAAKAAIAAAABAAAAAAALAAIAAAABAAAAAAAMAAIAAAADAAAAAAANAAIAAAADAAAAAAAOAAIAAAADAAAAAAAAAAMAAAACAAAAAAABAAMAAAACAAAAAAACAAMAAAADAAAAAAADAAMAAAACAAAAAAAEAAMAAAACAAAAAAAFAAMAAAADAAAAAAAGAAMAAAAAAAAAAAAHAAMAAAABAAAAAAAIAAMAAAADAAAAAAAJAAMAAAADAAAAAAAKAAMAAAACAAAAAAALAAMAAAAAAAAAAAAMAAMAAAACAAAAAAANAAMAAAADAAAAAAAOAAMAAAABAAAAAAAAAAQAAAADAAAAAAABAAQAAAABAAAAAAACAAQAAAABAAAAAAADAAQAAAAAAAAAAAAEAAQAAAABAAAAAAAFAAQAAAADAAAAAAAGAAQAAAACAAAAAAAHAAQAAAAAAAAAAAAIAAQAAAADAAAAAAAJAAQAAAACAAAAAAAKAAQAAAAAAAAAAAALAAQAAAAAAAAAAAAMAAQAAAADAAAAAAANAAQAAAAAAAAAAAAOAAQAAAADAAAAAAAAAAUAAAABAAAAAAABAAUAAAAAAAAAAAACAAUAAAADAAAAAAADAAUAAAADAAAAAAAEAAUAAAABAAAAAAAFAAUAAAACAAAAAAAGAAUAAAABAAAAAAAHAAUAAAABAAAAAAAIAAUAAAAAAAAAAAAJAAUAAAABAAAAAAAKAAUAAAAAAAAAAAALAAUAAAADAAAAAAAMAAUAAAACAAAAAAANAAUAAAADAAAAAAAOAAUAAAAAAAAAAAAAAAYAAAADAAAAAAABAAYAAAADAAAAAAACAAYAAAABAAAAAAADAAYAAAACAAAAAAAEAAYAAAAAAAAAAAAFAAYAAAACAAAAAAAGAAYAAAADAAAAAAAHAAYAAAABAAAAAAAIAAYAAAABAAAAAAAJAAYAAAADAAAAAAAKAAYAAAABAAAAAAALAAYAAAACAAAAAAAMAAYAAAAAAAAAAAANAAYAAAAAAAAAAAAOAAYAAAABAAAAAAAAAAcAAAABAAAAAAABAAcAAAABAAAAAAACAAcAAAAAAAAAAAADAAcAAAACAAAAAAAEAAcAAAACAAAAAAAFAAcAAAACAAAAAAAGAAcAAAACAAAAAAAHAAcAAAAAAAAAAAAIAAcAAAAAAAAAAAAJAAcAAAADAAAAAAAKAAcAAAACAAAAAAALAAcAAAADAAAAAAAMAAcAAAABAAAAAAANAAcAAAACAAAAAAAOAAcAAAABAAAAAAA=")
+tile_set = SubResource("TileSet_r4vkm")
+
+[node name="@StaticBody2D@256" type="StaticBody2D" parent="Objects" unique_id=424757199]
+position = Vector2(288, 27.5)
+
+[node name="@CollisionShape2D@255" type="CollisionShape2D" parent="Objects/@StaticBody2D@256" unique_id=786874785]
+shape = SubResource("RectangleShape2D_d6pom")
+
+[node name="@StaticBody2D@258" type="StaticBody2D" parent="Objects" unique_id=595228356]
+position = Vector2(288, 327.5)
+
+[node name="@CollisionShape2D@257" type="CollisionShape2D" parent="Objects/@StaticBody2D@258" unique_id=2111771330]
+shape = SubResource("RectangleShape2D_43kwm")
+
+[node name="@StaticBody2D@260" type="StaticBody2D" parent="Objects" unique_id=1358823801]
+position = Vector2(24, 180)
+
+[node name="@CollisionShape2D@259" type="CollisionShape2D" parent="Objects/@StaticBody2D@260" unique_id=236478175]
+shape = SubResource("RectangleShape2D_hyw7m")
+
+[node name="@StaticBody2D@262" type="StaticBody2D" parent="Objects" unique_id=1635126315]
+position = Vector2(552, 180)
+
+[node name="@CollisionShape2D@261" type="CollisionShape2D" parent="Objects/@StaticBody2D@262" unique_id=373491739]
+shape = SubResource("RectangleShape2D_80egf")
+
+[node name="@Sprite2D@263" type="Sprite2D" parent="Objects" unique_id=124907603]
+texture_filter = 1
+position = Vector2(140, 124)
+scale = Vector2(1.8, 1.8)
+texture = ExtResource("5_aa7ul")
+
+[node name="@Sprite2D@264" type="Sprite2D" parent="Objects" unique_id=730664181]
+texture_filter = 1
+position = Vector2(432, 126)
+scale = Vector2(1.7, 1.7)
+texture = ExtResource("6_aj6o0")
+
+[node name="@Sprite2D@265" type="Sprite2D" parent="Objects" unique_id=1025573288]
+modulate = Color(1, 0.8, 0.65, 1)
+texture_filter = 1
+position = Vector2(430, 218)
+scale = Vector2(1.4, 1.4)
+texture = SubResource("AtlasTexture_75lt0")
+
+[node name="@Sprite2D@266" type="Sprite2D" parent="Objects" unique_id=1408156935]
+texture_filter = 1
+position = Vector2(330, 318)
+scale = Vector2(1.7, 1.7)
+texture = ExtResource("8_hvpf1")
+
+[node name="@Sprite2D@267" type="Sprite2D" parent="Objects" unique_id=757570929]
+modulate = Color(0.72, 0.82, 1, 1)
+z_index = 3
+texture_filter = 1
+position = Vector2(238, 155)
+scale = Vector2(1.4, 1.4)
+texture = SubResource("AtlasTexture_fy7cx")
+
+[node name="@Label@268" type="Label" parent="Objects" unique_id=1016466802]
+z_index = 20
+offset_left = 207.0
+offset_top = 31.0
+offset_right = 317.0
+offset_bottom = 54.0
+theme_override_colors/font_color = Color(1, 0.84, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_i4ql0")
+theme_override_font_sizes/font_size = 11
+text = "加雷斯的屋子"
+horizontal_alignment = 1
+
+[node name="@Label@269" type="Label" parent="Objects" unique_id=1234391141]
+z_index = 20
+offset_left = 193.0
+offset_top = 106.0
+offset_right = 303.0
+offset_bottom = 129.0
+theme_override_colors/font_color = Color(0.75, 0.84, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_i4ql0")
+theme_override_font_sizes/font_size = 7
+text = "加雷斯爵士"
+horizontal_alignment = 1
+
+[node name="@Label@270" type="Label" parent="Objects" unique_id=593460539]
+z_index = 20
+offset_left = 98.0
+offset_top = 161.0
+offset_right = 226.0
+offset_bottom = 184.0
+theme_override_colors/font_color = Color(0.76, 0.68, 0.53, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_i4ql0")
+theme_override_font_sizes/font_size = 7
+text = "旧地图与银誓记录"
+horizontal_alignment = 1
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=969772321 instance=ExtResource("10_25vbe")]
+process_mode = 3
+layer = 20
+script = ExtResource("11_hbi0k")
+
+[node name="PauseMenu" type="CanvasLayer" parent="." unique_id=969859498 instance=ExtResource("12_ysdxl")]
+process_mode = 3
+layer = 30
+script = ExtResource("13_lcwwd")

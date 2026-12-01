@@ -60,6 +60,8 @@ func save_game(location: String) -> void:
 			"boss_defeated": Global.boss_defeated,
 			"prologue_started": Global.prologue_started,
 			"prologue_completed": Global.prologue_completed,
+			"prologue_intro_seen": Global.prologue_intro_seen,
+			"player_title": Global.player_title,
 			"gareth_talked": Global.gareth_talked,
 			"profession": Global.profession,
 			"profession_reselects": Global.profession_reselects,
@@ -72,6 +74,7 @@ func save_game(location: String) -> void:
 			"wave2_cleared": Global.wave2_cleared,
 			"east_gate_cleared": Global.east_gate_cleared,
 			"guild_registered": Global.guild_registered,
+			"skill_points": Global.skill_points,
 			"first_stele_lit": Global.first_stele_lit,
 			"roland_defeated": Global.roland_defeated,
 			"second_stele_lit": Global.second_stele_lit,
@@ -97,8 +100,15 @@ func save_game(location: String) -> void:
 			"coast_vault_opened": Global.coast_vault_opened,
 			"ska_defeated": Global.ska_defeated,
 			"third_stele_lit": Global.third_stele_lit,
+			"valos_phase": Global.valos_phase,
+			"valos_defeated": Global.valos_defeated,
+			"all_main_completed": Global.all_main_completed,
 		},
 	}
+	var quest_state := QuestSystem.export_state()
+	data["quests"] = quest_state
+	data["chapters"] = quest_state["chapters"]
+	data["chapter_2"] = quest_state["chapter_2"]
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file == null:
 		return
@@ -121,14 +131,17 @@ func load_into_global() -> bool:
 	if int(data.get("version", 1)) < CURRENT_VERSION:
 		return false
 	Global.apply_save_data(data)
+	var saved_quests: Dictionary = data.get("quests", {})
+	QuestSystem.import_state(saved_quests)
 	Global.prologue_travel = false
 	Global.prologue_scene_spawn = ""
 	Global.town_return_pending = false
-	Global.pending_route_unlock = ""
 	pending_player_data = data.get("player", {})
-	pending_scene_path = str(data.get("scene", "res://scenes/prologue/grayfir_village.tscn"))
+	pending_scene_path = str(data.get("scene", "res://scenes/level/game.tscn"))
+	if pending_scene_path.begins_with("res://scenes/prologue/"):
+		pending_scene_path = "res://scenes/level/game.tscn"
 	if pending_scene_path.is_empty() or not ResourceLoader.exists(pending_scene_path):
-		pending_scene_path = "res://scenes/prologue/grayfir_village.tscn"
+		pending_scene_path = "res://scenes/level/game.tscn"
 	return true
 
 

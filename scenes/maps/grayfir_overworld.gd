@@ -1,0 +1,99 @@
+extends "res://scenes/prologue/prologue_scene_base.gd"
+
+const ROUTE_110 := "res://scenes/maps/route_110_overworld.tscn"
+const ROUTE_101 := "res://scenes/maps/route_101_overworld.tscn"
+const EAST_GATE_SCENE := "res://scenes/prologue/east_gate.tscn"
+const DEFAULT_SPAWN := Vector2(168, 330)
+const INTRO_LINES := [
+	"灰杉村，丰收祭的前夕。你在这里长大，如今到了选定职业的年纪。",
+	"按照村子的习俗，祭典前你必须前往神谕山谷，触摸职业石碑，决定今后的道路。",
+	"加雷斯爵士让你先去见他。他说，有件事必须在你选定职业前告诉你。",
+]
+var gate_notice_cooldown := 0.0
+var intro_index := 0
+var intro_active := false
+
+
+func on_scene_ready() -> void:
+	QuestSystem.notify_area_entered("grayfir_village")
+	resolve_spawn(DEFAULT_SPAWN, {
+		"route_west": Vector2(860, 320),
+		"route101": Vector2(280, 82),
+	})
+	player.set_spawn_position(DEFAULT_SPAWN)
+	_refresh_story_objective()
+	if not QuestSystem.quest_changed.is_connected(_on_quest_changed):
+		QuestSystem.quest_changed.connect(_on_quest_changed)
+	if not hud.dialog_finished.is_connected(_on_dialog_finished):
+		hud.dialog_finished.connect(_on_dialog_finished)
+	if not Global.prologue_intro_seen and not loaded_from_save:
+		call_deferred("_start_intro")
+
+
+func on_scene_process(delta: float) -> void:
+	if intro_active:
+		hud.call("clear_interaction")
+		return
+	gate_notice_cooldown = maxf(gate_notice_cooldown - delta, 0.0)
+	if player.global_position.x >= 905.0:
+		if QuestSystem.quest_state("C1-MQ03") == "completed":
+			travel_to(EAST_GATE_SCENE)
+		else:
+			player.global_position.x = 896.0
+			if gate_notice_cooldown <= 0.0:
+				gate_notice_cooldown = 1.5
+				hud.call("show_notice", "先完成职业选择、训练与补给，再前往东门")
+	elif player.global_position.y <= 30.0:
+		if Global.gareth_talked:
+			travel_to(ROUTE_101, "south")
+		else:
+			player.global_position.y = 38.0
+			if gate_notice_cooldown <= 0.0:
+				gate_notice_cooldown = 1.5
+				hud.call("show_notice", "先与加雷斯交谈，取得离开村庄的许可")
+
+
+func _start_intro() -> void:
+	if intro_active or Global.prologue_intro_seen:
+		return
+	intro_active = true
+	intro_index = 0
+	player.call("set_input_locked", true)
+	hud.call("show_dialog", "旁白", INTRO_LINES[intro_index])
+
+
+func _on_dialog_finished() -> void:
+	if not intro_active:
+		return
+	intro_index += 1
+	if intro_index < INTRO_LINES.size():
+		hud.call("show_dialog", "旁白", INTRO_LINES[intro_index])
+		return
+	intro_active = false
+	Global.prologue_intro_seen = true
+	player.call("set_input_locked", false)
+	_refresh_story_objective()
+	SaveGame.save_game("灰杉村")
+
+
+func _on_quest_changed(_quest_id: String) -> void:
+	_refresh_story_objective()
+
+
+func _refresh_story_objective() -> void:
+	set_objective(QuestSystem.current_objective_text())
+	if not Global.gareth_talked:
+		set_tutorial("村庄中段的房屋旁站着加雷斯爵士")
+	elif Global.profession.is_empty():
+		set_tutorial("从村庄北门沿 101 神谕山径前往神谕山谷")
+	elif not Global.tutorial_weapon_skill_done:
+		set_tutorial("在训练木桩旁完成职业技能与武器特技训练")
+	elif not Global.prologue_chest_opened:
+		set_tutorial("打开训练场东侧的新手补给箱")
+	else:
+		set_tutorial("沿村庄道路向东前往东门")
+
+
+func on_after_revive() -> void:
+	player.global_position = DEFAULT_SPAWN
+

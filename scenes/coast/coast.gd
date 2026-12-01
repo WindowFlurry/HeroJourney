@@ -99,6 +99,8 @@ const TIDE_LOW_TIME := 24.0
 const TIDE_RISE_TIME := 6.0
 const TIDE_HIGH_TIME := 14.0
 const TIDE_FALL_TIME := 6.0
+const EMBER_SCENE := "res://scenes/maps/ember_crown_island_overworld.tscn"
+const BOAT_POS := Vector2(330, 1568)
 const TIDE_RECTS: Array[Rect2] = [
 	Rect2(380, 1220, 450, 360),   # 沉船西侧浅滩
 	Rect2(1070, 1220, 430, 360),  # 沉船东侧浅滩
@@ -224,6 +226,7 @@ var cave_tide_blocker: CollisionShape2D
 
 func on_scene_ready() -> void:
 	add_to_group("CoastNav")
+	QuestSystem.notify_area_entered("red_ash_coast")
 	build_coast()
 	resolve_spawn(ENTRANCE, {
 		"wreck_exit": WRECK_DOOR_POS,
@@ -420,7 +423,7 @@ func _build_return_gate() -> void:
 	var gate_node := Node2D.new()
 	gate_node.set_script(RETURN_GATE_SCRIPT)
 	gate_node.position = RETURN_POS
-	gate_node.set("label_text", "返回白鹿镇")
+	gate_node.set("label_text", "返回 140 赤烬驿道")
 	gate_node.set("interactive", false)
 	objects.add_child(gate_node)
 
@@ -1384,8 +1387,20 @@ func on_scene_process(delta: float) -> void:
 
 	var interact_text := "[%s]" % Settings.binding_text("interact")
 
+	if player.global_position.distance_to(BOAT_POS) <= 54.0:
+		QuestSystem.notify_area_entered("red_ash_dock")
+		if QuestSystem.quest_state("C2-MQ03") == "completed":
+			hud.call("show_interaction", "%s 登船前往烬冠岛" % interact_text)
+			if Input.is_action_just_pressed("interact"):
+				travel_to(EMBER_SCENE)
+		elif QuestSystem.guardian_completed_count() < 3:
+			hud.call("show_interaction", "航线封闭：还需完成 %d 座誓火" % (3 - QuestSystem.guardian_completed_count()))
+		else:
+			hud.call("show_interaction", "三碑已经共鸣，先回白鹿镇向米拉复命")
+		return
+
 	if player.global_position.distance_to(RETURN_POS) <= 40.0:
-		hud.call("show_interaction", "%s 返回白鹿镇公会" % interact_text)
+		hud.call("show_interaction", "%s 返回 140 赤烬驿道" % interact_text)
 		if Input.is_action_just_pressed("interact"):
 			Global.return_to_white_deer_town()
 		return
