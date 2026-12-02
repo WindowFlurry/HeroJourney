@@ -30,6 +30,7 @@ var skill_detail_title: Label
 var skill_detail_type: Label
 var skill_detail_body: Label
 var skill_detail_key: Label
+var skills_heading: Label
 
 
 func _ready() -> void:
@@ -53,6 +54,7 @@ func _bind_static_ui() -> void:
 	skills_tab = get_node("SkillsTab")
 	character_name = get_node("Frame/InventoryPage/PreviewPanel/CharacterName")
 	character_stats = get_node("Frame/InventoryPage/PreviewPanel/CharacterStats")
+	skills_heading = get_node("Frame/SkillsPage/RankSkillHeading")
 	for slot_id in ["helmet", "chest", "pants", "shoes"]:
 		var slot := get_node("Frame/InventoryPage/Equipment_" + slot_id)
 		equipment_slots[slot_id] = slot
@@ -316,9 +318,11 @@ func _build_inventory_page(parent: Control) -> void:
 
 func _build_skills_page(parent: Control) -> void:
 	var title := _label("职业", 8, Color(0.92, 0.8, 0.55))
+	title.name = "RankSkillHeading"
 	title.position = Vector2(12, 5)
-	title.size = Vector2(60, 12)
+	title.size = Vector2(288, 12)
 	parent.add_child(title)
+	skills_heading = title
 	for i in 4:
 		var button := _button("", 6)
 		button.name = "Skill%d" % i
@@ -399,8 +403,27 @@ func _refresh_inventory() -> void:
 		label.text = _display_name(item_id) if not item_id.is_empty() else "空"
 		label.add_theme_color_override("font_color", Color(0.82, 0.78, 0.69) if not item_id.is_empty() else Color(0.42, 0.4, 0.36))
 
-	character_name.text = "%s  ·  %s" % [str(player.call("get_profession_name")), "见习冒险者"]
-	character_stats.text = "生命 %d / %d\n防御 %d" % [
+	character_name.text = "%s  ·  %s" % [str(player.call("get_profession_name")), QuestSystem.rank_name()]
+	character_name.add_theme_color_override("font_color", QuestSystem.rank_color())
+	var rank_progress := ""
+	if QuestSystem.is_promotion_available():
+		rank_progress = "可晋升 · 返回白鹿镇找米拉"
+	else:
+		var target := QuestSystem.next_rank_id()
+		var target_name := QuestSystem.rank_name_for(str(target))
+		if target_name.is_empty():
+			rank_progress = "已达最高冒险者阶级"
+		else:
+			var threshold := int(QuestSystem.rank_data(str(target)).get("threshold", 0))
+			rank_progress = "晋升 %d / %d · 还差 %d 项" % [
+				QuestSystem.adventure_completed_count(),
+				threshold,
+				maxi(threshold - QuestSystem.adventure_completed_count(), 0),
+			]
+	character_stats.text = "%s\n%s\n可接：%s\n生命 %d / %d  ·  防御 %d" % [
+		QuestSystem.rank_title(),
+		rank_progress,
+		QuestSystem.available_task_types_text(),
 		int(player.get("health")),
 		int(player.get("max_health")),
 		int(player.get("defense")),
@@ -442,10 +465,18 @@ func _refresh_inventory() -> void:
 
 func _refresh_skills() -> void:
 	var skills := _skill_data()
+	if skills_heading != null:
+		skills_heading.text = "%s · %s · 技能槽 %d / 4" % [
+			str(player.call("get_profession_name")),
+			QuestSystem.rank_name(),
+			QuestSystem.skill_slot_capacity(),
+		]
+		skills_heading.add_theme_color_override("font_color", QuestSystem.rank_color())
 	for i in skill_buttons.size():
 		var data: Dictionary = skills[i]
 		skill_buttons[i].text = "%s\n%s" % [str(data["slot"]), str(data["name"])]
 		skill_buttons[i].add_theme_stylebox_override("normal", _tab_style(i == selected_skill))
+		skill_buttons[i].modulate = Color.WHITE if QuestSystem.is_skill_slot_unlocked(i + 1) else Color(0.58, 0.56, 0.52)
 	var data: Dictionary = skills[selected_skill]
 	skill_detail_title.text = str(data["name"])
 	skill_detail_type.text = "%s  ·  %s" % [str(data["slot"]), str(data["type"])]
@@ -457,24 +488,40 @@ func _skill_data() -> Array:
 	var profession := str(player.get("profession"))
 	var key_skill := Settings.binding_text("dash")
 	var key_weapon := Settings.binding_text("weapon_skill")
+	var third_unlocked := QuestSystem.is_skill_slot_unlocked(3)
+	var fourth_unlocked := QuestSystem.is_skill_slot_unlocked(4)
+	var third_slot := {
+		"slot": "主动3",
+		"name": "等待职业技能" if third_unlocked else "阶级未开放",
+		"type": "冒险者阶级",
+		"description": "第三个主动技能槽已开放，后续可通过职业任务装配新技能。" if third_unlocked else "晋升白银级后开放第三个主动技能槽。",
+		"footer": "当前阶级：%s" % QuestSystem.rank_name(),
+	}
+	var fourth_slot := {
+		"slot": "主动4",
+		"name": "等待职业技能" if fourth_unlocked else "阶级未开放",
+		"type": "冒险者阶级",
+		"description": "第四个主动技能槽已开放，可装配黄金级职业能力。" if fourth_unlocked else "晋升黄金级后开放第四个主动技能槽。",
+		"footer": "当前阶级：%s" % QuestSystem.rank_name(),
+	}
 	var data_by_profession := {
 		"warrior": [
-			{"slot": "主动1", "name": "破阵冲锋", "type": "职业技能", "description": "向当前方向冲锋，击退沿途敌人并使其短暂失衡。", "footer": "[%s] 释放  ·  冷却 5 秒" % key_skill},
+			{"slot": "主动1", "name": "破阵冲锋", "type": "职业技能", "description": "向当前方向冲锋，击退沿途敌人并使其短暂失衡。\n被动：穿戴见习者皮甲时额外获得 1 点防御。", "footer": "[%s] 释放  ·  冷却 5 秒" % key_skill},
 			{"slot": "主动2", "name": "横斩", "type": "武器特技", "description": "挥出大范围横斩，造成高额伤害并击退近身敌人。", "footer": "[%s] 使用  ·  冷却 4.2 秒" % key_weapon},
-			{"slot": "主动3", "name": "尚未解锁", "type": "职业进阶", "description": "完成后续主线后解锁新的战士主动技能。", "footer": "继续冒险以解锁"},
-			{"slot": "被动", "name": "银誓见习者", "type": "职业被动", "description": "穿戴见习者皮甲后额外获得 1 点防御。", "footer": "装备生效时持续存在"},
+			third_slot,
+			fourth_slot,
 		],
 		"ranger": [
-			{"slot": "主动1", "name": "翻滚", "type": "职业技能", "description": "向当前方向翻滚，翻滚期间免疫伤害。", "footer": "[%s] 释放  ·  冷却 4.5 秒" % key_skill},
+			{"slot": "主动1", "name": "翻滚", "type": "职业技能", "description": "向当前方向翻滚，翻滚期间免疫伤害。\n被动：游侠拥有更高的机动性，依靠翻滚穿过危险攻击。", "footer": "[%s] 释放  ·  冷却 4.5 秒" % key_skill},
 			{"slot": "主动2", "name": "三连射", "type": "武器特技", "description": "同时射出三支箭矢，适合中距离压制。", "footer": "[%s] 使用  ·  冷却 3.5 秒" % key_weapon},
-			{"slot": "主动3", "name": "尚未解锁", "type": "职业进阶", "description": "完成后续主线后解锁新的游侠主动技能。", "footer": "继续冒险以解锁"},
-			{"slot": "被动", "name": "轻盈步伐", "type": "职业被动", "description": "游侠拥有更高的机动性，依靠翻滚穿过危险攻击。", "footer": "职业特性"},
+			third_slot,
+			fourth_slot,
 		],
 		"mage": [
-			{"slot": "主动1", "name": "闪现", "type": "职业技能", "description": "短距离瞬移，瞬移期间免疫伤害。", "footer": "[%s] 释放  ·  冷却 5 秒" % key_skill},
+			{"slot": "主动1", "name": "闪现", "type": "职业技能", "description": "短距离瞬移，瞬移期间免疫伤害。\n被动：熟练操控龙焰魔法，爆发能力高于其他职业。", "footer": "[%s] 释放  ·  冷却 5 秒" % key_skill},
 			{"slot": "主动2", "name": "蓄力火球", "type": "武器特技", "description": "短暂蓄力后发射火球，命中时造成范围爆炸。", "footer": "[%s] 使用  ·  冷却 5 秒" % key_weapon},
-			{"slot": "主动3", "name": "尚未解锁", "type": "职业进阶", "description": "完成后续主线后解锁新的法师主动技能。", "footer": "继续冒险以解锁"},
-			{"slot": "被动", "name": "法力亲和", "type": "职业被动", "description": "熟练操控龙焰魔法，爆发能力高于其他职业。", "footer": "职业特性"},
+			third_slot,
+			fourth_slot,
 		],
 	}
 	return data_by_profession.get(profession, data_by_profession["warrior"])

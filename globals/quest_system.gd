@@ -5,6 +5,8 @@ signal chapter_changed(chapter_id: String)
 signal chapter_completed(chapter_id: String)
 signal guardian_progress_changed
 signal state_changed
+signal adventure_rank_changed(rank_id: String)
+signal promotion_available_changed(available: bool)
 
 const CHAPTERS := {
 	"chapter_1": {
@@ -25,22 +27,22 @@ const CHAPTERS := {
 }
 
 const QUESTS := {
-	"C1-MQ01": {"chapter": "chapter_1", "title": "黎明之前", "objective": "与加雷斯交谈"},
-	"C1-MQ02": {"chapter": "chapter_1", "title": "神的注视", "objective": "沿 101 神谕山径前往山谷并选择职业"},
-	"C1-MQ03": {"chapter": "chapter_1", "title": "初次握剑", "objective": "完成攻击、技能、特技与物品教学"},
-	"C1-MQ04": {"chapter": "chapter_1", "title": "翼兽来袭", "objective": "击退两波翼蜥并守住灰杉村东门"},
-	"C1-MQ05": {"chapter": "chapter_1", "title": "前往白鹿镇", "objective": "沿 110 灰鹿古道抵达白鹿镇"},
-	"C2-MQ01": {"chapter": "chapter_2", "title": "白鹿镇的公会", "objective": "与米拉交谈，接受三碑调查任务"},
-	"C2-B01": {"chapter": "chapter_2", "title": "白桦林的守护者", "objective": "击败裂牙格鲁姆并点燃林地誓火"},
-	"C2-B02": {"chapter": "chapter_2", "title": "修道院的守护者", "objective": "击败失誓骑士罗兰并点燃誓约誓火"},
-	"C2-B03": {"chapter": "chapter_2", "title": "海崖的守护者", "objective": "击败双首翼龙斯卡并点燃海潮誓火"},
-	"C2-MQ02": {"chapter": "chapter_2", "title": "三碑共鸣", "objective": "返回白鹿镇与米拉交谈"},
-	"C2-MQ03": {"chapter": "chapter_2", "title": "烬潮航线", "objective": "前往赤烬海岸码头"},
-	"C3-MQ01": {"chapter": "chapter_3", "title": "向烬冠岛进发", "objective": "在赤烬海岸码头登船"},
-	"C3-MQ02": {"chapter": "chapter_3", "title": "灰烬朝圣路", "objective": "穿过前哨、旧誓残碑与誓火大门"},
-	"C3-MQ03": {"chapter": "chapter_3", "title": "赤冠之龙", "objective": "击败瓦洛斯第一阶段"},
-	"C3-MQ04": {"chapter": "chapter_3", "title": "誓约终结", "objective": "击败瓦洛斯最终阶段"},
-	"C3-MQ05": {"chapter": "chapter_3", "title": "灰烬之后", "objective": "返回白鹿镇与米拉交谈"},
+	"C1-MQ01": {"chapter": "chapter_1", "title": "黎明之前", "objective": "与加雷斯交谈", "counts_for_rank": true, "minimum_rank": "novice"},
+	"C1-MQ02": {"chapter": "chapter_1", "title": "神的注视", "objective": "沿 101 神谕山径前往山谷并选择职业", "counts_for_rank": true, "minimum_rank": "novice"},
+	"C1-MQ03": {"chapter": "chapter_1", "title": "初次握剑", "objective": "完成攻击、技能、特技与物品教学", "counts_for_rank": true, "minimum_rank": "novice"},
+	"C1-MQ04": {"chapter": "chapter_1", "title": "翼兽来袭", "objective": "击退两波翼蜥并守住灰杉村东门", "counts_for_rank": true, "minimum_rank": "novice"},
+	"C1-MQ05": {"chapter": "chapter_1", "title": "前往白鹿镇", "objective": "沿 110 灰鹿古道抵达白鹿镇", "counts_for_rank": true, "minimum_rank": "novice"},
+	"C2-MQ01": {"chapter": "chapter_2", "title": "白鹿镇的公会", "objective": "与米拉交谈，接受三碑调查任务", "counts_for_rank": true, "minimum_rank": "bronze"},
+	"C2-B01": {"chapter": "chapter_2", "title": "白桦林的守护者", "objective": "击败裂牙格鲁姆并点燃林地誓火", "counts_for_rank": true, "minimum_rank": "bronze"},
+	"C2-B02": {"chapter": "chapter_2", "title": "修道院的守护者", "objective": "击败失誓骑士罗兰并点燃誓约誓火", "counts_for_rank": true, "minimum_rank": "bronze"},
+	"C2-B03": {"chapter": "chapter_2", "title": "海崖的守护者", "objective": "击败双首翼龙斯卡并点燃海潮誓火", "counts_for_rank": true, "minimum_rank": "bronze"},
+	"C2-MQ02": {"chapter": "chapter_2", "title": "三碑共鸣", "objective": "返回白鹿镇与米拉交谈", "counts_for_rank": true, "minimum_rank": "silver"},
+	"C2-MQ03": {"chapter": "chapter_2", "title": "烬潮航线", "objective": "前往赤烬海岸码头", "counts_for_rank": true, "minimum_rank": "silver"},
+	"C3-MQ01": {"chapter": "chapter_3", "title": "向烬冠岛进发", "objective": "在赤烬海岸码头登船", "counts_for_rank": true, "minimum_rank": "silver"},
+	"C3-MQ02": {"chapter": "chapter_3", "title": "灰烬朝圣路", "objective": "穿过前哨、旧誓残碑与誓火大门", "counts_for_rank": true, "minimum_rank": "silver"},
+	"C3-MQ03": {"chapter": "chapter_3", "title": "赤冠之龙", "objective": "击败瓦洛斯第一阶段", "counts_for_rank": true, "minimum_rank": "gold"},
+	"C3-MQ04": {"chapter": "chapter_3", "title": "誓约终结", "objective": "击败瓦洛斯最终阶段", "counts_for_rank": true, "minimum_rank": "gold"},
+	"C3-MQ05": {"chapter": "chapter_3", "title": "灰烬之后", "objective": "返回白鹿镇与米拉交谈", "counts_for_rank": true, "minimum_rank": "gold"},
 }
 
 const QUEST_ORDER := [
@@ -73,7 +75,57 @@ const GUARDIANS := {
 	},
 }
 
-const RANKS := ["见习冒险者", "青铜级", "白银级", "黄金级", "龙冠级"]
+const ADVENTURE_RANK_ORDER := ["novice", "bronze", "silver", "gold", "mythril", "dragoncrown"]
+const ADVENTURE_RANKS := {
+	"novice": {
+		"name": "见习冒险者",
+		"title": "灰杉村见习者",
+		"threshold": 0,
+		"skill_slots": 2,
+		"unlocks": ["基础任务", "序章任务"],
+	},
+	"bronze": {
+		"name": "青铜级冒险者",
+		"title": "灰杉村新晋者",
+		"threshold": 2,
+		"skill_slots": 2,
+		"unlocks": ["支线任务", "公会公告板", "普通道路悬赏"],
+	},
+	"silver": {
+		"name": "白银级冒险者",
+		"title": "白鹿镇守望者",
+		"threshold": 7,
+		"skill_slots": 3,
+		"unlocks": ["职业专属任务", "第三个主动技能槽", "高级装备配方"],
+	},
+	"gold": {
+		"name": "黄金级冒险者",
+		"title": "三碑见证者",
+		"threshold": 13,
+		"skill_slots": 4,
+		"unlocks": ["第四个主动技能槽", "精英悬赏", "稀有装备", "烬冠岛后期委托"],
+	},
+	"mythril": {
+		"name": "秘银级冒险者",
+		"title": "烬冠猎手",
+		"threshold": 20,
+		"skill_slots": 4,
+		"unlocks": ["高难度区域任务", "挑战型悬赏", "特殊称号与徽章"],
+	},
+	"dragoncrown": {
+		"name": "龙冠级冒险者",
+		"title": "赤冠终结者",
+		"threshold": 0,
+		"skill_slots": 4,
+		"unlocks": ["通关称号", "龙冠徽章", "后期内容资格"],
+	},
+}
+const RANKS := ["见习冒险者", "青铜级冒险者", "白银级冒险者", "黄金级冒险者", "秘银级冒险者", "龙冠级冒险者"]
+const WORLD_EVENT_TASKS := {
+	"bridge_tracking_done": "EV-BRIDGE-TRACKING",
+	"monastery_bell_solved": "EV-MONASTERY-BELL",
+	"coast_lighthouse_lit": "EV-COAST-LIGHTHOUSE",
+}
 const MAIN_MENU_SCENE := "res://scenes/ui/main_menu.tscn"
 const EMBER_SCENE := "res://scenes/maps/ember_crown_island_overworld.tscn"
 
@@ -83,6 +135,7 @@ var guardian_states := {}
 var oathstone_states := {}
 var visited_areas := {}
 var rank_awarded := 0
+var adventure_rank := {}
 var chapter2_reported := false
 var ending_complete := false
 var final_boss_phase := 0
@@ -101,6 +154,13 @@ var _last_announced_chapter := ""
 var _last_eligible_rank := -1
 var _training_player: Node
 var _training_hits := 0
+var _promotion_root: Control
+var _promotion_path: Label
+var _promotion_progress: Label
+var _promotion_unlocks: Label
+var _promotion_confirm: Button
+var _promotion_hud: Node
+var promotion_open := false
 
 
 func _ready() -> void:
@@ -140,11 +200,15 @@ func reset_state(announce: bool = false) -> void:
 	oathstone_states = {"birch": "inactive", "monastery": "inactive", "coast": "inactive"}
 	visited_areas = {}
 	rank_awarded = 0
+	_initialize_adventure_rank("novice")
 	chapter2_reported = false
 	ending_complete = false
 	final_boss_phase = 0
 	_last_announced_chapter = ""
 	_last_eligible_rank = -1
+	promotion_open = false
+	if _promotion_root != null:
+		_promotion_root.visible = false
 	_suppress_save = false
 	_refresh_ui()
 	state_changed.emit()
@@ -158,6 +222,7 @@ func sync_from_flags() -> void:
 	changed = _update_chapter_one() or changed
 	changed = _update_chapter_two() or changed
 	changed = _update_chapter_three() or changed
+	changed = _sync_adventure_task_records() or changed
 	if changed:
 		_refresh_ui()
 		state_changed.emit()
@@ -453,6 +518,9 @@ func _talk_to_mira(hud: Node) -> void:
 	if chapter_states["chapter_1"] != "completed":
 		_show_dialog(hud, "米拉", "先完成灰杉村的试炼吧。等你拿到银誓徽记，再来冒险者公会报到。")
 		return
+	if is_promotion_available():
+		_open_promotion(hud)
+		return
 	if not Global.guild_registered:
 		Global.guild_registered = true
 		sync_from_flags()
@@ -475,13 +543,6 @@ func _talk_to_mira(hud: Node) -> void:
 		sync_from_flags()
 		SaveGame.save_game("灰烬之后")
 		_show_dialog(hud, "米拉", "赤冠熄灭了。你完成了银誓的最后一条誓约。勇者，灰烬之后仍有路。")
-		return
-	var eligible := _eligible_rank_index()
-	if eligible > rank_awarded:
-		rank_awarded = eligible
-		SaveGame.save_game("冒险者授勋")
-		_refresh_ui()
-		_show_dialog(hud, "米拉", "你的功绩已经得到承认。即日起，你的冒险者阶级为：%s。" % RANKS[rank_awarded])
 		return
 	_show_dialog(hud, "米拉", _mira_hint())
 
@@ -513,6 +574,92 @@ func _show_dialog(hud: Node, speaker: String, text: String) -> void:
 		hud.call("show_dialog", speaker, text)
 	elif hud.has_method("show_notice"):
 		hud.call("show_notice", "%s：%s" % [speaker, text], 4.0)
+
+
+func promote_adventure_rank() -> bool:
+	var target := promotion_target_id()
+	if target.is_empty() or not _rank_requirements_met(target):
+		return false
+	var previous := rank_name()
+	adventure_rank["rank_id"] = target
+	adventure_rank["title"] = rank_title_for(target)
+	adventure_rank["completed_count"] = adventure_completed_count()
+	Global.player_title = str(adventure_rank["title"])
+	rank_awarded = _rank_index(target)
+	_last_eligible_rank = rank_awarded
+	_update_rank_cache()
+	adventure_rank_changed.emit(target)
+	state_changed.emit()
+	_refresh_ui()
+	Sfx.play("craft", 0.72, 1.5)
+	SaveGame.save_game("冒险者授勋：%s" % previous)
+	return true
+
+
+func _open_promotion(hud: Node) -> void:
+	if not is_promotion_available() or _promotion_root == null:
+		_show_dialog(hud, "米拉", _mira_hint())
+		return
+	_promotion_hud = hud
+	_refresh_promotion_panel()
+	promotion_open = true
+	_promotion_root.visible = true
+	get_tree().paused = true
+	var player := get_tree().get_first_node_in_group("Player")
+	if player != null and player.has_method("set_input_locked"):
+		player.call("set_input_locked", true)
+	_promotion_confirm.grab_focus()
+
+
+func _refresh_promotion_panel() -> void:
+	if _promotion_root == null:
+		return
+	var target := promotion_target_id()
+	if target.is_empty():
+		_close_promotion(false)
+		return
+	var target_data: Dictionary = rank_data(target)
+	_promotion_path.text = "%s  →  %s" % [rank_name(), str(target_data["name"])]
+	var task_progress := "特殊晋升" if target == "dragoncrown" else "%d / %d" % [
+		adventure_completed_count(),
+		int(target_data.get("threshold", 0)),
+	]
+	_promotion_progress.text = "冒险者资历  %s\n晋升条件    %s" % [
+		task_progress,
+		promotion_mainline_text(),
+	]
+	_promotion_unlocks.text = "新权限\n%s" % promotion_unlocks_text()
+
+
+func _close_promotion(resume_game: bool = true) -> void:
+	promotion_open = false
+	if _promotion_root != null:
+		_promotion_root.visible = false
+	if resume_game:
+		get_tree().paused = false
+		var player := get_tree().get_first_node_in_group("Player")
+		if player != null and player.has_method("set_input_locked"):
+			player.call("set_input_locked", false)
+
+
+func _confirm_promotion() -> void:
+	var old_name := rank_name()
+	var target := promotion_target_id()
+	if target.is_empty():
+		_close_promotion()
+		return
+	var target_name := rank_name_for(target)
+	var unlocks := promotion_unlocks_text().replace("\n", "  ")
+	var hud := _promotion_hud
+	_close_promotion()
+	if not promote_adventure_rank():
+		return
+	if hud != null:
+		_show_dialog(
+			hud,
+			"米拉",
+			"%s徽章已经记录在公会名册。\n%s → %s\n%s" % [target_name, old_name, target_name, unlocks],
+		)
 
 
 func notify_final_boss_phase(phase: int) -> void:
@@ -592,24 +739,238 @@ func quest_state(quest_id: String) -> String:
 	return str(quest_states.get(quest_id, "locked"))
 
 
+func _initialize_adventure_rank(rank_id_value: String = "novice") -> void:
+	var safe_id := rank_id_value if ADVENTURE_RANKS.has(rank_id_value) else "novice"
+	var data: Dictionary = ADVENTURE_RANKS[safe_id]
+	adventure_rank = {
+		"rank_id": safe_id,
+		"completed_task_ids": [],
+		"completed_count": 0,
+		"promotion_available": false,
+		"title": str(data["title"]),
+	}
+	Global.player_title = str(data["title"])
+	rank_awarded = _rank_index(safe_id)
+	_last_eligible_rank = rank_awarded
+
+
+func _rank_index(rank_id_value: String) -> int:
+	var index := ADVENTURE_RANK_ORDER.find(rank_id_value)
+	return maxi(index, 0)
+
+
+func rank_id() -> String:
+	var value := str(adventure_rank.get("rank_id", "novice"))
+	return value if ADVENTURE_RANKS.has(value) else "novice"
+
+
+func rank_data(rank_id_value: String = "") -> Dictionary:
+	var key := rank_id_value if not rank_id_value.is_empty() else rank_id()
+	return ADVENTURE_RANKS.get(key, ADVENTURE_RANKS["novice"])
+
+
 func rank_name() -> String:
-	return RANKS[clampi(rank_awarded, 0, RANKS.size() - 1)]
+	return str(rank_data()["name"])
 
 
-func eligible_rank_name() -> String:
-	return RANKS[_eligible_rank_index()]
+func rank_title() -> String:
+	return str(adventure_rank.get("title", rank_data()["title"]))
 
 
-func _eligible_rank_index() -> int:
-	if ending_complete and _completed_side_quest_count() >= 1:
-		return 4
-	if Global.valos_defeated:
-		return 3
-	if chapter_states["chapter_2"] == "completed" and guardian_completed_count() == 3:
-		return 2
-	if chapter_states["chapter_1"] == "completed":
-		return 1
-	return 0
+func rank_color() -> Color:
+	match rank_id():
+		"bronze":
+			return Color(0.84, 0.52, 0.3)
+		"silver":
+			return Color(0.84, 0.89, 0.94)
+		"gold":
+			return Color(1.0, 0.78, 0.3)
+		"mythril":
+			return Color(0.48, 0.78, 1.0)
+		"dragoncrown":
+			return Color(1.0, 0.34, 0.18)
+	return Color(0.78, 0.72, 0.6)
+
+
+func adventure_completed_count() -> int:
+	var ids = adventure_rank.get("completed_task_ids", [])
+	return ids.size() if ids is Array else 0
+
+
+func adventure_task_ids() -> Array:
+	var ids = adventure_rank.get("completed_task_ids", [])
+	return ids.duplicate() if ids is Array else []
+
+
+func has_adventure_task(task_id: String) -> bool:
+	var ids = adventure_rank.get("completed_task_ids", [])
+	return ids is Array and ids.has(task_id)
+
+
+func skill_slot_capacity() -> int:
+	return int(rank_data().get("skill_slots", 2))
+
+
+func is_skill_slot_unlocked(slot_number: int) -> bool:
+	return slot_number >= 1 and slot_number <= skill_slot_capacity()
+
+
+func can_accept_task(quest_id_value: String) -> bool:
+	if not QUESTS.has(quest_id_value):
+		return false
+	var minimum := str(QUESTS[quest_id_value].get("minimum_rank", "novice"))
+	return _rank_index(rank_id()) >= _rank_index(minimum)
+
+
+func can_accept_side_tasks() -> bool:
+	return _rank_index(rank_id()) >= _rank_index("bronze")
+
+
+func can_use_guild_board() -> bool:
+	return can_accept_side_tasks()
+
+
+func can_accept_profession_quests() -> bool:
+	return _rank_index(rank_id()) >= _rank_index("silver")
+
+
+func can_accept_region_boss_quests() -> bool:
+	return can_accept_profession_quests()
+
+
+func can_use_high_level_recipes() -> bool:
+	return can_accept_profession_quests()
+
+
+func can_accept_elite_bounties() -> bool:
+	return _rank_index(rank_id()) >= _rank_index("gold")
+
+
+func can_accept_endgame_commissions() -> bool:
+	return _rank_index(rank_id()) >= _rank_index("mythril")
+
+
+func available_task_types_text() -> String:
+	match rank_id():
+		"novice":
+			return "序章任务"
+		"bronze":
+			return "主线 · 支线 · 普通悬赏"
+		"silver":
+			return "主线 · 职业任务 · 区域 Boss"
+		"gold":
+			return "职业任务 · 精英悬赏 · 后期委托"
+		"mythril":
+			return "高难区域 · 挑战悬赏"
+	return "通关称号与后期内容"
+
+
+func is_promotion_available() -> bool:
+	return bool(adventure_rank.get("promotion_available", false))
+
+
+func promotion_target_id() -> String:
+	if is_promotion_available():
+		return _next_rank_id()
+	return ""
+
+
+func next_rank_id() -> String:
+	return _next_rank_id()
+
+
+func promotion_target_name() -> String:
+	var target := promotion_target_id()
+	return rank_name_for(target) if not target.is_empty() else ""
+
+
+func promotion_target_threshold() -> int:
+	var target := promotion_target_id()
+	if target.is_empty():
+		return 0
+	return int(rank_data(target).get("threshold", 0))
+
+
+func promotion_remaining() -> int:
+	var target := promotion_target_id()
+	if target.is_empty():
+		return 0
+	return maxi(promotion_target_threshold() - adventure_completed_count(), 0)
+
+
+func promotion_mainline_text() -> String:
+	var target := promotion_target_id()
+	match target:
+		"bronze":
+			return "序章已完成" if chapter_states["chapter_1"] == "completed" else "序章尚未完成"
+		"silver":
+			return "白鹿镇公会委托已登记" if _quest_done("C2-MQ01") else "尚未完成公会登记"
+		"gold":
+			return "三座誓火石碑已共鸣" if guardian_completed_count() == 3 else "三碑进度 %d / 3" % guardian_completed_count()
+		"mythril":
+			return "区域 Boss %d / 2" % mini(_completed_boss_quest_count(), 2)
+		"dragoncrown":
+			return "赤冠之龙瓦洛斯已击败" if Global.valos_defeated else "尚未击败瓦洛斯"
+	return current_chapter_title()
+
+
+func promotion_unlocks_text() -> String:
+	var target := promotion_target_id()
+	if target.is_empty():
+		return ""
+	var lines: Array[String] = []
+	var unlocks = rank_data(target).get("unlocks", [])
+	if unlocks is Array:
+		for item in unlocks:
+			lines.append("◆ %s" % str(item))
+	return "\n".join(lines)
+
+
+func rank_name_for(rank_id_value: String) -> String:
+	if rank_id_value.is_empty():
+		return ""
+	return str(rank_data(rank_id_value)["name"])
+
+
+func rank_title_for(rank_id_value: String) -> String:
+	if rank_id_value.is_empty():
+		return ""
+	return str(rank_data(rank_id_value).get("title", ""))
+
+
+func _next_rank_id() -> String:
+	var index := _rank_index(rank_id())
+	if index >= ADVENTURE_RANK_ORDER.size() - 1:
+		return ""
+	if rank_id() == "gold" and (Global.valos_defeated or ending_complete):
+		return "dragoncrown"
+	return str(ADVENTURE_RANK_ORDER[index + 1])
+
+
+func _rank_requirements_met(rank_id_value: String) -> bool:
+	var threshold := int(rank_data(rank_id_value).get("threshold", 999))
+	if adventure_completed_count() < threshold:
+		return false
+	match rank_id_value:
+		"bronze":
+			return chapter_states["chapter_1"] == "completed"
+		"silver":
+			return _quest_done("C2-MQ01")
+		"gold":
+			return guardian_completed_count() == 3 and _quest_done("C2-MQ02")
+		"mythril":
+			return _completed_boss_quest_count() >= 2
+		"dragoncrown":
+			return Global.valos_defeated or ending_complete
+	return false
+
+
+func _completed_boss_quest_count() -> int:
+	var count := 0
+	for data in GUARDIANS.values():
+		if _quest_done(str(data["quest"])):
+			count += 1
+	return count
 
 
 func _completed_side_quest_count() -> int:
@@ -624,10 +985,54 @@ func _completed_side_quest_count() -> int:
 
 
 func _update_rank_cache() -> void:
-	var eligible := _eligible_rank_index()
-	if eligible != _last_eligible_rank:
-		_last_eligible_rank = eligible
+	if adventure_rank.is_empty():
+		_initialize_adventure_rank("novice")
+	var target := _next_rank_id()
+	var available := not target.is_empty() and _rank_requirements_met(target)
+	var previous := bool(adventure_rank.get("promotion_available", false))
+	adventure_rank["completed_count"] = adventure_completed_count()
+	adventure_rank["promotion_available"] = available
+	rank_awarded = _rank_index(rank_id())
+	if previous != available:
+		promotion_available_changed.emit(available)
+	if _last_eligible_rank != rank_awarded:
+		_last_eligible_rank = rank_awarded
 		state_changed.emit()
+
+
+func _task_counts_for_rank(task_id: String) -> bool:
+	if not QUESTS.has(task_id):
+		return true
+	return bool(QUESTS[task_id].get("counts_for_rank", true))
+
+
+func _record_adventure_task(task_id: String, emit_change: bool = true) -> bool:
+	if task_id.is_empty() or has_adventure_task(task_id) or not _task_counts_for_rank(task_id):
+		return false
+	var ids = adventure_rank.get("completed_task_ids", [])
+	if not (ids is Array):
+		ids = []
+	ids.append(task_id)
+	adventure_rank["completed_task_ids"] = ids
+	adventure_rank["completed_count"] = ids.size()
+	if emit_change:
+		adventure_rank_changed.emit(rank_id())
+		state_changed.emit()
+		_update_rank_cache()
+	return true
+
+
+func _sync_adventure_task_records() -> bool:
+	var changed := false
+	for quest_id_value in QUEST_ORDER:
+		if _quest_done(quest_id_value) and _task_counts_for_rank(quest_id_value):
+			changed = _record_adventure_task(quest_id_value, false) or changed
+	for flag_name in WORLD_EVENT_TASKS:
+		if bool(Global.get(str(flag_name))):
+			changed = _record_adventure_task(str(WORLD_EVENT_TASKS[flag_name]), false) or changed
+	if changed:
+		adventure_rank_changed.emit(rank_id())
+	return changed
 
 
 func _complete_if(quest_id: String, condition: bool) -> bool:
@@ -648,6 +1053,7 @@ func _complete_quest(quest_id: String) -> bool:
 	if quest_states.get(quest_id, "locked") == "completed":
 		return false
 	quest_states[quest_id] = "completed"
+	_record_adventure_task(quest_id, false)
 	match quest_id:
 		"C1-MQ03":
 			Global.skill_points += 1
@@ -724,6 +1130,7 @@ func export_state() -> Dictionary:
 		},
 		"quests": quest_states.duplicate(true),
 		"visited_areas": visited_areas.duplicate(true),
+		"adventure_rank": adventure_rank.duplicate(true),
 		"rank_awarded": rank_awarded,
 		"chapter2_reported": chapter2_reported,
 		"ending_complete": ending_complete,
@@ -757,13 +1164,45 @@ func import_state(data: Dictionary) -> void:
 	var areas = data.get("visited_areas", {})
 	if areas is Dictionary:
 		visited_areas = areas.duplicate(true)
-	rank_awarded = int(data.get("rank_awarded", 0))
+	var saved_rank = data.get("adventure_rank", {})
+	if saved_rank is Dictionary and saved_rank.has("rank_id"):
+		_initialize_adventure_rank(str(saved_rank.get("rank_id", "novice")))
+		var saved_tasks = saved_rank.get("completed_task_ids", [])
+		if saved_tasks is Array:
+			for task_id in saved_tasks:
+				_record_adventure_task(str(task_id), false)
+		if saved_rank.has("title"):
+			adventure_rank["title"] = str(saved_rank.get("title", adventure_rank["title"]))
+	else:
+		_initialize_adventure_rank(_legacy_rank_id(data))
 	chapter2_reported = bool(data.get("chapter2_reported", false))
 	ending_complete = bool(data.get("ending_complete", false))
 	final_boss_phase = int(data.get("final_boss_phase", 0))
 	_suppress_save = false
 	sync_from_flags()
 	_refresh_ui()
+
+
+func _legacy_rank_id(data: Dictionary) -> String:
+	var inferred := "bronze"
+	var old_rank := int(data.get("rank_awarded", -1))
+	var old_map := {
+		1: "bronze",
+		2: "silver",
+		3: "gold",
+		4: "dragoncrown",
+	}
+	if old_rank > 0 and old_map.has(old_rank):
+		inferred = str(old_map[old_rank])
+	if str(chapter_states.get("chapter_2", "locked")) == "completed":
+		inferred = _later_rank_id(inferred, "silver")
+	if bool(Global.valos_defeated) or ending_complete:
+		inferred = _later_rank_id(inferred, "gold")
+	return inferred
+
+
+func _later_rank_id(a: String, b: String) -> String:
+	return a if _rank_index(a) >= _rank_index(b) else b
 
 
 func _build_ui() -> void:
@@ -847,10 +1286,87 @@ func _build_ui() -> void:
 	_stamp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stamp_label.visible = false
 	_ui_layer.add_child(_stamp_label)
+	_build_promotion_ui()
 	_refresh_ui()
 
 
+func _build_promotion_ui() -> void:
+	_promotion_root = Control.new()
+	_promotion_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_promotion_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_promotion_root.visible = false
+	_ui_layer.add_child(_promotion_root)
+	var dim := ColorRect.new()
+	dim.color = Color(0.01, 0.015, 0.012, 0.7)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_promotion_root.add_child(dim)
+	var panel := Panel.new()
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.5
+	panel.anchor_bottom = 0.5
+	panel.offset_left = -180.0
+	panel.offset_right = 180.0
+	panel.offset_top = -104.0
+	panel.offset_bottom = 104.0
+	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.055, 0.044, 0.03, 0.995), Color(0.92, 0.68, 0.24, 1.0), 5))
+	_promotion_root.add_child(panel)
+	var title := _label("冒险者阶级晋升", 13, Color(1.0, 0.82, 0.38))
+	title.position = Vector2(14, 8)
+	title.size = Vector2(260, 20)
+	panel.add_child(title)
+	var guild := _label("白鹿镇冒险者公会 · 米拉", 7, Color(0.7, 0.63, 0.51))
+	guild.position = Vector2(15, 27)
+	guild.size = Vector2(260, 12)
+	panel.add_child(guild)
+	var divider := ColorRect.new()
+	divider.color = Color(0.52, 0.37, 0.18, 0.8)
+	divider.position = Vector2(14, 42)
+	divider.size = Vector2(332, 1)
+	panel.add_child(divider)
+	_promotion_path = _label("", 11, Color(1.0, 0.85, 0.47))
+	_promotion_path.position = Vector2(14, 50)
+	_promotion_path.size = Vector2(332, 18)
+	_promotion_path.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel.add_child(_promotion_path)
+	_promotion_progress = _label("", 7, Color(0.9, 0.86, 0.75))
+	_promotion_progress.position = Vector2(20, 74)
+	_promotion_progress.size = Vector2(320, 35)
+	_promotion_progress.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(_promotion_progress)
+	var unlock_panel := Panel.new()
+	unlock_panel.position = Vector2(20, 114)
+	unlock_panel.size = Vector2(320, 48)
+	unlock_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	unlock_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.08, 0.065, 0.04, 0.95), Color(0.42, 0.32, 0.17, 0.8), 3))
+	panel.add_child(unlock_panel)
+	_promotion_unlocks = _label("", 7, Color(0.86, 0.92, 0.72))
+	_promotion_unlocks.position = Vector2(8, 5)
+	_promotion_unlocks.size = Vector2(304, 38)
+	_promotion_unlocks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	unlock_panel.add_child(_promotion_unlocks)
+	_promotion_confirm = _button("确认授勋", 8)
+	_promotion_confirm.position = Vector2(216, 174)
+	_promotion_confirm.size = Vector2(72, 22)
+	_promotion_confirm.pressed.connect(_confirm_promotion)
+	panel.add_child(_promotion_confirm)
+	var later := _button("稍后再说", 7)
+	later.position = Vector2(286, 174)
+	later.size = Vector2(60, 22)
+	later.pressed.connect(_close_promotion.bind(true))
+	panel.add_child(later)
+	var hint := _label("晋升不会因后续任务失败而降级", 6, Color(0.58, 0.54, 0.46))
+	hint.position = Vector2(18, 180)
+	hint.size = Vector2(190, 12)
+	panel.add_child(hint)
+
+
 func _input(event: InputEvent) -> void:
+	if promotion_open:
+		if event.is_action_pressed("ui_cancel"):
+			_close_promotion()
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("quest_log"):
 		if log_open:
 			close_log()
@@ -864,7 +1380,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _can_open_log() -> bool:
-	if get_tree().current_scene == null:
+	if get_tree().current_scene == null or promotion_open:
 		return false
 	if get_tree().current_scene.scene_file_path == MAIN_MENU_SCENE:
 		return false
@@ -921,6 +1437,8 @@ func _update_tracker() -> void:
 	var progress := ""
 	if current_chapter_id() == "chapter_2":
 		progress = " · 三碑 %d/3" % guardian_completed_count()
+	if is_promotion_available():
+		progress += " · ★ 可晋升"
 	_tracker_label.text = "%s%s\n%s  [%s]" % [
 		current_chapter_title(),
 		progress,
@@ -932,10 +1450,34 @@ func _update_tracker() -> void:
 func _build_log_text() -> String:
 	var lines: Array[String] = []
 	var title_suffix := "    称号：%s" % Global.player_title if not Global.player_title.is_empty() else ""
-	lines.append("[color=#d7b86a][font_size=8]冒险者阶级：%s    技能点：%d%s[/font_size][/color]" % [rank_name(), Global.skill_points, title_suffix])
-	var eligible := _eligible_rank_index()
-	if eligible > rank_awarded:
-		lines.append("[color=#f2cb70]可晋升：%s · 返回白鹿镇找米拉授勋[/color]" % RANKS[eligible])
+	lines.append("[color=#d7b86a][font_size=8]冒险者阶级：%s    资历：%d    技能槽：%d / 4%s[/font_size][/color]" % [
+		rank_name(),
+		adventure_completed_count(),
+		skill_slot_capacity(),
+		title_suffix,
+	])
+	if is_promotion_available():
+		var target := promotion_target_id()
+		var progress_text := "特殊晋升" if target == "dragoncrown" else "%d / %d" % [
+			adventure_completed_count(),
+			promotion_target_threshold(),
+		]
+		lines.append("[color=#f2cb70]可晋升：%s · 返回白鹿镇找米拉授勋（%s）[/color]" % [
+			rank_name_for(target),
+			progress_text,
+		])
+	elif rank_id() != "dragoncrown":
+		var next_target := _next_rank_id()
+		if not next_target.is_empty():
+			var unlock_names = rank_data(next_target).get("unlocks", [])
+			var unlock_text := " · ".join(unlock_names) if unlock_names is Array else ""
+			lines.append("[color=#8f8777]下一阶级：%s · 资历 %d / %d[/color]" % [
+				rank_name_for(next_target),
+				adventure_completed_count(),
+				int(rank_data(next_target).get("threshold", 0)),
+			])
+			if not unlock_text.is_empty():
+				lines.append("[color=#777064]解锁：%s[/color]" % unlock_text)
 	lines.append("")
 	for chapter_id in ["chapter_1", "chapter_2", "chapter_3"]:
 		var chapter: Dictionary = CHAPTERS[chapter_id]

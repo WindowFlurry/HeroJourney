@@ -3,7 +3,7 @@ extends Node
 # 单存档：只保留上一次游戏的进度。新游戏会覆盖旧存档。
 
 const PATH := "user://savegame.json"
-const CURRENT_VERSION := 2
+const CURRENT_VERSION := 3
 
 var pending_player_data: Dictionary = {}
 var pending_scene_path := ""
@@ -17,17 +17,31 @@ func get_save_info() -> Dictionary:
 	var data := _read_save()
 	if data.is_empty():
 		return {}
+	var quest_data = data.get("quests", {})
+	var rank_data = quest_data.get("adventure_rank", {}) if quest_data is Dictionary else {}
+	var rank_id := str(rank_data.get("rank_id", "")) if rank_data is Dictionary else ""
+	var rank_names: Dictionary = {
+		"novice": "见习冒险者",
+		"bronze": "青铜级冒险者",
+		"silver": "白银级冒险者",
+		"gold": "黄金级冒险者",
+		"mythril": "秘银级冒险者",
+		"dragoncrown": "龙冠级冒险者",
+	}
+	var rank_name: String = str(rank_names.get(rank_id, "青铜级冒险者"))
 	return {
 		"version": int(data.get("version", 1)),
 		"location": str(data.get("location", "未知")),
 		"timestamp": str(data.get("timestamp", "")),
 		"scene": str(data.get("scene", "")),
+		"adventure_rank": rank_name,
+		"adventure_tasks": int(rank_data.get("completed_count", 0)) if rank_data is Dictionary else 0,
 	}
 
 
 func is_outdated() -> bool:
 	var data := _read_save()
-	return not data.is_empty() and int(data.get("version", 1)) < CURRENT_VERSION
+	return data.is_empty()
 
 
 func save_game(location: String) -> void:
@@ -127,8 +141,6 @@ func delete_save() -> void:
 func load_into_global() -> bool:
 	var data := _read_save()
 	if data.is_empty():
-		return false
-	if int(data.get("version", 1)) < CURRENT_VERSION:
 		return false
 	Global.apply_save_data(data)
 	var saved_quests: Dictionary = data.get("quests", {})

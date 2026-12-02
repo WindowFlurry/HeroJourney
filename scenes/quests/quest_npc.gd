@@ -8,6 +8,7 @@ extends Node2D
 var player
 var hud
 var was_near := false
+var was_promotable := false
 var marker: Label
 
 
@@ -42,6 +43,12 @@ func _process(_delta: float) -> void:
 		hud = get_tree().get_first_node_in_group("HUD")
 	if player == null or hud == null:
 		return
+	var promotable := npc_id == "mira" and QuestSystem.is_promotion_available()
+	if promotable != was_promotable:
+		was_promotable = promotable
+		if npc_id == "mira":
+			marker.text = "★ 可晋升 · 公会接待员 米拉" if promotable else (label_text if not label_text.is_empty() else display_name)
+			marker.add_theme_color_override("font_color", Color(1.0, 0.68, 0.16) if promotable else Color(1.0, 0.86, 0.52))
 	var near: bool = player.global_position.distance_to(global_position) <= 44.0
 	if near:
 		var prompt := "与%s交谈" % display_name
@@ -49,6 +56,8 @@ func _process(_delta: float) -> void:
 			prompt = "触摸职业石碑"
 		elif npc_id == "supply_chest":
 			prompt = "打开补给箱"
+		elif npc_id == "mira" and promotable:
+			prompt = "完成冒险者阶级晋升"
 		hud.call("show_interaction", "[%s] %s" % [Settings.binding_text("interact"), prompt])
 		if Input.is_action_just_pressed("interact"):
 			QuestSystem.interact_with_npc(npc_id, hud)
