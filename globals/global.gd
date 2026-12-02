@@ -143,15 +143,22 @@ func return_to_white_deer_town() -> void:
 	if get_tree().current_scene != null:
 		current_path = get_tree().current_scene.scene_file_path
 	match current_path:
-		"res://scenes/maps/oathbreak_abbey_overworld.tscn":
-			target = "res://scenes/maps/route_130_overworld.tscn"
-			spawn_id = "east"
-		"res://scenes/maps/red_ash_coast_overworld.tscn":
-			target = "res://scenes/maps/route_140_overworld.tscn"
-			spawn_id = "south"
+		"res://scenes/maps/birch_woodland_overworld.tscn":
+			target = "res://scenes/maps/white_deer_town_overworld.tscn"
+			spawn_id = "from_birch"
+		"res://scenes/maps/oathbreak_abbey_overworld.tscn", "res://scenes/monastery/monastery.tscn":
+			target = "res://scenes/maps/white_deer_town_overworld.tscn"
+			spawn_id = "from_monastery"
+		"res://scenes/maps/red_ash_coast_overworld.tscn", "res://scenes/coast/coast.tscn":
+			target = "res://scenes/maps/white_deer_town_overworld.tscn"
+			spawn_id = "from_coast"
 		"res://scenes/maps/ember_crown_island_overworld.tscn":
 			target = "res://scenes/maps/red_ash_coast_overworld.tscn"
 			spawn_id = "east"
+	# 入口场景被改名或旧存档指向独立关卡场景时，保证仍能回到白鹿镇而不是卡住。
+	if target.is_empty() or not ResourceLoader.exists(target):
+		target = "res://scenes/maps/white_deer_town_overworld.tscn"
+		spawn_id = ""
 	if current_path == target:
 		return
 	var player := get_tree().get_first_node_in_group("Player")
@@ -162,7 +169,12 @@ func return_to_white_deer_town() -> void:
 	prologue_scene_spawn = spawn_id
 	prologue_travel = true
 	get_tree().paused = false
-	get_tree().change_scene_to_file(target)
+	var err := get_tree().change_scene_to_file(target)
+	if err != OK:
+		town_return_pending = false
+		prologue_travel = false
+		prologue_scene_spawn = ""
+		push_error("无法返回白鹿镇 %s：%s" % [target, error_string(err)])
 
 
 func _notification(what: int) -> void:

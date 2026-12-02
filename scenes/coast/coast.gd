@@ -423,7 +423,7 @@ func _build_return_gate() -> void:
 	var gate_node := Node2D.new()
 	gate_node.set_script(RETURN_GATE_SCRIPT)
 	gate_node.position = RETURN_POS
-	gate_node.set("label_text", "返回 140 赤烬驿道")
+	gate_node.set("label_text", "返回白鹿镇")
 	gate_node.set("interactive", false)
 	objects.add_child(gate_node)
 
@@ -1400,7 +1400,7 @@ func on_scene_process(delta: float) -> void:
 		return
 
 	if player.global_position.distance_to(RETURN_POS) <= 40.0:
-		hud.call("show_interaction", "%s 返回 140 赤烬驿道" % interact_text)
+		hud.call("show_interaction", "%s 返回白鹿镇" % interact_text)
 		if Input.is_action_just_pressed("interact"):
 			Global.return_to_white_deer_town()
 		return

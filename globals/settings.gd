@@ -88,6 +88,8 @@ func _load_settings() -> void:
 	_apply_volumes()
 	for entry in ACTIONS:
 		var action := str(entry["action"])
+		if not _config.has_section_key("bindings", action):
+			continue
 		var saved = _config.get_value("bindings", action, null)
 		if saved is Dictionary:
 			var ev := _deserialize_event(saved)

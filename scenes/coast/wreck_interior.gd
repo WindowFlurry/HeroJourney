@@ -153,7 +153,7 @@ func on_scene_process(_delta: float) -> void:
 	if player.global_position.distance_to(EXIT_POS) <= 40.0:
 		hud.call("show_interaction", "%s 离开沉船" % interact_text)
 		if Input.is_action_just_pressed("interact"):
-			travel_to("res://scenes/coast/coast.tscn", "wreck_exit")
+			travel_to("res://scenes/maps/red_ash_coast_overworld.tscn", "wreck_exit")
 		return
 	hud.call("clear_interaction")
 
