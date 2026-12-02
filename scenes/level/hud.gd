@@ -10,6 +10,7 @@ extends CanvasLayer
 @onready var crafting_ui = $CraftingUI
 
 const CHARACTER_UI_SCENE: PackedScene = preload("res://scenes/prologue/character_ui.tscn")
+const DIARY_UI_SCENE: PackedScene = preload("res://scenes/level/diary_ui.tscn")
 const HOTBAR_SLOT_SCRIPT: Script = preload("res://scenes/prologue/hotbar_slot.gd")
 
 const INV_ORDER := ["gland", "shell", "slime", "herb", "vine", "material", "mask"]
@@ -35,7 +36,9 @@ const INV_ICONS := {
 var player
 var crafting_open := false
 var character_open := false
+var diary_open := false
 var character_ui: Control
+var diary_ui: Control
 var ui_font: SystemFont
 var quick_panel: Panel
 var quick_slots: Array[Panel] = []
@@ -638,7 +641,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _can_open_character() -> bool:
-	if player == null or crafting_open or character_open:
+	if player == null or crafting_open or character_open or diary_open:
 		return false
 	if death_panel != null and death_panel.visible:
 		return false
@@ -900,9 +903,10 @@ func hide_hint() -> void:
 	hint_label.visible = false
 
 
-func show_notice(text: String) -> void:
+func show_notice(text: String, duration: float = 2.4) -> void:
 	notice_label.text = text
 	notice_label.visible = true
+	notice_timer.wait_time = maxf(duration, 0.1)
 	notice_timer.start()
 
 
@@ -932,6 +936,68 @@ func _on_notice_timer_timeout() -> void:
 	notice_label.visible = false
 
 
+func show_interaction(text: String) -> void:
+	show_hint(text)
+
+
+func clear_interaction() -> void:
+	hide_hint()
+
+
+func show_dialog(speaker: String, text: String) -> void:
+	show_notice("%s：%s" % [speaker, text], 4.5)
+
+
+func set_objective(text: String) -> void:
+	_current_objective = text
+	if objective_label != null:
+		objective_label.text = "◆ " + text
+	if objective_panel != null:
+		objective_panel.visible = true
+
+
+func show_tutorial(text: String) -> void:
+	show_notice(text, 4.0)
+
+
+func open_profession_select(_current_id: String = "", _allow_cancel: bool = false) -> void:
+	show_notice("当前区域无法进行职业选择", 2.4)
+
+
+func set_attack_tint(enabled: bool) -> void:
+	if banner_label != null:
+		banner_label.modulate = Color(1.0, 0.55, 0.45) if enabled else Color.WHITE
+
+
+func refresh_quick_slots() -> void:
+	_refresh_quickbar()
+
+
+func _ensure_diary_ui() -> void:
+	if diary_ui != null and is_instance_valid(diary_ui):
+		return
+	diary_ui = DIARY_UI_SCENE.instantiate()
+	add_child(diary_ui)
+	diary_ui.connect("closed", _on_diary_closed)
+	diary_ui.visible = false
+
+
+func open_diary() -> void:
+	_ensure_diary_ui()
+	diary_open = true
+	diary_ui.call("open")
+
+
+func open_note(title: String, body: String) -> void:
+	_ensure_diary_ui()
+	diary_open = true
+	diary_ui.call("open_note", title, body)
+
+
+func _on_diary_closed() -> void:
+	diary_open = false
+
+
 func _update_inventory() -> void:
 	if inv_compact == null:
 		return
@@ -954,7 +1020,7 @@ func _update_inventory() -> void:
 
 
 func open_crafting() -> void:
-	if crafting_open or character_open:
+	if crafting_open or character_open or diary_open:
 		return
 	crafting_open = true
 	hide_hint()

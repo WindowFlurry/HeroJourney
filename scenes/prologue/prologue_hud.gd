@@ -28,6 +28,8 @@ const PROFESSION_CARDS := [
 	},
 ]
 const CHARACTER_UI_SCENE: PackedScene = preload("res://scenes/prologue/character_ui.tscn")
+const DIARY_UI_SCENE: PackedScene = preload("res://scenes/level/diary_ui.tscn")
+const CRAFTING_UI_SCENE: PackedScene = preload("res://scenes/level/crafting_ui.tscn")
 const HOTBAR_SLOT_SCRIPT: Script = preload("res://scenes/prologue/hotbar_slot.gd")
 
 var player
@@ -61,12 +63,16 @@ var select_confirm: Button
 var selected_profession := ""
 var allow_profession_cancel := false
 var character_ui: Control
+var diary_ui: Control
+var crafting_ui: Control
 var death_overlay: Control
 var banner_label: Label
 var banner_subtitle: Label
 var dialog_active := false
 var select_active := false
 var character_open := false
+var diary_open := false
+var crafting_open := false
 var death_open := false
 var _notice_generation := 0
 var _refresh_clock := 0.0
@@ -669,7 +675,7 @@ func _cancel_profession() -> void:
 
 
 func open_character() -> void:
-	if death_open or dialog_active or select_active or character_open:
+	if death_open or dialog_active or select_active or character_open or diary_open or crafting_open:
 		return
 	character_open = true
 	if player != null:
@@ -707,6 +713,79 @@ func refresh_quick_slots() -> void:
 		var accent := Color(1.0, 0.72, 0.3) if active else Color(0.32, 0.25, 0.16)
 		var bg := Color(0.18, 0.11, 0.04, 0.98) if active else Color(0.08, 0.06, 0.04, 0.9)
 		quick_slots[i].add_theme_stylebox_override("panel", _style(bg, accent, 2))
+
+
+func _refresh_weapon_bar() -> void:
+	refresh_quick_slots()
+
+
+func _refresh_stats() -> void:
+	if player != null:
+		_on_health_changed(int(player.get("health")), int(player.get("max_health")))
+		_refresh_skill()
+
+
+func show_channel(progress: float, text: String) -> void:
+	if tutorial_panel == null or tutorial_label == null:
+		return
+	tutorial_label.text = "%s  %d%%" % [text, clampi(int(progress * 100.0), 0, 100)]
+	tutorial_panel.visible = true
+
+
+func hide_channel() -> void:
+	if tutorial_panel != null:
+		tutorial_panel.visible = false
+
+
+func _ensure_crafting_ui() -> void:
+	if crafting_ui != null and is_instance_valid(crafting_ui):
+		return
+	crafting_ui = CRAFTING_UI_SCENE.instantiate()
+	add_child(crafting_ui)
+	crafting_ui.connect("closed", _on_crafting_closed)
+	crafting_ui.visible = false
+
+
+func open_crafting() -> void:
+	if crafting_open or character_open or diary_open:
+		return
+	_ensure_crafting_ui()
+	crafting_open = true
+	hide_channel()
+	crafting_ui.call("open")
+
+
+func _on_crafting_closed() -> void:
+	crafting_open = false
+
+
+func _ensure_diary_ui() -> void:
+	if diary_ui != null and is_instance_valid(diary_ui):
+		return
+	diary_ui = DIARY_UI_SCENE.instantiate()
+	add_child(diary_ui)
+	diary_ui.connect("closed", _on_diary_closed)
+	diary_ui.visible = false
+
+
+func open_diary() -> void:
+	if character_open or crafting_open:
+		return
+	_ensure_diary_ui()
+	diary_open = true
+	diary_ui.call("open")
+
+
+func open_note(title: String, body: String) -> void:
+	if character_open or crafting_open:
+		return
+	_ensure_diary_ui()
+	diary_open = true
+	diary_ui.call("open_note", title, body)
+
+
+func _on_diary_closed() -> void:
+	diary_open = false
 
 
 func _short_item_name(value: String) -> String:
