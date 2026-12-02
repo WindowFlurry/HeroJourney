@@ -19,7 +19,6 @@ const SHIPWRECK_SMALL: Texture2D = preload("res://graphics/coast/shipwreck_small
 const BROKEN_MAST: Texture2D = preload("res://graphics/coast/broken_mast.png")
 const TORN_SAIL: Texture2D = preload("res://graphics/coast/torn_sail.png")
 const PIER: Texture2D = preload("res://graphics/coast/pier.png")
-const ROWBOAT: Texture2D = preload("res://graphics/coast/rowboat.png")
 const TENT: Texture2D = preload("res://graphics/coast/tent.png")
 const CAMPFIRE: Texture2D = preload("res://graphics/coast/campfire.png")
 const SIGNPOST: Texture2D = preload("res://graphics/coast/signpost.png")
@@ -99,8 +98,6 @@ const TIDE_LOW_TIME := 24.0
 const TIDE_RISE_TIME := 6.0
 const TIDE_HIGH_TIME := 14.0
 const TIDE_FALL_TIME := 6.0
-const EMBER_SCENE := "res://scenes/maps/ember_crown_island_overworld.tscn"
-const BOAT_POS := Vector2(330, 1568)
 const TIDE_RECTS: Array[Rect2] = [
 	Rect2(380, 1220, 450, 360),   # 沉船西侧浅滩
 	Rect2(1070, 1220, 430, 360),  # 沉船东侧浅滩
@@ -460,8 +457,6 @@ func _build_boss_tide_overlays() -> void:
 func _build_props() -> void:
 	# 入口营地：帐篷、篝火、路牌、朝圣者、断栈桥、小舟
 	_prop(PIER, Vector2(170, 1596), 1.0)
-	_prop(ROWBOAT, Vector2(330, 1568), 1.0)
-	add_blocker(Rect2(300, 1556, 60, 12))
 	_prop(TENT, Vector2(360, 1442), 1.0)
 	add_blocker(Rect2(324, 1430, 72, 12))
 	_prop(CAMPFIRE, Vector2(260, 1472), 1.2)
@@ -1386,18 +1381,6 @@ func on_scene_process(delta: float) -> void:
 		return
 
 	var interact_text := "[%s]" % Settings.binding_text("interact")
-
-	if player.global_position.distance_to(BOAT_POS) <= 54.0:
-		QuestSystem.notify_area_entered("red_ash_dock")
-		if QuestSystem.quest_state("C2-MQ03") == "completed":
-			hud.call("show_interaction", "%s 登船前往烬冠岛" % interact_text)
-			if Input.is_action_just_pressed("interact"):
-				travel_to(EMBER_SCENE)
-		elif QuestSystem.guardian_completed_count() < 3:
-			hud.call("show_interaction", "航线封闭：还需完成 %d 座誓火" % (3 - QuestSystem.guardian_completed_count()))
-		else:
-			hud.call("show_interaction", "三碑已经共鸣，先回白鹿镇向米拉复命")
-		return
 
 	if player.global_position.distance_to(RETURN_POS) <= 40.0:
 		hud.call("show_interaction", "%s 返回白鹿镇" % interact_text)

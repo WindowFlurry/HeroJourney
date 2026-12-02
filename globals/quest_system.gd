@@ -33,11 +33,11 @@ const QUESTS := {
 	"C1-MQ04": {"chapter": "chapter_1", "title": "翼兽来袭", "objective": "击退两波翼蜥并守住灰杉村东门", "counts_for_rank": true, "minimum_rank": "novice"},
 	"C1-MQ05": {"chapter": "chapter_1", "title": "前往白鹿镇", "objective": "沿 110 灰鹿古道抵达白鹿镇", "counts_for_rank": true, "minimum_rank": "novice"},
 	"C2-MQ01": {"chapter": "chapter_2", "title": "白鹿镇的公会", "objective": "与米拉交谈，接受三碑调查任务", "counts_for_rank": true, "minimum_rank": "bronze"},
-	"C2-B01": {"chapter": "chapter_2", "title": "白桦林的守护者", "objective": "击败裂牙格鲁姆并点燃林地誓火", "counts_for_rank": true, "minimum_rank": "bronze"},
+	"C2-B01": {"chapter": "chapter_2", "title": "白桦林的守护者", "objective": "击败灰袍守林人莫尔并点燃林地誓火", "counts_for_rank": true, "minimum_rank": "bronze"},
 	"C2-B02": {"chapter": "chapter_2", "title": "修道院的守护者", "objective": "击败失誓骑士罗兰并点燃誓约誓火", "counts_for_rank": true, "minimum_rank": "bronze"},
 	"C2-B03": {"chapter": "chapter_2", "title": "海崖的守护者", "objective": "击败双首翼龙斯卡并点燃海潮誓火", "counts_for_rank": true, "minimum_rank": "bronze"},
 	"C2-MQ02": {"chapter": "chapter_2", "title": "三碑共鸣", "objective": "返回白鹿镇与米拉交谈", "counts_for_rank": true, "minimum_rank": "silver"},
-	"C2-MQ03": {"chapter": "chapter_2", "title": "烬潮航线", "objective": "前往赤烬海岸码头", "counts_for_rank": true, "minimum_rank": "silver"},
+	"C2-MQ03": {"chapter": "chapter_2", "title": "烬潮航线", "objective": "前往白鹿镇码头，准备最终航线", "counts_for_rank": true, "minimum_rank": "silver"},
 	"C3-MQ01": {"chapter": "chapter_3", "title": "向烬冠岛进发", "objective": "在赤烬海岸码头登船", "counts_for_rank": true, "minimum_rank": "silver"},
 	"C3-MQ02": {"chapter": "chapter_3", "title": "灰烬朝圣路", "objective": "穿过前哨、旧誓残碑与誓火大门", "counts_for_rank": true, "minimum_rank": "silver"},
 	"C3-MQ03": {"chapter": "chapter_3", "title": "赤冠之龙", "objective": "击败瓦洛斯第一阶段", "counts_for_rank": true, "minimum_rank": "gold"},
@@ -54,7 +54,7 @@ const QUEST_ORDER := [
 const GUARDIANS := {
 	"birch": {
 		"quest": "C2-B01",
-		"name": "裂牙格鲁姆",
+		"name": "灰袍守林人莫尔",
 		"boss_flag": "boss_defeated",
 		"oath_name": "林地誓火",
 		"oath_flag": "first_stele_lit",
@@ -304,7 +304,7 @@ func _update_chapter_two() -> bool:
 	changed = _complete_if("C2-MQ02", chapter2_reported) or changed
 	if _quest_done("C2-MQ02"):
 		changed = _activate_quest("C2-MQ03") or changed
-	changed = _complete_if("C2-MQ03", visited_areas.get("red_ash_dock", false)) or changed
+	changed = _complete_if("C2-MQ03", visited_areas.get("white_deer_dock", false) or visited_areas.get("red_ash_dock", false)) or changed
 	if _all_done(["C2-MQ01", "C2-B01", "C2-B02", "C2-B03", "C2-MQ02", "C2-MQ03"]):
 		changed = _complete_chapter("chapter_2") or changed
 	return changed
@@ -518,9 +518,6 @@ func _talk_to_mira(hud: Node) -> void:
 	if chapter_states["chapter_1"] != "completed":
 		_show_dialog(hud, "米拉", "先完成灰杉村的试炼吧。等你拿到银誓徽记，再来冒险者公会报到。")
 		return
-	if is_promotion_available():
-		_open_promotion(hud)
-		return
 	if not Global.guild_registered:
 		Global.guild_registered = true
 		sync_from_flags()
@@ -531,11 +528,24 @@ func _talk_to_mira(hud: Node) -> void:
 			"赤冠之龙瓦洛斯的封印正在崩坏，边境的三座誓火石碑就是最后的警戒。\n白鹿镇向南通往白桦林地，向北通往失誓修道院，向东通往赤烬海岸。击败守护者并亲手点燃石碑，顺序由你决定。",
 		)
 		return
-	if _all_done(["C2-B01", "C2-B02", "C2-B03"]) and not chapter2_reported:
+	if _all_done(["C2-B01", "C2-B02", "C2-B03"]) and (not chapter2_reported or not Global.final_route_unlocked):
 		chapter2_reported = true
+		Global.final_route_unlocked = true
+		if int(Global.inventory.get("radar", 0)) <= 0:
+			Global.add_item("radar", 1)
+		var radar_slot := 1
+		for i in Global.HOTBAR_SIZE:
+			if str(Global.hotbar[i]).is_empty():
+				radar_slot = i
+				break
+		Global.move_item_to_hotbar(radar_slot, {"kind": "inventory_item", "item_id": "radar"})
 		sync_from_flags()
 		SaveGame.save_game("白鹿镇公会")
-		_show_dialog(hud, "米拉", "三碑已经共鸣。去赤烬海岸码头，航线会带你前往烬冠岛。")
+		_show_dialog(
+			hud,
+			"米拉",
+			"三碑已经共鸣。这是龙潮雷达，航行时能指出最终岛的方向和距离。\n白鹿镇码头已经备好了小船，从码头出海，跟着雷达的方向走。",
+		)
 		return
 	if Global.valos_defeated and not ending_complete:
 		ending_complete = true
@@ -543,6 +553,9 @@ func _talk_to_mira(hud: Node) -> void:
 		sync_from_flags()
 		SaveGame.save_game("灰烬之后")
 		_show_dialog(hud, "米拉", "赤冠熄灭了。你完成了银誓的最后一条誓约。勇者，灰烬之后仍有路。")
+		return
+	if is_promotion_available():
+		_open_promotion(hud)
 		return
 	_show_dialog(hud, "米拉", _mira_hint())
 
@@ -560,7 +573,7 @@ func _gareth_hint() -> String:
 func _mira_hint() -> String:
 	if chapter_states["chapter_2"] == "active":
 		if _all_done(["C2-B01", "C2-B02", "C2-B03"]):
-			return "三碑已共鸣，去赤烬海岸码头准备登船。"
+			return "三碑已共鸣。带好龙潮雷达，去白鹿镇码头上的小船，跟着雷达的方向前往最终岛。"
 		return "白鹿镇向南通往白桦林地，向北通往失誓修道院，向东通往赤烬海岸。守护者任务没有顺序限制，完成任意一组“击败 Boss + 点燃石碑”后回来查看进度。"
 	if chapter_states["chapter_3"] == "active":
 		return "烬冠岛上的龙巢就在岛屿深处。瓦洛斯的两个阶段都必须击败。"
@@ -1498,7 +1511,7 @@ func _build_log_text() -> String:
 				if quest_id == "C1-MQ03":
 					objective = _training_objective()
 				elif quest_id == "C2-B01" and Global.boss_defeated and not Global.first_stele_lit:
-					objective = "裂牙格鲁姆已击败，等待点燃林地誓火"
+					objective = "灰袍守林人莫尔已击败，等待点燃林地誓火"
 				elif quest_id == "C2-B02" and Global.roland_defeated and not Global.second_stele_lit:
 					objective = "罗兰已击败，等待点燃誓约誓火"
 				elif quest_id == "C2-B03" and Global.ska_defeated and not Global.third_stele_lit:

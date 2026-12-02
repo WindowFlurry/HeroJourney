@@ -8,6 +8,7 @@ const DEFAULT_SPAWN := Vector2(86, 300)
 const FROM_BIRCH := Vector2(470, 450)
 const FROM_MONASTERY := Vector2(550, 60)
 const FROM_COAST := Vector2(870, 300)
+const TOWN_DOCK_SCRIPT: Script = preload("res://scenes/maps/town_dock.gd")
 
 
 func on_scene_ready() -> void:
@@ -22,6 +23,7 @@ func on_scene_ready() -> void:
 	})
 	player.set_spawn_position(DEFAULT_SPAWN)
 	_build_road_labels()
+	_build_town_dock()
 	if Global.guild_registered and QuestSystem.chapter_states.get("chapter_2", "locked") == "active":
 		if QuestSystem.guardian_completed_count() < 3:
 			set_objective("沿道路前往三处誓火")
@@ -34,6 +36,17 @@ func on_scene_ready() -> void:
 		set_tutorial("白鹿镇是白鹿地区的冒险者枢纽，公会位于镇中")
 	hud.call("show_banner", "白鹿镇", "序章 · 灰杉村的黎明 已完成", 3.0)
 	SaveGame.save_game("白鹿镇")
+
+
+func _build_town_dock() -> void:
+	var dock := Node2D.new()
+	dock.name = "TownDock"
+	dock.set_script(TOWN_DOCK_SCRIPT)
+	dock.position = Vector2(860, 455)
+	var parent: Node = get_node_or_null("World")
+	if parent == null:
+		parent = self
+	parent.add_child(dock)
 
 
 func _build_road_labels() -> void:

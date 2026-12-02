@@ -691,7 +691,7 @@ func _compute_objective() -> String:
 	if Global.boss_defeated:
 		return "点燃誓火石碑"
 	if Global.mask_equipped:
-		return "击败裂牙格鲁姆"
+		return "击败灰袍守林人莫尔"
 	if Global.bridge_repaired:
 		if Global.mask_crafted or int(Global.inventory.get("mask", 0)) > 0:
 			return "戴上灰烬护符，穿过龙焰烟尘"

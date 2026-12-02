@@ -117,6 +117,7 @@ func save_game(location: String) -> void:
 			"valos_phase": Global.valos_phase,
 			"valos_defeated": Global.valos_defeated,
 			"all_main_completed": Global.all_main_completed,
+			"final_route_unlocked": Global.final_route_unlocked,
 		},
 	}
 	var quest_state := QuestSystem.export_state()
