@@ -14,6 +14,7 @@ const ITEM_NAMES := {
 	"material": "建材",
 	"mask": "灰烬护符",
 	"potion": "初级生命药水",
+	"radar": "龙潮雷达",
 	"warrior_weapon": "旧铁长剑",
 	"ranger_weapon": "猎弓",
 	"mage_weapon": "见习法杖",
@@ -38,6 +39,7 @@ var inventory := {
 	"material": 0,
 	"mask": 0,
 	"potion": 0,
+	"radar": 0,
 	"warrior_weapon": 0,
 	"ranger_weapon": 0,
 	"mage_weapon": 0,
@@ -113,6 +115,7 @@ var third_stele_lit := false
 var valos_phase := 0
 var valos_defeated := false
 var all_main_completed := false
+var final_route_unlocked := false
 var town_return_pending := false
 
 
@@ -491,6 +494,7 @@ func apply_save_data(data: Dictionary) -> void:
 		valos_phase = int(flags.get("valos_phase", 0))
 		valos_defeated = bool(flags.get("valos_defeated", false))
 		all_main_completed = bool(flags.get("all_main_completed", false))
+		final_route_unlocked = bool(flags.get("final_route_unlocked", false))
 	var saved_hotbar = data.get("hotbar", [])
 	hotbar = ["", "", "", ""]
 	hotbar_counts = [0, 0, 0, 0]
@@ -595,6 +599,7 @@ func reset_state() -> void:
 	valos_phase = 0
 	valos_defeated = false
 	all_main_completed = false
+	final_route_unlocked = false
 	town_return_pending = false
 	inventory_changed.emit()
 

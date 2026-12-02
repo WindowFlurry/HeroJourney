@@ -38,6 +38,8 @@ const SUMMON_THRESHOLDS := [0.72, 0.46, 0.20]
 @export var claw_radius := 28.0
 @export var body_center := Vector2(0, -85)
 @export var body_extents := Vector2(62, 85)
+@export var reset_on_leave := true
+@export var move_bounds := Rect2(300, 1350, 340, 90)
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var glow1: Sprite2D = $TumorGlow1
@@ -138,7 +140,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# 玩家离开岛屿（走回桥/主岛）：先给 1.2 秒缓冲，避免贴边误判；确认离开后才脱战回血。
-	if not _player_on_island():
+	if reset_on_leave and not _player_on_island():
 		reset_timer += delta
 		if reset_timer >= 1.2:
 			_reset_fight()
@@ -169,8 +171,8 @@ func _do_idle(delta: float) -> void:
 	if moving:
 		velocity = to_player.normalized() * move_speed
 		move_and_slide()
-		global_position.x = clampf(global_position.x, 300.0, 640.0)
-		global_position.y = clampf(global_position.y, 1350.0, 1440.0)
+		global_position.x = clampf(global_position.x, move_bounds.position.x, move_bounds.end.x)
+		global_position.y = clampf(global_position.y, move_bounds.position.y, move_bounds.end.y)
 	else:
 		velocity = Vector2.ZERO
 	decision_timer -= delta

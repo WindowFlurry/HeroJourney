@@ -119,6 +119,7 @@ var combo_strike_timer := 0.0
 var combo_hits := 0
 var profession := ""
 var prologue_mode := false
+var sailing_mode := false
 var input_locked := false
 var weapon_skill_cd_timer := 0.0
 var selected_quick_slot := 0
@@ -262,13 +263,13 @@ func _physics_process(delta: float) -> void:
 		herb_hold = 0.0
 		herb_hold_used = false
 
-	if direction:
+	if direction and not sailing_mode:
 		if not $Sounds/WalkSoundTimer.time_left:
 			$Sounds/WalkSoundTimer.start()
 	else:
 		$Sounds/WalkSoundTimer.stop()
 
-	var current_speed := (speed * 2) if Input.is_action_pressed("run") else speed
+	var current_speed := speed if sailing_mode else ((speed * 2) if Input.is_action_pressed("run") else speed)
 	velocity = direction * current_speed
 	move_and_slide()
 	animation()
@@ -277,6 +278,9 @@ func _physics_process(delta: float) -> void:
 func animation() -> void:
 	$AnimationTree.set("parameters/MoveStateMachine/move/blend_position", aim_direction)
 	$AnimationTree.set("parameters/MoveStateMachine/idle/blend_position", aim_direction)
+	if sailing_mode:
+		move_state_machine.travel("idle")
+		return
 	if direction:
 		move_state_machine.travel("move")
 	else:
@@ -284,6 +288,8 @@ func animation() -> void:
 
 
 func _attack() -> void:
+	if sailing_mode:
+		return
 	if not profession.is_empty():
 		_attack_as_profession()
 		return
@@ -333,6 +339,8 @@ func _attack() -> void:
 
 
 func _attack_as_profession() -> void:
+	if sailing_mode:
+		return
 	var data: Dictionary = PROFESSION_DATA[profession]
 	var attack_damage := get_weapon_damage()
 	attack_cooldown = float(data["attack_interval"])
@@ -394,6 +402,14 @@ func _use_selected_quick_action() -> void:
 		_use_profession_weapon_skill()
 	elif item_id == "potion":
 		_use_potion(true)
+	elif item_id == "radar":
+		var scene := get_tree().current_scene
+		if scene != null and scene.has_method("show_radar"):
+			scene.call("show_radar")
+		else:
+			var radar_hud := get_tree().get_first_node_in_group("HUD")
+			if radar_hud != null:
+				radar_hud.call("show_notice", "龙潮雷达只能在航行时使用")
 	else:
 		var hud := get_tree().get_first_node_in_group("HUD")
 		if hud != null:
@@ -401,6 +417,8 @@ func _use_selected_quick_action() -> void:
 
 
 func _use_profession_weapon_skill() -> void:
+	if sailing_mode:
+		return
 	if weapon_skill_cd_timer > 0.0 or dead or input_locked:
 		return
 	training_action.emit("weapon_skill")
@@ -463,7 +481,7 @@ func _start_dash() -> void:
 
 
 func _trigger_skill() -> void:
-	if dead or dash_cd_timer > 0.0 or dash_timer > 0.0 or heavy_timer > 0.0 or combo_timer > 0.0:
+	if sailing_mode or dead or dash_cd_timer > 0.0 or dash_timer > 0.0 or heavy_timer > 0.0 or combo_timer > 0.0:
 		return
 	if not profession.is_empty():
 		match profession:
@@ -833,6 +851,15 @@ func equip_base_armor() -> void:
 	defense += 1
 
 
+func set_sailing_mode(enabled: bool) -> void:
+	sailing_mode = enabled
+	if enabled:
+		$Sounds/WalkSoundTimer.stop()
+		$Sounds/WalkSound.stop()
+		$Sounds/AxeSound.stop()
+		attack_cooldown = 0.0
+
+
 func select_quick_slot(index: int) -> void:
 	selected_quick_slot = clampi(index, 0, Global.HOTBAR_SIZE - 1)
 	var hud := get_tree().get_first_node_in_group("HUD")
@@ -1179,4 +1206,6 @@ func _cardinal(v: Vector2) -> Vector2:
 
 
 func _on_walk_sound_timer_timeout() -> void:
+	if sailing_mode:
+		return
 	$Sounds/WalkSound.play()

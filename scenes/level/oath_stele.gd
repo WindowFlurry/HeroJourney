@@ -4,7 +4,7 @@ const GLOW: Texture2D = preload("res://graphics/fx/glow_white.png")
 
 @export var reveal_flag := "boss_defeated"
 @export var lit_flag := "first_stele_lit"
-@export var reveal_notice := "裂牙格鲁姆倒下了，誓火石碑显现"
+@export var reveal_notice := "守护者倒下了，誓火石碑显现"
 @export var lit_notice := "誓火石碑已点燃，白桦林地得到净化"
 @export var victory_title := "第一关完成"
 @export var victory_location := "白桦林地"

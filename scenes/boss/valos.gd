@@ -11,6 +11,8 @@ func _ready() -> void:
 	player = get_tree().get_first_node_in_group("Player")
 	arena_curtain = get_parent().get_node_or_null("ArenaCurtain")
 	health = max_health
+	reset_on_leave = false
+	move_bounds = Rect2(180, 980, 700, 520)
 	_build_ui()
 	_hide_glows()
 	_set_frame(F_IDLE_A)
@@ -20,6 +22,13 @@ func _ready() -> void:
 	for child in ui_panel.get_children():
 		if child is Label and str(child.text).contains("裂牙格鲁姆"):
 			child.text = "赤冠之龙 · 瓦洛斯"
+
+
+func _player_on_island() -> bool:
+	if player == null:
+		return false
+	var p: Vector2 = player.global_position
+	return p.x > 90.0 and p.x < 950.0 and p.y > 880.0 and p.y < 1570.0
 
 
 func _activate() -> void:
@@ -72,4 +81,10 @@ func _die() -> void:
 		player_node.call("set_input_locked", false)
 	var tween := create_tween()
 	tween.tween_property(self, "modulate:a", 0.0, 2.0)
-	tween.tween_callback(queue_free)
+	tween.tween_callback(_finish_final)
+
+
+func _finish_final() -> void:
+	# 最终 Boss 倒下后回到白鹿镇，由米拉完成终章对话。
+	Global.return_to_white_deer_town()
+	queue_free()

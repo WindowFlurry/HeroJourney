@@ -4,6 +4,7 @@ extends Node
 # 只改变职业与位置，保留当前关卡的进度标记。
 
 const MAIN_MENU := "res://scenes/ui/main_menu.tscn"
+const TOWN_SCENE := "res://scenes/maps/white_deer_town_overworld.tscn"
 const PROFESSIONS := ["warrior", "ranger", "mage"]
 const PROFESSION_NAMES := {"warrior": "战士", "ranger": "游侠", "mage": "法师"}
 const PROFESSION_STATS := {
@@ -17,7 +18,7 @@ const MAPS := [
 	{"id": "monastery", "label": "失誓修道院", "scene": "res://scenes/maps/oathbreak_abbey_overworld.tscn", "pos": Vector2(888, 1270)},
 	{"id": "coast", "label": "赤烬海岸", "scene": "res://scenes/maps/red_ash_coast_overworld.tscn", "pos": Vector2(240, 1500)},
 	{"id": "village", "label": "灰杉村", "scene": "res://scenes/level/game.tscn", "pos": Vector2(168, 330)},
-	{"id": "ember", "label": "烬冠岛", "scene": "res://scenes/maps/ember_crown_island_overworld.tscn", "pos": Vector2(90, 300)},
+	{"id": "ember", "label": "烬冠岛", "scene": "res://scenes/coast/final_island.tscn", "pos": Vector2(520, 1250)},
 ]
 
 var layer: CanvasLayer
@@ -61,8 +62,8 @@ func _build_ui() -> void:
 	panel.anchor_bottom = 0.5
 	panel.offset_left = -180
 	panel.offset_right = 180
-	panel.offset_top = -135
-	panel.offset_bottom = 135
+	panel.offset_top = -150
+	panel.offset_bottom = 150
 	panel.add_theme_stylebox_override("panel", _style(Color(0.055, 0.043, 0.032, 0.98), Color(0.72, 0.55, 0.28), 3))
 	overlay.add_child(panel)
 
@@ -111,18 +112,23 @@ func _build_ui() -> void:
 		panel.add_child(button)
 		map_buttons[str(data["id"])] = button
 
+	var preset := _button("三关通关 · 尚未领取雷达（从主岛开始）", 6)
+	preset.position = Vector2(14, 184)
+	preset.size = Vector2(332, 20)
+	preset.pressed.connect(_jump_three_guardians)
+	panel.add_child(preset)
 	var reset_button := _button("重置目标：关", 7)
-	reset_button.position = Vector2(14, 194)
+	reset_button.position = Vector2(14, 212)
 	reset_button.size = Vector2(160, 20)
 	reset_button.pressed.connect(_toggle_reset)
 	panel.add_child(reset_button)
 	var close := _button("关闭", 7)
-	close.position = Vector2(186, 194)
+	close.position = Vector2(186, 212)
 	close.size = Vector2(160, 20)
 	close.pressed.connect(close_menu)
 	panel.add_child(close)
 	var hint := _label("Tab / Esc 关闭", 5, Color(0.6, 0.56, 0.48))
-	hint.position = Vector2(0, 230)
+	hint.position = Vector2(0, 250)
 	hint.size = Vector2(360, 10)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	panel.add_child(hint)
@@ -322,6 +328,41 @@ func _reset_level(map_id: String) -> void:
 			Global.all_main_completed = false
 
 
+func _jump_three_guardians() -> void:
+	close_menu()
+	get_tree().paused = false
+	_prepare_state(selected_profession, Vector2(720, 320), "town")
+	Global.boss_defeated = true
+	Global.first_stele_lit = true
+	Global.roland_defeated = true
+	Global.second_stele_lit = true
+	Global.ska_defeated = true
+	Global.third_stele_lit = true
+	Global.final_route_unlocked = false
+	Global.valos_defeated = false
+	Global.all_main_completed = false
+	Global.inventory["radar"] = 0
+	for i in Global.HOTBAR_SIZE:
+		if str(Global.hotbar[i]) == "radar":
+			Global.hotbar[i] = ""
+			Global.hotbar_counts[i] = 0
+	QuestSystem.chapter_states["chapter_1"] = "completed"
+	QuestSystem.chapter_states["chapter_2"] = "active"
+	QuestSystem.chapter_states["chapter_3"] = "locked"
+	QuestSystem.quest_states["C2-MQ01"] = "completed"
+	QuestSystem.quest_states["C2-B01"] = "completed"
+	QuestSystem.quest_states["C2-B02"] = "completed"
+	QuestSystem.quest_states["C2-B03"] = "completed"
+	QuestSystem.chapter2_reported = false
+	QuestSystem.visited_areas["red_ash_dock"] = false
+	QuestSystem.visited_areas["white_deer_dock"] = false
+	QuestSystem.sync_from_flags()
+	SaveGame.pending_player_data["position"] = [720.0, 320.0]
+	Global.prologue_scene_spawn = ""
+	Global.prologue_travel = false
+	get_tree().change_scene_to_file(TOWN_SCENE)
+
+
 func _prepare_state(profession: String, spawn: Vector2, map_id: String) -> void:
 	if not profession in PROFESSIONS:
 		profession = "warrior"
@@ -336,6 +377,10 @@ func _prepare_state(profession: String, spawn: Vector2, map_id: String) -> void:
 	Global.tutorial_weapon_skill_done = true
 	Global.prologue_chest_opened = true
 	Global.guild_registered = true
+	Global.village_attack_started = true
+	Global.wave1_cleared = true
+	Global.wave2_cleared = true
+	Global.east_gate_cleared = true
 	Global.profession = profession
 	Global.profession_reselects = 0
 	QuestSystem.sync_from_flags()
