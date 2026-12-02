@@ -528,7 +528,7 @@ func _talk_to_mira(hud: Node) -> void:
 		_show_dialog(
 			hud,
 			"米拉",
-			"赤冠之龙瓦洛斯的封印正在崩坏，边境的三座誓火石碑就是最后的警戒。\n前往白桦林地、失誓修道院和赤烬海岸，击败守护者并亲手点燃石碑。顺序由你决定。",
+			"赤冠之龙瓦洛斯的封印正在崩坏，边境的三座誓火石碑就是最后的警戒。\n白鹿镇向南通往白桦林地，向北通往失誓修道院，向东通往赤烬海岸。击败守护者并亲手点燃石碑，顺序由你决定。",
 		)
 		return
 	if _all_done(["C2-B01", "C2-B02", "C2-B03"]) and not chapter2_reported:
@@ -561,7 +561,7 @@ func _mira_hint() -> String:
 	if chapter_states["chapter_2"] == "active":
 		if _all_done(["C2-B01", "C2-B02", "C2-B03"]):
 			return "三碑已共鸣，去赤烬海岸码头准备登船。"
-		return "守护者任务没有顺序限制。完成任意一组“击败 Boss + 点燃石碑”后回来查看进度。"
+		return "白鹿镇向南通往白桦林地，向北通往失誓修道院，向东通往赤烬海岸。守护者任务没有顺序限制，完成任意一组“击败 Boss + 点燃石碑”后回来查看进度。"
 	if chapter_states["chapter_3"] == "active":
 		return "烬冠岛上的龙巢就在岛屿深处。瓦洛斯的两个阶段都必须击败。"
 	return "暂无可接任务。"

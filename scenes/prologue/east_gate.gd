@@ -6,7 +6,6 @@ const TOWN_SCENE := "res://scenes/maps/route_110_overworld.tscn"
 
 var gate_position := Vector2(735, 180)
 var return_position := Vector2(55, 180)
-var arena_rect := Rect2(410, 65, 320, 225)
 var generation := 0
 var current_wave := ""
 var wave_remaining := 0
@@ -114,7 +113,6 @@ func spawn_wave_two(active_generation: int) -> void:
 func spawn_enemy(kind: String, pos: Vector2, active_generation: int) -> void:
 	var enemy := ENEMY_SCENE.instantiate() as Node2D
 	enemy.call("configure", kind)
-	enemy.set("arena_rect", arena_rect)
 	enemy.position = pos
 	enemy.add_to_group("PrologueCombatant")
 	enemy.connect("died", _on_wave_enemy_died.bind(active_generation))

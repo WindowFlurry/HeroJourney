@@ -1,10 +1,13 @@
 extends "res://scenes/prologue/prologue_scene_base.gd"
 
 const ROUTE_110 := "res://scenes/maps/route_110_overworld.tscn"
-const ROUTE_120 := "res://scenes/maps/route_120_overworld.tscn"
-const ROUTE_130 := "res://scenes/maps/route_130_overworld.tscn"
-const ROUTE_140 := "res://scenes/maps/route_140_overworld.tscn"
+const BIRCH_SCENE := "res://scenes/maps/birch_woodland_overworld.tscn"
+const MONASTERY_SCENE := "res://scenes/maps/oathbreak_abbey_overworld.tscn"
+const COAST_SCENE := "res://scenes/maps/red_ash_coast_overworld.tscn"
 const DEFAULT_SPAWN := Vector2(86, 300)
+const FROM_BIRCH := Vector2(470, 450)
+const FROM_MONASTERY := Vector2(550, 60)
+const FROM_COAST := Vector2(870, 300)
 
 
 func on_scene_ready() -> void:
@@ -13,28 +16,63 @@ func on_scene_ready() -> void:
 	QuestSystem.sync_from_flags()
 	resolve_spawn(DEFAULT_SPAWN, {
 		"route_110": Vector2(86, 300),
-		"route_120": Vector2(470, 76),
-		"route_130": Vector2(884, 300),
-		"route_140": Vector2(470, 500),
+		"from_birch": FROM_BIRCH,
+		"from_monastery": FROM_MONASTERY,
+		"from_coast": FROM_COAST,
 	})
 	player.set_spawn_position(DEFAULT_SPAWN)
-	set_objective("前往冒险者公会，与米拉交谈")
-	set_tutorial("白鹿镇是白鹿地区的冒险者枢纽，公会位于镇中")
+	_build_road_labels()
+	if Global.guild_registered and QuestSystem.chapter_states.get("chapter_2", "locked") == "active":
+		if QuestSystem.guardian_completed_count() < 3:
+			set_objective("沿道路前往三处誓火")
+			set_tutorial("向下：白桦林地  ·  向上：失誓修道院  ·  向右：赤烬海岸")
+		else:
+			set_objective("回公会向米拉复命")
+			set_tutorial("三座誓火已经共鸣")
+	else:
+		set_objective("前往冒险者公会，与米拉交谈")
+		set_tutorial("白鹿镇是白鹿地区的冒险者枢纽，公会位于镇中")
 	hud.call("show_banner", "白鹿镇", "序章 · 灰杉村的黎明 已完成", 3.0)
 	SaveGame.save_game("白鹿镇")
+
+
+func _build_road_labels() -> void:
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
+	var entries := [
+		{"text": "↑ 失誓修道院", "pos": Vector2(430, 34)},
+		{"text": "↓ 白桦林地", "pos": Vector2(430, 492)},
+		{"text": "赤烬海岸 →", "pos": Vector2(838, 286)},
+	]
+	var parent: Node = get_node_or_null("World")
+	if parent == null:
+		parent = self
+	for entry in entries:
+		var label := Label.new()
+		label.text = str(entry["text"])
+		label.position = entry["pos"]
+		label.size = Vector2(120, 16)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_font_override("font", font)
+		label.add_theme_font_size_override("font_size", 8)
+		label.add_theme_color_override("font_color", Color(0.95, 0.78, 0.43))
+		label.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.015, 0.95))
+		label.add_theme_constant_override("outline_size", 3)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.z_index = 20
+		parent.add_child(label)
 
 
 func on_scene_process(_delta: float) -> void:
 	if player.global_position.x <= 22.0:
 		travel_to(ROUTE_110, "white_deer")
 	elif player.global_position.y <= 30.0:
-		travel_to(ROUTE_120, "south")
+		travel_to(MONASTERY_SCENE)
 	elif player.global_position.x >= 936.0:
-		travel_to(ROUTE_130, "west")
+		travel_to(COAST_SCENE)
 	elif player.global_position.y >= 510.0:
-		travel_to(ROUTE_140, "north")
+		travel_to(BIRCH_SCENE)
 
 
 func on_after_revive() -> void:
 	player.global_position = DEFAULT_SPAWN
-

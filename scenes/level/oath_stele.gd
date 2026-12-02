@@ -93,14 +93,8 @@ func _light() -> void:
 	if bool(Global.get(lit_flag)):
 		return
 	Global.set(lit_flag, true)
+	# 路线解锁由 QuestSystem 根据三碑进度统一处理，Global 不再维护临时的路线字段。
 	QuestSystem.sync_from_flags()
-	match lit_flag:
-		"first_stele_lit":
-			Global.pending_route_unlock = "monastery"
-		"second_stele_lit":
-			Global.pending_route_unlock = "coast"
-		"third_stele_lit":
-			Global.pending_route_unlock = "third"
 	SaveGame.save_game(victory_location)
 	_set_lit_visual()
 	if hud != null:
@@ -110,7 +104,7 @@ func _light() -> void:
 	await get_tree().create_timer(1.2).timeout
 	if not is_inside_tree():
 		return
-	# 不再显示“通关成功”弹窗；点碑后直接回到白鹿镇公会。
+	# 点亮石碑后沿原路回到白鹿镇对应方向的入口。
 	Global.return_to_white_deer_town()
 
 

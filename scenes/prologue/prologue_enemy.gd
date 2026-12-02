@@ -27,7 +27,6 @@ const NORMAL_STATS := {
 @export var move_speed := 48.0
 @export var attack_damage := 8
 @export var attack_range := 18.0
-@export var arena_rect := Rect2(154, 76, 356, 123)
 
 var health := 22
 var dead := false
@@ -123,8 +122,6 @@ func _physics_process(delta: float) -> void:
 		_process_normal(delta)
 	_update_animation(delta)
 	move_and_slide()
-	global_position.x = clampf(global_position.x, arena_rect.position.x, arena_rect.end.x)
-	global_position.y = clampf(global_position.y, arena_rect.position.y, arena_rect.end.y)
 
 
 func _process_normal(delta: float) -> void:

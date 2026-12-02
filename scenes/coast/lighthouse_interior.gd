@@ -179,7 +179,7 @@ func on_scene_process(_delta: float) -> void:
 	if player.global_position.distance_to(EXIT_POS) <= 40.0:
 		hud.call("show_interaction", "%s 离开灯塔" % interact_text)
 		if Input.is_action_just_pressed("interact"):
-			travel_to("res://scenes/coast/coast.tscn", "lighthouse_exit")
+			travel_to("res://scenes/maps/red_ash_coast_overworld.tscn", "lighthouse_exit")
 		return
 	if not Global.coast_lighthouse_guards_defeated and not Global.coast_lighthouse_lit and player.global_position.distance_to(Vector2(320, 200)) <= 46.0:
 		hud.call("show_interaction", "围栏锁着：击败灯室守卫")

@@ -19,6 +19,7 @@ func on_scene_ready() -> void:
 	resolve_spawn(DEFAULT_SPAWN, {
 		"route_west": Vector2(860, 320),
 		"route101": Vector2(280, 82),
+		"east_gate": Vector2(860, 320),
 	})
 	player.set_spawn_position(DEFAULT_SPAWN)
 	_refresh_story_objective()
