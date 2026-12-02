@@ -10,6 +10,7 @@ const WEAPON_DATA := {
 	"sword": {"name": "剑", "damage": 6, "interval": 0.45, "reach": 28.0},
 }
 const ATTACK_UPGRADE_CAP := 8
+const CAMPFIRE_HEAL_RATE := 10.0
 const PROLOGUE_PROJECTILE: PackedScene = preload("res://scenes/prologue/prologue_projectile.tscn")
 
 const PROFESSION_DATA := {
@@ -100,6 +101,9 @@ var has_sword := false
 var current_weapon := "fist"
 var herb_hold := 0.0
 var herb_hold_used := false
+var knockback_timer := 0.0
+var knockback_dir := Vector2.ZERO
+var knockback_speed := 260.0
 var shake_time := 0.0
 var shake_strength := 0.0
 var hitstop_active := false
@@ -120,7 +124,11 @@ var weapon_skill_cd_timer := 0.0
 var selected_quick_slot := 0
 var base_armor_equipped := false
 var mage_charge_timer := 0.0
+var campfire_heal_accum := 0.0
+var campfire_plus_timer := 0.0
 var last_hit_from_boss := false
+var holy_blessing_timer := 0.0
+var holy_blessing_bonus := 0
 
 const LOST_BAG_SCENE: PackedScene = preload("res://scenes/level/lost_bag.tscn")
 const LOST_ITEM_IDS := ["gland", "shell", "slime", "herb", "vine"]
@@ -169,10 +177,18 @@ func _physics_process(delta: float) -> void:
 		invulnerable_timer -= delta
 	if weapon_skill_cd_timer > 0.0:
 		weapon_skill_cd_timer -= delta
+	if holy_blessing_timer > 0.0:
+		holy_blessing_timer = maxf(0.0, holy_blessing_timer - delta)
 
 	if input_locked:
 		direction = Vector2.ZERO
 		velocity = Vector2.ZERO
+		animation()
+		return
+	if knockback_timer > 0.0:
+		knockback_timer -= delta
+		velocity = knockback_dir * knockback_speed
+		move_and_slide()
 		animation()
 		return
 	if mage_charge_timer > 0.0:
@@ -318,6 +334,7 @@ func _attack() -> void:
 
 func _attack_as_profession() -> void:
 	var data: Dictionary = PROFESSION_DATA[profession]
+	var attack_damage := get_weapon_damage()
 	attack_cooldown = float(data["attack_interval"])
 	_play_profession_attack_animation()
 	training_action.emit("attack")
@@ -326,7 +343,7 @@ func _attack_as_profession() -> void:
 		var color := Color(0.95, 0.82, 0.38) if profession == "ranger" else Color(0.55, 0.8, 1.0)
 		_fire_prologue_projectile(
 			mouse_direction,
-			int(data["damage"]),
+			attack_damage,
 			speed,
 			color,
 			3.0,
@@ -334,7 +351,7 @@ func _attack_as_profession() -> void:
 			"arrow" if profession == "ranger" else "orb",
 		)
 		return
-	if _hit_enemies(float(data["reach"]), int(data["damage"]), mouse_direction):
+	if _hit_enemies(float(data["reach"]), attack_damage, mouse_direction):
 		Sfx.play("hit")
 		_shake_screen(2.0, 0.12)
 		_hit_stop(0.05)
@@ -661,11 +678,12 @@ func take_damage(amount: int, from_boss: bool = false) -> void:
 func _die() -> void:
 	dead = true
 	mage_charge_timer = 0.0
+	knockback_timer = 0.0
 	velocity = Vector2.ZERO
 	shake_time = 0.0
 	shake_strength = 0.0
 	$Camera2D.offset = Vector2.ZERO
-	if profession.is_empty():
+	if not last_hit_from_boss and not prologue_mode:
 		_drop_lost_items()
 	died.emit()
 
@@ -840,9 +858,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func get_weapon_damage() -> int:
+	var blessing_bonus := holy_blessing_bonus if holy_blessing_timer > 0.0 else 0
 	if not profession.is_empty():
-		return int(PROFESSION_DATA[profession]["damage"])
-	return get_weapon_damage_for_upgrades(attack_upgrades)
+		var base := float(PROFESSION_DATA[profession]["damage"])
+		return maxi(1, int(round(base * (1.0 + attack_upgrades * 0.1))) + blessing_bonus)
+	return maxi(1, get_weapon_damage_for_upgrades(attack_upgrades) + blessing_bonus)
+
+
+func apply_holy_blessing(duration: float = 60.0, bonus: int = 3) -> void:
+	holy_blessing_timer = maxf(holy_blessing_timer, duration)
+	holy_blessing_bonus = maxi(holy_blessing_bonus, bonus)
 
 
 func get_weapon_damage_for_upgrades(upgrades: int) -> int:
@@ -913,6 +938,45 @@ func _pickup_nearby() -> void:
 				hud.call("show_notice", "%s已满（%d/%d）" % [Global.ITEM_NAMES.get(str(item_id), "道具"), int(Global.inventory.get(str(item_id), 0)), Global.item_cap(str(item_id))])
 			continue
 		item.call("collect")
+
+
+func campfire_heal(delta: float) -> void:
+	if dead:
+		return
+	if health >= max_health:
+		campfire_heal_accum = 0.0
+		return
+	campfire_heal_accum += delta * CAMPFIRE_HEAL_RATE
+	var amount := int(campfire_heal_accum)
+	if amount > 0:
+		campfire_heal_accum -= float(amount)
+		health = mini(health + amount, max_health)
+		health_changed.emit(health, max_health)
+	campfire_plus_timer -= delta
+	if campfire_plus_timer <= 0.0:
+		campfire_plus_timer = 0.6
+		_spawn_campfire_plus()
+
+
+func campfire_heal_stop() -> void:
+	campfire_heal_accum = 0.0
+	campfire_plus_timer = 0.0
+
+
+func _spawn_campfire_plus() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var plus := Sprite2D.new()
+	plus.texture = heal_plus.texture
+	plus.modulate = Color(0.45, 1.0, 0.55, 1.0)
+	plus.z_index = 3
+	get_parent().add_child(plus)
+	plus.global_position = global_position + Vector2(randf_range(-6.0, 6.0), -16.0)
+	var tween := plus.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(plus, "position:y", plus.position.y - 18.0, 0.7)
+	tween.tween_property(plus, "modulate:a", 0.0, 0.7)
+	tween.chain().tween_callback(plus.queue_free)
 
 
 func _use_herb() -> void:
@@ -999,6 +1063,9 @@ func _hide_heal_effect() -> void:
 func revive_at_camp() -> void:
 	health = max_health
 	mage_charge_timer = 0.0
+	knockback_timer = 0.0
+	campfire_heal_stop()
+	last_hit_from_boss = false
 	global_position = spawn_position
 	velocity = Vector2.ZERO
 	invulnerable_timer = invulnerable_time
@@ -1013,6 +1080,14 @@ func set_input_locked(locked: bool) -> void:
 	if locked:
 		direction = Vector2.ZERO
 		velocity = Vector2.ZERO
+
+
+func apply_knockback(dir: Vector2, force_speed: float = 260.0, duration: float = 0.28) -> void:
+	if dead or input_locked or dash_timer > 0.0 or dir == Vector2.ZERO:
+		return
+	knockback_dir = dir.normalized()
+	knockback_speed = force_speed
+	knockback_timer = duration
 
 
 func get_save_data() -> Dictionary:
