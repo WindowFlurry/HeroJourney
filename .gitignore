@@ -1,6 +1,5 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
-
-# Local tooling (Claude Code / editor settings)
-.claude/
+HeroJourney_wfz/
+$null
