@@ -108,6 +108,7 @@ func on_scene_ready() -> void:
 	bell_defense_timer = BELL_DEFENSE_TIME
 	_build_bell_event()
 	hud.call("show_banner", "失誓修道院", "雾中的墓园与失誓者", 2.8)
+	show_tip_later("失誓修道院", "钟楼顺序：中 → 左 → 右。守钟时留在房间内 35 秒，离开会失败。", 3.2)
 	refresh_objective()
 	SaveGame.save_game("失誓修道院")
 	if Global.second_stele_lit:

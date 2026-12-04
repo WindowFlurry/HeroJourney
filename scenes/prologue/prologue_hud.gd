@@ -40,6 +40,10 @@ var health_text: Label
 var profession_label: Label
 var objective_panel: Panel
 var objective_label: Label
+var center_tip_panel: Panel
+var center_tip_title: Label
+var center_tip_body: Label
+var _center_tip_tween: Tween
 var interaction_label: Label
 var tutorial_panel: Panel
 var tutorial_label: Label
@@ -88,6 +92,7 @@ func _ready() -> void:
 		_bind_static_ui()
 	else:
 		_build()
+	_build_center_tip()
 	player = get_tree().get_first_node_in_group("Player")
 	if player != null:
 		player.health_changed.connect(_on_health_changed)
@@ -519,6 +524,49 @@ func _build_death() -> void:
 	revive.size = Vector2(110, 23)
 	revive.pressed.connect(_on_revive_pressed)
 	death_overlay.add_child(revive)
+
+
+func _build_center_tip() -> void:
+	center_tip_panel = Panel.new()
+	center_tip_panel.name = "CenterTip"
+	center_tip_panel.position = Vector2(60, 108)
+	center_tip_panel.size = Vector2(360, 64)
+	center_tip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_tip_panel.z_index = 18
+	center_tip_panel.add_theme_stylebox_override("panel", _style(Color(0.035, 0.03, 0.025, 0.94), Color(0.82, 0.62, 0.3, 0.9), 3))
+	center_tip_panel.visible = false
+	root.add_child(center_tip_panel)
+	center_tip_title = _label("", 9, Color(1.0, 0.84, 0.48))
+	center_tip_title.position = Vector2(0, 6)
+	center_tip_title.size = Vector2(360, 16)
+	center_tip_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	center_tip_panel.add_child(center_tip_title)
+	center_tip_body = _label("", 7, Color(0.95, 0.9, 0.8))
+	center_tip_body.position = Vector2(14, 23)
+	center_tip_body.size = Vector2(332, 34)
+	center_tip_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	center_tip_body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	center_tip_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	center_tip_panel.add_child(center_tip_body)
+
+
+func show_center_tip(title: String, body: String, duration: float = 4.2) -> void:
+	if center_tip_panel == null:
+		return
+	if _center_tip_tween != null and _center_tip_tween.is_valid():
+		_center_tip_tween.kill()
+	center_tip_title.text = title
+	center_tip_body.text = body
+	center_tip_panel.visible = true
+	center_tip_panel.modulate.a = 0.0
+	_center_tip_tween = create_tween()
+	_center_tip_tween.tween_property(center_tip_panel, "modulate:a", 1.0, 0.25)
+	_center_tip_tween.tween_interval(maxf(duration, 0.5))
+	_center_tip_tween.tween_property(center_tip_panel, "modulate:a", 0.0, 0.4)
+	_center_tip_tween.tween_callback(func() -> void:
+		if center_tip_panel != null:
+			center_tip_panel.visible = false
+	)
 
 
 func set_objective(text: String) -> void:

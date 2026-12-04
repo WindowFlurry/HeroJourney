@@ -94,6 +94,8 @@ func on_scene_ready() -> void:
 	player.set_spawn_position(default_spawn)
 	set_objective(str(data["objective"]))
 	set_tutorial("沿道路或出口继续探索")
+	if map_id == "sacred_valley":
+		show_tip_later("神谕山谷", "触摸职业石碑选择战士、游侠或法师；离开山谷前只能重新选择一次。", 1.8)
 
 
 func on_scene_process(_delta: float) -> void:
