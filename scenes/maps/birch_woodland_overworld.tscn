@@ -42,6 +42,9 @@
 [ext_resource type="PackedScene" path="res://scenes/level/barren_ground.tscn" id="51_barren"]
 [ext_resource type="Script" path="res://scenes/level/ambience.gd" id="52_ambience"]
 [ext_resource type="Script" path="res://scenes/level/game.gd" id="60_forest"]
+[ext_resource type="Script" path="res://scenes/visual/scenery_mood.gd" id="61_mood"]
+[ext_resource type="Script" path="res://scenes/visual/birch_visuals.gd" id="62_birch_visuals"]
+[ext_resource type="Script" path="res://scenes/visual/boss_visuals.gd" id="63_boss_visuals"]
 [ext_resource type="PackedScene" path="res://scenes/level/wasteland_props.tscn" id="53_waste_props"]
 [ext_resource type="PackedScene" path="res://scenes/level/crow.tscn" id="54_crow"]
 
@@ -1040,6 +1043,12 @@ font_names = PackedStringArray("Microsoft YaHei", "Microsoft YaHei UI", "SimHei"
 [node name="Game" type="Node2D" unique_id=1335413557]
 script = ExtResource("60_forest")
 
+[node name="Mood" type="Node2D" parent="."]
+script = ExtResource("61_mood")
+region = "birch"
+auto_apply = true
+fill_position = Vector2(88, -80)
+
 [node name="Layers" type="Node2D" parent="." unique_id=1153957375]
 
 
@@ -1553,3 +1562,9 @@ script = ExtResource("40_debug")
 
 
 [node name="PauseMenu" parent="." instance=ExtResource("50_pause")]
+
+[node name="Visuals" type="Node2D" parent="."]
+script = ExtResource("62_birch_visuals")
+
+[node name="BossVisuals" type="Node2D" parent="."]
+script = ExtResource("63_boss_visuals")
