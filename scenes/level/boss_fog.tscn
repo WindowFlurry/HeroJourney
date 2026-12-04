@@ -1,70 +1,37 @@
-[gd_scene format=4]
+[gd_scene load_steps=6 format=4]
 
-[ext_resource type="Texture2D" path="res://graphics/fx/fog_particle.png" id="2_wisp"]
-[ext_resource type="Texture2D" path="res://graphics/fx/fog_particle_light.png" id="4_wisp_light"]
+[ext_resource type="Texture2D" path="res://scenes/visual/assets/fog_cloud.png" id="5_cloud"]
+[ext_resource type="Texture2D" path="res://graphics/fx/glow_white.png" id="7_glow"]
+[ext_resource type="Shader" path="res://scenes/visual/shaders/fog_dissolve.gdshader" id="6_shader"]
 [ext_resource type="Script" path="res://scenes/level/boss_fog.gd" id="3_script"]
 
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_mist"]
-emission_shape = 3
-emission_box_extents = Vector2(230, 105)
-direction = Vector2(0, -1)
-spread = 180.0
-initial_velocity_min = 1.0
-initial_velocity_max = 4.0
-gravity = Vector2(0, 0)
-scale_min = 0.5
-scale_max = 1.1
-angle_min = -180.0
-angle_max = 180.0
-color = Color(1, 1, 1, 0.55)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fog"]
+shader = ExtResource("6_shader")
+shader_parameter/cloud_tex = ExtResource("5_cloud")
+shader_parameter/top_color = Color(0.62, 0.72, 0.66, 1)
+shader_parameter/bottom_color = Color(0.08, 0.16, 0.15, 1)
+shader_parameter/density = 1.0
+shader_parameter/dissolve = 0.0
+shader_parameter/flow_speed = 0.012
 
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_wisp"]
-emission_shape = 3
-emission_box_extents = Vector2(190, 95)
-direction = Vector2(0, -1)
-spread = 60.0
-initial_velocity_min = 5.0
-initial_velocity_max = 12.0
-gravity = Vector2(0, 0)
-scale_min = 0.35
-scale_max = 0.75
-angle_min = -180.0
-angle_max = 180.0
-color = Color(1, 1, 1, 0.6)
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_glow"]
+blend_mode = 1
 
 [node name="BossFog" type="Node2D"]
 position = Vector2(440, 1368)
 script = ExtResource("3_script")
 
-[node name="BlackFog" type="Sprite2D" parent="."]
-modulate = Color(0.52, 0.82, 0.68, 0.8)
-texture = ExtResource("4_wisp_light")
-scale = Vector2(2.4, 2.1)
+[node name="FogSheet" type="Sprite2D" parent="."]
+position = Vector2(0, 114)
+z_index = 6
+texture = ExtResource("5_cloud")
+scale = Vector2(1.367, 0.75)
+material = SubResource("ShaderMaterial_fog")
 
-[node name="BlackFog2" type="Sprite2D" parent="."]
-position = Vector2(48, 24)
-modulate = Color(0.42, 0.72, 0.6, 0.78)
-texture = ExtResource("4_wisp_light")
-scale = Vector2(2.5, 2.1)
-
-[node name="BlackFog3" type="Sprite2D" parent="."]
-position = Vector2(-60, -10)
-modulate = Color(0.6, 0.88, 0.72, 0.75)
-texture = ExtResource("4_wisp_light")
-scale = Vector2(2.0, 1.7)
-
-[node name="Mist" type="GPUParticles2D" parent="."]
-amount = 220
-lifetime = 5.0
-preprocess = 3.0
-visibility_rect = Rect2(-280, -200, 560, 400)
-texture = ExtResource("2_wisp")
-process_material = SubResource("ParticleProcessMaterial_mist")
-
-[node name="Wisps" type="GPUParticles2D" parent="."]
-amount = 90
-lifetime = 4.0
-preprocess = 2.0
-visibility_rect = Rect2(-280, -200, 560, 400)
-texture = ExtResource("4_wisp_light")
-process_material = SubResource("ParticleProcessMaterial_wisp")
+[node name="FogGlow" type="Sprite2D" parent="."]
+position = Vector2(0, -74)
+z_index = 7
+modulate = Color(0.55, 0.85, 0.70, 0.18)
+texture = ExtResource("7_glow")
+scale = Vector2(12.0, 0.8)
+material = SubResource("CanvasItemMaterial_glow")

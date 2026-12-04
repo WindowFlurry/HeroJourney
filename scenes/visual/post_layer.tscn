@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=4]
+
+[ext_resource type="Shader" path="res://scenes/visual/shaders/grade.gdshader" id="1_grade"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_grade"]
+shader = ExtResource("1_grade")
+
+[node name="PostLayer" type="CanvasLayer"]
+layer = 1
+
+[node name="GradeRect" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_grade")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

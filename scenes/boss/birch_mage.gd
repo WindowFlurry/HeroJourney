@@ -8,6 +8,8 @@ const WARNING_SQUARE: Texture2D = preload("res://graphics/boss/warning_square.pn
 const WARNING_LINE: Texture2D = preload("res://graphics/boss/warning_line.png")
 const ORB_BURST: Texture2D = preload("res://graphics/boss/orb_burst.png")
 const FOG: Texture2D = preload("res://graphics/fx/fog_particle.png")
+const SHOCKWAVE: Texture2D = preload("res://scenes/visual/assets/shockwave.png")
+const GLOW_TEX: Texture2D = preload("res://graphics/fx/glow_white.png")
 
 const ARENA := Rect2(300.0, 1340.0, 350.0, 110.0)
 const HOME_POS := Vector2(520.0, 1400.0)
@@ -333,6 +335,8 @@ func _do_beam() -> void:
 	if hits > 0:
 		player.call("take_damage", beam_damage * (1 if phase < 2 else 2), true)
 		player.call("apply_knockback", dir, 220.0, 0.2)
+		if player.has_method("_shake_screen"):
+			player.call("_shake_screen", 3.2, 0.16)
 	Sfx.play("enemy_strike", 0.75, -2.0)
 
 
@@ -341,9 +345,10 @@ func _do_bell() -> void:
 	for index in radii.size():
 		var radius: float = radii[index]
 		var delay := float(index) * 0.38
-		var ring := _spawn_ring(radius, Color(0.32, 0.75, 1.0, 0.9))
+		var ring := _spawn_ring(radius, Color(0.32, 0.75, 1.0, 0.72))
+		var base_scale: Vector2 = ring.get_meta("base_scale", ring.scale)
 		var tw := ring.create_tween()
-		tw.tween_property(ring, "scale", Vector2(1.05, 1.05), delay + 0.25)
+		tw.tween_property(ring, "scale", base_scale * 1.05, delay + 0.25)
 		var timer := get_tree().create_timer(delay)
 		timer.timeout.connect(_bell_pulse.bind(radius))
 	Sfx.play("danger", 1.05, -4.0)
@@ -355,6 +360,8 @@ func _bell_pulse(radius: float) -> void:
 	if player.global_position.distance_to(global_position) <= radius + 10.0:
 		player.call("take_damage", bell_damage, true)
 		player.call("apply_knockback", (player.global_position - global_position).normalized(), 180.0, 0.18)
+		if player.has_method("_shake_screen"):
+			player.call("_shake_screen", 3.4, 0.18)
 	_spawn_blue_burst(global_position)
 
 
@@ -383,6 +390,8 @@ func _do_curse() -> void:
 		_spawn_blue_burst(pos)
 		if player != null and player.global_position.distance_to(pos) <= 46.0:
 			player.call("take_damage", curse_damage, true)
+			if player.has_method("_shake_screen"):
+				player.call("_shake_screen", 2.6, 0.14)
 	curse_targets.clear()
 	Sfx.play("enemy_strike", 0.8, -4.0)
 
@@ -422,19 +431,16 @@ func _warning_rings() -> void:
 		warning_nodes.append(ring)
 
 
-func _spawn_ring(radius: float, color: Color, start_scale: float = 0.35) -> Line2D:
-	var ring := Line2D.new()
-	var points := PackedVector2Array()
-	for i in 49:
-		var a := TAU * float(i) / 48.0
-		points.append(Vector2(cos(a), sin(a)) * radius)
-	ring.points = points
-	ring.width = 4.0
-	ring.default_color = color
-	ring.z_index = 2
+func _spawn_ring(radius: float, color: Color, start_scale: float = 0.35) -> Sprite2D:
+	var ring := Sprite2D.new()
+	ring.texture = SHOCKWAVE
+	var base := Vector2(radius * 2.0 / 128.0, radius * 2.0 / 128.0)
+	ring.scale = base * start_scale
+	ring.modulate = color
+	ring.z_index = 20
 	_ground_root().add_child(ring)
 	ring.global_position = global_position
-	ring.scale = Vector2(start_scale, start_scale)
+	ring.set_meta("base_scale", base)
 	ring.add_to_group("BossEffects")
 	return ring
 
@@ -443,7 +449,7 @@ func _spawn_blue_burst(pos: Vector2) -> void:
 	var fx := Sprite2D.new()
 	fx.texture = ORB_BURST
 	fx.modulate = Color(0.4, 0.78, 1.0, 1.0)
-	fx.z_index = 3
+	fx.z_index = 21
 	get_parent().add_child(fx)
 	fx.global_position = pos
 	var t := fx.create_tween()
@@ -451,6 +457,41 @@ func _spawn_blue_burst(pos: Vector2) -> void:
 	t.tween_property(fx, "scale", Vector2(1.7, 1.7), 0.3)
 	t.tween_property(fx, "modulate:a", 0.0, 0.35)
 	t.chain().tween_callback(fx.queue_free)
+	_burst(pos, Color(0.45, 0.78, 1.0, 0.85))
+
+
+func _burst(pos: Vector2, color: Color) -> void:
+	var p := GPUParticles2D.new()
+	p.texture = GLOW_TEX
+	p.amount = 16
+	p.lifetime = 0.5
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.emitting = true
+	p.z_index = 21
+	p.position = pos
+	p.local_coords = false
+	p.visibility_rect = Rect2(-140, -140, 280, 280)
+	var mat := ParticleProcessMaterial.new()
+	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	mat.emission_sphere_radius = 8.0
+	mat.direction = Vector3(0, -1, 0)
+	mat.spread = 180.0
+	mat.initial_velocity_min = 30.0
+	mat.initial_velocity_max = 85.0
+	mat.gravity = Vector3(0, 55, 0)
+	mat.scale_min = 0.08
+	mat.scale_max = 0.22
+	mat.damping_min = 18.0
+	mat.damping_max = 36.0
+	mat.color = color
+	p.process_material = mat
+	var cm := CanvasItemMaterial.new()
+	cm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	p.material = cm
+	get_parent().add_child(p)
+	p.global_position = pos
+	p.finished.connect(p.queue_free)
 
 
 func _spawn_smoke(pos: Vector2) -> void:

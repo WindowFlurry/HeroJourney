@@ -22,6 +22,9 @@ const CUB_SCENE: PackedScene = preload("res://scenes/enemy/enemy.tscn")
 const WARNING_SQUARE := preload("res://graphics/boss/warning_square.png")
 const WARNING_LINE := preload("res://graphics/boss/warning_line.png")
 const CLAW_IMPACT := preload("res://graphics/boss/claw_impact.png")
+const SHOCKWAVE := preload("res://scenes/visual/assets/shockwave.png")
+const GLOW_TEX := preload("res://graphics/fx/glow_white.png")
+const DUST_TEX := preload("res://graphics/fx/fog_particle_light.png")
 
 const COOLDOWN := {"claw": 4.5, "orb": 6.0, "root": 7.0, "slam": 8.5}
 const WINDUP := {"claw": 0.8, "orb": 1.0, "root": 0.7, "slam": 1.1}
@@ -364,6 +367,63 @@ func _spawn_impact(pos: Vector2) -> void:
 	t.tween_property(fx, "modulate:a", 0.0, 0.35)
 	t.tween_property(fx, "scale", Vector2(1.4, 1.4), 0.35)
 	t.chain().tween_callback(fx.queue_free)
+
+	# Expanding shockwave ring.
+	var ring := Sprite2D.new()
+	ring.texture = SHOCKWAVE
+	ring.z_index = 1
+	ring.scale = Vector2(0.55, 0.55)
+	ring.modulate = Color(1.0, 0.55, 0.20, 0.55)
+	ground.add_child(ring)
+	ring.global_position = pos
+	var rt := create_tween()
+	rt.set_parallel(true)
+	rt.tween_property(ring, "scale", Vector2(1.25, 1.25), 0.34)
+	rt.tween_property(ring, "modulate:a", 0.0, 0.34)
+	rt.chain().tween_callback(ring.queue_free)
+
+	_fx_burst(pos, Color(1.0, 0.55, 0.20, 0.9), true, 18)
+	_fx_burst(pos, Color(0.55, 0.48, 0.38, 0.55), false, 14)
+	_shake(4.2, 0.20)
+
+
+func _fx_burst(pos: Vector2, color: Color, additive: bool, amount: int) -> void:
+	var p := GPUParticles2D.new()
+	p.texture = GLOW_TEX if additive else DUST_TEX
+	p.amount = amount
+	p.lifetime = 0.55
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.emitting = true
+	p.z_index = 3
+	p.position = pos
+	p.local_coords = false
+	p.visibility_rect = Rect2(-120, -120, 240, 240)
+	var mat := ParticleProcessMaterial.new()
+	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	mat.emission_sphere_radius = 10.0
+	mat.direction = Vector3(0, -1, 0)
+	mat.spread = 180.0
+	mat.initial_velocity_min = 30.0
+	mat.initial_velocity_max = 90.0
+	mat.gravity = Vector3(0, 70, 0)
+	mat.scale_min = 0.08
+	mat.scale_max = 0.28
+	mat.damping_min = 20.0
+	mat.damping_max = 40.0
+	mat.color = color
+	p.process_material = mat
+	if additive:
+		var cm := CanvasItemMaterial.new()
+		cm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		p.material = cm
+	_ground_root().add_child(p)
+	p.finished.connect(p.queue_free)
+
+
+func _shake(strength: float, duration: float) -> void:
+	if player != null and is_instance_valid(player) and player.has_method("_shake_screen"):
+		player.call("_shake_screen", strength, duration)
 
 
 func _ground_root() -> Node:

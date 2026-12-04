@@ -1,0 +1,820 @@
+extends Node2D
+
+# 白桦林地环境美化：保留原木台、入口、篝火和所有碰撞/任务逻辑。
+# 隐藏出生点的占位砖地，露出下面的草地，再补岸线、营地细节与氛围。
+
+const LIGHT_TEX: Texture2D = preload("res://graphics/camp/light_radial.png")
+const POND_TEX: Texture2D = preload("res://scenes/lookdev/assets/pond_water.png")
+const FOG_TEX: Texture2D = preload("res://graphics/fx/fog_particle_light.png")
+const GLOW_TEX: Texture2D = preload("res://graphics/fx/glow_white.png")
+const DECOR_TEX: Texture2D = preload("res://graphics/tilesets/decoration.png")
+const BIRCH_A: Texture2D = preload("res://graphics/trees/white_birch/white_birch_a_single.png")
+const BIRCH_B: Texture2D = preload("res://graphics/trees/white_birch/white_birch_b_twin.png")
+const BIRCH_C: Texture2D = preload("res://graphics/trees/white_birch/white_birch_c_young.png")
+const BIRCH_D: Texture2D = preload("res://graphics/trees/white_birch/white_birch_d_broad.png")
+const FERN: Texture2D = preload("res://graphics/trees/white_birch/white_birch_fern.png")
+const FLOWER: Texture2D = preload("res://graphics/trees/white_birch/white_birch_flower.png")
+const SIGN: Texture2D = preload("res://graphics/trees/white_birch/white_birch_sign.png")
+const TENT: Texture2D = preload("res://graphics/coast/tent.png")
+const BARREL: Texture2D = preload("res://graphics/coast/barrel.png")
+const CRATE: Texture2D = preload("res://graphics/coast/crate.png")
+const LANTERN: Texture2D = preload("res://graphics/coast/lantern_post.png")
+const SEA_ROCK: Texture2D = preload("res://graphics/coast/sea_rock.png")
+const DIRT_PATCH: Texture2D = preload("res://scenes/visual/assets/dirt_patch.png")
+const SHORELINE: Texture2D = preload("res://scenes/visual/assets/shoreline.png")
+const SPAWN_GROUND: Texture2D = preload("res://scenes/visual/assets/spawn_ground.png")
+const GATE_CLOSED: Texture2D = preload("res://scenes/visual/assets/gate_birch_closed.png")
+const GATE_OPEN: Texture2D = preload("res://scenes/visual/assets/gate_birch_open.png")
+const COAST_BANK: Texture2D = preload("res://scenes/visual/assets/coast_bank.png")
+const WATER_SHADER: Shader = preload("res://scenes/visual/shaders/water.gdshader")
+const WATER_FLAT_SHADER: Shader = preload("res://scenes/visual/shaders/water_flat.gdshader")
+const WATER_SURFACE_SHADER: Shader = preload("res://scenes/visual/shaders/water_surface.gdshader")
+const GRASS_SHADER: Shader = preload("res://scenes/visual/shaders/grass_ground.gdshader")
+const DIRT_SHADER: Shader = preload("res://scenes/visual/shaders/dirt_ground.gdshader")
+const WATER_SHEET: Texture2D = preload("res://scenes/visual/assets/water_sheet.png")
+
+var layers: Node2D
+var player: Node2D
+var campfire_light: PointLight2D
+var ground_material: ShaderMaterial
+var dirt_material: ShaderMaterial
+var elapsed := 0.0
+
+
+func _ready() -> void:
+	layers = get_parent().get_node_or_null("Layers")
+	player = get_tree().get_first_node_in_group("Player")
+	ground_material = ShaderMaterial.new()
+	ground_material.shader = GRASS_SHADER
+	ground_material.set_shader_parameter("tint_strength", 0.55)
+	ground_material.set_shader_parameter("saturation", 0.68)
+	ground_material.set_shader_parameter("grain_strength", 0.014)
+	dirt_material = ShaderMaterial.new()
+	dirt_material.shader = DIRT_SHADER
+	_hide_brick_camp_floor()
+	_clear_spawn_water()
+	_remove_camp_gate()
+	_tint_ground()
+	call_deferred("_tint_ground")
+	_add_spawn_ground()
+	_add_spawn_pond()
+	_add_campfire_light()
+	_add_occluders()
+	_add_camp_decor()
+	_add_wild_decor()
+	_build_camp_boundary()
+	_add_coast_edge_details()
+	_add_coast_bank()
+	_add_atmosphere()
+	_restyle_camp_gate()
+	# The map script builds the return gate in its own _ready, after child
+	# _ready; defer so the label exists when we restyle it.
+	call_deferred("_dim_gate_label")
+
+
+func _process(delta: float) -> void:
+	elapsed += delta
+	if Engine.get_process_frames() % 20 == 0:
+		_tint_ground()
+	if campfire_light != null:
+		campfire_light.energy = 1.55 * (0.93 + sin(elapsed * 11.0) * 0.045 + sin(elapsed * 17.0) * 0.025)
+
+
+func _hide_brick_camp_floor() -> void:
+	# 出生点原来是一整片占位砖地；下面的 GrassLayer 已经覆盖同一批格子，
+	# 隐藏砖地后露出的就是草地，不改碰撞和地图结构。
+	if layers == null:
+		return
+	var camp_floor := layers.get_node_or_null("CampFloor")
+	if camp_floor != null:
+		camp_floor.visible = false
+	# Keep the original water visible outside the spawn overlay; the rebuilt
+	# ground sits above it and blends at its edges, so the island still reads
+	# correctly if the player walks away from the camp.
+
+
+func _clear_spawn_water() -> void:
+	# The rebuilt ground turns the old sea band into land. Remove the old water
+	# cells (visual + collision) only inside the overlay so no invisible wall is
+	# left in the middle of the new grass.
+	if layers == null:
+		return
+	var rect := Rect2(-300, -350, 800, 500)
+	for layer_name in ["WaterWorld", "CampMoat"]:
+		var layer := layers.get_node_or_null(layer_name) as TileMapLayer
+		if layer == null:
+			continue
+		for cell in layer.get_used_cells():
+			if rect.has_point(layer.to_global(layer.map_to_local(cell))):
+				layer.erase_cell(cell)
+
+
+func _remove_camp_gate() -> void:
+	var gate := get_parent().get_node_or_null("Objects/CampGate")
+	if gate != null:
+		gate.queue_free()
+	var fence := layers.get_node_or_null("CampFence") as TileMapLayer
+	if fence != null:
+		fence.visible = false
+		fence.collision_enabled = false
+
+
+func _build_camp_boundary() -> void:
+	if layers == null:
+		return
+	var boundary := Node2D.new()
+	boundary.name = "CampBoundary"
+	layers.add_child(boundary)
+	var spots: Array[Vector2] = []
+	for x in range(-170, 251, 20):
+		spots.append(Vector2(x, -145))
+	for y in range(-140, 31, 20):
+		spots.append(Vector2(-175, y))
+		spots.append(Vector2(255, y))
+	# South posts frame the wide opening without blocking it.
+	spots.append(Vector2(-165, 40))
+	spots.append(Vector2(245, 40))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261209
+	for i in spots.size():
+		var tex: Texture2D = [BIRCH_D, BIRCH_B, BIRCH_A, BIRCH_C][i % 4]
+		var p: Vector2 = spots[i]
+		_contact_shadow(boundary, p, 1.4, 0.34)
+		var tree := _sprite(tex, p, rng.randf_range(0.95, 1.15), 0)
+		boundary.add_child(tree)
+	# One continuous collision wall per side, hidden inside the tree line.
+	_boundary_wall(boundary, Vector2(42, -145), Vector2(440, 10))
+	_boundary_wall(boundary, Vector2(-175, -55), Vector2(10, 190))
+	_boundary_wall(boundary, Vector2(255, -55), Vector2(10, 190))
+
+
+func _boundary_wall(parent: Node2D, pos: Vector2, size: Vector2) -> void:
+	var body := StaticBody2D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = size
+	shape.shape = rect
+	shape.position = pos
+	body.add_child(shape)
+	parent.add_child(body)
+
+
+func _add_coast_edge_details() -> void:
+	if layers == null:
+		return
+	var water := layers.get_node_or_null("WaterWorld") as TileMapLayer
+	var grass := layers.get_node_or_null("GrassLayer") as TileMapLayer
+	var land := layers.get_node_or_null("LandExtension") as TileMapLayer
+	if water == null or grass == null:
+		return
+	var coast := Node2D.new()
+	coast.name = "CoastDetails"
+	coast.z_index = 1
+	add_child(coast)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261210
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var cells := water.get_used_cells()
+	var placed := 0
+	for i in range(0, cells.size(), 5):
+		if placed >= 260:
+			break
+		var cell: Vector2i = cells[i]
+		var edge := false
+		for d in dirs:
+			if grass.get_cell_source_id(cell + d) != -1:
+				edge = true
+				break
+			if land != null and land.get_cell_source_id(cell + d) != -1:
+				edge = true
+				break
+		if not edge:
+			continue
+		var p: Vector2 = water.to_global(water.map_to_local(cell)) + Vector2(rng.randf_range(-10, 10), rng.randf_range(-6, 6))
+		if rng.randf() < 0.55:
+			coast.add_child(_sprite(SEA_ROCK, p, rng.randf_range(0.45, 0.75), 1))
+		elif rng.randf() < 0.6:
+			coast.add_child(_sprite(FERN, p, rng.randf_range(0.5, 0.8), 1))
+		else:
+			coast.add_child(_atlas_sprite(DECOR_TEX, Rect2(0, 16, 16, 16), p, rng.randf_range(0.5, 0.8)))
+		placed += 1
+
+
+func _add_coast_bank() -> void:
+	if layers == null:
+		return
+	var water := layers.get_node_or_null("WaterWorld") as TileMapLayer
+	var grass := layers.get_node_or_null("GrassLayer") as TileMapLayer
+	var land := layers.get_node_or_null("LandExtension") as TileMapLayer
+	var barren := layers.get_node_or_null("BarrenGround") as TileMapLayer
+	var seam := layers.get_node_or_null("SeamCover") as TileMapLayer
+	if water == null:
+		return
+	var bank := Node2D.new()
+	bank.name = "CoastBank"
+	bank.z_index = 1
+	add_child(bank)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261211
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var placed := 0
+	for layer in [grass, land, barren, seam]:
+		if layer == null:
+			continue
+		for cell in layer.get_used_cells():
+			if placed >= 2600:
+				break
+			for d in dirs:
+				var water_cell: Vector2i = cell + d
+				if water.get_cell_source_id(water_cell) == -1:
+					continue
+				var p: Vector2 = layer.to_global(layer.map_to_local(cell))
+				var tile := Sprite2D.new()
+				tile.texture = COAST_BANK
+				tile.centered = true
+				tile.position = p
+				tile.z_index = 1
+				tile.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				bank.add_child(tile)
+				if rng.randf() < 0.55:
+					var foam := Sprite2D.new()
+					foam.texture = GLOW_TEX
+					foam.centered = true
+					foam.position = water.to_global(water.map_to_local(water_cell))
+					foam.scale = Vector2(0.45, 0.45)
+					foam.modulate = Color(0.68, 0.92, 0.96, 0.26)
+					foam.z_index = 1
+					bank.add_child(foam)
+				placed += 1
+				break
+
+
+func _add_spawn_ground() -> void:
+	if layers == null:
+		return
+	var ground := Sprite2D.new()
+	ground.name = "SpawnGround"
+	ground.texture = SPAWN_GROUND
+	ground.centered = false
+	ground.position = Vector2(-300, -350)
+	ground.z_index = 0
+	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	layers.add_child(ground)
+
+
+func _add_spawn_pond() -> void:
+	if layers == null:
+		return
+	var pond := Sprite2D.new()
+	pond.name = "SpawnPond"
+	pond.texture = POND_TEX
+	pond.centered = true
+	pond.position = Vector2(300, -130)
+	pond.scale = Vector2(126.0 / POND_TEX.get_width(), 96.0 / POND_TEX.get_height())
+	pond.z_index = 3
+	pond.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var mat := ShaderMaterial.new()
+	mat.shader = WATER_SHADER
+	mat.set_shader_parameter("shimmer", 0.9)
+	pond.material = mat
+	layers.add_child(pond)
+
+	# Visible pond edge doubles as a clear collision boundary.
+	var body := StaticBody2D.new()
+	body.name = "SpawnPondBank"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 56.0
+	shape.shape = circle
+	shape.position = Vector2(300, -130)
+	body.add_child(shape)
+	layers.add_child(body)
+
+
+func _add_camp_ground() -> void:
+	if layers == null:
+		return
+	var patch := Sprite2D.new()
+	patch.name = "CampDirtPatch"
+	patch.texture = DIRT_PATCH
+	patch.centered = true
+	patch.position = Vector2(120, -48)
+	patch.scale = Vector2(0.9, 0.9)
+	patch.modulate = Color(1.25, 1.15, 1.0, 0.85)
+	patch.z_index = 0
+	patch.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	layers.add_child(patch)
+	_contact_shadow(layers, Vector2(120, -49), 2.0, 0.42)
+
+
+func _add_shoreline() -> void:
+	if layers == null:
+		return
+	var shore := Sprite2D.new()
+	shore.name = "CampShoreline"
+	shore.texture = SHORELINE
+	shore.centered = false
+	shore.position = Vector2(-152, -98)
+	shore.z_index = 0
+	shore.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	layers.add_child(shore)
+
+
+func _add_water_sheet() -> void:
+	if layers == null:
+		return
+	var sheet := Sprite2D.new()
+	sheet.name = "CampWaterSheet"
+	sheet.texture = WATER_SHEET
+	sheet.centered = false
+	sheet.position = Vector2(-160, -276)
+	sheet.z_index = 1
+	sheet.modulate = Color(1.25, 1.22, 1.15)
+	sheet.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var mat := ShaderMaterial.new()
+	mat.shader = WATER_SURFACE_SHADER
+	sheet.material = mat
+	layers.add_child(sheet)
+
+	var moon := Sprite2D.new()
+	moon.name = "MoonReflection"
+	moon.texture = GLOW_TEX
+	moon.centered = true
+	moon.position = Vector2(160, -180)
+	moon.scale = Vector2(1.1, 4.2)
+	moon.modulate = Color(0.55, 0.72, 0.92, 0.12)
+	moon.z_index = 2
+	var moon_mat := CanvasItemMaterial.new()
+	moon_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	moon.material = moon_mat
+	layers.add_child(moon)
+
+	var horizon := Sprite2D.new()
+	horizon.name = "HorizonWarmth"
+	horizon.texture = GLOW_TEX
+	horizon.centered = true
+	horizon.position = Vector2(110, -104)
+	horizon.scale = Vector2(5.5, 0.55)
+	horizon.modulate = Color(1.0, 0.58, 0.28, 0.10)
+	horizon.z_index = 2
+	var horizon_mat := CanvasItemMaterial.new()
+	horizon_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	horizon.material = horizon_mat
+	layers.add_child(horizon)
+
+
+func _add_horizon_trees() -> void:
+	if layers == null:
+		return
+	var i := 0
+	for x in range(-150, 340, 42):
+		var tex: Texture2D = [BIRCH_C, BIRCH_A, BIRCH_B][i % 3]
+		var tree := _sprite(tex, Vector2(x, -93 + (i % 2) * 3), 0.72, 2)
+		tree.modulate = Color(0.28, 0.35, 0.42)
+		layers.add_child(tree)
+		i += 1
+	for x in [-140.0, -90.0, -20.0, 50.0, 110.0, 180.0, 240.0, 310.0]:
+		var reed := _sprite(FERN, Vector2(x, -90.0), 0.85, 2)
+		reed.modulate = Color(0.50, 0.60, 0.55)
+		layers.add_child(reed)
+
+
+func _tint_ground() -> void:
+	if layers == null or ground_material == null:
+		return
+	for layer_name in ["GrassLayer", "LandExtension", "EastLand"]:
+		var layer := layers.get_node_or_null(layer_name) as TileMapLayer
+		if layer != null and layer.material != ground_material:
+			layer.material = ground_material
+	var path := layers.get_node_or_null("DirtPath") as TileMapLayer
+	if path != null and dirt_material != null and path.material != dirt_material:
+		path.material = dirt_material
+
+
+func _add_campfire_light() -> void:
+	var campfire := get_parent().get_node_or_null("Objects/Campfire") as Node2D
+	if campfire == null:
+		return
+	var fire_sprite := campfire.get_node_or_null("Sprite2D") as Sprite2D
+	if fire_sprite != null:
+		fire_sprite.scale = Vector2(1.45, 1.45)
+	campfire_light = PointLight2D.new()
+	campfire_light.name = "CampfireLight"
+	campfire_light.texture = LIGHT_TEX
+	campfire_light.texture_scale = 1.8
+	campfire_light.color = Color(1.0, 0.32, 0.05)
+	campfire_light.energy = 1.20
+	campfire_light.shadow_enabled = true
+	campfire_light.position = campfire.global_position + Vector2(0, -18)
+	add_child(campfire_light)
+
+	var glow := Sprite2D.new()
+	glow.name = "CampfireGlow"
+	glow.texture = GLOW_TEX
+	glow.centered = true
+	glow.position = campfire.global_position + Vector2(0, -20)
+	glow.scale = Vector2(2.4, 1.8)
+	glow.modulate = Color(1.0, 0.30, 0.05, 0.38)
+	glow.z_index = 6
+	add_child(glow)
+
+
+
+func _add_occluders() -> void:
+	if player != null:
+		var player_occ := LightOccluder2D.new()
+		player_occ.name = "PlayerOccluder"
+		player_occ.position = Vector2(0, -13)
+		player_occ.occluder = _rect_occluder(Vector2(10, 26))
+		player.add_child(player_occ)
+	for tree in get_tree().get_nodes_in_group("Trees"):
+		if not is_instance_valid(tree):
+			continue
+		var node := tree as Node2D
+		if node == null:
+			continue
+		var occ := LightOccluder2D.new()
+		occ.position = Vector2(0, -19)
+		occ.occluder = _rect_occluder(Vector2(7, 38))
+		node.add_child(occ)
+
+
+func _rect_occluder(size: Vector2) -> OccluderPolygon2D:
+	var poly := OccluderPolygon2D.new()
+	var hw := size.x * 0.5
+	poly.polygon = PackedVector2Array([
+		Vector2(-hw, 0), Vector2(hw, 0), Vector2(hw, -size.y), Vector2(-hw, -size.y)
+	])
+	return poly
+
+
+func _add_camp_decor() -> void:
+	var camp := Node2D.new()
+	camp.name = "CampDecor"
+	camp.z_index = 5
+	add_child(camp)
+	camp.add_child(_sprite(TENT, Vector2(-112, 14), 1.3, 5))
+	camp.add_child(_sprite(BARREL, Vector2(-52, 30), 1.0, 5))
+	camp.add_child(_sprite(CRATE, Vector2(-32, 32), 1.0, 5))
+	camp.add_child(_sprite(LANTERN, Vector2(28, -68), 1.0, 5))
+	_contact_shadow(layers, Vector2(-112, 14), 1.8, 0.32)
+	_contact_shadow(layers, Vector2(-42, 31), 1.0, 0.30)
+
+	var lantern_light := PointLight2D.new()
+	lantern_light.name = "LanternLight"
+	lantern_light.texture = LIGHT_TEX
+	lantern_light.texture_scale = 1.2
+	lantern_light.position = Vector2(28, -82)
+	lantern_light.color = Color(1.0, 0.62, 0.24)
+	lantern_light.energy = 0.35
+	lantern_light.shadow_enabled = false
+	add_child(lantern_light)
+
+
+func _add_wild_decor() -> void:
+	var wild := Node2D.new()
+	wild.name = "WildDecor"
+	wild.z_index = 1
+	add_child(wild)
+
+	var camp_tree_spots := [
+		Vector2(-150, -150), Vector2(-120, -90), Vector2(-175, -40),
+		Vector2(-140, 10), Vector2(-95, 50), Vector2(-185, 55),
+		Vector2(190, -150), Vector2(190, -90), Vector2(300, -205), Vector2(300, -40),
+		Vector2(405, -160), Vector2(420, -95), Vector2(400, -30),
+		Vector2(350, 20), Vector2(300, 45),
+		Vector2(0, -185), Vector2(75, -195), Vector2(155, -180),
+		Vector2(-220, -160), Vector2(-210, -70), Vector2(-230, 20), Vector2(-200, 80),
+		Vector2(-100, -200), Vector2(-30, -205), Vector2(45, -200), Vector2(120, -195),
+		Vector2(200, -200), Vector2(260, -200), Vector2(330, -200),
+		Vector2(440, -120), Vector2(455, -30), Vector2(430, 60),
+	]
+	for i in camp_tree_spots.size():
+		var tex: Texture2D = [BIRCH_D, BIRCH_B, BIRCH_A, BIRCH_C][i % 4]
+		var pos: Vector2 = camp_tree_spots[i]
+		_contact_shadow(layers, pos, 1.5, 0.38)
+		var tree := _sprite(tex, pos, 1.1, 0)
+		if pos.y < -190.0:
+			tree.modulate = Color(0.50, 0.58, 0.62)
+		elif pos.y < -160.0:
+			tree.modulate = Color(0.70, 0.76, 0.76)
+		wild.add_child(tree)
+
+	var tree_spots := [
+		Vector2(-250, 230), Vector2(310, 245), Vector2(500, 340),
+		Vector2(250, 470), Vector2(520, 590), Vector2(700, 690),
+		Vector2(920, 760), Vector2(1120, 900), Vector2(760, 1010),
+		Vector2(-300, 430), Vector2(70, 520), Vector2(430, 760),
+		Vector2(980, 610), Vector2(1200, 680), Vector2(540, 1080),
+		Vector2(370, 560), Vector2(760, 600), Vector2(330, 740), Vector2(790, 750),
+	]
+	for i in tree_spots.size():
+		var tex: Texture2D = [BIRCH_D, BIRCH_B, BIRCH_A, BIRCH_C][i % 4]
+		_contact_shadow(layers, tree_spots[i], 1.4, 0.34)
+		wild.add_child(_sprite(tex, tree_spots[i], 1.05, 1))
+
+	var fern_spots := [
+		Vector2(-190, 260), Vector2(380, 300), Vector2(570, 420),
+		Vector2(330, 540), Vector2(620, 650), Vector2(820, 720),
+		Vector2(1010, 840), Vector2(1180, 980), Vector2(700, 940),
+		Vector2(-250, 360), Vector2(140, 440), Vector2(380, 680),
+		Vector2(860, 620), Vector2(1080, 760), Vector2(520, 980),
+	]
+	for pos in fern_spots:
+		wild.add_child(_sprite(FERN, pos, 1.0, 1))
+	for pos in [Vector2(-90, 250), Vector2(440, 460), Vector2(660, 620), Vector2(1040, 930), Vector2(100, 380), Vector2(600, 820)]:
+		wild.add_child(_sprite(FLOWER, pos, 1.0, 1))
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261204
+	var tufts := [Rect2(0, 0, 16, 16), Rect2(16, 0, 16, 16), Rect2(32, 0, 16, 16)]
+	for i in 22:
+		var pos := Vector2(rng.randf_range(-300.0, 1250.0), rng.randf_range(190.0, 1100.0))
+		if _in_pond(pos):
+			continue
+		wild.add_child(_atlas_sprite(DECOR_TEX, tufts[rng.randi_range(0, tufts.size() - 1)], pos, rng.randf_range(0.7, 1.0)))
+	_add_camp_details(wild)
+	_add_wild_scatter(wild)
+	_add_path_fringe(wild)
+
+
+func _add_camp_details(parent: Node2D) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261205
+	var tuft_regions := [Rect2(0, 0, 16, 16), Rect2(16, 0, 16, 16), Rect2(32, 0, 16, 16), Rect2(48, 0, 16, 16)]
+	var placed := 0
+	while placed < 44:
+		var p := Vector2(rng.randf_range(-145.0, 320.0), rng.randf_range(-92.0, 48.0))
+		if p.distance_to(Vector2(120, -48)) < 42.0:
+			continue
+		if p.x > 165.0 and p.x < 245.0 and p.y > -95.0 and p.y < -20.0:
+			continue
+		if p.x > -150.0 and p.x < -55.0 and p.y > -25.0 and p.y < 45.0:
+			continue
+		if p.distance_to(Vector2(88, -80)) < 22.0:
+			continue
+		if _in_spawn_pond(p):
+			continue
+		parent.add_child(_atlas_sprite(DECOR_TEX, tuft_regions[rng.randi_range(0, 3)], p, rng.randf_range(0.62, 0.92)))
+		placed += 1
+	for p in [Vector2(-130, -60), Vector2(-120, 0), Vector2(-80, 30), Vector2(-40, 10),
+			Vector2(20, 20), Vector2(60, 25), Vector2(160, 30), Vector2(200, 15),
+			Vector2(250, 20), Vector2(290, -10), Vector2(310, 30), Vector2(10, -70),
+			Vector2(40, -60), Vector2(220, -75), Vector2(280, -70), Vector2(150, -85)]:
+		parent.add_child(_atlas_sprite(DECOR_TEX, tuft_regions[rng.randi_range(0, 3)], p, rng.randf_range(0.65, 0.90)))
+	for p in [Vector2(-60, -55), Vector2(35, -35), Vector2(190, 10), Vector2(275, -55), Vector2(260, 30)]:
+		parent.add_child(_sprite(FERN, p, 1.0, 0))
+	for p in [Vector2(-70, -60), Vector2(55, -45), Vector2(210, -70), Vector2(285, 15)]:
+		parent.add_child(_sprite(FLOWER, p, 1.0, 0))
+	for p in [Vector2(230, -55), Vector2(300, -60)]:
+		parent.add_child(_sprite(SEA_ROCK, p, 0.8, 0))
+	# Pond edge: reeds and wet rocks.
+	for p in [Vector2(220, -130), Vector2(230, -170), Vector2(370, -170),
+			Vector2(380, -120), Vector2(350, -70), Vector2(250, -72), Vector2(300, -195)]:
+		parent.add_child(_sprite(FERN, p, 0.9, 0))
+	for p in [Vector2(212, -100), Vector2(386, -145), Vector2(320, -72)]:
+		parent.add_child(_sprite(SEA_ROCK, p, 0.75, 0))
+
+	# 前景树冠：只露出底部一截，压住画面边缘。
+	var fg1 := _sprite(BIRCH_D, Vector2(-20, 78), 1.7, 20)
+	fg1.modulate = Color(0.50, 0.55, 0.58)
+	parent.add_child(fg1)
+	var fg2 := _sprite(BIRCH_B, Vector2(320, 82), 1.7, 20)
+	fg2.modulate = Color(0.50, 0.55, 0.58)
+	parent.add_child(fg2)
+
+
+func _contact_shadow(parent: Node2D, pos: Vector2, shadow_scale: float, alpha: float) -> void:
+	if parent == null:
+		return
+	var shadow := Sprite2D.new()
+	shadow.texture = GLOW_TEX
+	shadow.centered = true
+	shadow.position = pos + Vector2(0, -2)
+	shadow.scale = Vector2(1.6 * shadow_scale, 0.38)
+	shadow.modulate = Color(0.0, 0.0, 0.0, alpha)
+	shadow.z_index = 0
+	parent.add_child(shadow)
+
+
+func _add_water_overlay() -> void:
+	if layers == null:
+		return
+	var pond := layers.get_node_or_null("Pond") as TileMapLayer
+	if pond == null:
+		return
+	var used := pond.get_used_rect()
+	if used.size.x <= 0 or used.size.y <= 0:
+		return
+	var start := pond.map_to_local(used.position)
+	var end := pond.map_to_local(used.end)
+	var rect := Rect2(start, end - start)
+	var center := rect.get_center()
+	pond.visible = false
+	var shore := Polygon2D.new()
+	shore.name = "PondShore"
+	var shore_points := PackedVector2Array()
+	for i in 30:
+		var a := TAU * float(i) / 30.0
+		var wobble := 1.10 + sin(a * 3.0) * 0.08 + sin(a * 5.0 + 1.2) * 0.04
+		shore_points.append(center + Vector2(rect.size.x * 0.5 * wobble, rect.size.y * 0.5 * wobble * 1.08))
+	shore.polygon = shore_points
+	shore.color = Color(0.24, 0.20, 0.14, 0.92)
+	shore.z_index = 1
+	layers.add_child(shore)
+	var water := Sprite2D.new()
+	water.name = "PondIrregularWater"
+	water.texture = POND_TEX
+	water.centered = true
+	water.position = center
+	water.scale = Vector2(rect.size.x / POND_TEX.get_width() * 1.02, rect.size.y / POND_TEX.get_height() * 1.02)
+	water.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	water.z_index = 2
+	var material := ShaderMaterial.new()
+	material.shader = WATER_SHADER
+	material.set_shader_parameter("shimmer", 0.8)
+	water.material = material
+	layers.add_child(water)
+
+
+func _add_atmosphere() -> void:
+	_add_particles(FOG_TEX, 10, 16.0, Vector2(520, 650), Vector2(520, 360), Vector2(1.0, 4.0), 1.4, 2.4, Color(0.72, 0.82, 1.0, 0.09), false, 30)
+	_add_particles(GLOW_TEX, 18, 7.0, Vector2(560, 650), Vector2(480, 320), Vector2(1.0, 4.0), 0.05, 0.10, Color(1.0, 0.82, 0.38, 0.85), true, 25)
+	_add_particles(GLOW_TEX, 14, 3.8, Vector2(120, -48), Vector2(70, 50), Vector2(3.0, 9.0), 0.06, 0.12, Color(1.0, 0.48, 0.12, 0.85), true, 10)
+	# 出生点营地也补一层薄雾和萤火，避免只有远处有气氛。
+	_add_particles(FOG_TEX, 8, 16.0, Vector2(88, -40), Vector2(300, 120), Vector2(1.0, 3.0), 1.2, 2.0, Color(0.72, 0.82, 1.0, 0.08), false, 30)
+	_add_particles(GLOW_TEX, 16, 7.0, Vector2(88, -40), Vector2(260, 120), Vector2(1.0, 3.0), 0.05, 0.10, Color(1.0, 0.82, 0.38, 0.85), true, 25)
+
+
+func _add_particles(texture: Texture2D, amount: int, life: float, pos: Vector2, box: Vector2, vel: Vector2, s_min: float, s_max: float, color: Color, additive: bool, z: int) -> void:
+	var particles := GPUParticles2D.new()
+	particles.texture = texture
+	particles.amount = amount
+	particles.lifetime = life
+	particles.preprocess = life
+	particles.position = pos
+	particles.local_coords = false
+	particles.visibility_rect = Rect2(-800, -500, 1800, 1500)
+	particles.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	particles.z_index = z
+	var material := ParticleProcessMaterial.new()
+	material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	material.emission_box_extents = Vector3(box.x, box.y, 1.0)
+	material.direction = Vector3(0, -1, 0)
+	material.spread = 35.0
+	material.initial_velocity_min = vel.x
+	material.initial_velocity_max = vel.y
+	material.gravity = Vector3(0, 0, 0)
+	material.scale_min = s_min
+	material.scale_max = s_max
+	material.color = color
+	particles.process_material = material
+	if additive:
+		var canvas_material := CanvasItemMaterial.new()
+		canvas_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		particles.material = canvas_material
+	add_child(particles)
+
+
+func _restyle_camp_gate() -> void:
+	var gate := get_parent().get_node_or_null("Objects/CampGate")
+	if gate == null:
+		return
+	var closed := gate.get_node_or_null("Closed") as Sprite2D
+	var open := gate.get_node_or_null("Open") as Sprite2D
+	if closed != null:
+		closed.texture = GATE_CLOSED
+		closed.position = Vector2(0, -2)
+	if open != null:
+		open.texture = GATE_OPEN
+		open.position = Vector2(0, -2)
+
+
+func _dim_gate_label() -> void:
+	# Replace the placeholder return-gate frame with a light birch sign while
+	# keeping the gate node alive for its proximity hint and interaction.
+	for node in get_tree().root.find_children("*", "Label", true, false):
+		var label := node as Label
+		if label != null and label.text.contains("返回白鹿镇"):
+			var gate := label.get_parent() as Node2D
+			if gate == null:
+				continue
+			var pos := gate.global_position
+			gate.visible = false
+			_contact_shadow(layers, pos, 1.1, 0.30)
+			layers.add_child(_sprite(SIGN, pos, 1.15, 6))
+
+
+func _add_wild_scatter(parent: Node2D) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261207
+	var tuft_regions := [Rect2(0, 0, 16, 16), Rect2(16, 0, 16, 16), Rect2(32, 0, 16, 16), Rect2(48, 0, 16, 16)]
+	var rock_regions := [Rect2(0, 16, 16, 16), Rect2(16, 16, 16, 16), Rect2(32, 16, 16, 16), Rect2(48, 16, 16, 16)]
+	var placed := 0
+	while placed < 160:
+		var p := Vector2(rng.randf_range(-360.0, 1320.0), rng.randf_range(120.0, 1220.0))
+		if _is_water(p) or _is_path(p):
+			continue
+		var region: Rect2 = tuft_regions[rng.randi_range(0, 3)] if rng.randf() < 0.86 else rock_regions[rng.randi_range(0, 3)]
+		parent.add_child(_atlas_sprite(DECOR_TEX, region, p, rng.randf_range(0.55, 0.92)))
+		placed += 1
+	for _i in 26:
+		var p := Vector2(rng.randf_range(-340.0, 1300.0), rng.randf_range(140.0, 1200.0))
+		if not _is_water(p) and not _is_path(p):
+			parent.add_child(_sprite(FERN, p, rng.randf_range(0.7, 1.0), 1))
+	for _i in 24:
+		var p := Vector2(rng.randf_range(-340.0, 1300.0), rng.randf_range(140.0, 1200.0))
+		if not _is_water(p) and not _is_path(p):
+			parent.add_child(_sprite(FLOWER, p, rng.randf_range(0.7, 1.0), 1))
+	for _i in 18:
+		var p := Vector2(rng.randf_range(-340.0, 1300.0), rng.randf_range(140.0, 1200.0))
+		if not _is_water(p):
+			parent.add_child(_sprite(SEA_ROCK, p, rng.randf_range(0.55, 0.85), 1))
+
+
+func _add_path_fringe(parent: Node2D) -> void:
+	if layers == null:
+		return
+	var path := layers.get_node_or_null("DirtPath") as TileMapLayer
+	if path == null:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261208
+	var regions := [Rect2(0, 0, 16, 16), Rect2(16, 0, 16, 16), Rect2(32, 0, 16, 16)]
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for cell in path.get_used_cells():
+		if rng.randf() > 0.42:
+			continue
+		for d in dirs:
+			var neigh: Vector2i = cell + d
+			if path.get_cell_source_id(neigh) != -1:
+				continue
+			var p: Vector2 = path.to_global(path.map_to_local(neigh))
+			if _is_water(p):
+				continue
+			parent.add_child(_atlas_sprite(DECOR_TEX, regions[rng.randi_range(0, 2)], p + Vector2(rng.randf_range(-6, 6), rng.randf_range(-4, 4)), rng.randf_range(0.55, 0.85)))
+			break
+
+
+func _is_water(pos: Vector2) -> bool:
+	if layers == null:
+		return false
+	for layer_name in ["WaterWorld", "CampMoat"]:
+		var layer := layers.get_node_or_null(layer_name) as TileMapLayer
+		if layer == null:
+			continue
+		var cell := layer.local_to_map(layer.to_local(pos))
+		if layer.get_cell_source_id(cell) != -1:
+			return true
+	return false
+
+
+func _is_path(pos: Vector2) -> bool:
+	if layers == null:
+		return false
+	var path := layers.get_node_or_null("DirtPath") as TileMapLayer
+	if path == null:
+		return false
+	var cell := path.local_to_map(path.to_local(pos))
+	return path.get_cell_source_id(cell) != -1
+
+
+func _in_pond(pos: Vector2) -> bool:
+	return pos.x >= -170.0 and pos.x <= -22.0 and pos.y >= 310.0 and pos.y <= 410.0
+
+
+func _in_spawn_pond(pos: Vector2) -> bool:
+	var d := (pos - Vector2(300, -130)) / Vector2(70.0, 55.0)
+	return d.length() < 1.0
+
+
+func _sprite(texture: Texture2D, pos: Vector2, sprite_scale: float, z: int = 0) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.texture = texture
+	sprite.centered = false
+	sprite.offset = Vector2(-texture.get_width() * 0.5, -texture.get_height())
+	sprite.position = pos
+	sprite.scale = Vector2(sprite_scale, sprite_scale)
+	sprite.z_index = z
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return sprite
+
+
+func _atlas_sprite(texture: Texture2D, region: Rect2, pos: Vector2, sprite_scale: float) -> Sprite2D:
+	var atlas := AtlasTexture.new()
+	atlas.atlas = texture
+	atlas.region = region
+	var sprite := Sprite2D.new()
+	sprite.texture = atlas
+	sprite.centered = false
+	sprite.offset = Vector2(-region.size.x * 0.5, -region.size.y)
+	sprite.position = pos
+	sprite.scale = Vector2(sprite_scale, sprite_scale)
+	sprite.modulate = Color(0.82, 0.88, 0.78)
+	sprite.z_index = 1
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return sprite
