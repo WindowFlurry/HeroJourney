@@ -32,6 +32,7 @@ const WRECKS := [
 var boat: Sprite2D
 var radar_display: Control
 var radar_active := false
+var radar_seen := false
 var arrived := false
 var elapsed := 0.0
 
@@ -55,7 +56,15 @@ func on_scene_ready() -> void:
 	set_objective("驾驶小船前往最终岛")
 	set_tutorial("WASD 操舵 · F 开启龙潮雷达（船会停下）")
 	hud.call("show_banner", "外海", "赤潮之外，龙巢在风暴尽头", 3.0)
+	hud.call("show_notice", "船夫：雷达会把主岛和龙巢连成一条线。遇到黑礁就绕开。", 4.8)
+	show_tip_later("外海航行", "WASD 操舵。按 F 打开龙潮雷达，船会停下；绿色扫描线会标出主岛与最终岛。", 3.2)
 	SaveGame.save_game("外海")
+
+
+func _input(event: InputEvent) -> void:
+	if radar_active and event.is_action_pressed("pause"):
+		_close_radar()
+		get_viewport().set_input_as_handled()
 
 
 func on_scene_process(delta: float) -> void:
@@ -124,6 +133,10 @@ func _close_radar() -> void:
 	if not radar_active:
 		return
 	radar_active = false
+	if not radar_seen:
+		radar_seen = true
+		if hud != null:
+			hud.call("show_notice", "雷达上的两个光点：一个是来路，一个是终点。", 4.0)
 	if radar_display != null:
 		radar_display.visible = false
 		radar_display.set_process(false)

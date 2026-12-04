@@ -73,6 +73,7 @@ func _on_dialog_finished() -> void:
 	intro_active = false
 	Global.prologue_intro_seen = true
 	player.call("set_input_locked", false)
+	hud.call("show_center_tip", "灰杉村 · 目标", "先去村庄中段找加雷斯爵士。他会告诉你誓约与东门的事。", 4.6)
 	_refresh_story_objective()
 	SaveGame.save_game("灰杉村")
 

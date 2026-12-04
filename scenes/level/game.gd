@@ -71,6 +71,9 @@ func _ready() -> void:
 	if not is_inside_tree():
 		return
 	_build_level_quests()
+	var hud := get_tree().get_first_node_in_group("HUD")
+	if hud != null:
+		hud.call("show_center_tip", "白桦林地", "修桥需要三份建材；戴上烬符才能穿过浓雾。Boss 会在雾散后出现。", 5.0)
 	SaveGame.save_game("白桦林地")
 
 

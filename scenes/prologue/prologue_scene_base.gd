@@ -106,6 +106,14 @@ func travel_to(scene_path: String, spawn_id: String = "") -> void:
 			hud.call("show_notice", "无法进入下一个区域")
 
 
+func show_tip_later(title: String, body: String, delay: float = 3.2) -> void:
+	var timer := get_tree().create_timer(maxf(delay, 0.1))
+	timer.timeout.connect(func() -> void:
+		if is_inside_tree() and hud != null:
+			hud.call("show_center_tip", title, body, 4.6)
+	)
+
+
 func set_objective(text: String) -> void:
 	hud.call("set_objective", text)
 

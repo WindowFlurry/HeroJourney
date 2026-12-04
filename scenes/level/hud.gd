@@ -48,6 +48,13 @@ var _quick_selected := -1
 
 var objective_panel: Panel
 var objective_label: Label
+var center_tip_panel: Panel
+var center_tip_title: Label
+var center_tip_body: Label
+var _center_tip_tween: Tween
+var notice_panel: Panel
+var tutorial_panel: Panel
+var tutorial_label: Label
 var area_label: Label
 var banner_label: Label
 var banner_subtitle: Label
@@ -114,6 +121,8 @@ func _ready() -> void:
 	ui_font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
 	_build_banner()
 	_build_objective()
+	_build_guidance_panels()
+	_build_center_tip()
 	_build_area_label()
 	_build_inventory()
 	_build_stats()
@@ -169,11 +178,11 @@ func _make_label(text: String, size: int, color: Color) -> Label:
 func _build_banner() -> void:
 	banner_label = _make_label("", 20, Color(1.0, 0.76, 0.4))
 	banner_label.anchor_left = 0.0
-	banner_label.anchor_right = 1.0
-	banner_label.anchor_top = 0.32
-	banner_label.anchor_bottom = 0.32
-	banner_label.offset_top = -18.0
-	banner_label.offset_bottom = 18.0
+	banner_label.anchor_right = 0.0
+	banner_label.anchor_top = 0.0
+	banner_label.anchor_bottom = 0.0
+	banner_label.position = Vector2(40, 92)
+	banner_label.size = Vector2(400, 35)
 	banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	banner_label.add_theme_constant_override("outline_size", 4)
@@ -181,11 +190,11 @@ func _build_banner() -> void:
 	add_child(banner_label)
 	banner_subtitle = _make_label("", 8, Color(0.96, 0.88, 0.72))
 	banner_subtitle.anchor_left = 0.0
-	banner_subtitle.anchor_right = 1.0
-	banner_subtitle.anchor_top = 0.43
-	banner_subtitle.anchor_bottom = 0.43
-	banner_subtitle.offset_top = -9.0
-	banner_subtitle.offset_bottom = 9.0
+	banner_subtitle.anchor_right = 0.0
+	banner_subtitle.anchor_top = 0.0
+	banner_subtitle.anchor_bottom = 0.0
+	banner_subtitle.position = Vector2(60, 128)
+	banner_subtitle.size = Vector2(360, 18)
 	banner_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner_subtitle.visible = false
 	add_child(banner_subtitle)
@@ -196,18 +205,69 @@ func _build_objective() -> void:
 	objective_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	objective_panel.anchor_left = 0.5
 	objective_panel.anchor_right = 0.5
-	objective_panel.offset_left = -110.0
-	objective_panel.offset_right = 110.0
-	objective_panel.offset_top = 4.0
-	objective_panel.offset_bottom = 22.0
-	objective_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.06, 0.05, 0.04, 0.72), Color(0.72, 0.58, 0.32, 0.55)))
+	objective_panel.offset_left = -148.0
+	objective_panel.offset_right = 148.0
+	objective_panel.offset_top = 6.0
+	objective_panel.offset_bottom = 29.0
+	objective_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.04, 0.035, 0.03, 0.78), Color(0.73, 0.55, 0.24, 0.68)))
 	add_child(objective_panel)
 
-	objective_label = _make_label("◆ 离开营地，探索岛屿", 7, Color(1.0, 0.9, 0.62))
+	objective_label = _make_label("◆ 离开营地，探索岛屿", 7, Color(1.0, 0.9, 0.64))
 	objective_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	objective_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	objective_panel.add_child(objective_label)
+
+
+func _build_guidance_panels() -> void:
+	# 与序章 HUD 使用同一套引导文字样式，避免不同关卡切换时观感不一致。
+	hint_label.anchor_left = 0.0
+	hint_label.anchor_top = 0.0
+	hint_label.anchor_right = 0.0
+	hint_label.anchor_bottom = 0.0
+	hint_label.position = Vector2(80, 211)
+	hint_label.size = Vector2(320, 12)
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hint_label.add_theme_font_override("font", ui_font)
+	hint_label.add_theme_font_size_override("font_size", 7)
+	hint_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.62))
+	hint_label.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.01, 0.95))
+	hint_label.add_theme_constant_override("outline_size", 2)
+	hint_label.visible = false
+
+	notice_panel = Panel.new()
+	notice_panel.position = Vector2(110, 51)
+	notice_panel.size = Vector2(260, 20)
+	notice_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	notice_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.025, 0.02, 0.94), Color(0.82, 0.58, 0.24, 0.8)))
+	notice_panel.visible = false
+	add_child(notice_panel)
+	if notice_label.get_parent() != null:
+		notice_label.get_parent().remove_child(notice_label)
+	notice_panel.add_child(notice_label)
+	notice_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	notice_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	notice_label.add_theme_font_override("font", ui_font)
+	notice_label.add_theme_font_size_override("font_size", 7)
+	notice_label.add_theme_color_override("font_color", Color(1.0, 0.87, 0.55))
+	notice_label.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.01, 0.95))
+	notice_label.add_theme_constant_override("outline_size", 2)
+	notice_label.visible = false
+
+	tutorial_panel = Panel.new()
+	tutorial_panel.position = Vector2(74, 218)
+	tutorial_panel.size = Vector2(332, 16)
+	tutorial_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tutorial_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.04, 0.03, 0.025, 0.92), Color(0.72, 0.56, 0.3, 0.72)))
+	tutorial_panel.visible = false
+	add_child(tutorial_panel)
+	tutorial_label = _make_label("", 6, Color(0.96, 0.9, 0.74))
+	tutorial_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tutorial_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tutorial_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tutorial_panel.add_child(tutorial_label)
 
 
 func _build_area_label() -> void:
@@ -894,6 +954,48 @@ func _on_revive_pressed() -> void:
 		player.call("set_input_locked", false)
 
 
+func _build_center_tip() -> void:
+	center_tip_panel = Panel.new()
+	center_tip_panel.position = Vector2(60, 108)
+	center_tip_panel.size = Vector2(360, 64)
+	center_tip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_tip_panel.z_index = 18
+	center_tip_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.03, 0.025, 0.94), Color(0.82, 0.62, 0.3, 0.9), 3))
+	center_tip_panel.visible = false
+	add_child(center_tip_panel)
+	center_tip_title = _make_label("", 9, Color(1.0, 0.84, 0.48))
+	center_tip_title.position = Vector2(0, 6)
+	center_tip_title.size = Vector2(360, 16)
+	center_tip_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	center_tip_panel.add_child(center_tip_title)
+	center_tip_body = _make_label("", 7, Color(0.95, 0.9, 0.8))
+	center_tip_body.position = Vector2(14, 23)
+	center_tip_body.size = Vector2(332, 34)
+	center_tip_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	center_tip_body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	center_tip_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	center_tip_panel.add_child(center_tip_body)
+
+
+func show_center_tip(title: String, body: String, duration: float = 4.2) -> void:
+	if center_tip_panel == null:
+		return
+	if _center_tip_tween != null and _center_tip_tween.is_valid():
+		_center_tip_tween.kill()
+	center_tip_title.text = title
+	center_tip_body.text = body
+	center_tip_panel.visible = true
+	center_tip_panel.modulate.a = 0.0
+	_center_tip_tween = create_tween()
+	_center_tip_tween.tween_property(center_tip_panel, "modulate:a", 1.0, 0.25)
+	_center_tip_tween.tween_interval(maxf(duration, 0.5))
+	_center_tip_tween.tween_property(center_tip_panel, "modulate:a", 0.0, 0.4)
+	_center_tip_tween.tween_callback(func() -> void:
+		if center_tip_panel != null:
+			center_tip_panel.visible = false
+	)
+
+
 func show_hint(text: String) -> void:
 	hint_label.text = text
 	hint_label.visible = true
@@ -906,6 +1008,8 @@ func hide_hint() -> void:
 func show_notice(text: String, duration: float = 2.4) -> void:
 	notice_label.text = text
 	notice_label.visible = true
+	if notice_panel != null:
+		notice_panel.visible = true
 	notice_timer.wait_time = maxf(duration, 0.1)
 	notice_timer.start()
 
@@ -934,6 +1038,8 @@ func show_banner(title: String, subtitle: String = "", duration: float = 2.4) ->
 
 func _on_notice_timer_timeout() -> void:
 	notice_label.visible = false
+	if notice_panel != null:
+		notice_panel.visible = false
 
 
 func show_interaction(text: String) -> void:
@@ -957,7 +1063,10 @@ func set_objective(text: String) -> void:
 
 
 func show_tutorial(text: String) -> void:
-	show_notice(text, 4.0)
+	if tutorial_label == null or tutorial_panel == null:
+		return
+	tutorial_label.text = text
+	tutorial_panel.visible = not text.is_empty()
 
 
 func open_profession_select(_current_id: String = "", _allow_cancel: bool = false) -> void:

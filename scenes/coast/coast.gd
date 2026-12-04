@@ -237,6 +237,7 @@ func on_scene_ready() -> void:
 	_apply_progress_visuals()
 	_build_return_gate()
 	hud.call("show_banner", "赤烬海岸", "赤潮与灰烬的边境", 2.8)
+	show_tip_later("赤烬海岸", "先找回灯塔透镜，再校准崖顶、海蚀洞、沉船三面铜镜。低潮时可进入沉船。", 3.2)
 	refresh_objective()
 	SaveGame.save_game("赤烬海岸")
 	if Global.third_stele_lit:
