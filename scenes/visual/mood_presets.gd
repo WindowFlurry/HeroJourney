@@ -4,16 +4,16 @@ extends RefCounted
 
 const PRESETS := {
 	"grayfir": {
-		"canvas": Color(0.86, 0.82, 0.74),
-		"sun_color": Color(1.0, 0.90, 0.72),
-		"sun_energy": 0.55,
+		"canvas": Color(0.86, 0.83, 0.77),
+		"sun_color": Color(1.0, 0.93, 0.78),
+		"sun_energy": 0.20,
 		"sun_rotation": -0.66,
-		"fill_color": Color(0.52, 0.66, 0.96),
-		"fill_energy": 0.20,
+		"fill_color": Color(0.60, 0.72, 0.96),
+		"fill_energy": 0.08,
 		"fill_scale": 10.0,
-		"fog_color": Color(0.80, 0.84, 0.92, 0.10),
-		"fog_amount": 12,
-		"grade": {"saturation": 0.68, "contrast": 1.12, "shadow_tint": Color(0.52, 0.62, 0.86), "highlight_tint": Color(1.0, 0.86, 0.68), "split_strength": 0.28, "vignette_strength": 0.40, "exposure": 0.96, "grain": 0.018},
+		"fog_color": Color(0.86, 0.88, 0.94, 0.08),
+		"fog_amount": 10,
+		"grade": {"saturation": 0.80, "contrast": 1.03, "shadow_tint": Color(0.60, 0.68, 0.86), "highlight_tint": Color(1.0, 0.90, 0.74), "split_strength": 0.20, "vignette_strength": 0.20, "exposure": 0.97, "grain": 0.012},
 	},
 	"graydeer": {
 		"canvas": Color(0.82, 0.78, 0.72),

@@ -896,6 +896,10 @@ func _on_revive_pressed() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and select_active and allow_profession_cancel:
+		_cancel_profession()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("interact") and dialog_active:
 		close_dialog()
 		get_viewport().set_input_as_handled()
