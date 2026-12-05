@@ -10,6 +10,9 @@ const FROM_MONASTERY := Vector2(550, 60)
 const FROM_COAST := Vector2(870, 300)
 const TOWN_DOCK_SCRIPT: Script = preload("res://scenes/maps/town_dock.gd")
 
+var exit_prompt_active := false
+var exit_zone_name := ""
+
 
 func on_scene_ready() -> void:
 	QuestSystem.notify_area_entered("white_deer_town")
@@ -86,14 +89,67 @@ func _build_road_labels() -> void:
 
 
 func on_scene_process(_delta: float) -> void:
+	# 110 is still a direct return road; the three oath stages require a
+	# deliberate F confirmation (and Mira must have registered the guild first).
 	if player.global_position.x <= 22.0:
+		_clear_exit_prompt()
 		travel_to(ROUTE_110, "white_deer")
-	elif player.global_position.y <= 30.0:
-		travel_to(MONASTERY_SCENE)
-	elif player.global_position.x >= 936.0:
-		travel_to(COAST_SCENE)
-	elif player.global_position.y >= 510.0:
-		travel_to(BIRCH_SCENE)
+		return
+
+	var zone := _stage_exit_zone()
+	if zone.is_empty():
+		_clear_exit_prompt()
+		return
+	if zone != exit_zone_name:
+		exit_zone_name = zone
+		exit_prompt_active = false
+
+	if not Global.guild_registered:
+		if not exit_prompt_active:
+			hud.call("show_interaction", "先与公会接待员米拉交谈")
+			exit_prompt_active = true
+		if Input.is_action_just_pressed("interact"):
+			hud.call("show_notice", "先与公会接待员米拉交谈，才能进入三关", 2.6)
+		return
+
+	var target := _stage_target(zone)
+	if target.is_empty():
+		return
+	if not exit_prompt_active:
+		hud.call("show_interaction", "[%s] 前往%s" % [Settings.binding_text("interact"), str(target["name"])])
+		exit_prompt_active = true
+	if Input.is_action_just_pressed("interact"):
+		_clear_exit_prompt()
+		travel_to(str(target["scene"]))
+
+
+func _stage_exit_zone() -> String:
+	var p: Vector2 = player.global_position
+	if p.y <= 54.0 and absf(p.x - 470.0) <= 70.0:
+		return "monastery"
+	if p.y >= 486.0 and absf(p.x - 470.0) <= 70.0:
+		return "birch"
+	if p.x >= 900.0 and absf(p.y - 300.0) <= 52.0:
+		return "coast"
+	return ""
+
+
+func _stage_target(zone: String) -> Dictionary:
+	match zone:
+		"monastery":
+			return {"scene": MONASTERY_SCENE, "name": "失誓修道院"}
+		"birch":
+			return {"scene": BIRCH_SCENE, "name": "白桦林地"}
+		"coast":
+			return {"scene": COAST_SCENE, "name": "赤烬海岸"}
+	return {}
+
+
+func _clear_exit_prompt() -> void:
+	if exit_prompt_active:
+		hud.call("clear_interaction")
+		exit_prompt_active = false
+	exit_zone_name = ""
 
 
 func on_after_revive() -> void:

@@ -1,303 +1,88 @@
 [gd_scene format=4]
 
-[ext_resource type="Script" path="res://scenes/prologue/east_gate.gd" id="1_lf4dt"]
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_digu4"]
-[ext_resource type="Script" path="res://scenes/player/player.gd" id="3_ubnwm"]
-[ext_resource type="Texture2D" path="res://graphics/tilesets/grass.png" id="4_o6k8y"]
-[ext_resource type="Texture2D" path="res://graphics/tilesets/soil.png" id="5_v1q4m"]
-[ext_resource type="Texture2D" path="res://graphics/camp/gate_closed.png" id="6_24sx2"]
-[ext_resource type="Texture2D" path="res://graphics/tilesets/trees.png" id="7_1ejr5"]
-[ext_resource type="PackedScene" path="res://scenes/prologue/prologue_hud.tscn" id="8_qv2go"]
-[ext_resource type="Script" path="res://scenes/prologue/prologue_hud.gd" id="9_ppj5r"]
-[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="10_d3vi1"]
-[ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="11_6stap"]
+[ext_resource type="Script" path="res://scenes/prologue/east_gate.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://scenes/player/player.gd" id="3_player_script"]
+[ext_resource type="PackedScene" path="res://scenes/prologue/prologue_hud.tscn" id="4_hud"]
+[ext_resource type="Script" path="res://scenes/prologue/prologue_hud.gd" id="5_hud_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="6_pause"]
+[ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="7_pause_script"]
+[ext_resource type="Script" path="res://scenes/visual/east_gate_visuals.gd" id="8_visuals"]
+[ext_resource type="Script" path="res://scenes/visual/scenery_mood.gd" id="9_mood"]
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_u4gnf"]
-texture = ExtResource("4_o6k8y")
-1:1/0 = 0
-
-[sub_resource type="TileSet" id="TileSet_0csuy"]
-sources/0 = SubResource("TileSetAtlasSource_u4gnf")
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_icxd5"]
-texture = ExtResource("5_v1q4m")
-1:1/0 = 0
-
-[sub_resource type="TileSet" id="TileSet_ltj4g"]
-sources/0 = SubResource("TileSetAtlasSource_icxd5")
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_i7mh1"]
-texture = ExtResource("5_v1q4m")
-1:1/0 = 0
-
-[sub_resource type="TileSet" id="TileSet_187w6"]
-sources/0 = SubResource("TileSetAtlasSource_i7mh1")
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_xb4xv"]
+[sub_resource type="RectangleShape2D" id="top_bound"]
 size = Vector2(800, 18)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_23fcc"]
+[sub_resource type="RectangleShape2D" id="bottom_bound"]
 size = Vector2(800, 15)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_c544v"]
+[sub_resource type="RectangleShape2D" id="left_bound"]
 size = Vector2(18, 337)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_t0qgm"]
+[sub_resource type="RectangleShape2D" id="right_bound"]
 size = Vector2(18, 337)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_7f7m7"]
+[sub_resource type="RectangleShape2D" id="gate_block"]
 size = Vector2(20, 210)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_a1k3i"]
-atlas = ExtResource("7_1ejr5")
-region = Rect2(32, 0, 32, 32)
+[node name="GrayfirEastGate" type="Node2D"]
+script = ExtResource("1_script")
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_re6ju"]
-atlas = ExtResource("7_1ejr5")
-region = Rect2(0, 0, 32, 32)
+[node name="Objects" type="Node2D" parent="."]
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_yw241"]
-atlas = ExtResource("7_1ejr5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_2rx2m"]
-atlas = ExtResource("7_1ejr5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_073l4"]
-atlas = ExtResource("7_1ejr5")
-region = Rect2(32, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_s8cyb"]
-atlas = ExtResource("7_1ejr5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_jaf1n"]
-atlas = ExtResource("7_1ejr5")
-region = Rect2(32, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_bpjkp"]
-atlas = ExtResource("7_1ejr5")
-region = Rect2(32, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_2cy34"]
-atlas = ExtResource("7_1ejr5")
-region = Rect2(32, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_3hsef"]
-atlas = ExtResource("7_1ejr5")
-region = Rect2(32, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_57tq6"]
-atlas = ExtResource("7_1ejr5")
-region = Rect2(32, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_3eh31"]
-atlas = ExtResource("7_1ejr5")
-region = Rect2(32, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_72v7c"]
-atlas = ExtResource("7_1ejr5")
-region = Rect2(32, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_ddvb0"]
-atlas = ExtResource("7_1ejr5")
-region = Rect2(32, 0, 32, 32)
-
-[sub_resource type="SystemFont" id="SystemFont_nboeg"]
-font_names = PackedStringArray("Microsoft YaHei", "KaiTi")
-
-[node name="GrayfirEastGate" type="Node2D" unique_id=48946542]
-script = ExtResource("1_lf4dt")
-
-[node name="Objects" type="Node2D" parent="." unique_id=357301435]
-
-[node name="Player" type="CharacterBody2D" parent="Objects" unique_id=717950352 groups=["Player"] instance=ExtResource("2_digu4")]
+[node name="Player" type="CharacterBody2D" parent="Objects" groups=["Player"] instance=ExtResource("2_player")]
 z_index = 10
 position = Vector2(105, 180)
 collision_layer = 2
 collision_mask = 5
 platform_floor_layers = 4294901762
 platform_wall_layers = 13
-script = ExtResource("3_ubnwm")
+script = ExtResource("3_player_script")
 
-[node name="@TileMapLayer@658" type="TileMapLayer" parent="Objects" unique_id=1825189600]
-scale = Vector2(2, 2)
-tile_map_data = PackedByteArray("AAAAAAAAAAABAAEAAAABAAAAAAABAAEAAAACAAAAAAABAAEAAAADAAAAAAABAAEAAAAEAAAAAAABAAEAAAAFAAAAAAABAAEAAAAGAAAAAAABAAEAAAAHAAAAAAABAAEAAAAIAAAAAAABAAEAAAAJAAAAAAABAAEAAAAKAAAAAAABAAEAAAALAAAAAAABAAEAAAAMAAAAAAABAAEAAAANAAAAAAABAAEAAAAOAAAAAAABAAEAAAAPAAAAAAABAAEAAAAQAAAAAAABAAEAAAARAAAAAAABAAEAAAASAAAAAAABAAEAAAATAAAAAAABAAEAAAAUAAAAAAABAAEAAAAVAAAAAAABAAEAAAAWAAAAAAABAAEAAAAXAAAAAAABAAEAAAAYAAAAAAABAAEAAAAAAAEAAAABAAEAAAABAAEAAAABAAEAAAACAAEAAAABAAEAAAADAAEAAAABAAEAAAAEAAEAAAABAAEAAAAFAAEAAAABAAEAAAAGAAEAAAABAAEAAAAHAAEAAAABAAEAAAAIAAEAAAABAAEAAAAJAAEAAAABAAEAAAAKAAEAAAABAAEAAAALAAEAAAABAAEAAAAMAAEAAAABAAEAAAANAAEAAAABAAEAAAAOAAEAAAABAAEAAAAPAAEAAAABAAEAAAAQAAEAAAABAAEAAAARAAEAAAABAAEAAAASAAEAAAABAAEAAAATAAEAAAABAAEAAAAUAAEAAAABAAEAAAAVAAEAAAABAAEAAAAWAAEAAAABAAEAAAAXAAEAAAABAAEAAAAYAAEAAAABAAEAAAAAAAIAAAABAAEAAAABAAIAAAABAAEAAAACAAIAAAABAAEAAAADAAIAAAABAAEAAAAEAAIAAAABAAEAAAAFAAIAAAABAAEAAAAGAAIAAAABAAEAAAAHAAIAAAABAAEAAAAIAAIAAAABAAEAAAAJAAIAAAABAAEAAAAKAAIAAAABAAEAAAALAAIAAAABAAEAAAAMAAIAAAABAAEAAAANAAIAAAABAAEAAAAOAAIAAAABAAEAAAAPAAIAAAABAAEAAAAQAAIAAAABAAEAAAARAAIAAAABAAEAAAASAAIAAAABAAEAAAATAAIAAAABAAEAAAAUAAIAAAABAAEAAAAVAAIAAAABAAEAAAAWAAIAAAABAAEAAAAXAAIAAAABAAEAAAAYAAIAAAABAAEAAAAAAAMAAAABAAEAAAABAAMAAAABAAEAAAACAAMAAAABAAEAAAADAAMAAAABAAEAAAAEAAMAAAABAAEAAAAFAAMAAAABAAEAAAAGAAMAAAABAAEAAAAHAAMAAAABAAEAAAAIAAMAAAABAAEAAAAJAAMAAAABAAEAAAAKAAMAAAABAAEAAAALAAMAAAABAAEAAAAMAAMAAAABAAEAAAANAAMAAAABAAEAAAAOAAMAAAABAAEAAAAPAAMAAAABAAEAAAAQAAMAAAABAAEAAAARAAMAAAABAAEAAAASAAMAAAABAAEAAAATAAMAAAABAAEAAAAUAAMAAAABAAEAAAAVAAMAAAABAAEAAAAWAAMAAAABAAEAAAAXAAMAAAABAAEAAAAYAAMAAAABAAEAAAAAAAQAAAABAAEAAAABAAQAAAABAAEAAAACAAQAAAABAAEAAAADAAQAAAABAAEAAAAEAAQAAAABAAEAAAAFAAQAAAABAAEAAAAGAAQAAAABAAEAAAAHAAQAAAABAAEAAAAIAAQAAAABAAEAAAAJAAQAAAABAAEAAAAKAAQAAAABAAEAAAALAAQAAAABAAEAAAAMAAQAAAABAAEAAAANAAQAAAABAAEAAAAOAAQAAAABAAEAAAAPAAQAAAABAAEAAAAQAAQAAAABAAEAAAARAAQAAAABAAEAAAASAAQAAAABAAEAAAATAAQAAAABAAEAAAAUAAQAAAABAAEAAAAVAAQAAAABAAEAAAAWAAQAAAABAAEAAAAXAAQAAAABAAEAAAAYAAQAAAABAAEAAAAAAAUAAAABAAEAAAABAAUAAAABAAEAAAACAAUAAAABAAEAAAADAAUAAAABAAEAAAAEAAUAAAABAAEAAAAFAAUAAAABAAEAAAAGAAUAAAABAAEAAAAHAAUAAAABAAEAAAAIAAUAAAABAAEAAAAJAAUAAAABAAEAAAAKAAUAAAABAAEAAAALAAUAAAABAAEAAAAMAAUAAAABAAEAAAANAAUAAAABAAEAAAAOAAUAAAABAAEAAAAPAAUAAAABAAEAAAAQAAUAAAABAAEAAAARAAUAAAABAAEAAAASAAUAAAABAAEAAAATAAUAAAABAAEAAAAUAAUAAAABAAEAAAAVAAUAAAABAAEAAAAWAAUAAAABAAEAAAAXAAUAAAABAAEAAAAYAAUAAAABAAEAAAAAAAYAAAABAAEAAAABAAYAAAABAAEAAAACAAYAAAABAAEAAAADAAYAAAABAAEAAAAEAAYAAAABAAEAAAAFAAYAAAABAAEAAAAGAAYAAAABAAEAAAAHAAYAAAABAAEAAAAIAAYAAAABAAEAAAAJAAYAAAABAAEAAAAKAAYAAAABAAEAAAALAAYAAAABAAEAAAAMAAYAAAABAAEAAAANAAYAAAABAAEAAAAOAAYAAAABAAEAAAAPAAYAAAABAAEAAAAQAAYAAAABAAEAAAARAAYAAAABAAEAAAASAAYAAAABAAEAAAATAAYAAAABAAEAAAAUAAYAAAABAAEAAAAVAAYAAAABAAEAAAAWAAYAAAABAAEAAAAXAAYAAAABAAEAAAAYAAYAAAABAAEAAAAAAAcAAAABAAEAAAABAAcAAAABAAEAAAACAAcAAAABAAEAAAADAAcAAAABAAEAAAAEAAcAAAABAAEAAAAFAAcAAAABAAEAAAAGAAcAAAABAAEAAAAHAAcAAAABAAEAAAAIAAcAAAABAAEAAAAJAAcAAAABAAEAAAAKAAcAAAABAAEAAAALAAcAAAABAAEAAAAMAAcAAAABAAEAAAANAAcAAAABAAEAAAAOAAcAAAABAAEAAAAPAAcAAAABAAEAAAAQAAcAAAABAAEAAAARAAcAAAABAAEAAAASAAcAAAABAAEAAAATAAcAAAABAAEAAAAUAAcAAAABAAEAAAAVAAcAAAABAAEAAAAWAAcAAAABAAEAAAAXAAcAAAABAAEAAAAYAAcAAAABAAEAAAAAAAgAAAABAAEAAAABAAgAAAABAAEAAAACAAgAAAABAAEAAAADAAgAAAABAAEAAAAEAAgAAAABAAEAAAAFAAgAAAABAAEAAAAGAAgAAAABAAEAAAAHAAgAAAABAAEAAAAIAAgAAAABAAEAAAAJAAgAAAABAAEAAAAKAAgAAAABAAEAAAALAAgAAAABAAEAAAAMAAgAAAABAAEAAAANAAgAAAABAAEAAAAOAAgAAAABAAEAAAAPAAgAAAABAAEAAAAQAAgAAAABAAEAAAARAAgAAAABAAEAAAASAAgAAAABAAEAAAATAAgAAAABAAEAAAAUAAgAAAABAAEAAAAVAAgAAAABAAEAAAAWAAgAAAABAAEAAAAXAAgAAAABAAEAAAAYAAgAAAABAAEAAAAAAAkAAAABAAEAAAABAAkAAAABAAEAAAACAAkAAAABAAEAAAADAAkAAAABAAEAAAAEAAkAAAABAAEAAAAFAAkAAAABAAEAAAAGAAkAAAABAAEAAAAHAAkAAAABAAEAAAAIAAkAAAABAAEAAAAJAAkAAAABAAEAAAAKAAkAAAABAAEAAAALAAkAAAABAAEAAAAMAAkAAAABAAEAAAANAAkAAAABAAEAAAAOAAkAAAABAAEAAAAPAAkAAAABAAEAAAAQAAkAAAABAAEAAAARAAkAAAABAAEAAAASAAkAAAABAAEAAAATAAkAAAABAAEAAAAUAAkAAAABAAEAAAAVAAkAAAABAAEAAAAWAAkAAAABAAEAAAAXAAkAAAABAAEAAAAYAAkAAAABAAEAAAAAAAoAAAABAAEAAAABAAoAAAABAAEAAAACAAoAAAABAAEAAAADAAoAAAABAAEAAAAEAAoAAAABAAEAAAAFAAoAAAABAAEAAAAGAAoAAAABAAEAAAAHAAoAAAABAAEAAAAIAAoAAAABAAEAAAAJAAoAAAABAAEAAAAKAAoAAAABAAEAAAALAAoAAAABAAEAAAAMAAoAAAABAAEAAAANAAoAAAABAAEAAAAOAAoAAAABAAEAAAAPAAoAAAABAAEAAAAQAAoAAAABAAEAAAARAAoAAAABAAEAAAASAAoAAAABAAEAAAATAAoAAAABAAEAAAAUAAoAAAABAAEAAAAVAAoAAAABAAEAAAAWAAoAAAABAAEAAAAXAAoAAAABAAEAAAAYAAoAAAABAAEAAAAAAAsAAAABAAEAAAABAAsAAAABAAEAAAACAAsAAAABAAEAAAADAAsAAAABAAEAAAAEAAsAAAABAAEAAAAFAAsAAAABAAEAAAAGAAsAAAABAAEAAAAHAAsAAAABAAEAAAAIAAsAAAABAAEAAAAJAAsAAAABAAEAAAAKAAsAAAABAAEAAAALAAsAAAABAAEAAAAMAAsAAAABAAEAAAANAAsAAAABAAEAAAAOAAsAAAABAAEAAAAPAAsAAAABAAEAAAAQAAsAAAABAAEAAAARAAsAAAABAAEAAAASAAsAAAABAAEAAAATAAsAAAABAAEAAAAUAAsAAAABAAEAAAAVAAsAAAABAAEAAAAWAAsAAAABAAEAAAAXAAsAAAABAAEAAAAYAAsAAAABAAEAAAA=")
-tile_set = SubResource("TileSet_0csuy")
-
-[node name="@TileMapLayer@659" type="TileMapLayer" parent="Objects" unique_id=1378717187]
-position = Vector2(0, 145)
-scale = Vector2(2, 2)
-tile_map_data = PackedByteArray("AAAAAAAAAAABAAEAAAABAAAAAAABAAEAAAACAAAAAAABAAEAAAADAAAAAAABAAEAAAAEAAAAAAABAAEAAAAFAAAAAAABAAEAAAAGAAAAAAABAAEAAAAHAAAAAAABAAEAAAAIAAAAAAABAAEAAAAJAAAAAAABAAEAAAAKAAAAAAABAAEAAAALAAAAAAABAAEAAAAMAAAAAAABAAEAAAANAAAAAAABAAEAAAAOAAAAAAABAAEAAAAPAAAAAAABAAEAAAAQAAAAAAABAAEAAAARAAAAAAABAAEAAAASAAAAAAABAAEAAAATAAAAAAABAAEAAAAUAAAAAAABAAEAAAAVAAAAAAABAAEAAAAWAAAAAAABAAEAAAAXAAAAAAABAAEAAAAYAAAAAAABAAEAAAAAAAEAAAABAAEAAAABAAEAAAABAAEAAAACAAEAAAABAAEAAAADAAEAAAABAAEAAAAEAAEAAAABAAEAAAAFAAEAAAABAAEAAAAGAAEAAAABAAEAAAAHAAEAAAABAAEAAAAIAAEAAAABAAEAAAAJAAEAAAABAAEAAAAKAAEAAAABAAEAAAALAAEAAAABAAEAAAAMAAEAAAABAAEAAAANAAEAAAABAAEAAAAOAAEAAAABAAEAAAAPAAEAAAABAAEAAAAQAAEAAAABAAEAAAARAAEAAAABAAEAAAASAAEAAAABAAEAAAATAAEAAAABAAEAAAAUAAEAAAABAAEAAAAVAAEAAAABAAEAAAAWAAEAAAABAAEAAAAXAAEAAAABAAEAAAAYAAEAAAABAAEAAAAAAAIAAAABAAEAAAABAAIAAAABAAEAAAACAAIAAAABAAEAAAADAAIAAAABAAEAAAAEAAIAAAABAAEAAAAFAAIAAAABAAEAAAAGAAIAAAABAAEAAAAHAAIAAAABAAEAAAAIAAIAAAABAAEAAAAJAAIAAAABAAEAAAAKAAIAAAABAAEAAAALAAIAAAABAAEAAAAMAAIAAAABAAEAAAANAAIAAAABAAEAAAAOAAIAAAABAAEAAAAPAAIAAAABAAEAAAAQAAIAAAABAAEAAAARAAIAAAABAAEAAAASAAIAAAABAAEAAAATAAIAAAABAAEAAAAUAAIAAAABAAEAAAAVAAIAAAABAAEAAAAWAAIAAAABAAEAAAAXAAIAAAABAAEAAAAYAAIAAAABAAEAAAA=")
-tile_set = SubResource("TileSet_ltj4g")
-
-[node name="@TileMapLayer@660" type="TileMapLayer" parent="Objects" unique_id=13255855]
-position = Vector2(405, 60)
-scale = Vector2(2, 2)
-tile_map_data = PackedByteArray("AAAAAAAAAAABAAEAAAABAAAAAAABAAEAAAACAAAAAAABAAEAAAADAAAAAAABAAEAAAAEAAAAAAABAAEAAAAFAAAAAAABAAEAAAAGAAAAAAABAAEAAAAHAAAAAAABAAEAAAAIAAAAAAABAAEAAAAJAAAAAAABAAEAAAAKAAAAAAABAAEAAAAAAAEAAAABAAEAAAABAAEAAAABAAEAAAACAAEAAAABAAEAAAADAAEAAAABAAEAAAAEAAEAAAABAAEAAAAFAAEAAAABAAEAAAAGAAEAAAABAAEAAAAHAAEAAAABAAEAAAAIAAEAAAABAAEAAAAJAAEAAAABAAEAAAAKAAEAAAABAAEAAAAAAAIAAAABAAEAAAABAAIAAAABAAEAAAACAAIAAAABAAEAAAADAAIAAAABAAEAAAAEAAIAAAABAAEAAAAFAAIAAAABAAEAAAAGAAIAAAABAAEAAAAHAAIAAAABAAEAAAAIAAIAAAABAAEAAAAJAAIAAAABAAEAAAAKAAIAAAABAAEAAAAAAAMAAAABAAEAAAABAAMAAAABAAEAAAACAAMAAAABAAEAAAADAAMAAAABAAEAAAAEAAMAAAABAAEAAAAFAAMAAAABAAEAAAAGAAMAAAABAAEAAAAHAAMAAAABAAEAAAAIAAMAAAABAAEAAAAJAAMAAAABAAEAAAAKAAMAAAABAAEAAAAAAAQAAAABAAEAAAABAAQAAAABAAEAAAACAAQAAAABAAEAAAADAAQAAAABAAEAAAAEAAQAAAABAAEAAAAFAAQAAAABAAEAAAAGAAQAAAABAAEAAAAHAAQAAAABAAEAAAAIAAQAAAABAAEAAAAJAAQAAAABAAEAAAAKAAQAAAABAAEAAAAAAAUAAAABAAEAAAABAAUAAAABAAEAAAACAAUAAAABAAEAAAADAAUAAAABAAEAAAAEAAUAAAABAAEAAAAFAAUAAAABAAEAAAAGAAUAAAABAAEAAAAHAAUAAAABAAEAAAAIAAUAAAABAAEAAAAJAAUAAAABAAEAAAAKAAUAAAABAAEAAAAAAAYAAAABAAEAAAABAAYAAAABAAEAAAACAAYAAAABAAEAAAADAAYAAAABAAEAAAAEAAYAAAABAAEAAAAFAAYAAAABAAEAAAAGAAYAAAABAAEAAAAHAAYAAAABAAEAAAAIAAYAAAABAAEAAAAJAAYAAAABAAEAAAAKAAYAAAABAAEAAAAAAAcAAAABAAEAAAABAAcAAAABAAEAAAACAAcAAAABAAEAAAADAAcAAAABAAEAAAAEAAcAAAABAAEAAAAFAAcAAAABAAEAAAAGAAcAAAABAAEAAAAHAAcAAAABAAEAAAAIAAcAAAABAAEAAAAJAAcAAAABAAEAAAAKAAcAAAABAAEAAAA=")
-tile_set = SubResource("TileSet_187w6")
-
-[node name="@StaticBody2D@662" type="StaticBody2D" parent="Objects" unique_id=1389204123]
+[node name="TopBoundary" type="StaticBody2D" parent="Objects"]
 position = Vector2(400, 9)
 
-[node name="@CollisionShape2D@661" type="CollisionShape2D" parent="Objects/@StaticBody2D@662" unique_id=2035035893]
-shape = SubResource("RectangleShape2D_xb4xv")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/TopBoundary"]
+shape = SubResource("top_bound")
 
-[node name="@StaticBody2D@664" type="StaticBody2D" parent="Objects" unique_id=249538389]
+[node name="BottomBoundary" type="StaticBody2D" parent="Objects"]
 position = Vector2(400, 362.5)
 
-[node name="@CollisionShape2D@663" type="CollisionShape2D" parent="Objects/@StaticBody2D@664" unique_id=2000589250]
-shape = SubResource("RectangleShape2D_23fcc")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/BottomBoundary"]
+shape = SubResource("bottom_bound")
 
-[node name="@StaticBody2D@666" type="StaticBody2D" parent="Objects" unique_id=578796003]
+[node name="LeftBoundary" type="StaticBody2D" parent="Objects"]
 position = Vector2(9, 186.5)
 
-[node name="@CollisionShape2D@665" type="CollisionShape2D" parent="Objects/@StaticBody2D@666" unique_id=40009132]
-shape = SubResource("RectangleShape2D_c544v")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/LeftBoundary"]
+shape = SubResource("left_bound")
 
-[node name="@StaticBody2D@668" type="StaticBody2D" parent="Objects" unique_id=1719096657]
+[node name="RightBoundary" type="StaticBody2D" parent="Objects"]
 position = Vector2(791, 186.5)
 
-[node name="@CollisionShape2D@667" type="CollisionShape2D" parent="Objects/@StaticBody2D@668" unique_id=690247588]
-shape = SubResource("RectangleShape2D_t0qgm")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/RightBoundary"]
+shape = SubResource("right_bound")
 
-[node name="@StaticBody2D@670" type="StaticBody2D" parent="Objects" unique_id=371465452]
+[node name="GateBody" type="StaticBody2D" parent="Objects"]
 position = Vector2(735, 185)
 
-[node name="@CollisionShape2D@669" type="CollisionShape2D" parent="Objects/@StaticBody2D@670" unique_id=1638967568]
-shape = SubResource("RectangleShape2D_7f7m7")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Objects/GateBody"]
+shape = SubResource("gate_block")
 
-[node name="@Sprite2D@671" type="Sprite2D" parent="Objects" unique_id=1664369698]
-texture_filter = 1
-position = Vector2(735, 180)
-scale = Vector2(1.9, 1.9)
-texture = ExtResource("6_24sx2")
+[node name="EastGateVisuals" type="Node2D" parent="Objects"]
+script = ExtResource("8_visuals")
 
-[node name="@Sprite2D@672" type="Sprite2D" parent="Objects" unique_id=398317538]
-texture_filter = 1
-position = Vector2(55, 180)
-scale = Vector2(1.4, 1.4)
-texture = ExtResource("6_24sx2")
+[node name="Mood" type="Node2D" parent="."]
+script = ExtResource("9_mood")
+region = "east_gate"
+fill_position = Vector2(400, 185)
 
-[node name="@Sprite2D@673" type="Sprite2D" parent="Objects" unique_id=957158229]
-texture_filter = 1
-position = Vector2(40, 65)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_a1k3i")
-
-[node name="@Sprite2D@674" type="Sprite2D" parent="Objects" unique_id=1010030523]
-texture_filter = 1
-position = Vector2(105, 45)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_re6ju")
-
-[node name="@Sprite2D@675" type="Sprite2D" parent="Objects" unique_id=1299538600]
-texture_filter = 1
-position = Vector2(185, 42)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_yw241")
-
-[node name="@Sprite2D@676" type="Sprite2D" parent="Objects" unique_id=1773845185]
-texture_filter = 1
-position = Vector2(265, 38)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_2rx2m")
-
-[node name="@Sprite2D@677" type="Sprite2D" parent="Objects" unique_id=1432711577]
-texture_filter = 1
-position = Vector2(350, 42)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_073l4")
-
-[node name="@Sprite2D@678" type="Sprite2D" parent="Objects" unique_id=1917127935]
-texture_filter = 1
-position = Vector2(435, 35)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_s8cyb")
-
-[node name="@Sprite2D@679" type="Sprite2D" parent="Objects" unique_id=1034364426]
-texture_filter = 1
-position = Vector2(520, 42)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_jaf1n")
-
-[node name="@Sprite2D@680" type="Sprite2D" parent="Objects" unique_id=420723188]
-texture_filter = 1
-position = Vector2(610, 46)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_bpjkp")
-
-[node name="@Sprite2D@681" type="Sprite2D" parent="Objects" unique_id=1987559159]
-texture_filter = 1
-position = Vector2(700, 55)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_2cy34")
-
-[node name="@Sprite2D@682" type="Sprite2D" parent="Objects" unique_id=41530709]
-texture_filter = 1
-position = Vector2(760, 95)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_3hsef")
-
-[node name="@Sprite2D@683" type="Sprite2D" parent="Objects" unique_id=1777002523]
-texture_filter = 1
-position = Vector2(760, 300)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_57tq6")
-
-[node name="@Sprite2D@684" type="Sprite2D" parent="Objects" unique_id=1386879918]
-texture_filter = 1
-position = Vector2(40, 310)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_3eh31")
-
-[node name="@Sprite2D@685" type="Sprite2D" parent="Objects" unique_id=1220059099]
-texture_filter = 1
-position = Vector2(140, 330)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_72v7c")
-
-[node name="@Sprite2D@686" type="Sprite2D" parent="Objects" unique_id=1336477681]
-texture_filter = 1
-position = Vector2(230, 340)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_ddvb0")
-
-[node name="@Label@687" type="Label" parent="Objects" unique_id=1362344043]
-z_index = 20
-offset_left = 646.0
-offset_top = 55.0
-offset_right = 756.0
-offset_bottom = 78.0
-theme_override_colors/font_color = Color(1, 0.8, 0.45, 1)
-theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
-theme_override_constants/outline_size = 2
-theme_override_fonts/font = SubResource("SystemFont_nboeg")
-theme_override_font_sizes/font_size = 12
-text = "灰杉村东门"
-horizontal_alignment = 1
-
-[node name="@Label@688" type="Label" parent="Objects" unique_id=1826872247]
-z_index = 20
-offset_left = 23.0
-offset_top = 145.0
-offset_right = 133.0
-offset_bottom = 168.0
-theme_override_colors/font_color = Color(0.86, 0.77, 0.6, 1)
-theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
-theme_override_constants/outline_size = 2
-theme_override_fonts/font = SubResource("SystemFont_nboeg")
-theme_override_font_sizes/font_size = 6
-text = "返回村庄"
-horizontal_alignment = 1
-
-[node name="HUD" type="CanvasLayer" parent="." unique_id=969772321 instance=ExtResource("8_qv2go")]
+[node name="HUD" type="CanvasLayer" parent="." instance=ExtResource("4_hud")]
 process_mode = 3
 layer = 20
-script = ExtResource("9_ppj5r")
+script = ExtResource("5_hud_script")
 
-[node name="PauseMenu" type="CanvasLayer" parent="." unique_id=1307880021 instance=ExtResource("10_d3vi1")]
+[node name="PauseMenu" type="CanvasLayer" parent="." instance=ExtResource("6_pause")]
 process_mode = 3
 layer = 30
-script = ExtResource("11_6stap")
+script = ExtResource("7_pause_script")
