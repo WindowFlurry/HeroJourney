@@ -1,495 +1,97 @@
 [gd_scene format=4]
 
-[ext_resource type="Script" path="res://scenes/maps/route_110_overworld.gd" id="1_tkjuu"]
-[ext_resource type="Texture2D" path="res://graphics/tilesets/grass.png" id="2_2d3yf"]
-[ext_resource type="Texture2D" path="res://graphics/tilesets/soil.png" id="3_alnng"]
-[ext_resource type="Texture2D" path="res://graphics/tilesets/water.png" id="4_gjkga"]
-[ext_resource type="Texture2D" path="res://graphics/objects/bridge_broken.png" id="5_mbh65"]
-[ext_resource type="Texture2D" path="res://graphics/tilesets/trees.png" id="6_ys3b5"]
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="7_jx01p"]
-[ext_resource type="Script" path="res://scenes/player/player.gd" id="8_r8m7d"]
-[ext_resource type="PackedScene" path="res://scenes/prologue/prologue_hud.tscn" id="9_gcu3t"]
-[ext_resource type="Script" path="res://scenes/prologue/prologue_hud.gd" id="10_8suhu"]
-[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="11_7dqcj"]
-[ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="12_k1vd7"]
+[ext_resource type="Script" path="res://scenes/maps/route_110_overworld.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://scenes/player/player.gd" id="3_player_script"]
+[ext_resource type="PackedScene" path="res://scenes/prologue/prologue_hud.tscn" id="4_hud"]
+[ext_resource type="Script" path="res://scenes/prologue/prologue_hud.gd" id="5_hud_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="6_pause"]
+[ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="7_pause_script"]
+[ext_resource type="Script" path="res://scenes/visual/route_110_visuals.gd" id="8_visuals"]
+[ext_resource type="Script" path="res://scenes/visual/scenery_mood.gd" id="9_mood"]
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_x7mxq"]
-texture = ExtResource("2_2d3yf")
-1:1/0 = 0
-
-[sub_resource type="TileSet" id="TileSet_etuev"]
-sources/0 = SubResource("TileSetAtlasSource_x7mxq")
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_kktb4"]
-texture = ExtResource("3_alnng")
-1:1/0 = 0
-
-[sub_resource type="TileSet" id="TileSet_wehix"]
-sources/0 = SubResource("TileSetAtlasSource_kktb4")
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_38c5u"]
-texture = ExtResource("4_gjkga")
-0:0/0 = 0
-
-[sub_resource type="TileSet" id="TileSet_ieoc8"]
-sources/0 = SubResource("TileSetAtlasSource_38c5u")
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_sui8m"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_xsn83"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_7o0bf"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_d8mj2"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_nqm8s"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_dq2ga"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_6kj2e"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_vtey5"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_nyqx4"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_uqkcq"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_f1okg"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_vqp1r"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_ry6i8"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_ap1q7"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_hggmb"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_62dls"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_gav2n"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_nhs4n"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_eli07"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_wlffp"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_ytx0s"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_2e2ic"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_wyjls"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_eti1n"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_h0onu"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_pg3fp"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_vt53x"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_76sfa"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_8df41"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_cnb8r"]
-atlas = ExtResource("6_ys3b5")
-region = Rect2(0, 0, 32, 32)
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_w450b"]
-texture = ExtResource("2_2d3yf")
-3:2/0 = 0
-
-[sub_resource type="TileSet" id="TileSet_fpycs"]
-sources/0 = SubResource("TileSetAtlasSource_w450b")
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_73ydx"]
-texture = ExtResource("2_2d3yf")
-3:2/0 = 0
-
-[sub_resource type="TileSet" id="TileSet_4oggl"]
-sources/0 = SubResource("TileSetAtlasSource_73ydx")
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_tppab"]
-texture = ExtResource("2_2d3yf")
-3:2/0 = 0
-
-[sub_resource type="TileSet" id="TileSet_7awn0"]
-sources/0 = SubResource("TileSetAtlasSource_tppab")
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_0g4vw"]
+[sub_resource type="RectangleShape2D" id="top_bound"]
 size = Vector2(960, 24)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_u38aq"]
+[sub_resource type="RectangleShape2D" id="bottom_bound"]
 size = Vector2(960, 24)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ltubc"]
+[sub_resource type="RectangleShape2D" id="left_bound"]
 size = Vector2(12, 492)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_q8gll"]
+[sub_resource type="RectangleShape2D" id="right_bound"]
 size = Vector2(12, 492)
 
-[sub_resource type="SystemFont" id="SystemFont_glcii"]
-font_names = PackedStringArray("Microsoft YaHei", "KaiTi")
+[sub_resource type="RectangleShape2D" id="river_north_block"]
+size = Vector2(56, 254)
 
-[node name="Route110Overworld" type="Node2D" unique_id=272040795]
-script = ExtResource("1_tkjuu")
+[sub_resource type="RectangleShape2D" id="river_south_block"]
+size = Vector2(56, 208)
 
-[node name="World" type="Node2D" parent="." unique_id=76981447]
+[node name="Route110Overworld" type="Node2D"]
+script = ExtResource("1_script")
 
-[node name="Grass" type="TileMapLayer" parent="World" unique_id=1768355175]
-position = Vector2(32, 32)
-scale = Vector2(2, 2)
-tile_map_data = PackedByteArray("AAAAAAAAAAABAAEAAAABAAAAAAABAAEAAAACAAAAAAABAAEAAAADAAAAAAABAAEAAAAEAAAAAAABAAEAAAAFAAAAAAABAAEAAAAGAAAAAAABAAEAAAAHAAAAAAABAAEAAAAIAAAAAAABAAEAAAAJAAAAAAABAAEAAAAKAAAAAAABAAEAAAALAAAAAAABAAEAAAAMAAAAAAABAAEAAAANAAAAAAABAAEAAAAOAAAAAAABAAEAAAAPAAAAAAABAAEAAAAQAAAAAAABAAEAAAARAAAAAAABAAEAAAASAAAAAAABAAEAAAATAAAAAAABAAEAAAAUAAAAAAABAAEAAAAVAAAAAAABAAEAAAAWAAAAAAABAAEAAAAXAAAAAAABAAEAAAAYAAAAAAABAAEAAAAZAAAAAAABAAEAAAAaAAAAAAABAAEAAAAbAAAAAAABAAEAAAAAAAEAAAABAAEAAAABAAEAAAABAAEAAAACAAEAAAABAAEAAAADAAEAAAABAAEAAAAEAAEAAAABAAEAAAAFAAEAAAABAAEAAAAGAAEAAAABAAEAAAAHAAEAAAABAAEAAAAIAAEAAAABAAEAAAAJAAEAAAABAAEAAAAKAAEAAAABAAEAAAALAAEAAAABAAEAAAAMAAEAAAABAAEAAAANAAEAAAABAAEAAAAOAAEAAAABAAEAAAAPAAEAAAABAAEAAAAQAAEAAAABAAEAAAARAAEAAAABAAEAAAASAAEAAAABAAEAAAATAAEAAAABAAEAAAAUAAEAAAABAAEAAAAVAAEAAAABAAEAAAAWAAEAAAABAAEAAAAXAAEAAAABAAEAAAAYAAEAAAABAAEAAAAZAAEAAAABAAEAAAAaAAEAAAABAAEAAAAbAAEAAAABAAEAAAAAAAIAAAABAAEAAAABAAIAAAABAAEAAAACAAIAAAABAAEAAAADAAIAAAABAAEAAAAEAAIAAAABAAEAAAAFAAIAAAABAAEAAAAGAAIAAAABAAEAAAAHAAIAAAABAAEAAAAIAAIAAAABAAEAAAAJAAIAAAABAAEAAAAKAAIAAAABAAEAAAALAAIAAAABAAEAAAAMAAIAAAABAAEAAAANAAIAAAABAAEAAAAOAAIAAAABAAEAAAAPAAIAAAABAAEAAAAQAAIAAAABAAEAAAARAAIAAAABAAEAAAASAAIAAAABAAEAAAATAAIAAAABAAEAAAAUAAIAAAABAAEAAAAVAAIAAAABAAEAAAAWAAIAAAABAAEAAAAXAAIAAAABAAEAAAAYAAIAAAABAAEAAAAZAAIAAAABAAEAAAAaAAIAAAABAAEAAAAbAAIAAAABAAEAAAAAAAMAAAABAAEAAAABAAMAAAABAAEAAAACAAMAAAABAAEAAAADAAMAAAABAAEAAAAEAAMAAAABAAEAAAAFAAMAAAABAAEAAAAGAAMAAAABAAEAAAAHAAMAAAABAAEAAAAIAAMAAAABAAEAAAAJAAMAAAABAAEAAAAKAAMAAAABAAEAAAALAAMAAAABAAEAAAAMAAMAAAABAAEAAAANAAMAAAABAAEAAAAOAAMAAAABAAEAAAAPAAMAAAABAAEAAAAQAAMAAAABAAEAAAARAAMAAAABAAEAAAASAAMAAAABAAEAAAATAAMAAAABAAEAAAAUAAMAAAABAAEAAAAVAAMAAAABAAEAAAAWAAMAAAABAAEAAAAXAAMAAAABAAEAAAAYAAMAAAABAAEAAAAZAAMAAAABAAEAAAAaAAMAAAABAAEAAAAbAAMAAAABAAEAAAAAAAQAAAABAAEAAAABAAQAAAABAAEAAAACAAQAAAABAAEAAAADAAQAAAABAAEAAAAEAAQAAAABAAEAAAAFAAQAAAABAAEAAAAGAAQAAAABAAEAAAAHAAQAAAABAAEAAAAIAAQAAAABAAEAAAAJAAQAAAABAAEAAAAKAAQAAAABAAEAAAALAAQAAAABAAEAAAAMAAQAAAABAAEAAAANAAQAAAABAAEAAAAOAAQAAAABAAEAAAAPAAQAAAABAAEAAAAQAAQAAAABAAEAAAARAAQAAAABAAEAAAASAAQAAAABAAEAAAATAAQAAAABAAEAAAAUAAQAAAABAAEAAAAVAAQAAAABAAEAAAAWAAQAAAABAAEAAAAXAAQAAAABAAEAAAAYAAQAAAABAAEAAAAZAAQAAAABAAEAAAAaAAQAAAABAAEAAAAbAAQAAAABAAEAAAAAAAUAAAABAAEAAAABAAUAAAABAAEAAAACAAUAAAABAAEAAAADAAUAAAABAAEAAAAEAAUAAAABAAEAAAAFAAUAAAABAAEAAAAGAAUAAAABAAEAAAAHAAUAAAABAAEAAAAIAAUAAAABAAEAAAAJAAUAAAABAAEAAAAKAAUAAAABAAEAAAALAAUAAAABAAEAAAAMAAUAAAABAAEAAAANAAUAAAABAAEAAAAOAAUAAAABAAEAAAAPAAUAAAABAAEAAAAQAAUAAAABAAEAAAARAAUAAAABAAEAAAASAAUAAAABAAEAAAATAAUAAAABAAEAAAAUAAUAAAABAAEAAAAVAAUAAAABAAEAAAAWAAUAAAABAAEAAAAXAAUAAAABAAEAAAAYAAUAAAABAAEAAAAZAAUAAAABAAEAAAAaAAUAAAABAAEAAAAbAAUAAAABAAEAAAAAAAYAAAABAAEAAAABAAYAAAABAAEAAAACAAYAAAABAAEAAAADAAYAAAABAAEAAAAEAAYAAAABAAEAAAAFAAYAAAABAAEAAAAGAAYAAAABAAEAAAAHAAYAAAABAAEAAAAIAAYAAAABAAEAAAAJAAYAAAABAAEAAAAKAAYAAAABAAEAAAALAAYAAAABAAEAAAAMAAYAAAABAAEAAAANAAYAAAABAAEAAAAOAAYAAAABAAEAAAAPAAYAAAABAAEAAAAQAAYAAAABAAEAAAARAAYAAAABAAEAAAASAAYAAAABAAEAAAATAAYAAAABAAEAAAAUAAYAAAABAAEAAAAVAAYAAAABAAEAAAAWAAYAAAABAAEAAAAXAAYAAAABAAEAAAAYAAYAAAABAAEAAAAZAAYAAAABAAEAAAAaAAYAAAABAAEAAAAbAAYAAAABAAEAAAAAAAcAAAABAAEAAAABAAcAAAABAAEAAAACAAcAAAABAAEAAAADAAcAAAABAAEAAAAEAAcAAAABAAEAAAAFAAcAAAABAAEAAAAGAAcAAAABAAEAAAAHAAcAAAABAAEAAAAIAAcAAAABAAEAAAAJAAcAAAABAAEAAAAKAAcAAAABAAEAAAALAAcAAAABAAEAAAAMAAcAAAABAAEAAAANAAcAAAABAAEAAAAOAAcAAAABAAEAAAAPAAcAAAABAAEAAAAQAAcAAAABAAEAAAARAAcAAAABAAEAAAASAAcAAAABAAEAAAATAAcAAAABAAEAAAAUAAcAAAABAAEAAAAVAAcAAAABAAEAAAAWAAcAAAABAAEAAAAXAAcAAAABAAEAAAAYAAcAAAABAAEAAAAZAAcAAAABAAEAAAAaAAcAAAABAAEAAAAbAAcAAAABAAEAAAAAAAgAAAABAAEAAAABAAgAAAABAAEAAAACAAgAAAABAAEAAAADAAgAAAABAAEAAAAEAAgAAAABAAEAAAAFAAgAAAABAAEAAAAGAAgAAAABAAEAAAAHAAgAAAABAAEAAAAIAAgAAAABAAEAAAAJAAgAAAABAAEAAAAKAAgAAAABAAEAAAALAAgAAAABAAEAAAAMAAgAAAABAAEAAAANAAgAAAABAAEAAAAOAAgAAAABAAEAAAAPAAgAAAABAAEAAAAQAAgAAAABAAEAAAARAAgAAAABAAEAAAASAAgAAAABAAEAAAATAAgAAAABAAEAAAAUAAgAAAABAAEAAAAVAAgAAAABAAEAAAAWAAgAAAABAAEAAAAXAAgAAAABAAEAAAAYAAgAAAABAAEAAAAZAAgAAAABAAEAAAAaAAgAAAABAAEAAAAbAAgAAAABAAEAAAAAAAkAAAABAAEAAAABAAkAAAABAAEAAAACAAkAAAABAAEAAAADAAkAAAABAAEAAAAEAAkAAAABAAEAAAAFAAkAAAABAAEAAAAGAAkAAAABAAEAAAAHAAkAAAABAAEAAAAIAAkAAAABAAEAAAAJAAkAAAABAAEAAAAKAAkAAAABAAEAAAALAAkAAAABAAEAAAAMAAkAAAABAAEAAAANAAkAAAABAAEAAAAOAAkAAAABAAEAAAAPAAkAAAABAAEAAAAQAAkAAAABAAEAAAARAAkAAAABAAEAAAASAAkAAAABAAEAAAATAAkAAAABAAEAAAAUAAkAAAABAAEAAAAVAAkAAAABAAEAAAAWAAkAAAABAAEAAAAXAAkAAAABAAEAAAAYAAkAAAABAAEAAAAZAAkAAAABAAEAAAAaAAkAAAABAAEAAAAbAAkAAAABAAEAAAAAAAoAAAABAAEAAAABAAoAAAABAAEAAAACAAoAAAABAAEAAAADAAoAAAABAAEAAAAEAAoAAAABAAEAAAAFAAoAAAABAAEAAAAGAAoAAAABAAEAAAAHAAoAAAABAAEAAAAIAAoAAAABAAEAAAAJAAoAAAABAAEAAAAKAAoAAAABAAEAAAALAAoAAAABAAEAAAAMAAoAAAABAAEAAAANAAoAAAABAAEAAAAOAAoAAAABAAEAAAAPAAoAAAABAAEAAAAQAAoAAAABAAEAAAARAAoAAAABAAEAAAASAAoAAAABAAEAAAATAAoAAAABAAEAAAAUAAoAAAABAAEAAAAVAAoAAAABAAEAAAAWAAoAAAABAAEAAAAXAAoAAAABAAEAAAAYAAoAAAABAAEAAAAZAAoAAAABAAEAAAAaAAoAAAABAAEAAAAbAAoAAAABAAEAAAAAAAsAAAABAAEAAAABAAsAAAABAAEAAAACAAsAAAABAAEAAAADAAsAAAABAAEAAAAEAAsAAAABAAEAAAAFAAsAAAABAAEAAAAGAAsAAAABAAEAAAAHAAsAAAABAAEAAAAIAAsAAAABAAEAAAAJAAsAAAABAAEAAAAKAAsAAAABAAEAAAALAAsAAAABAAEAAAAMAAsAAAABAAEAAAANAAsAAAABAAEAAAAOAAsAAAABAAEAAAAPAAsAAAABAAEAAAAQAAsAAAABAAEAAAARAAsAAAABAAEAAAASAAsAAAABAAEAAAATAAsAAAABAAEAAAAUAAsAAAABAAEAAAAVAAsAAAABAAEAAAAWAAsAAAABAAEAAAAXAAsAAAABAAEAAAAYAAsAAAABAAEAAAAZAAsAAAABAAEAAAAaAAsAAAABAAEAAAAbAAsAAAABAAEAAAAAAAwAAAABAAEAAAABAAwAAAABAAEAAAACAAwAAAABAAEAAAADAAwAAAABAAEAAAAEAAwAAAABAAEAAAAFAAwAAAABAAEAAAAGAAwAAAABAAEAAAAHAAwAAAABAAEAAAAIAAwAAAABAAEAAAAJAAwAAAABAAEAAAAKAAwAAAABAAEAAAALAAwAAAABAAEAAAAMAAwAAAABAAEAAAANAAwAAAABAAEAAAAOAAwAAAABAAEAAAAPAAwAAAABAAEAAAAQAAwAAAABAAEAAAARAAwAAAABAAEAAAASAAwAAAABAAEAAAATAAwAAAABAAEAAAAUAAwAAAABAAEAAAAVAAwAAAABAAEAAAAWAAwAAAABAAEAAAAXAAwAAAABAAEAAAAYAAwAAAABAAEAAAAZAAwAAAABAAEAAAAaAAwAAAABAAEAAAAbAAwAAAABAAEAAAAAAA0AAAABAAEAAAABAA0AAAABAAEAAAACAA0AAAABAAEAAAADAA0AAAABAAEAAAAEAA0AAAABAAEAAAAFAA0AAAABAAEAAAAGAA0AAAABAAEAAAAHAA0AAAABAAEAAAAIAA0AAAABAAEAAAAJAA0AAAABAAEAAAAKAA0AAAABAAEAAAALAA0AAAABAAEAAAAMAA0AAAABAAEAAAANAA0AAAABAAEAAAAOAA0AAAABAAEAAAAPAA0AAAABAAEAAAAQAA0AAAABAAEAAAARAA0AAAABAAEAAAASAA0AAAABAAEAAAATAA0AAAABAAEAAAAUAA0AAAABAAEAAAAVAA0AAAABAAEAAAAWAA0AAAABAAEAAAAXAA0AAAABAAEAAAAYAA0AAAABAAEAAAAZAA0AAAABAAEAAAAaAA0AAAABAAEAAAAbAA0AAAABAAEAAAAAAA4AAAABAAEAAAABAA4AAAABAAEAAAACAA4AAAABAAEAAAADAA4AAAABAAEAAAAEAA4AAAABAAEAAAAFAA4AAAABAAEAAAAGAA4AAAABAAEAAAAHAA4AAAABAAEAAAAIAA4AAAABAAEAAAAJAA4AAAABAAEAAAAKAA4AAAABAAEAAAALAA4AAAABAAEAAAAMAA4AAAABAAEAAAANAA4AAAABAAEAAAAOAA4AAAABAAEAAAAPAA4AAAABAAEAAAAQAA4AAAABAAEAAAARAA4AAAABAAEAAAASAA4AAAABAAEAAAATAA4AAAABAAEAAAAUAA4AAAABAAEAAAAVAA4AAAABAAEAAAAWAA4AAAABAAEAAAAXAA4AAAABAAEAAAAYAA4AAAABAAEAAAAZAA4AAAABAAEAAAAaAA4AAAABAAEAAAAbAA4AAAABAAEAAAA=")
-tile_set = SubResource("TileSet_etuev")
+[node name="World" type="Node2D" parent="."]
 
-[node name="Road" type="TileMapLayer" parent="World" unique_id=1548742193]
-position = Vector2(24, 24)
-scale = Vector2(2, 2)
-tile_map_data = PackedByteArray("AAADAAcAAAABAAEAAAAEAAcAAAABAAEAAAATAAcAAAABAAEAAAAUAAcAAAABAAEAAAAVAAcAAAABAAEAAAAAAAgAAAABAAEAAAABAAgAAAABAAEAAAACAAgAAAABAAEAAAADAAgAAAABAAEAAAAEAAgAAAABAAEAAAAFAAgAAAABAAEAAAAGAAgAAAABAAEAAAAJAAgAAAABAAEAAAAKAAgAAAABAAEAAAALAAgAAAABAAEAAAAMAAgAAAABAAEAAAANAAgAAAABAAEAAAAOAAgAAAABAAEAAAAPAAgAAAABAAEAAAAQAAgAAAABAAEAAAARAAgAAAABAAEAAAASAAgAAAABAAEAAAATAAgAAAABAAEAAAAVAAgAAAABAAEAAAAWAAgAAAABAAEAAAAXAAgAAAABAAEAAAAYAAgAAAABAAEAAAAZAAgAAAABAAEAAAAaAAgAAAABAAEAAAAbAAgAAAABAAEAAAAcAAgAAAABAAEAAAAGAAkAAAABAAEAAAAHAAkAAAABAAEAAAAIAAkAAAABAAEAAAAJAAkAAAABAAEAAAAPAAkAAAABAAEAAAAQAAkAAAABAAEAAAAYAAkAAAABAAEAAAAZAAkAAAABAAEAAAA=")
-tile_set = SubResource("TileSet_wehix")
-
-[node name="River" type="TileMapLayer" parent="World" unique_id=596080901]
-position = Vector2(24, 24)
-scale = Vector2(2, 2)
-tile_map_data = PackedByteArray("AAAOAAEAAAAAAAAAAAAOAAUAAAAAAAAAAAAOAAYAAAAAAAAAAAAOAAcAAAAAAAAAAAAOAAgAAAAAAAAAAAAOAAsAAAAAAAAAAAAOAAwAAAAAAAAAAAAOAA0AAAAAAAAAAAA=")
-tile_set = SubResource("TileSet_ieoc8")
-
-[node name="Bridge" type="Sprite2D" parent="World" unique_id=957433682]
-texture_filter = 1
-position = Vector2(478, 285)
-scale = Vector2(1.1, 1.1)
-texture = ExtResource("5_mbh65")
-
-[node name="Tree" type="Sprite2D" parent="World" unique_id=236080573]
-texture_filter = 1
-position = Vector2(90, 75)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_sui8m")
-
-[node name="@Sprite2D@81" type="Sprite2D" parent="World" unique_id=1017944288]
-texture_filter = 1
-position = Vector2(115, 447)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_xsn83")
-
-[node name="@Sprite2D@82" type="Sprite2D" parent="World" unique_id=1505999960]
-texture_filter = 1
-position = Vector2(170, 95)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_7o0bf")
-
-[node name="@Sprite2D@83" type="Sprite2D" parent="World" unique_id=1802567911]
-texture_filter = 1
-position = Vector2(195, 463)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_d8mj2")
-
-[node name="@Sprite2D@84" type="Sprite2D" parent="World" unique_id=663354155]
-texture_filter = 1
-position = Vector2(250, 85)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_nqm8s")
-
-[node name="@Sprite2D@85" type="Sprite2D" parent="World" unique_id=889759266]
-texture_filter = 1
-position = Vector2(275, 455)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_dq2ga")
-
-[node name="@Sprite2D@86" type="Sprite2D" parent="World" unique_id=874761196]
-texture_filter = 1
-position = Vector2(330, 75)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_6kj2e")
-
-[node name="@Sprite2D@87" type="Sprite2D" parent="World" unique_id=1176849204]
-texture_filter = 1
-position = Vector2(355, 447)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_vtey5")
-
-[node name="@Sprite2D@88" type="Sprite2D" parent="World" unique_id=779106869]
-texture_filter = 1
-position = Vector2(410, 95)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_nyqx4")
-
-[node name="@Sprite2D@89" type="Sprite2D" parent="World" unique_id=415412684]
-texture_filter = 1
-position = Vector2(435, 463)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_uqkcq")
-
-[node name="@Sprite2D@90" type="Sprite2D" parent="World" unique_id=1572646708]
-texture_filter = 1
-position = Vector2(490, 85)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_f1okg")
-
-[node name="@Sprite2D@91" type="Sprite2D" parent="World" unique_id=1152015022]
-texture_filter = 1
-position = Vector2(515, 455)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_vqp1r")
-
-[node name="@Sprite2D@92" type="Sprite2D" parent="World" unique_id=131969347]
-texture_filter = 1
-position = Vector2(570, 75)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_ry6i8")
-
-[node name="@Sprite2D@93" type="Sprite2D" parent="World" unique_id=1103840967]
-texture_filter = 1
-position = Vector2(595, 447)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_ap1q7")
-
-[node name="@Sprite2D@94" type="Sprite2D" parent="World" unique_id=70690780]
-texture_filter = 1
-position = Vector2(650, 95)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_hggmb")
-
-[node name="@Sprite2D@95" type="Sprite2D" parent="World" unique_id=2040538112]
-texture_filter = 1
-position = Vector2(675, 463)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_62dls")
-
-[node name="@Sprite2D@96" type="Sprite2D" parent="World" unique_id=47268366]
-texture_filter = 1
-position = Vector2(730, 85)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_gav2n")
-
-[node name="@Sprite2D@97" type="Sprite2D" parent="World" unique_id=1099359223]
-texture_filter = 1
-position = Vector2(755, 455)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_nhs4n")
-
-[node name="@Sprite2D@98" type="Sprite2D" parent="World" unique_id=1526433123]
-texture_filter = 1
-position = Vector2(810, 75)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_eli07")
-
-[node name="@Sprite2D@99" type="Sprite2D" parent="World" unique_id=402158511]
-texture_filter = 1
-position = Vector2(835, 447)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_wlffp")
-
-[node name="@Sprite2D@100" type="Sprite2D" parent="World" unique_id=1423553803]
-texture_filter = 1
-position = Vector2(890, 95)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_ytx0s")
-
-[node name="@Sprite2D@101" type="Sprite2D" parent="World" unique_id=119248749]
-texture_filter = 1
-position = Vector2(915, 463)
-scale = Vector2(1.2, 1.2)
-texture = SubResource("AtlasTexture_2e2ic")
-
-[node name="@Sprite2D@102" type="Sprite2D" parent="World" unique_id=1549333918]
-texture_filter = 1
-position = Vector2(115, 170)
-texture = SubResource("AtlasTexture_wyjls")
-
-[node name="@Sprite2D@103" type="Sprite2D" parent="World" unique_id=256455305]
-texture_filter = 1
-position = Vector2(200, 420)
-texture = SubResource("AtlasTexture_eti1n")
-
-[node name="@Sprite2D@104" type="Sprite2D" parent="World" unique_id=1745430190]
-texture_filter = 1
-position = Vector2(320, 180)
-texture = SubResource("AtlasTexture_h0onu")
-
-[node name="@Sprite2D@105" type="Sprite2D" parent="World" unique_id=465980824]
-texture_filter = 1
-position = Vector2(610, 170)
-texture = SubResource("AtlasTexture_pg3fp")
-
-[node name="@Sprite2D@106" type="Sprite2D" parent="World" unique_id=2139773075]
-texture_filter = 1
-position = Vector2(700, 410)
-texture = SubResource("AtlasTexture_vt53x")
-
-[node name="@Sprite2D@107" type="Sprite2D" parent="World" unique_id=46599952]
-texture_filter = 1
-position = Vector2(850, 185)
-texture = SubResource("AtlasTexture_76sfa")
-
-[node name="@Sprite2D@108" type="Sprite2D" parent="World" unique_id=423299790]
-texture_filter = 1
-position = Vector2(360, 430)
-texture = SubResource("AtlasTexture_8df41")
-
-[node name="@Sprite2D@109" type="Sprite2D" parent="World" unique_id=90648746]
-texture_filter = 1
-position = Vector2(590, 415)
-texture = SubResource("AtlasTexture_cnb8r")
-
-[node name="@TileMapLayer@110" type="TileMapLayer" parent="World" unique_id=1878634914]
-modulate = Color(0.58, 0.82, 0.43, 0.95)
-position = Vector2(140, 220)
-scale = Vector2(2, 2)
-tile_map_data = PackedByteArray("AAAAAAAAAAADAAIAAAABAAAAAAADAAIAAAACAAAAAAADAAIAAAADAAAAAAADAAIAAAAAAAEAAAADAAIAAAABAAEAAAADAAIAAAACAAEAAAADAAIAAAADAAEAAAADAAIAAAA=")
-tile_set = SubResource("TileSet_fpycs")
-
-[node name="@TileMapLayer@111" type="TileMapLayer" parent="World" unique_id=1717418177]
-modulate = Color(0.58, 0.82, 0.43, 0.95)
-position = Vector2(595, 320)
-scale = Vector2(2, 2)
-tile_map_data = PackedByteArray("AAAAAAAAAAADAAIAAAABAAAAAAADAAIAAAACAAAAAAADAAIAAAADAAAAAAADAAIAAAAAAAEAAAADAAIAAAABAAEAAAADAAIAAAACAAEAAAADAAIAAAADAAEAAAADAAIAAAA=")
-tile_set = SubResource("TileSet_4oggl")
-
-[node name="@TileMapLayer@112" type="TileMapLayer" parent="World" unique_id=299680842]
-modulate = Color(0.58, 0.82, 0.43, 0.95)
-position = Vector2(780, 225)
-scale = Vector2(2, 2)
-tile_map_data = PackedByteArray("AAAAAAAAAAADAAIAAAABAAAAAAADAAIAAAACAAAAAAADAAIAAAAAAAEAAAADAAIAAAABAAEAAAADAAIAAAACAAEAAAADAAIAAAA=")
-tile_set = SubResource("TileSet_7awn0")
-
-[node name="@StaticBody2D@114" type="StaticBody2D" parent="World" unique_id=1164748819]
+[node name="TopBoundary" type="StaticBody2D" parent="World"]
 position = Vector2(480, 12)
 
-[node name="@CollisionShape2D@113" type="CollisionShape2D" parent="World/@StaticBody2D@114" unique_id=387559308]
-shape = SubResource("RectangleShape2D_0g4vw")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/TopBoundary"]
+shape = SubResource("top_bound")
 
-[node name="@StaticBody2D@116" type="StaticBody2D" parent="World" unique_id=190386363]
+[node name="BottomBoundary" type="StaticBody2D" parent="World"]
 position = Vector2(480, 528)
 
-[node name="@CollisionShape2D@115" type="CollisionShape2D" parent="World/@StaticBody2D@116" unique_id=586172417]
-shape = SubResource("RectangleShape2D_u38aq")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/BottomBoundary"]
+shape = SubResource("bottom_bound")
 
-[node name="@StaticBody2D@118" type="StaticBody2D" parent="World" unique_id=781491818]
+[node name="LeftBoundary" type="StaticBody2D" parent="World"]
 position = Vector2(6, 270)
 
-[node name="@CollisionShape2D@117" type="CollisionShape2D" parent="World/@StaticBody2D@118" unique_id=2042760160]
-shape = SubResource("RectangleShape2D_ltubc")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/LeftBoundary"]
+shape = SubResource("left_bound")
 
-[node name="@StaticBody2D@120" type="StaticBody2D" parent="World" unique_id=424485438]
+[node name="RightBoundary" type="StaticBody2D" parent="World"]
 position = Vector2(951, 270)
 
-[node name="@CollisionShape2D@119" type="CollisionShape2D" parent="World/@StaticBody2D@120" unique_id=386099576]
-shape = SubResource("RectangleShape2D_q8gll")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/RightBoundary"]
+shape = SubResource("right_bound")
 
-[node name="@Label@121" type="Label" parent="World" unique_id=802672053]
-offset_left = 386.0
-offset_top = 42.0
-offset_right = 586.0
-offset_bottom = 70.0
-theme_override_colors/font_color = Color(0.97, 0.86, 0.58, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.015, 0.95)
-theme_override_constants/outline_size = 3
-theme_override_fonts/font = SubResource("SystemFont_glcii")
-theme_override_font_sizes/font_size = 18
-text = "110 · 灰鹿古道"
-horizontal_alignment = 1
+[node name="RiverNorth" type="StaticBody2D" parent="World"]
+position = Vector2(478, 127)
 
-[node name="@Label@122" type="Label" parent="World" unique_id=271015905]
-offset_left = 38.0
-offset_top = 245.0
-offset_right = 238.0
-offset_bottom = 273.0
-theme_override_colors/font_color = Color(0.95, 0.78, 0.43, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.015, 0.95)
-theme_override_constants/outline_size = 3
-theme_override_fonts/font = SubResource("SystemFont_glcii")
-theme_override_font_sizes/font_size = 9
-text = "← 灰杉村"
-horizontal_alignment = 1
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/RiverNorth"]
+shape = SubResource("river_north_block")
 
-[node name="@Label@123" type="Label" parent="World" unique_id=1073462985]
-offset_left = 826.0
-offset_top = 245.0
-offset_right = 1026.0
-offset_bottom = 273.0
-theme_override_colors/font_color = Color(0.95, 0.78, 0.43, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.02, 0.015, 0.95)
-theme_override_constants/outline_size = 3
-theme_override_fonts/font = SubResource("SystemFont_glcii")
-theme_override_font_sizes/font_size = 9
-text = "白鹿镇 →"
-horizontal_alignment = 1
+[node name="RiverSouth" type="StaticBody2D" parent="World"]
+position = Vector2(478, 436)
 
-[node name="Player" type="CharacterBody2D" parent="." unique_id=717950352 groups=["Player"] instance=ExtResource("7_jx01p")]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/RiverSouth"]
+shape = SubResource("river_south_block")
+
+[node name="Player" type="CharacterBody2D" parent="." groups=["Player"] instance=ExtResource("2_player")]
 z_index = 10
 position = Vector2(76, 300)
 collision_layer = 2
 collision_mask = 5
 platform_floor_layers = 4294901762
 platform_wall_layers = 13
-script = ExtResource("8_r8m7d")
+script = ExtResource("3_player_script")
 
-[node name="HUD" type="CanvasLayer" parent="." unique_id=969772321 instance=ExtResource("9_gcu3t")]
+[node name="Route110Visuals" type="Node2D" parent="."]
+script = ExtResource("8_visuals")
+
+[node name="Mood" type="Node2D" parent="."]
+script = ExtResource("9_mood")
+region = "route_110"
+fill_position = Vector2(480, 300)
+
+[node name="HUD" type="CanvasLayer" parent="." instance=ExtResource("4_hud")]
 process_mode = 3
 layer = 20
-script = ExtResource("10_8suhu")
+script = ExtResource("5_hud_script")
 
-[node name="PauseMenu" type="CanvasLayer" parent="." unique_id=956906829 instance=ExtResource("11_7dqcj")]
+[node name="PauseMenu" type="CanvasLayer" parent="." instance=ExtResource("6_pause")]
 process_mode = 3
 layer = 30
-script = ExtResource("12_k1vd7")
+script = ExtResource("7_pause_script")
