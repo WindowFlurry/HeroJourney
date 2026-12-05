@@ -35,6 +35,7 @@
 2. `docs/monster_pixel_style.md` —— 像素美术规范。
 3. `docs/visual/lookdev/10_dusk.png` —— 视觉基准图。
 4. `scenes/lookdev/lookdev_runner.tscn` —— 已跑通的 lookdev 沙盒，可参考实现。
+5. `docs/项目记忆_HeroJourney.md` —— 从上一会话移植的项目记忆：当前状态、关键文件、不要回退的内容、验收命令。
 
 不要凭记忆假设项目结构；先读文件再回答。
 

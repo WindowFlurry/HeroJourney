@@ -476,6 +476,23 @@ func _on_training_action(action_name: String) -> void:
 			hud.call("show_notice", "训练完成：前往新手补给箱领取装备", 2.6)
 
 
+func open_profession_stone(profession_id: String, hud: Node = null) -> void:
+	# 三座职业石碑的入口：预选被触摸的职业，并允许 ESC 暂时不选。
+	if hud == null:
+		hud = get_tree().get_first_node_in_group("HUD")
+	if not Global.gareth_talked:
+		_show_dialog(hud, "职业石碑", "石碑没有回应。先去加雷斯的屋子了解情况。")
+		return
+	if not Global.profession.is_empty() and Global.profession_reselects >= 1:
+		_show_dialog(hud, "职业石碑", "离开神谕山谷前只能重新选择一次职业。你的道路已经确定。")
+		return
+	if hud == null or not hud.has_method("open_profession_select"):
+		return
+	if not hud.profession_selected.is_connected(_on_profession_selected):
+		hud.profession_selected.connect(_on_profession_selected)
+	hud.call("open_profession_select", profession_id, true)
+
+
 func _on_profession_selected(profession_id: String) -> void:
 	var player := get_tree().get_first_node_in_group("Player")
 	if player == null or profession_id.is_empty():
