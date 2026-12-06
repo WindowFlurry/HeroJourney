@@ -63,6 +63,7 @@ func _ready() -> void:
 	_add_camp_decor()
 	_add_wild_decor()
 	_build_camp_boundary()
+	_add_air_walls()
 	_add_coast_edge_details()
 	_add_coast_bank()
 	_add_atmosphere()
@@ -146,6 +147,18 @@ func _build_camp_boundary() -> void:
 	_boundary_wall(boundary, Vector2(42, -145), Vector2(440, 10))
 	_boundary_wall(boundary, Vector2(-175, -55), Vector2(10, 190))
 	_boundary_wall(boundary, Vector2(255, -55), Vector2(10, 190))
+
+
+func _add_air_walls() -> void:
+	if layers == null:
+		return
+	var wall := Node2D.new()
+	wall.name = "CampAirWalls"
+	layers.add_child(wall)
+	# Keep the player south of the camp; no looping around the tree line.
+	_boundary_wall(wall, Vector2(100, -165), Vector2(3000, 20))
+	_boundary_wall(wall, Vector2(-210, -55), Vector2(20, 220))
+	_boundary_wall(wall, Vector2(300, -55), Vector2(20, 220))
 
 
 func _boundary_wall(parent: Node2D, pos: Vector2, size: Vector2) -> void:
@@ -695,18 +708,12 @@ func _restyle_camp_gate() -> void:
 
 
 func _dim_gate_label() -> void:
-	# Replace the placeholder return-gate frame with a light birch sign while
-	# keeping the gate node alive for its proximity hint and interaction.
+	# Keep the return gate visible so the player can see where to leave Birch.
+	# Slightly enlarge its label; the gate node still owns the proximity hint.
 	for node in get_tree().root.find_children("*", "Label", true, false):
 		var label := node as Label
 		if label != null and label.text.contains("返回白鹿镇"):
-			var gate := label.get_parent() as Node2D
-			if gate == null:
-				continue
-			var pos := gate.global_position
-			gate.visible = false
-			_contact_shadow(layers, pos, 1.1, 0.30)
-			layers.add_child(_sprite(SIGN, pos, 1.15, 6))
+			label.add_theme_font_size_override("font_size", 8)
 
 
 func _add_wild_scatter(parent: Node2D) -> void:

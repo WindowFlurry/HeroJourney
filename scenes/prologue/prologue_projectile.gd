@@ -14,6 +14,7 @@ var dead := false
 var hit_targets := {}
 var target_position := Vector2(INF, INF)
 var has_target := false
+var enemy_target: Node2D
 var projectile_style := "orb"
 
 
@@ -46,7 +47,7 @@ func setup_friendly(
 	queue_redraw()
 
 
-func setup_enemy_target(new_direction: Vector2, new_speed: float, new_damage: int, target: Vector2) -> void:
+func setup_enemy_target(new_direction: Vector2, new_speed: float, new_damage: int, target: Vector2, target_node: Node2D = null) -> void:
 	direction = new_direction.normalized()
 	speed = new_speed
 	damage = new_damage
@@ -57,6 +58,7 @@ func setup_enemy_target(new_direction: Vector2, new_speed: float, new_damage: in
 	friendly = false
 	target_position = target
 	has_target = true
+	enemy_target = target_node
 	life = maxf(global_position.distance_to(target) / maxf(new_speed, 1.0) + 0.5, 0.5)
 	queue_redraw()
 
@@ -111,13 +113,15 @@ func _check_enemies() -> void:
 
 
 func _check_player() -> void:
-	var player := get_tree().get_first_node_in_group("Player") as Node2D
-	if player == null or bool(player.get("dead")):
+	var victim: Node2D = enemy_target
+	if victim == null or not is_instance_valid(victim):
+		victim = get_tree().get_first_node_in_group("Player") as Node2D
+	if victim == null or bool(victim.get("dead")):
 		return
-	var center := player.global_position + Vector2(0, -12)
+	var center := victim.global_position + Vector2(0, -12)
 	if global_position.distance_to(center) > radius + 9.0:
 		return
-	player.call("take_damage", damage)
+	victim.call("take_damage", damage)
 	if explode_on_impact:
 		_explode()
 	else:

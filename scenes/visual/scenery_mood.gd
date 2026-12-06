@@ -6,9 +6,9 @@ extends Node2D
 const Presets = preload("res://scenes/visual/mood_presets.gd")
 const LIGHT_TEXTURE: Texture2D = preload("res://graphics/camp/light_radial.png")
 const POST_SCENE: PackedScene = preload("res://scenes/visual/post_layer.tscn")
-const PRESET_ORDER := ["grayfir", "east_gate", "route_110", "white_deer", "graydeer", "sacred_path", "valley", "birch", "abbey", "coast", "ember", "boss"]
+const PRESET_ORDER := ["grayfir", "east_gate", "route_110", "route_120", "route_130", "route_140", "white_deer", "graydeer", "sacred_path", "valley", "birch", "abbey", "coast", "ember", "boss"]
 
-@export_enum("grayfir", "east_gate", "route_110", "white_deer", "graydeer", "sacred_path", "valley", "birch", "abbey", "coast", "ember", "boss")
+@export_enum("grayfir", "east_gate", "route_110", "route_120", "route_130", "route_140", "white_deer", "graydeer", "sacred_path", "valley", "birch", "abbey", "coast", "ember", "boss")
 var region := "ember"
 @export var auto_apply := true
 @export var fill_position := Vector2(240, 135)

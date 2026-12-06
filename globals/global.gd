@@ -94,6 +94,7 @@ var monastery_chest_opened := false
 var monastery_chapel_open := false
 var monastery_right_seal := false
 var monastery_bell_solved := false
+var monastery_escort_complete := false
 var monastery_candles_lit := 0
 var coast_lens_found := false
 var coast_falcon_defeated := false
@@ -473,6 +474,7 @@ func apply_save_data(data: Dictionary) -> void:
 		monastery_chapel_open = bool(flags.get("monastery_chapel_open", false))
 		monastery_right_seal = bool(flags.get("monastery_right_seal", false))
 		monastery_bell_solved = bool(flags.get("monastery_bell_solved", false))
+		monastery_escort_complete = bool(flags.get("monastery_escort_complete", false))
 		monastery_candles_lit = int(flags.get("monastery_candles_lit", 0))
 		coast_lens_found = bool(flags.get("coast_lens_found", false))
 		coast_falcon_defeated = bool(flags.get("coast_falcon_defeated", false))
@@ -578,6 +580,7 @@ func reset_state() -> void:
 	monastery_chapel_open = false
 	monastery_right_seal = false
 	monastery_bell_solved = false
+	monastery_escort_complete = false
 	monastery_candles_lit = 0
 	coast_lens_found = false
 	coast_falcon_defeated = false

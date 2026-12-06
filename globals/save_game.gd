@@ -96,6 +96,7 @@ func save_game(location: String) -> void:
 			"monastery_chapel_open": Global.monastery_chapel_open,
 			"monastery_right_seal": Global.monastery_right_seal,
 			"monastery_bell_solved": Global.monastery_bell_solved,
+			"monastery_escort_complete": Global.monastery_escort_complete,
 			"monastery_candles_lit": Global.monastery_candles_lit,
 			"coast_lens_found": Global.coast_lens_found,
 			"coast_falcon_defeated": Global.coast_falcon_defeated,

@@ -69,6 +69,9 @@ var idle_timer := 0.0
 var retreat_timer := 0.0
 var retreat_dir := Vector2.ZERO
 var player: Node2D
+var target: Node2D
+var prefer_escort := randf() < 0.5
+var target_is_escort := false
 var nav: Node
 var nav_path: Array[Vector2] = []
 var nav_timer := 0.0
@@ -90,6 +93,7 @@ func configure(kind: String) -> void:
 func _ready() -> void:
 	add_to_group("Enemies")
 	player = get_tree().get_first_node_in_group("Player") as Node2D
+	target = player
 	nav = get_tree().get_first_node_in_group("MonasteryNav")
 	collision_layer = 4
 	collision_mask = 3
@@ -147,9 +151,8 @@ func _configure_stats() -> void:
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
-	if player == null or not is_instance_valid(player):
-		player = get_tree().get_first_node_in_group("Player") as Node2D
-	if player == null or bool(player.get("dead")):
+	_update_target()
+	if target == null or not is_instance_valid(target) or bool(target.get("dead")):
 		velocity = Vector2.ZERO
 		move_and_slide()
 		return
@@ -176,9 +179,9 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-	var to_player := player.global_position - global_position
-	var distance := to_player.length()
-	facing_right = to_player.x >= 0.0
+	var to_target := target.global_position - global_position
+	var distance := to_target.length()
+	facing_right = to_target.x >= 0.0
 	var has_los := _has_line_of_sight()
 	if not awake:
 		if distance <= aggro_range and has_los:
@@ -197,7 +200,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if is_ranged:
 		if has_los and distance < 80.0:
-			velocity = -to_player.normalized() * move_speed * 0.9
+			velocity = -to_target.normalized() * move_speed * 0.9
 			facing_right = velocity.x >= 0.0
 			_update_frame(1)
 			move_and_slide()
@@ -217,7 +220,7 @@ func _physics_process(delta: float) -> void:
 			return
 	else:
 		if has_los and distance < attack_range - 4.0:
-			velocity = -to_player.normalized() * move_speed * 0.9
+			velocity = -to_target.normalized() * move_speed * 0.9
 			facing_right = velocity.x >= 0.0
 			_update_frame(1)
 			move_and_slide()
@@ -232,17 +235,38 @@ func _physics_process(delta: float) -> void:
 				_start_attack()
 				_update_frame(2)
 			else:
-				velocity = -to_player.normalized() * move_speed * 0.22
+				velocity = -to_target.normalized() * move_speed * 0.22
 				_update_frame(1)
 			move_and_slide()
 			return
-	_move_with_nav(delta, to_player)
+	_move_with_nav(delta, to_target)
 	move_and_slide()
 
 
+func _update_target() -> void:
+	var escort := get_tree().get_first_node_in_group("EscortTarget") as Node2D
+	var player_node := get_tree().get_first_node_in_group("Player") as Node2D
+	if player_node != null and is_instance_valid(player_node):
+		player = player_node
+	var escort_ok := escort != null and is_instance_valid(escort) and not bool(escort.get("dead"))
+	var player_ok := player != null and is_instance_valid(player) and not bool(player.get("dead"))
+	if escort_ok and (prefer_escort or not player_ok):
+		target = escort
+		target_is_escort = true
+	elif player_ok:
+		target = player
+		target_is_escort = false
+	elif escort_ok:
+		target = escort
+		target_is_escort = true
+	else:
+		target = null
+		target_is_escort = false
+
+
 func _has_line_of_sight() -> bool:
-	if nav != null and is_instance_valid(nav):
-		return bool(nav.call("has_line_of_sight", global_position, player.global_position))
+	if nav != null and is_instance_valid(nav) and target != null:
+		return bool(nav.call("has_line_of_sight", global_position, target.global_position))
 	return true
 
 
@@ -262,21 +286,21 @@ func _idle_wander(delta: float) -> void:
 		_update_frame(0)
 
 
-func _move_with_nav(delta: float, to_player: Vector2) -> void:
-	var desired := to_player.normalized()
-	if nav != null and is_instance_valid(nav):
-		var clear_path := bool(nav.call("has_line_of_sight", global_position, player.global_position))
+func _move_with_nav(delta: float, to_target: Vector2) -> void:
+	var desired := to_target.normalized()
+	if nav != null and is_instance_valid(nav) and target != null:
+		var clear_path := bool(nav.call("has_line_of_sight", global_position, target.global_position))
 		if clear_path:
 			nav_path.clear()
 			nav_timer = 0.0
 		else:
 			nav_timer -= delta
-			if nav_timer <= 0.0 or nav_path.is_empty() or nav_goal.distance_to(player.global_position) > 40.0:
-				var found: Array = nav.call("find_path", global_position, player.global_position)
+			if nav_timer <= 0.0 or nav_path.is_empty() or nav_goal.distance_to(target.global_position) > 40.0:
+				var found: Array = nav.call("find_path", global_position, target.global_position)
 				nav_path.clear()
 				for point in found:
 					nav_path.append(point)
-				nav_goal = player.global_position
+				nav_goal = target.global_position
 				nav_timer = 0.45
 			while not nav_path.is_empty() and global_position.distance_to(nav_path[0]) < 10.0:
 				nav_path.pop_front()
@@ -295,24 +319,24 @@ func _start_attack() -> void:
 
 
 func _execute_attack() -> void:
-	if player == null or bool(player.get("dead")):
+	if target == null or not is_instance_valid(target) or bool(target.get("dead")):
 		return
-	retreat_dir = (global_position - player.global_position).normalized()
+	retreat_dir = (global_position - target.global_position).normalized()
 	retreat_timer = 0.2 if is_ranged else 0.35
-	var target: Vector2 = player.global_position + Vector2(0, -12)
+	var target_pos: Vector2 = target.global_position + Vector2(0, -12)
 	var origin := global_position + Vector2(0, -22)
-	var dir := (target - origin).normalized()
+	var dir := (target_pos - origin).normalized()
 	if is_ranged:
 		var projectile := PROJECTILE_SCENE.instantiate() as Node2D
 		if projectile != null:
 			get_parent().add_child(projectile)
 			projectile.global_position = origin
-			projectile.call("setup_enemy_target", dir, 120.0 if enemy_kind == "mourner" else 145.0, damage, target)
+			projectile.call("setup_enemy_target", dir, 120.0 if enemy_kind == "mourner" else 145.0, damage, target_pos, target)
 			projectile.set("projectile_color", projectile_color)
 		Sfx.play("enemy_strike", 0.95, -10.0)
 	else:
-		if global_position.distance_to(player.global_position) <= attack_range + 14.0:
-			player.call("take_damage", damage)
+		if global_position.distance_to(target.global_position) <= attack_range + 14.0:
+			target.call("take_damage", damage)
 		Sfx.play("enemy_strike", 1.05, -8.0)
 
 
