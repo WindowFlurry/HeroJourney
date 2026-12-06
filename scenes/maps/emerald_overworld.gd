@@ -27,12 +27,12 @@ const MAP_DATA := {
 		"exits": [{"side": "south", "limit": 510.0, "target": ROUTE_101, "spawn": "north"}],
 	},
 	"route_120": {
-		"default": Vector2(470, 464),
-		"spawns": {"south": Vector2(470, 464), "north": Vector2(470, 76)},
+		"default": Vector2(470, 130),
+		"spawns": {"north": Vector2(470, 130), "south": Vector2(470, 490)},
 		"objective": "沿 120 白桦径前进",
 		"exits": [
-			{"side": "north", "limit": 30.0, "target": BIRCH_WOODLAND, "spawn": "south"},
-			{"side": "south", "limit": 510.0, "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_120"},
+			{"side": "north", "limit": 30.0, "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_120"},
+			{"side": "south", "limit": 510.0, "target": BIRCH_WOODLAND, "spawn": "north"},
 		],
 	},
 	"birch_woodland": {
@@ -44,12 +44,12 @@ const MAP_DATA := {
 		],
 	},
 	"route_130": {
-		"default": Vector2(76, 290),
-		"spawns": {"west": Vector2(76, 290), "east": Vector2(884, 290)},
+		"default": Vector2(470, 490),
+		"spawns": {"south": Vector2(470, 490), "north": Vector2(470, 76)},
 		"objective": "沿 130 失誓朝圣路前进",
 		"exits": [
-			{"side": "west", "limit": 24.0, "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_130"},
-			{"side": "east", "limit": 936.0, "target": OATHBREAK_ABBEY, "spawn": "west"},
+			{"side": "south", "limit": 510.0, "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_130"},
+			{"side": "north", "limit": 30.0, "target": OATHBREAK_ABBEY, "spawn": "south"},
 		],
 	},
 	"oathbreak_abbey": {
@@ -59,12 +59,12 @@ const MAP_DATA := {
 		"exits": [{"side": "west", "limit": 24.0, "target": ROUTE_130, "spawn": "east"}],
 	},
 	"route_140": {
-		"default": Vector2(470, 76),
-		"spawns": {"north": Vector2(470, 76), "south": Vector2(470, 464)},
+		"default": Vector2(76, 290),
+		"spawns": {"west": Vector2(76, 290), "east": Vector2(884, 290)},
 		"objective": "沿 140 赤烬驿道前进",
 		"exits": [
-			{"side": "north", "limit": 30.0, "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_140"},
-			{"side": "south", "limit": 510.0, "target": RED_ASH_COAST, "spawn": "north"},
+			{"side": "west", "limit": 24.0, "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_140"},
+			{"side": "east", "limit": 936.0, "target": RED_ASH_COAST, "spawn": "west"},
 		],
 	},
 	"red_ash_coast": {

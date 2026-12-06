@@ -16,6 +16,10 @@ const DEAD_TREE: Texture2D = preload("res://graphics/monastery/dead_tree.png")
 const RUBBLE: Texture2D = preload("res://graphics/monastery/rubble.png")
 const RELIQUARY: Texture2D = preload("res://graphics/monastery/reliquary.png")
 const GLOW: Texture2D = preload("res://graphics/fx/glow_white.png")
+const ESCORT_SHEET: Texture2D = preload("res://graphics/monastery/escort_keeper_sheet.png")
+const ESCORT_KEEPER_SCRIPT: Script = preload("res://scenes/monastery/escort_keeper.gd")
+const POND: Texture2D = preload("res://scenes/lookdev/assets/pond_water.png")
+const FLOWER: Texture2D = preload("res://graphics/trees/white_birch/white_birch_flower.png")
 
 const ENEMY_SCENE: PackedScene = preload("res://scenes/monastery/monastery_enemy.tscn")
 const BOSS_SCENE: PackedScene = preload("res://scenes/monastery/still_sworn.tscn")
@@ -30,8 +34,8 @@ const TILE_CHOICES: Array[Vector2i] = [
 const CARPET_CHOICES: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0)]
 
 const NAV_CELL := 32
-const NAV_MIN := Vector2(64, 48)
-const NAV_MAX := Vector2(1696, 1328)
+const NAV_MIN := Vector2(-300, 0)
+const NAV_MAX := Vector2(2400, 1400)
 
 const ENTRANCE := Vector2(888, 1270)
 const RETURN_POS := Vector2(630, 1240)
@@ -54,9 +58,21 @@ const BELL_POSITIONS: Array[Vector2] = [
 ]
 const BELL_ORDER: Array[int] = [1, 0, 2]
 const BELL_CENTER := Vector2(1440, 650)
-const BELL_ROOM_RECT := Rect2(1304, 512, 288, 288)
+const BELL_ROOM_RECT := Rect2(1304, 440, 488, 420)
 const BELL_DEFENSE_TIME := 35.0
 const BELL_LEAVE_LIMIT := 3.0
+const ESCORT_START := Vector2(-220, 680)
+const ESCORT_END := Vector2(2100, 720)
+const ESCORT_WAYPOINTS: Array[Vector2] = [
+	Vector2(-220, 680), Vector2(-40, 680), Vector2(80, 670), Vector2(240, 640),
+	Vector2(500, 640), Vector2(888, 640), Vector2(1240, 640), Vector2(1440, 640),
+	Vector2(1740, 640), Vector2(1900, 690), Vector2(2100, 720),
+]
+const AMBIENT_SPAWNS: Array[Vector2] = [
+	Vector2(-200, 650), Vector2(-80, 950), Vector2(-200, 1150),
+	Vector2(1950, 600), Vector2(2200, 1000), Vector2(2050, 800),
+	Vector2(650, 600), Vector2(1150, 600), Vector2(650, 1000), Vector2(1150, 1000),
+]
 const BELL_DOOR_SPAWN := Vector2(1284, 640)
 const BELL_WINDOW_OUTSIDE := Vector2(1664, 590)
 const BELL_WINDOW_LAND := Vector2(1552, 640)
@@ -93,6 +109,21 @@ var bell_spawn_batch := 0
 var bell_nodes: Array = []
 var bell_ring: Line2D
 var bell_clue_seen := false
+var escort_npc: Node2D
+var escort_sprite: Sprite2D
+var escort_label: Label
+var escort_bar_bg: ColorRect
+var escort_bar_fill: ColorRect
+var escort_start_sign: Label
+var escort_end_sign: Label
+var escort_active := false
+var escort_index := 0
+var escort_leave_timer := 0.0
+var escort_warn_timer := 0.0
+var escort_spawn_timer := 0.0
+var escort_anim_clock := 0.0
+var escort_restart_timer := 0.0
+var ambient_timer := 4.0
 
 
 func on_scene_ready() -> void:
@@ -108,7 +139,8 @@ func on_scene_ready() -> void:
 	bell_defense_timer = BELL_DEFENSE_TIME
 	_build_bell_event()
 	hud.call("show_banner", "失誓修道院", "雾中的墓园与失誓者", 2.8)
-	show_tip_later("失誓修道院", "钟楼顺序：中 → 左 → 右。守钟时留在房间内 35 秒，离开会失败。", 3.2)
+	if not Global.monastery_right_seal and not Global.monastery_chapel_open:
+		show_tip_later("失誓修道院", "钟楼顺序：中 → 左 → 右。守钟时留在房间内 35 秒，离开会失败。", 3.2)
 	refresh_objective()
 	SaveGame.save_game("失誓修道院")
 	if Global.second_stele_lit:
@@ -119,6 +151,8 @@ func on_scene_ready() -> void:
 	_build_boss()
 	_build_stele()
 	_build_return_gate()
+	_setup_escort_state()
+	refresh_objective()
 	if _candle_count() >= 3 and boss != null and is_instance_valid(boss):
 		boss.call("apply_shield_weakness")
 
@@ -137,6 +171,13 @@ func refresh_objective() -> void:
 			set_tutorial("三盏残烛的圣火削弱了罗兰的护盾")
 		else:
 			set_tutorial("观察剑光与冲锋预警，护盾期间不要硬拼")
+	elif Global.monastery_chest_opened and Global.monastery_right_seal and not Global.monastery_escort_complete:
+		if escort_active:
+			set_objective("护送守墓人伊莲到东侧钟楼庭院")
+			set_tutorial("必须完成：保持在伊莲 120 步内；离她太远，护送会停下。")
+		else:
+			set_objective("前往西侧回廊花园，护送守墓人伊莲")
+			set_tutorial("守墓人在西侧回廊花园；靠近按 F 开始。礼拜堂大门会保持封闭，直到她抵达东侧钟楼庭院。路线：西侧花园 → 中殿 → 东侧钟楼庭院。")
 	elif Global.monastery_chapel_open:
 		set_objective("进入礼拜堂")
 		set_tutorial("穿过礼拜堂大门，面对失誓骑士罗兰")
@@ -266,6 +307,10 @@ func _nav_target() -> Dictionary:
 		if boss != null and is_instance_valid(boss):
 			boss_target = boss.global_position
 		return {"name": "罗兰", "target": boss_target}
+	if Global.monastery_chest_opened and Global.monastery_right_seal and not Global.monastery_escort_complete:
+		if escort_active and escort_npc != null and is_instance_valid(escort_npc):
+			return {"name": "伊莲", "target": escort_npc.global_position}
+		return {"name": "守墓人", "target": ESCORT_START}
 	if Global.monastery_chapel_open:
 		return {"name": "礼拜堂", "target": CHAPEL_TARGET}
 	if not Global.monastery_chest_opened:
@@ -294,7 +339,7 @@ func _direction_arrow(delta: Vector2) -> String:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(-200, -200, 2200, 1800), Color(0.045, 0.05, 0.07))
+	draw_rect(Rect2(-300, 0, 2700, 1400), Color(0.045, 0.05, 0.07))
 
 
 func build_monastery() -> void:
@@ -317,17 +362,23 @@ func build_monastery() -> void:
 	_floor(Rect2(848, 1184, 80, 32), FLOOR, 708)
 	_floor(Rect2(472, 608, 32, 64), FLOOR, 709)
 	_floor(Rect2(1272, 608, 32, 64), FLOOR, 710)
+	# 扩展区域：西侧回廊花园、东侧钟楼庭院
+	_floor(Rect2(-300, 384, 348, 960), GRAVEYARD, 720)
+	_floor(Rect2(1792, 384, 608, 800), FLOOR, 722)
+	_floor(Rect2(1272, 440, 520, 420), FLOOR, 723)
+	_floor(Rect2(48, 600, 136, 140), FLOOR, 724)
 	# 中央红毯
 	add_tile_area(Rect2(872, 96, 32, 800), CARPET, CARPET_CHOICES, 2, 711)
 
 	# 外墙
 	_wall(Rect2(48, 32, 1680, 16))
-	_wall(Rect2(48, 32, 16, 1312))
-	_wall(Rect2(1712, 32, 16, 1312))
+	_wall(Rect2(48, 32, 16, 568))
+	_wall(Rect2(48, 740, 16, 604))
+	_wall(Rect2(1712, 32, 16, 376))
+	_wall(Rect2(1712, 892, 16, 452))
 	_wall(Rect2(48, 1328, 800, 16))
 	_wall(Rect2(928, 1328, 800, 16))
-	# 入口外侧的隐形挡板，防止玩家走出地图
-	add_blocker(Rect2(848, 1344, 80, 16))
+	_wall(Rect2(848, 1328, 80, 16))
 
 	# 礼拜堂
 	_wall(Rect2(344, 48, 1088, 16))
@@ -344,11 +395,9 @@ func build_monastery() -> void:
 
 	# 侧室
 	_wall(Rect2(152, 480, 320, 32))
-	_wall(Rect2(152, 512, 32, 288))
+	_wall(Rect2(152, 512, 32, 88))
+	_wall(Rect2(152, 740, 32, 60))
 	_wall(Rect2(152, 800, 320, 32))
-	_wall(Rect2(1304, 480, 320, 32))
-	_wall(Rect2(1592, 512, 32, 288))
-	_wall(Rect2(1304, 800, 320, 32))
 
 	# 墓地与中殿、入口之间的墙
 	_wall(Rect2(256, 896, 592, 32))
@@ -361,6 +410,27 @@ func build_monastery() -> void:
 	# 入口庭院两侧
 	_wall(Rect2(576, 1216, 32, 112))
 	_wall(Rect2(1168, 1216, 32, 112))
+
+	# 西侧回廊花园
+	_wall(Rect2(-300, 384, 348, 16))
+	_wall(Rect2(-300, 384, 16, 960))
+	_wall(Rect2(-300, 1328, 348, 16))
+	_wall(Rect2(48, 584, 136, 16))
+	_wall(Rect2(48, 740, 136, 16))
+	# 删除南侧外墓园，只保留西侧花园与东侧庭院
+	_wall(Rect2(-300, 1344, 2700, 16))
+	# 东侧钟楼与庭院
+	_wall(Rect2(1272, 408, 520, 32))
+	_wall(Rect2(1272, 860, 520, 32))
+	_wall(Rect2(1760, 440, 32, 160))
+	_wall(Rect2(1760, 740, 32, 120))
+	_wall(Rect2(1792, 384, 608, 16))
+	_wall(Rect2(2384, 384, 16, 800))
+	_wall(Rect2(1792, 1184, 608, 16))
+	# 地图外圈
+	_wall(Rect2(-300, 0, 2700, 16))
+	_wall(Rect2(-300, 0, 16, 1400))
+	_wall(Rect2(2384, 0, 16, 1400))
 
 	_build_chapel_door()
 	_build_props()
@@ -469,6 +539,77 @@ func _build_props() -> void:
 	add_world_label("礼拜堂", Vector2(833, 300), 8, Color(1.0, 0.84, 0.55))
 
 	_build_candles()
+	_build_expansion_props()
+
+
+func _build_expansion_props() -> void:
+	# 西侧回廊花园：石柱、长椅、残烛、花坛边线。
+	for x in [-250, -200, -150, 0]:
+		for y in [500, 700, 900, 1100, 1260]:
+			_prop(PILLAR, Vector2(x, y), 1.4)
+	for pos in [Vector2(-210, 620), Vector2(-80, 620), Vector2(-210, 980), Vector2(-80, 980)]:
+		_prop(PEW, pos, 1.8)
+	for pos in [Vector2(-240, 460), Vector2(-80, 460), Vector2(-240, 1290), Vector2(-80, 1290)]:
+		_prop(DEAD_TREE, pos, 1.8)
+	for pos in [Vector2(-220, 760), Vector2(-70, 1080)]:
+		_prop(CANDLE, pos, 1.8)
+		_glow(pos, Color(1.0, 0.56, 0.24, 0.30), 1.6)
+	var pond := _prop(POND, Vector2(-160, 820), 1.2)
+	pond.modulate = Color(0.34, 0.54, 0.62, 0.92)
+	_glow(Vector2(-160, 820), Color(0.45, 0.72, 0.72, 0.16), 2.4)
+	var pond_body := StaticBody2D.new()
+	pond_body.collision_layer = 1
+	pond_body.collision_mask = 0
+	var pond_shape := CollisionShape2D.new()
+	var pond_circle := CircleShape2D.new()
+	pond_circle.radius = 92.0
+	pond_shape.shape = pond_circle
+	pond_shape.position = Vector2(-160, 820)
+	pond_body.add_child(pond_shape)
+	add_child(pond_body)
+	for pos in [Vector2(-230, 820), Vector2(-80, 820), Vector2(-230, 880), Vector2(-80, 880)]:
+		_prop(PEW, pos, 1.5)
+	for pos in [Vector2(-250, 560), Vector2(-60, 560), Vector2(-250, 1220), Vector2(-60, 1220)]:
+		_prop(FLOWER, pos, 1.4)
+	for pos in [Vector2(-190, 880), Vector2(-130, 880), Vector2(-190, 940), Vector2(-130, 940)]:
+		_prop(FLOWER, pos, 1.1)
+	add_world_label("回廊花园", Vector2(-170, 430), 9, Color(0.78, 0.86, 0.74))
+
+	# 东侧钟楼庭院与扩大后的钟楼。
+	for x in [1840, 2320]:
+		for y in [460, 700, 940, 1140]:
+			_prop(PILLAR, Vector2(x, y), 1.5)
+	for pos in [Vector2(1900, 500), Vector2(2260, 500), Vector2(1900, 1100), Vector2(2260, 1100)]:
+		_prop(BANNER, pos, 1.8)
+	for pos in [Vector2(1900, 1080), Vector2(2260, 1080)]:
+		_prop(CANDLE, pos, 2.0)
+		_glow(pos, Color(1.0, 0.56, 0.24, 0.30), 1.7)
+	for pos in [Vector2(1880, 760), Vector2(2280, 860)]:
+		_prop(RUBBLE, pos, 1.7)
+	for pos in [Vector2(1980, 620), Vector2(2160, 620), Vector2(1980, 980), Vector2(2160, 980)]:
+		_prop(GRAVESTONE, pos, 1.8)
+	for pos in [Vector2(2040, 460), Vector2(2260, 460)]:
+		_prop(DEAD_TREE, pos, 1.8)
+	for pos in [Vector2(2000, 780), Vector2(2200, 780)]:
+		_prop(PILLAR, pos, 1.4)
+		_prop(CANDLE, pos + Vector2(18, 8), 1.6)
+		_glow(pos + Vector2(18, 8), Color(1.0, 0.56, 0.24, 0.28), 1.5)
+	for pos in [Vector2(2000, 900), Vector2(2200, 900)]:
+		_prop(GRAVESTONE, pos, 1.8)
+	_prop(BANNER, Vector2(2100, 720), 1.6)
+	add_world_label("钟楼庭院", Vector2(2100, 420), 9, Color(0.78, 0.84, 1.0))
+
+	# 钟楼内部补充装饰，保持钟位和三钟逻辑不动。
+	for x in [1340, 1740]:
+		for y in [480, 800]:
+			_prop(PILLAR, Vector2(x, y), 1.3)
+	for pos in [Vector2(1380, 500), Vector2(1700, 500), Vector2(1380, 820), Vector2(1700, 820)]:
+		_prop(BANNER, pos, 1.5)
+	for pos in [Vector2(1320, 700), Vector2(1760, 700)]:
+		_prop(CANDLE, pos, 1.8)
+		_glow(pos, Color(1.0, 0.56, 0.24, 0.28), 1.5)
+	for pos in [Vector2(1400, 840), Vector2(1660, 840)]:
+		_prop(PEW, pos, 1.6)
 
 
 func _build_candles() -> void:
@@ -675,7 +816,7 @@ func _update_bell_spawner(delta: float) -> void:
 
 
 func _spawn_bell_batch() -> void:
-	if _bell_enemy_count() >= 8:
+	if _bell_enemy_count() >= 12:
 		return
 	if bell_spawn_batch % 3 == 0:
 		_spawn_bell_window_climber()
@@ -698,7 +839,7 @@ func _bell_inner_pos() -> Vector2:
 
 
 func _spawn_bell_window_climber() -> void:
-	if _bell_enemy_count() >= 8:
+	if _bell_enemy_count() >= 12:
 		return
 	var enemy := _spawn_enemy("bone_gleaner", BELL_WINDOW_OUTSIDE)
 	if enemy == null:
@@ -807,6 +948,24 @@ func _build_enemies() -> void:
 		["bone_gleaner", Vector2(360, 730)],
 		["bone_gleaner", Vector2(1500, 580)],
 		["ember_crown", Vector2(1430, 740)],
+		# 扩展区域巡逻怪
+		["bone_gleaner", Vector2(-200, 650)],
+		["mourner", Vector2(-80, 950)],
+		["ember_crown", Vector2(-200, 1150)],
+		["bone_gleaner", Vector2(1950, 600)],
+		["mourner", Vector2(2200, 1000)],
+		["bone_gleaner", Vector2(2050, 800)],
+		["bone_gleaner", Vector2(650, 600)],
+		["mourner", Vector2(1150, 600)],
+		["bone_gleaner", Vector2(650, 1000)],
+		["bone_gleaner", Vector2(1150, 1000)],
+		# 护送路线沿途与各区域的额外密度
+		["bone_gleaner", Vector2(-220, 800)],
+		["mourner", Vector2(-90, 1050)],
+		["bone_gleaner", Vector2(1900, 800)],
+		["mourner", Vector2(2150, 900)],
+		["bone_gleaner", Vector2(750, 750)],
+		["bone_gleaner", Vector2(1300, 900)],
 	]:
 		_spawn_enemy(str(entry[0]), entry[1])
 
@@ -937,6 +1096,22 @@ func on_scene_process(delta: float) -> void:
 		objective_done = true
 		refresh_objective()
 		return
+	if escort_restart_timer > 0.0:
+		escort_restart_timer -= delta
+		if escort_restart_timer <= 0.0:
+			_restart_escort()
+		return
+	if not Global.second_stele_lit and not boss_started and not bell_defense_active:
+		_update_ambient_spawns(delta)
+	if escort_active:
+		_update_escort(delta)
+		return
+	if escort_npc != null and is_instance_valid(escort_npc) and not Global.monastery_escort_complete:
+		if player.global_position.distance_to(escort_npc.global_position) <= 52.0:
+			hud.call("show_interaction", "[%s] 开始护送守墓人" % Settings.binding_text("interact"))
+			if Input.is_action_just_pressed("interact"):
+				_start_escort()
+			return
 	if bell_defense_active:
 		_update_bell_defense(delta)
 		return
@@ -1027,11 +1202,307 @@ func _try_open_chapel() -> void:
 		return
 	if not Global.monastery_chest_opened or not Global.monastery_right_seal:
 		return
+	if not Global.monastery_escort_complete:
+		_spawn_escort_if_needed()
+		refresh_objective()
+		return
 	Global.monastery_chapel_open = true
 	SaveGame.save_game("失誓修道院")
 	_set_chapel_door(true)
 	hud.call("show_notice", "两处封印都已解除，礼拜堂大门开启")
 	refresh_objective()
+
+
+func _setup_escort_state() -> void:
+	if Global.roland_defeated or Global.second_stele_lit:
+		Global.monastery_escort_complete = true
+		return
+	# 旧存档若已开门但尚未击败 Boss，也补上强制护送；完成后才会再次开启。
+	if Global.monastery_chapel_open and not Global.monastery_escort_complete:
+		Global.monastery_chapel_open = false
+		_set_chapel_door(false)
+	if Global.monastery_escort_complete:
+		_try_open_chapel()
+		return
+	_spawn_escort_if_needed()
+
+
+func _spawn_escort_if_needed() -> void:
+	if Global.monastery_escort_complete or escort_npc != null:
+		return
+	if Global.monastery_chapel_open:
+		Global.monastery_escort_complete = true
+		return
+	if not Global.monastery_chest_opened or not Global.monastery_right_seal:
+		return
+	_create_escort()
+
+
+func _create_escort() -> void:
+	escort_npc = Node2D.new()
+	escort_npc.name = "EscortIlyne"
+	escort_npc.position = ESCORT_START
+	escort_npc.z_index = 9
+	escort_npc.set_script(ESCORT_KEEPER_SCRIPT)
+	escort_npc.call("setup", 100)
+	escort_npc.connect("health_changed", _on_escort_health_changed)
+	escort_npc.connect("defeated", _on_escort_defeated)
+	objects.add_child(escort_npc)
+
+	escort_sprite = Sprite2D.new()
+	escort_sprite.texture = ESCORT_SHEET
+	escort_sprite.hframes = 4
+	escort_sprite.vframes = 1
+	escort_sprite.frame = 0
+	escort_sprite.position = Vector2(0, -24)
+	escort_sprite.scale = Vector2(1.5, 1.5)
+	escort_sprite.modulate = Color(1.0, 0.94, 0.82, 1.0)
+	escort_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	escort_sprite.z_index = 1
+	escort_npc.add_child(escort_sprite)
+
+	var glow := Sprite2D.new()
+	glow.texture = GLOW
+	glow.position = Vector2(0, -24)
+	glow.scale = Vector2(2.4, 2.4)
+	glow.modulate = Color(0.78, 0.58, 0.26, 0.20)
+	glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	glow.z_index = 0
+	escort_npc.add_child(glow)
+
+	escort_label = Label.new()
+	escort_label.text = "守墓人 伊莲"
+	escort_label.position = Vector2(-60, -98)
+	escort_label.size = Vector2(120, 16)
+	escort_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	escort_label.add_theme_font_override("font", hud.ui_font)
+	escort_label.add_theme_font_size_override("font_size", 8)
+	escort_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.62))
+	escort_label.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.01, 0.95))
+	escort_label.add_theme_constant_override("outline_size", 2)
+	escort_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	escort_label.z_index = 21
+	escort_npc.add_child(escort_label)
+
+	escort_bar_bg = ColorRect.new()
+	escort_bar_bg.position = Vector2(-25, -82)
+	escort_bar_bg.size = Vector2(50, 6)
+	escort_bar_bg.color = Color(0.12, 0.07, 0.06, 0.92)
+	escort_bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	escort_bar_bg.z_index = 20
+	escort_npc.add_child(escort_bar_bg)
+	escort_bar_fill = ColorRect.new()
+	escort_bar_fill.position = Vector2(-23, -80)
+	escort_bar_fill.size = Vector2(46, 2)
+	escort_bar_fill.color = Color(0.82, 0.36, 0.24, 1.0)
+	escort_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	escort_bar_fill.z_index = 21
+	escort_npc.add_child(escort_bar_fill)
+
+	escort_start_sign = add_world_label("护送起点", ESCORT_START + Vector2(-58, -125), 8, Color(0.76, 0.86, 1.0))
+	escort_end_sign = add_world_label("护送终点 · 钟楼庭院", Vector2(2010, 660), 8, Color(0.76, 0.86, 1.0))
+	hud.call("show_notice", "西侧回廊花园出现守墓人：靠近她，按 F 开始护送", 3.2)
+
+func _start_escort() -> void:
+	if escort_npc == null or not is_instance_valid(escort_npc) or escort_active:
+		return
+	escort_active = true
+	escort_restart_timer = 0.0
+	escort_index = 1
+	escort_leave_timer = 0.0
+	escort_warn_timer = 0.0
+	escort_spawn_timer = 4.0
+	escort_anim_clock = 0.0
+	escort_npc.call("reset_health")
+	escort_npc.add_to_group("EscortTarget")
+	hud.call("clear_interaction")
+	hud.call("show_banner", "守墓人的请求", "护送伊莲到东侧钟楼庭院；未完成前大门不会开启", 2.8)
+	hud.call("show_notice", "伊莲：钟声把亡者惊醒了……请护送我到东侧钟楼庭院。别离我太远。", 5.0)
+	if hud.has_method("show_center_tip"):
+		hud.call("show_center_tip", "护送路线", "西侧回廊花园 → 中殿 → 东侧钟楼庭院。保持在伊莲 120 步内。", 4.6)
+	refresh_objective()
+
+
+func _update_escort(delta: float) -> void:
+	if not escort_active or escort_npc == null or not is_instance_valid(escort_npc):
+		return
+	var dist: float = player.global_position.distance_to(escort_npc.global_position)
+	if dist > 120.0:
+		escort_leave_timer += delta
+		escort_warn_timer -= delta
+		if escort_warn_timer <= 0.0:
+			escort_warn_timer = 2.5
+			hud.call("show_notice", "离伊莲太远了（超过 120 步），护送暂停；回到她身边", 2.0)
+		return
+	escort_leave_timer = 0.0
+	escort_warn_timer = 0.0
+	if escort_index >= ESCORT_WAYPOINTS.size():
+		_complete_escort()
+		return
+	var target: Vector2 = ESCORT_WAYPOINTS[escort_index]
+	var old_pos := escort_npc.global_position
+	escort_npc.global_position = escort_npc.global_position.move_toward(target, 34.0 * delta)
+	if escort_sprite != null:
+		var moving := escort_npc.global_position.distance_to(old_pos) > 0.05
+		if moving:
+			escort_sprite.frame = 1 + int(escort_anim_clock * 7.0) % 3
+			escort_anim_clock += delta
+		else:
+			escort_sprite.frame = 0
+		if absf(target.x - old_pos.x) > 1.0:
+			escort_sprite.flip_h = target.x < old_pos.x
+	if escort_npc.global_position.distance_to(target) <= 2.0:
+		escort_index += 1
+		if escort_index >= ESCORT_WAYPOINTS.size():
+			_complete_escort()
+			return
+
+	escort_spawn_timer -= delta
+	if escort_spawn_timer <= 0.0:
+		escort_spawn_timer = 6.0
+		if _escort_enemy_count() < 4:
+			var kind := "mourner" if randi() % 3 == 0 else "bone_gleaner"
+			var pos := escort_npc.global_position + Vector2(randf_range(-80, 80), randf_range(-55, 55))
+			var enemy := _spawn_enemy(kind, pos)
+			if enemy != null:
+				enemy.set("awake", true)
+				enemy.add_to_group("EscortAmbush")
+
+
+func _complete_escort() -> void:
+	if not escort_active:
+		return
+	escort_active = false
+	if escort_npc != null and is_instance_valid(escort_npc):
+		escort_npc.remove_from_group("EscortTarget")
+	hud.call("clear_interaction")
+	Global.monastery_escort_complete = true
+	SaveGame.save_game("失誓修道院")
+	_clear_escort_ambush()
+	_clear_escort_visuals()
+	hud.call("show_banner", "活人的誓约", "伊莲抵达东侧钟楼庭院，最后一道封印解除", 2.8)
+	_try_open_chapel()
+	refresh_objective()
+
+
+func _reset_escort() -> void:
+	if not escort_active:
+		return
+	escort_active = false
+	if escort_npc != null and is_instance_valid(escort_npc):
+		escort_npc.remove_from_group("EscortTarget")
+	_clear_escort_ambush()
+	_clear_escort_visuals()
+	_spawn_escort_if_needed()
+	hud.call("show_notice", "护送失败：回到西侧回廊花园重新开始", 3.0)
+	refresh_objective()
+
+
+func _clear_escort_ambush() -> void:
+	for node in get_tree().get_nodes_in_group("EscortAmbush"):
+		if is_instance_valid(node):
+			node.queue_free()
+
+
+func _escort_enemy_count() -> int:
+	var count := 0
+	for node in get_tree().get_nodes_in_group("EscortAmbush"):
+		if is_instance_valid(node) and not bool(node.get("dead")):
+			count += 1
+	return count
+
+
+func _clear_escort_visuals() -> void:
+	if escort_npc != null and is_instance_valid(escort_npc):
+		escort_npc.remove_from_group("EscortTarget")
+		escort_npc.queue_free()
+	escort_npc = null
+	escort_sprite = null
+	escort_label = null
+	escort_bar_bg = null
+	escort_bar_fill = null
+	if escort_start_sign != null and is_instance_valid(escort_start_sign):
+		escort_start_sign.queue_free()
+	escort_start_sign = null
+	if escort_end_sign != null and is_instance_valid(escort_end_sign):
+		escort_end_sign.queue_free()
+	escort_end_sign = null
+
+
+func _on_escort_health_changed(current: int, maximum: int) -> void:
+	if escort_bar_fill != null and is_instance_valid(escort_bar_fill):
+		var ratio: float = clampf(float(current) / maxf(float(maximum), 1.0), 0.0, 1.0)
+		escort_bar_fill.size = Vector2(46.0 * ratio, 2.0)
+		if ratio <= 0.3:
+			escort_bar_fill.color = Color(1.0, 0.24, 0.18, 1.0)
+		elif ratio <= 0.6:
+			escort_bar_fill.color = Color(1.0, 0.56, 0.22, 1.0)
+		else:
+			escort_bar_fill.color = Color(0.82, 0.36, 0.24, 1.0)
+	if escort_label != null and is_instance_valid(escort_label):
+		escort_label.text = "守墓人 伊莲 %d/%d" % [current, maximum]
+
+
+func _on_escort_defeated() -> void:
+	if not escort_active:
+		return
+	escort_active = false
+	escort_restart_timer = 2.2
+	if escort_npc != null and is_instance_valid(escort_npc):
+		escort_npc.remove_from_group("EscortTarget")
+	_clear_escort_ambush()
+	hud.call("clear_interaction")
+	hud.call("show_banner", "护送失败", "伊莲倒下了，护送将重新开始", 2.2)
+	refresh_objective()
+
+
+func _restart_escort() -> void:
+	escort_restart_timer = 0.0
+	if escort_npc == null or not is_instance_valid(escort_npc):
+		_spawn_escort_if_needed()
+		return
+	if player != null:
+		if bool(player.get("dead")):
+			player.call("revive_at_camp")
+		elif player.has_method("_heal_to_full"):
+			player.call("_heal_to_full")
+		else:
+			player.call("heal_by", 9999)
+		player.global_position = ESCORT_START
+	escort_npc.global_position = ESCORT_START
+	escort_npc.call("reset_health")
+	escort_active = false
+	escort_index = 1
+	escort_leave_timer = 0.0
+	escort_warn_timer = 0.0
+	escort_spawn_timer = 4.0
+	escort_anim_clock = 0.0
+	escort_npc.add_to_group("EscortTarget")
+	escort_active = true
+	escort_restart_timer = 0.0
+	hud.call("show_banner", "护送重新开始", "伊莲已恢复，回到西侧花园起点", 2.2)
+	refresh_objective()
+
+
+func _update_ambient_spawns(delta: float) -> void:
+	if Global.second_stele_lit or boss_started:
+		return
+	ambient_timer -= delta
+	if ambient_timer > 0.0:
+		return
+	ambient_timer = 4.0
+	var live := 0
+	for node in get_tree().get_nodes_in_group("MonasteryAmbient"):
+		if is_instance_valid(node) and not bool(node.get("dead")):
+			live += 1
+	if live >= 12:
+		return
+	var pos: Vector2 = AMBIENT_SPAWNS[randi() % AMBIENT_SPAWNS.size()]
+	var kind := "mourner" if randi() % 4 == 0 else "bone_gleaner"
+	var enemy := _spawn_enemy(kind, pos)
+	if enemy != null:
+		enemy.add_to_group("MonasteryAmbient")
+		enemy.set("awake", true)
 
 
 func _set_checkpoint() -> void:
@@ -1063,6 +1534,8 @@ func _on_boss_died() -> void:
 
 
 func on_after_revive() -> void:
+	if escort_active:
+		_reset_escort()
 	player.global_position = checkpoint_pos
 	if boss_started and not Global.roland_defeated and boss != null and is_instance_valid(boss):
 		boss.call("reset_fight")

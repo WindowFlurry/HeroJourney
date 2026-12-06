@@ -1,9 +1,9 @@
 extends "res://scenes/prologue/prologue_scene_base.gd"
 
 const ROUTE_110 := "res://scenes/maps/route_110_overworld.tscn"
-const BIRCH_SCENE := "res://scenes/maps/birch_woodland_overworld.tscn"
-const MONASTERY_SCENE := "res://scenes/maps/oathbreak_abbey_overworld.tscn"
-const COAST_SCENE := "res://scenes/maps/red_ash_coast_overworld.tscn"
+const ROUTE_120 := "res://scenes/maps/route_120_overworld.tscn"
+const ROUTE_130 := "res://scenes/maps/route_130_overworld.tscn"
+const ROUTE_140 := "res://scenes/maps/route_140_overworld.tscn"
 const DEFAULT_SPAWN := Vector2(86, 300)
 const FROM_BIRCH := Vector2(470, 450)
 const FROM_MONASTERY := Vector2(550, 60)
@@ -20,6 +20,9 @@ func on_scene_ready() -> void:
 	QuestSystem.sync_from_flags()
 	resolve_spawn(DEFAULT_SPAWN, {
 		"route_110": Vector2(86, 300),
+		"route_120": FROM_BIRCH,
+		"route_130": FROM_MONASTERY,
+		"route_140": FROM_COAST,
 		"from_birch": FROM_BIRCH,
 		"from_monastery": FROM_MONASTERY,
 		"from_coast": FROM_COAST,
@@ -137,11 +140,11 @@ func _stage_exit_zone() -> String:
 func _stage_target(zone: String) -> Dictionary:
 	match zone:
 		"monastery":
-			return {"scene": MONASTERY_SCENE, "name": "失誓修道院"}
+			return {"scene": ROUTE_130, "name": "失誓修道院"}
 		"birch":
-			return {"scene": BIRCH_SCENE, "name": "白桦林地"}
+			return {"scene": ROUTE_120, "name": "白桦林地"}
 		"coast":
-			return {"scene": COAST_SCENE, "name": "赤烬海岸"}
+			return {"scene": ROUTE_140, "name": "赤烬海岸"}
 	return {}
 
 

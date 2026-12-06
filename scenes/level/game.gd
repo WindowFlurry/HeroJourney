@@ -80,7 +80,7 @@ func _ready() -> void:
 func _build_return_gate() -> void:
 	var gate := Node2D.new()
 	gate.set_script(TOWN_RETURN_GATE_SCRIPT)
-	gate.position = Vector2(200, -60)
+	gate.position = Vector2(40, 90)
 	gate.set("label_text", "返回白鹿镇")
 	objects.add_child(gate)
 
