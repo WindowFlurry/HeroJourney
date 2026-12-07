@@ -16,6 +16,9 @@ var target_position := Vector2(INF, INF)
 var has_target := false
 var enemy_target: Node2D
 var projectile_style := "orb"
+var pierce := false
+var split_on_impact := false
+var area_scale := 1.0
 
 
 func _ready() -> void:
@@ -32,16 +35,22 @@ func setup_friendly(
 	new_radius: float,
 	should_explode: bool = false,
 	style: String = "orb",
+	new_pierce: bool = false,
+	new_split: bool = false,
+	new_area_scale: float = 1.0,
 ) -> void:
 	direction = new_direction.normalized()
 	speed = new_speed
 	damage = new_damage
 	projectile_color = color
-	radius = new_radius
+	area_scale = maxf(new_area_scale, 0.5)
+	radius = new_radius * area_scale
 	explode_on_impact = should_explode
 	friendly = true
 	life = 2.2
 	projectile_style = style
+	pierce = new_pierce
+	split_on_impact = new_split
 	if projectile_style == "arrow":
 		rotation = direction.angle() - PI * 0.5
 	queue_redraw()
@@ -105,11 +114,12 @@ func _check_enemies() -> void:
 		elif global_position.distance_to(_enemy_center(enemy)) > _enemy_hit_radius(enemy):
 			continue
 		_damage_enemy(enemy, multiplier)
-		if not explode_on_impact:
+		if explode_on_impact:
+			_explode()
+			return
+		if not pierce:
 			_finish(global_position)
 			return
-		_explode()
-		return
 
 
 func _check_player() -> void:
@@ -144,7 +154,7 @@ func _explode() -> void:
 	if dead:
 		return
 	dead = true
-	var blast_radius := 34.0
+	var blast_radius := 34.0 * area_scale
 	if friendly:
 		for node in get_tree().get_nodes_in_group("Enemies"):
 			var enemy := node as Node2D
@@ -163,8 +173,27 @@ func _explode() -> void:
 			if not get_world_2d().direct_space_state.intersect_ray(los).is_empty():
 				continue
 			_damage_enemy(enemy, multiplier)
+	if friendly and split_on_impact:
+		_spawn_split()
 	_spawn_burst()
 	queue_free()
+
+
+func _spawn_split() -> void:
+	var scene = load("res://scenes/prologue/prologue_projectile.tscn")
+	if scene == null:
+		return
+	var split_damage := maxi(1, int(round(float(damage) * 0.25)))
+	for offset in [-0.45, 0.0, 0.45]:
+		var child = scene.instantiate()
+		if child == null:
+			continue
+		get_parent().add_child(child)
+		child.global_position = global_position
+		child.call(
+			"setup_friendly", direction.rotated(offset), 135.0, split_damage,
+			projectile_color, 3.0, false, "orb"
+		)
 
 
 func _finish(at_position: Vector2) -> void:

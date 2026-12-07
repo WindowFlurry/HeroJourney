@@ -78,6 +78,10 @@ var profession_reselects := 0
 var tutorial_attack_done := false
 var tutorial_skill_done := false
 var tutorial_weapon_skill_done := false
+var profession_skill_unlocked := false
+var oaths: Array[String] = []
+var pending_oath_boss := ""
+var pending_oath_cards: Array[String] = []
 var prologue_chest_opened := false
 var village_attack_started := false
 var wave1_cleared := false
@@ -198,6 +202,25 @@ func _disable_ime() -> void:
 		return
 	# 游戏不需要输入法，关闭它避免中文输入法吞掉 Esc 等按键
 	DisplayServer.window_set_ime_active(false)
+
+
+func has_oath(oath_id: String) -> bool:
+	return oath_id in oaths
+
+
+func add_oath(oath_id: String) -> bool:
+	if oath_id.is_empty() or has_oath(oath_id):
+		return false
+	oaths.append(oath_id)
+	return true
+
+
+func oath_count_for_boss(boss_id: String) -> int:
+	var count := 0
+	for oath_id in oaths:
+		if str(OathData.card(oath_id).get("boss", "")) == boss_id:
+			count += 1
+	return count
 
 
 func item_cap(id: String) -> int:
@@ -461,6 +484,26 @@ func apply_save_data(data: Dictionary) -> void:
 		tutorial_skill_done = bool(flags.get("tutorial_skill_done", false))
 		tutorial_weapon_skill_done = bool(flags.get("tutorial_weapon_skill_done", false))
 		prologue_chest_opened = bool(flags.get("prologue_chest_opened", false))
+		profession_skill_unlocked = bool(flags.get("profession_skill_unlocked", false))
+		var saved_east_clear := bool(flags.get("east_gate_cleared", flags.get("riftwing_defeated", false)))
+		# 旧存档兼容：已经过了东门或完成过旧 Z 教学的玩家，不收回已有能力。
+		if not profession_skill_unlocked and (saved_east_clear or tutorial_skill_done or prologue_completed):
+			profession_skill_unlocked = true
+		oaths.clear()
+		var saved_oaths = flags.get("oaths", [])
+		if saved_oaths is Array:
+			for oath_id in saved_oaths:
+				var id := str(oath_id)
+				if not id.is_empty() and not has_oath(id):
+					oaths.append(id)
+		pending_oath_boss = str(flags.get("pending_oath_boss", ""))
+		pending_oath_cards.clear()
+		var saved_offer = flags.get("pending_oath_cards", [])
+		if saved_offer is Array:
+			for card_id in saved_offer:
+				var offer_id := str(card_id)
+				if not offer_id.is_empty():
+					pending_oath_cards.append(offer_id)
 		village_attack_started = bool(flags.get("village_attack_started", false))
 		wave1_cleared = bool(flags.get("wave1_cleared", false))
 		wave2_cleared = bool(flags.get("wave2_cleared", false))
@@ -564,6 +607,10 @@ func reset_state() -> void:
 	tutorial_attack_done = false
 	tutorial_skill_done = false
 	tutorial_weapon_skill_done = false
+	profession_skill_unlocked = false
+	oaths.clear()
+	pending_oath_boss = ""
+	pending_oath_cards.clear()
 	prologue_chest_opened = false
 	village_attack_started = false
 	wave1_cleared = false

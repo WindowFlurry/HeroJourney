@@ -993,6 +993,7 @@ func _build_stele() -> void:
 	stele = STELE_SCENE.instantiate() as Node2D
 	stele.set("reveal_flag", "roland_defeated")
 	stele.set("lit_flag", "second_stele_lit")
+	stele.set("oath_boss_id", "roland")
 	stele.set("reveal_notice", "誓火石碑显现")
 	stele.set("lit_notice", "誓火石碑已点燃，失誓修道院得到净化")
 	stele.set("victory_title", "第二关完成")

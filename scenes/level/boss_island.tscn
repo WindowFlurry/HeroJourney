@@ -115,3 +115,4 @@ flip_h = true
 position = Vector2(420, 1370)
 reveal_delay = 5.0
 reveal_notice = "誓火石碑显现"
+oath_boss_id = "moir"
