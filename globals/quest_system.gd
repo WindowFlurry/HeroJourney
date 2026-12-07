@@ -29,7 +29,7 @@ const CHAPTERS := {
 const QUESTS := {
 	"C1-MQ01": {"chapter": "chapter_1", "title": "黎明之前", "objective": "与加雷斯交谈", "counts_for_rank": true, "minimum_rank": "novice"},
 	"C1-MQ02": {"chapter": "chapter_1", "title": "神的注视", "objective": "沿 101 神谕山径前往山谷并选择职业", "counts_for_rank": true, "minimum_rank": "novice"},
-	"C1-MQ03": {"chapter": "chapter_1", "title": "初次握剑", "objective": "完成攻击、技能、特技与物品教学", "counts_for_rank": true, "minimum_rank": "novice"},
+	"C1-MQ03": {"chapter": "chapter_1", "title": "初次握剑", "objective": "完成攻击、特技与补给教学", "counts_for_rank": true, "minimum_rank": "novice"},
 	"C1-MQ04": {"chapter": "chapter_1", "title": "翼兽来袭", "objective": "击退两波翼蜥并守住灰杉村东门", "counts_for_rank": true, "minimum_rank": "novice"},
 	"C1-MQ05": {"chapter": "chapter_1", "title": "前往白鹿镇", "objective": "沿 110 灰鹿古道抵达白鹿镇", "counts_for_rank": true, "minimum_rank": "novice"},
 	"C2-MQ01": {"chapter": "chapter_2", "title": "白鹿镇的公会", "objective": "与米拉交谈，接受三碑调查任务", "counts_for_rank": true, "minimum_rank": "bronze"},
@@ -267,7 +267,6 @@ func _update_chapter_one() -> bool:
 		changed = _activate_quest("C1-MQ03") or changed
 	var training_done := (
 		Global.tutorial_attack_done
-		and Global.tutorial_skill_done
 		and Global.tutorial_weapon_skill_done
 	)
 	changed = _complete_if("C1-MQ03", training_done and Global.prologue_chest_opened) or changed
@@ -395,7 +394,7 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 				hud.call("open_profession_select", Global.profession, not Global.profession.is_empty())
 		"supply_chest":
 			if not Global.tutorial_weapon_skill_done:
-				_show_dialog(hud, "补给箱", "箱盖上的银誓封条尚未解除。先完成训练场的攻击、技能与武器特技教学。")
+				_show_dialog(hud, "补给箱", "箱盖上的银誓封条尚未解除。先完成训练场的攻击与武器特技教学。")
 			elif not Global.prologue_chest_opened:
 				Global.prologue_chest_opened = true
 				var player := get_tree().get_first_node_in_group("Player")
@@ -451,7 +450,6 @@ func _on_training_action(action_name: String) -> void:
 	if not near_dummy:
 		return
 	var was_attack := Global.tutorial_attack_done
-	var was_skill := Global.tutorial_skill_done
 	var was_weapon_skill := Global.tutorial_weapon_skill_done
 	match action_name:
 		"attack":
@@ -459,19 +457,14 @@ func _on_training_action(action_name: String) -> void:
 				_training_hits += 1
 				if _training_hits >= 2:
 					Global.tutorial_attack_done = true
-		"skill":
-			if Global.tutorial_attack_done:
-				Global.tutorial_skill_done = true
 		"weapon_skill":
-			if Global.tutorial_skill_done:
+			if Global.tutorial_attack_done:
 				Global.tutorial_weapon_skill_done = true
 	sync_from_flags()
 	var hud := get_tree().get_first_node_in_group("HUD")
 	if hud != null:
 		if not was_attack and Global.tutorial_attack_done:
-			hud.call("show_notice", "基础攻击掌握：继续练习职业技能", 2.2)
-		elif not was_skill and Global.tutorial_skill_done:
-			hud.call("show_notice", "职业技能掌握：最后试一次武器特技", 2.2)
+			hud.call("show_notice", "基础攻击掌握：继续练习武器特技", 2.2)
 		elif not was_weapon_skill and Global.tutorial_weapon_skill_done:
 			hud.call("show_notice", "训练完成：前往新手补给箱领取装备", 2.6)
 
@@ -516,15 +509,12 @@ func _on_profession_selected(profession_id: String) -> void:
 	SaveGame.save_game("神谕山谷")
 	var hud := get_tree().get_first_node_in_group("HUD")
 	var profession_name: String = str({"warrior": "战士", "ranger": "游侠", "mage": "法师"}.get(profession_id, "冒险者"))
-	var skill_name := str(player.call("get_skill_name"))
 	var weapon_skill_name := str(player.call("get_weapon_skill_name"))
 	_show_dialog(
 		hud,
 		"%s职业石碑" % profession_name,
-		"你选择了%s之路。\n[%s] %s\n[%s] %s\n回到灰杉村训练场，用木桩熟悉这两种战斗方式。" % [
+		"你选择了%s之路。\n[%s] %s\n回到灰杉村训练场，用木桩熟悉武器特技。" % [
 			profession_name,
-			Settings.binding_text("dash"),
-			skill_name,
 			Settings.binding_text("weapon_skill"),
 			weapon_skill_name,
 		],
@@ -584,7 +574,7 @@ func _gareth_hint() -> String:
 	if not _quest_done("C1-MQ02"):
 		return "沿村庄北面的 101 神谕山径前往山谷，职业石碑会回应你。"
 	if not _quest_done("C1-MQ03"):
-		return "回到训练场，完成攻击、技能、特技与补给教学。"
+		return "回到训练场，完成攻击、武器特技与补给教学。"
 	if not _quest_done("C1-MQ04"):
 		return "东门正在告警。击退两波翼蜥，守住村庄。"
 	return "沿 110 灰鹿古道前往白鹿镇，把这里的消息带给冒险者公会。"
@@ -1552,7 +1542,6 @@ func _build_log_text() -> String:
 func _training_objective() -> String:
 	var flags := [
 		Global.tutorial_attack_done,
-		Global.tutorial_skill_done,
 		Global.tutorial_weapon_skill_done,
 		Global.prologue_chest_opened,
 	]
@@ -1560,7 +1549,7 @@ func _training_objective() -> String:
 	for value in flags:
 		if value:
 			done += 1
-	return "基础教学与补给 %d / 4" % done
+	return "基础教学与补给 %d / 3" % done
 
 
 func _oath_mark(key: String) -> String:

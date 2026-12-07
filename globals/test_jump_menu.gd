@@ -375,6 +375,7 @@ func _prepare_state(profession: String, spawn: Vector2, map_id: String) -> void:
 	Global.tutorial_attack_done = true
 	Global.tutorial_skill_done = true
 	Global.tutorial_weapon_skill_done = true
+	Global.profession_skill_unlocked = true
 	Global.prologue_chest_opened = true
 	Global.guild_registered = true
 	Global.village_attack_started = true

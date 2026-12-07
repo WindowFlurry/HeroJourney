@@ -3,6 +3,7 @@ extends CharacterBody2D
 signal health_changed(current: int, maximum: int)
 signal died
 signal training_action(action_name: String)
+signal profession_skill_unlocked
 
 const WEAPON_DATA := {
 	"fist": {"name": "拳头", "damage": 4, "interval": 0.28, "reach": 20.0},
@@ -12,6 +13,8 @@ const WEAPON_DATA := {
 const ATTACK_UPGRADE_CAP := 8
 const CAMPFIRE_HEAL_RATE := 10.0
 const PROLOGUE_PROJECTILE: PackedScene = preload("res://scenes/prologue/prologue_projectile.tscn")
+const OATH_FIRE_TRAIL_SCENE: PackedScene = preload("res://scenes/level/oath_fire_trail.tscn")
+const OATH_BURST_SCENE: PackedScene = preload("res://scenes/level/oath_burst.tscn")
 
 const PROFESSION_DATA := {
 	"warrior": {
@@ -66,7 +69,7 @@ const PROFESSION_DATA := {
 @export var pickup_radius := 40.0
 @export var herb_heal_amount := 20
 @export var herb_hold_time := 0.5
-@export var dash_speed := 330.0
+@export var dash_speed := 390.0
 @export var dash_duration := 0.16
 @export var dash_cooldown := 5.0
 @export var dash_damage := 6
@@ -111,6 +114,8 @@ var dash_timer := 0.0
 var dash_cd_timer := 0.0
 var dash_dir := Vector2.ZERO
 var dash_hit := {}
+var normal_collision_mask := 5
+var normal_collision_layer := 2
 var dash_trail_timer := 0.0
 var heavy_timer := 0.0
 var heavy_struck := false
@@ -130,12 +135,22 @@ var campfire_plus_timer := 0.0
 var last_hit_from_boss := false
 var holy_blessing_timer := 0.0
 var holy_blessing_bonus := 0
+var oath_next_arrow_pierce := 0.0
+var oath_haste_timer := 0.0
+var oath_counter_timer := 0.0
+var oath_shield := 0
+var oath_shield_cd := 0.0
+var oath_kill_count := 0
+var oath_next_fireball_bonus := false
+var oath_fire_trail: Node2D
 
 const LOST_BAG_SCENE: PackedScene = preload("res://scenes/level/lost_bag.tscn")
 const LOST_ITEM_IDS := ["gland", "shell", "slime", "herb", "vine"]
 
 
 func _ready() -> void:
+	normal_collision_mask = collision_mask
+	normal_collision_layer = collision_layer
 	health = max_health
 	spawn_position = global_position
 	aim_direction = last_direction
@@ -180,6 +195,14 @@ func _physics_process(delta: float) -> void:
 		weapon_skill_cd_timer -= delta
 	if holy_blessing_timer > 0.0:
 		holy_blessing_timer = maxf(0.0, holy_blessing_timer - delta)
+	if oath_next_arrow_pierce > 0.0:
+		oath_next_arrow_pierce = maxf(0.0, oath_next_arrow_pierce - delta)
+	if oath_haste_timer > 0.0:
+		oath_haste_timer = maxf(0.0, oath_haste_timer - delta)
+	if oath_counter_timer > 0.0:
+		oath_counter_timer = maxf(0.0, oath_counter_timer - delta)
+	if oath_shield_cd > 0.0:
+		oath_shield_cd = maxf(0.0, oath_shield_cd - delta)
 
 	if input_locked:
 		direction = Vector2.ZERO
@@ -200,7 +223,12 @@ func _physics_process(delta: float) -> void:
 		if mage_charge_timer <= 0.0:
 			mage_charge_timer = 0.0
 			sprite.modulate = Color.WHITE
-			_fire_prologue_projectile(mouse_direction, 24, 155.0, Color(1.0, 0.48, 0.16), 8.0, true, "orb")
+			var fire_area := 1.20 if oath_next_fireball_bonus else 1.0
+			_fire_prologue_projectile(
+				mouse_direction, 24, 155.0, Color(1.0, 0.48, 0.16), 8.0, true, "orb",
+				false, Global.has_oath("roland_mage"), fire_area
+			)
+			oath_next_fireball_bonus = false
 			_shake_screen(2.0, 0.12)
 		move_and_slide()
 		animation()
@@ -256,7 +284,10 @@ func _physics_process(delta: float) -> void:
 
 	if Input.is_action_pressed("use_herb"):
 		herb_hold += delta
-		if herb_hold >= herb_hold_time and not herb_hold_used:
+		var hold_needed := herb_hold_time
+		if Global.has_oath("ska_survival"):
+			hold_needed *= 0.85
+		if herb_hold >= hold_needed and not herb_hold_used:
 			herb_hold_used = true
 			_use_herb()
 	else:
@@ -343,12 +374,17 @@ func _attack_as_profession() -> void:
 		return
 	var data: Dictionary = PROFESSION_DATA[profession]
 	var attack_damage := get_weapon_damage()
-	attack_cooldown = float(data["attack_interval"])
+	var interval := float(data["attack_interval"])
+	if profession == "ranger" and Global.has_oath("ska_ranger") and oath_haste_timer > 0.0:
+		interval *= 0.88
+	attack_cooldown = interval
 	_play_profession_attack_animation()
 	training_action.emit("attack")
 	if bool(data["ranged"]):
 		var speed := 245.0 if profession == "ranger" else 185.0
 		var color := Color(0.95, 0.82, 0.38) if profession == "ranger" else Color(0.55, 0.8, 1.0)
+		var pierce := profession == "ranger" and oath_next_arrow_pierce > 0.0
+		var area := 1.20 if oath_next_fireball_bonus else 1.0
 		_fire_prologue_projectile(
 			mouse_direction,
 			attack_damage,
@@ -357,12 +393,21 @@ func _attack_as_profession() -> void:
 			3.0,
 			false,
 			"arrow" if profession == "ranger" else "orb",
+			pierce,
+			false,
+			area,
 		)
+		if pierce:
+			oath_next_arrow_pierce = 0.0
+		oath_next_fireball_bonus = false
 		return
-	if _hit_enemies(float(data["reach"]), attack_damage, mouse_direction):
+	var counter := Global.has_oath("roland_warrior") and oath_counter_timer > 0.0
+	if _hit_enemies(float(data["reach"]), attack_damage, mouse_direction, 0.4 if counter else 0.0):
 		Sfx.play("hit")
 		_shake_screen(2.0, 0.12)
 		_hit_stop(0.05)
+	if counter:
+		oath_counter_timer = 0.0
 
 
 func _play_profession_attack_animation() -> void:
@@ -385,13 +430,19 @@ func _fire_prologue_projectile(
 	radius: float,
 	explode: bool = false,
 	style: String = "orb",
+	pierce: bool = false,
+	split_on_impact: bool = false,
+	area_scale: float = 1.0,
 ) -> void:
 	var projectile := PROLOGUE_PROJECTILE.instantiate() as Node2D
 	if projectile == null:
 		return
 	get_parent().add_child(projectile)
 	projectile.global_position = global_position + direction_value * 12.0
-	projectile.call("setup_friendly", direction_value, speed_value, damage_value, color, radius, explode, style)
+	projectile.call(
+		"setup_friendly", direction_value, speed_value, damage_value, color, radius,
+		explode, style, pierce, split_on_impact, area_scale
+	)
 
 
 func _use_selected_quick_action() -> void:
@@ -431,16 +482,28 @@ func _use_profession_weapon_skill() -> void:
 				_hit_stop(0.07)
 		"ranger":
 			weapon_skill_cd_timer = 3.5
-			for offset in [-0.16, 0.0, 0.16]:
-				_fire_prologue_projectile(
-					mouse_direction.rotated(offset),
-					7,
-					270.0,
-					Color(0.95, 0.82, 0.38),
-					3.0,
-					false,
-					"arrow",
-				)
+			if Global.has_oath("roland_ranger"):
+				for offset in [-0.24, -0.12, 0.0, 0.12, 0.24]:
+					_fire_prologue_projectile(
+						mouse_direction.rotated(offset),
+						4,
+						270.0,
+						Color(0.95, 0.82, 0.38),
+						3.0,
+						false,
+						"arrow",
+					)
+			else:
+				for offset in [-0.16, 0.0, 0.16]:
+					_fire_prologue_projectile(
+						mouse_direction.rotated(offset),
+						7,
+						270.0,
+						Color(0.95, 0.82, 0.38),
+						3.0,
+						false,
+						"arrow",
+					)
 		"mage":
 			weapon_skill_cd_timer = 5.0
 			mage_charge_timer = 0.55
@@ -451,6 +514,11 @@ func _use_profession_weapon_skill() -> void:
 
 func _on_enemy_killed() -> void:
 	dash_cd_timer = 0.0
+	if Global.has_oath("moir_survival"):
+		oath_kill_count += 1
+		if oath_kill_count >= 6:
+			oath_kill_count = 0
+			heal_by(5)
 
 
 func _shake_screen(strength: float, duration: float) -> void:
@@ -477,25 +545,40 @@ func _start_dash() -> void:
 	dash_cd_timer = dash_cooldown
 	dash_trail_timer = 0.0
 	dash_hit.clear()
+	# 冲刺期间只与墙体碰撞，穿过敌人。
+	collision_layer = 0
+	collision_mask = 1
 	Sfx.play("dash")
 
 
 func _trigger_skill() -> void:
+	if not Global.profession_skill_unlocked:
+		return
 	if sailing_mode or dead or dash_cd_timer > 0.0 or dash_timer > 0.0 or heavy_timer > 0.0 or combo_timer > 0.0:
 		return
 	if not profession.is_empty():
 		match profession:
 			"warrior":
 				dash_damage = 15
-				dash_duration = 0.2
+				if Global.has_oath("ska_warrior"):
+					dash_damage += 2
+				dash_duration = 0.22
 			"ranger":
 				dash_damage = 0
-				dash_duration = 0.24
+				dash_duration = 0.26
 			"mage":
 				dash_damage = 0
-				dash_duration = 0.1
+				dash_duration = 0.13
 		_start_dash()
 		dash_cd_timer = get_skill_cooldown()
+		if profession == "warrior" and Global.has_oath("moir_warrior"):
+			_spawn_fire_trail()
+		if profession == "ranger" and Global.has_oath("moir_ranger"):
+			oath_next_arrow_pierce = 1.5
+		if profession == "ranger" and Global.has_oath("ska_ranger"):
+			oath_haste_timer = 1.5
+		if profession == "mage" and Global.has_oath("ska_mage"):
+			oath_next_fireball_bonus = true
 		training_action.emit("skill")
 		return
 	match current_weapon:
@@ -526,7 +609,14 @@ func get_weapon_skill_name() -> String:
 
 func get_skill_cooldown() -> float:
 	if not profession.is_empty():
-		return float(PROFESSION_DATA[profession]["skill_cooldown"])
+		var cooldown := float(PROFESSION_DATA[profession]["skill_cooldown"])
+		if profession == "warrior" and Global.has_oath("ska_warrior"):
+			cooldown *= 0.88
+		elif profession == "ranger" and Global.has_oath("ska_ranger"):
+			cooldown *= 0.88
+		elif profession == "mage" and Global.has_oath("ska_mage"):
+			cooldown *= 0.88
+		return cooldown
 	return dash_cooldown if current_weapon == "fist" else 6.5
 
 
@@ -631,6 +721,53 @@ func _hit_enemies(reach: float, damage: int, dir: Vector2, stagger: float = 0.0)
 	return hit_any
 
 
+func _spawn_fire_trail() -> void:
+	if oath_fire_trail != null and is_instance_valid(oath_fire_trail):
+		oath_fire_trail.queue_free()
+	var trail := OATH_FIRE_TRAIL_SCENE.instantiate() as Node2D
+	if trail == null:
+		return
+	var host := get_tree().current_scene
+	if host == null:
+		host = get_parent()
+	host.add_child(trail)
+	trail.global_position = Vector2.ZERO
+	trail.call("start", global_position)
+	oath_fire_trail = trail
+
+
+func _spawn_oath_burst(center: Vector2, radius: float, color: Color) -> void:
+	var burst := OATH_BURST_SCENE.instantiate() as Node2D
+	if burst == null:
+		return
+	var host := get_tree().current_scene
+	if host == null:
+		host = get_parent()
+	host.add_child(burst)
+	burst.global_position = center
+	burst.call("setup", radius, color)
+
+
+func _oath_area_damage(center: Vector2, amount: int, radius: float) -> void:
+	for enemy in get_tree().get_nodes_in_group("Enemies"):
+		var enemy_node := enemy as Node2D
+		if enemy_node == null or enemy_node.is_queued_for_deletion():
+			continue
+		var hit_center := enemy_node.global_position
+		if enemy_node.get("is_boss") == true:
+			hit_center += Vector2(0, -66)
+		elif enemy_node.is_in_group("TrainingDummies"):
+			hit_center += Vector2(0, -16)
+		else:
+			hit_center += Vector2(0, -11)
+		if hit_center.distance_to(center) > radius + (24.0 if enemy_node.get("is_boss") == true else 4.0):
+			continue
+		if enemy_node.has_method("take_damage_from"):
+			enemy_node.call("take_damage_from", amount, center)
+		else:
+			enemy_node.call("take_damage", amount)
+
+
 func _process_dash(delta: float) -> void:
 	dash_timer -= delta
 	velocity = dash_dir * dash_speed
@@ -638,9 +775,17 @@ func _process_dash(delta: float) -> void:
 	if dash_trail_timer <= 0.0:
 		dash_trail_timer = 0.035
 		_spawn_dash_ghost()
+	if oath_fire_trail != null and is_instance_valid(oath_fire_trail):
+		oath_fire_trail.call("add_point", global_position)
 	_dash_damage()
 	if dash_timer <= 0.0:
 		velocity = Vector2.ZERO
+		collision_layer = normal_collision_layer
+		collision_mask = normal_collision_mask
+		invulnerable_timer = maxf(invulnerable_timer, 0.12)
+		if profession == "mage" and Global.has_oath("moir_mage"):
+			_oath_area_damage(global_position, 5, 34.0)
+			_spawn_oath_burst(global_position, 34.0, Color(0.55, 0.8, 1.0, 0.9))
 
 
 func _dash_damage() -> void:
@@ -688,6 +833,16 @@ func take_damage(amount: int, from_boss: bool = false) -> void:
 		return
 	last_hit_from_boss = from_boss
 	var reduced := maxi(amount - defense, 1)
+	var absorbed := 0
+	if oath_shield > 0:
+		absorbed = mini(oath_shield, reduced)
+		oath_shield -= absorbed
+		reduced -= absorbed
+	if reduced <= 0:
+		invulnerable_timer = invulnerable_time
+		Sfx.play("hurt", 0.6)
+		Global.spawn_float_text(global_position + Vector2(0, -30), "护盾 -%d" % absorbed, Color(0.55, 0.82, 1.0), 8, 16.0, 0.6)
+		return
 	health = maxi(health - reduced, 0)
 	health_changed.emit(health, max_health)
 	invulnerable_timer = invulnerable_time
@@ -695,6 +850,16 @@ func take_damage(amount: int, from_boss: bool = false) -> void:
 	Sfx.play("hurt")
 	_shake_screen(2.2, 0.16)
 	Global.spawn_float_text(global_position + Vector2(0, -30), "-%d  防%d" % [reduced, defense], Color(0.62, 0.82, 1.0), 8, 16.0, 0.6)
+	if Global.has_oath("roland_warrior") and health > 0:
+		oath_counter_timer = 1.5
+		_spawn_oath_burst(global_position, 22.0, Color(1.0, 0.38, 0.18, 0.9))
+	if Global.has_oath("roland_survival") and health > 0 and oath_shield_cd <= 0.0 and health <= int(float(max_health) * 0.3):
+		oath_shield = 8
+		oath_shield_cd = 60.0
+		_spawn_oath_burst(global_position, 28.0, Color(0.55, 0.82, 1.0, 0.9))
+		var hud := get_tree().get_first_node_in_group("HUD")
+		if hud != null:
+			hud.call("show_notice", "铁壁触发：获得 8 点护盾", 1.8)
 	if health <= 0:
 		_die()
 
@@ -703,6 +868,17 @@ func _die() -> void:
 	dead = true
 	mage_charge_timer = 0.0
 	knockback_timer = 0.0
+	oath_shield = 0
+	oath_shield_cd = 0.0
+	oath_counter_timer = 0.0
+	oath_haste_timer = 0.0
+	oath_next_arrow_pierce = 0.0
+	oath_next_fireball_bonus = false
+	if oath_fire_trail != null and is_instance_valid(oath_fire_trail):
+		oath_fire_trail.queue_free()
+	oath_fire_trail = null
+	collision_layer = normal_collision_layer
+	collision_mask = normal_collision_mask
 	velocity = Vector2.ZERO
 	shake_time = 0.0
 	shake_strength = 0.0
@@ -844,6 +1020,15 @@ func get_profession_weapon_item() -> String:
 	return str(PROFESSION_DATA[profession]["weapon_item"])
 
 
+func apply_oath_stats(oath_id: String) -> void:
+	if oath_id == "moir_risk":
+		max_health = maxi(1, int(round(float(max_health) * 0.92)))
+		health = mini(health, max_health)
+		health_changed.emit(health, max_health)
+	elif oath_id == "ska_risk":
+		defense = maxi(1, defense - 1)
+
+
 func equip_base_armor() -> void:
 	if base_armor_equipped:
 		return
@@ -892,10 +1077,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func get_weapon_damage() -> int:
 	var blessing_bonus := holy_blessing_bonus if holy_blessing_timer > 0.0 else 0
+	var oath_multiplier := 1.0
+	if Global.has_oath("moir_risk"):
+		oath_multiplier *= 1.10
+	if Global.has_oath("ska_risk"):
+		oath_multiplier *= 1.08
+	if Global.has_oath("roland_risk") and health >= max_health:
+		oath_multiplier *= 1.12
+	if Global.has_oath("roland_warrior") and oath_counter_timer > 0.0:
+		oath_multiplier *= 1.25
 	if not profession.is_empty():
 		var base := float(PROFESSION_DATA[profession]["damage"])
-		return maxi(1, int(round(base * (1.0 + attack_upgrades * 0.1))) + blessing_bonus)
-	return maxi(1, get_weapon_damage_for_upgrades(attack_upgrades) + blessing_bonus)
+		return maxi(1, int(round(base * (1.0 + attack_upgrades * 0.1) * oath_multiplier)) + blessing_bonus)
+	return maxi(1, int(round(float(get_weapon_damage_for_upgrades(attack_upgrades)) * oath_multiplier)) + blessing_bonus)
 
 
 func apply_holy_blessing(duration: float = 60.0, bonus: int = 3) -> void:
@@ -1021,8 +1215,11 @@ func _use_herb() -> void:
 	if int(Global.inventory.get("herb", 0)) <= 0:
 		return
 	Global.remove_items({"herb": 1})
-	var healed := mini(health + herb_heal_amount, max_health) - health
-	health = mini(health + herb_heal_amount, max_health)
+	var heal_amount := herb_heal_amount
+	if Global.has_oath("ska_survival"):
+		heal_amount = int(round(float(heal_amount) * 1.20))
+	var healed := mini(health + heal_amount, max_health) - health
+	health = mini(health + heal_amount, max_health)
 	health_changed.emit(health, max_health)
 	Global.spawn_float_text(global_position + Vector2(0, -30), "+%d" % healed, Color(0.5, 1.0, 0.6), 9, 16.0, 0.6)
 	Sfx.play("heal")
@@ -1043,8 +1240,11 @@ func _use_potion(from_hotbar: bool) -> void:
 			return
 	else:
 		Global.remove_items({"potion": 1})
-	var healed := mini(health + 30, max_health) - health
-	health = mini(health + 30, max_health)
+	var potion_heal := 30
+	if Global.has_oath("ska_survival"):
+		potion_heal = int(round(float(potion_heal) * 1.20))
+	var healed := mini(health + potion_heal, max_health) - health
+	health = mini(health + potion_heal, max_health)
 	health_changed.emit(health, max_health)
 	Global.spawn_float_text(global_position + Vector2(0, -30), "+%d" % healed, Color(0.5, 1.0, 0.6), 9, 16.0, 0.6)
 	Sfx.play("heal")

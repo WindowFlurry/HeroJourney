@@ -9,6 +9,7 @@ const GLOW: Texture2D = preload("res://graphics/fx/glow_white.png")
 @export var victory_title := "第一关完成"
 @export var victory_location := "白桦林地"
 @export var reveal_delay := 5.0
+@export var oath_boss_id := ""
 
 var player: Node2D
 var hud
@@ -101,11 +102,42 @@ func _light() -> void:
 		hud.call("hide_hint")
 		hud.call("show_notice", lit_notice)
 	Sfx.play("craft", 1.0, 2.0)
-	await get_tree().create_timer(1.2).timeout
+	await _offer_oath(1.2)
 	if not is_inside_tree():
 		return
-	# 点亮石碑后沿原路回到白鹿镇对应方向的入口。
+	# 给玩家一点时间看到获得的誓约，再回白鹿镇。
+	await get_tree().create_timer(0.8).timeout
+	if not is_inside_tree():
+		return
+	# 点亮石碑并完成誓约选择后，沿原路回到白鹿镇对应方向的入口。
 	Global.return_to_white_deer_town()
+
+
+func _oath_boss_id() -> String:
+	if not oath_boss_id.is_empty():
+		return oath_boss_id
+	match reveal_flag:
+		"roland_defeated":
+			return "roland"
+		"ska_defeated":
+			return "ska"
+		_:
+			return "moir"
+
+
+func _offer_oath(delay: float = 0.0) -> void:
+	var boss_id := _oath_boss_id()
+	if boss_id.is_empty() or Global.oath_count_for_boss(boss_id) > 0:
+		if delay > 0.0:
+			await get_tree().create_timer(delay).timeout
+		return
+	if Global.pending_oath_boss.is_empty():
+		# 先保存待选卡组，再延迟展示；这样点燃后立刻退出也不会丢奖励。
+		OathChoice.queue_offer(boss_id, Global.profession, delay)
+	elif delay > 0.0:
+		await get_tree().create_timer(delay).timeout
+	if not Global.pending_oath_boss.is_empty():
+		await OathChoice.choice_made
 
 
 func _set_lit_visual() -> void:

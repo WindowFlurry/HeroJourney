@@ -506,25 +506,34 @@ func _skill_data() -> Array:
 	}
 	var data_by_profession := {
 		"warrior": [
-			{"slot": "主动1", "name": "破阵冲锋", "type": "职业技能", "description": "向当前方向冲锋，击退沿途敌人并使其短暂失衡。\n被动：穿戴见习者皮甲时额外获得 1 点防御。", "footer": "[%s] 释放  ·  冷却 5 秒" % key_skill},
+			{"slot": "主动1", "name": "破阵冲锋", "type": "职业技能", "description": "向当前方向冲锋，击退沿途敌人并使其短暂失衡；距离提升，可穿过敌人。\n被动：穿戴见习者皮甲时额外获得 1 点防御。", "footer": "[%s] 释放  ·  冷却 5 秒" % key_skill},
 			{"slot": "主动2", "name": "横斩", "type": "武器特技", "description": "挥出大范围横斩，造成高额伤害并击退近身敌人。", "footer": "[%s] 使用  ·  冷却 4.2 秒" % key_weapon},
 			third_slot,
 			fourth_slot,
 		],
 		"ranger": [
-			{"slot": "主动1", "name": "翻滚", "type": "职业技能", "description": "向当前方向翻滚，翻滚期间免疫伤害。\n被动：游侠拥有更高的机动性，依靠翻滚穿过危险攻击。", "footer": "[%s] 释放  ·  冷却 4.5 秒" % key_skill},
+			{"slot": "主动1", "name": "翻滚", "type": "职业技能", "description": "向当前方向翻滚，翻滚期间免疫伤害；距离提升，可穿过敌人。\n被动：游侠拥有更高的机动性，依靠翻滚穿过危险攻击。", "footer": "[%s] 释放  ·  冷却 4.5 秒" % key_skill},
 			{"slot": "主动2", "name": "三连射", "type": "武器特技", "description": "同时射出三支箭矢，适合中距离压制。", "footer": "[%s] 使用  ·  冷却 3.5 秒" % key_weapon},
 			third_slot,
 			fourth_slot,
 		],
 		"mage": [
-			{"slot": "主动1", "name": "闪现", "type": "职业技能", "description": "短距离瞬移，瞬移期间免疫伤害。\n被动：熟练操控龙焰魔法，爆发能力高于其他职业。", "footer": "[%s] 释放  ·  冷却 5 秒" % key_skill},
+			{"slot": "主动1", "name": "闪现", "type": "职业技能", "description": "短距离瞬移，瞬移期间免疫伤害；距离提升，可穿过敌人。\n被动：熟练操控龙焰魔法，爆发能力高于其他职业。", "footer": "[%s] 释放  ·  冷却 5 秒" % key_skill},
 			{"slot": "主动2", "name": "蓄力火球", "type": "武器特技", "description": "短暂蓄力后发射火球，命中时造成范围爆炸。", "footer": "[%s] 使用  ·  冷却 5 秒" % key_weapon},
 			third_slot,
 			fourth_slot,
 		],
 	}
-	return data_by_profession.get(profession, data_by_profession["warrior"])
+	var result: Array = data_by_profession.get(profession, data_by_profession["warrior"])
+	if not Global.profession_skill_unlocked:
+		result[0] = {
+			"slot": "主动1",
+			"name": "未解锁",
+			"type": "职业技能",
+			"description": "完成灰杉村东门守村战后觉醒本职业技能。",
+			"footer": "东门守村战奖励",
+		}
+	return result
 
 
 func _item_name(item_id: String) -> String:
