@@ -8,25 +8,15 @@ const ENEMY_SCENE: PackedScene = preload("res://scenes/enemy/enemy.tscn")
 
 const TRAIL_POINTS: Array[Vector2] = [
 	Vector2(620, 700),
-	Vector2(720, 720),
 	Vector2(820, 745),
-	Vector2(920, 770),
 	Vector2(1020, 800),
-	Vector2(1110, 840),
-	Vector2(1170, 910),
-	Vector2(1180, 1000),
-	Vector2(1180, 1080),
+	Vector2(1120, 940),
 ]
 const TRACE_TEXTS: Array[String] = [
 	"血迹从林子里一路滴过来，还是新鲜的。",
-	"靴印一深一浅，像是有人拖着伤腿在跑。",
 	"树皮上有灰烬兽的爪痕，伐木队在这里被追上过。",
-	"散落的木屑和断绳指向东边。",
-	"脚印越来越浅，伤者快撑不住了。",
-	"这里有拖拽重物的痕迹，方向一直没变。",
-	"血迹拐向营地，前面应该就是藏东西的地方。",
-	"地上刻着伐木队的记号，补给就在附近。",
-	"最后一段血迹停在营地门口，伤者把建材藏了进去。",
+	"拖拽重物的痕迹一直朝东，伤者快撑不住了。",
+	"血迹拐向营地，前面就是藏东西的地方。",
 ]
 const CACHE_POS := Vector2(1200, 1100)
 const STEP_RADIUS := 46.0
@@ -107,6 +97,16 @@ func _process(_delta: float) -> void:
 		player = get_tree().get_first_node_in_group("Player")
 	if player == null:
 		return
+	var dialog_blocking := false
+	if hud != null:
+		if hud.has_method("dialog_blocks_input"):
+			dialog_blocking = bool(hud.call("dialog_blocks_input"))
+		else:
+			dialog_blocking = bool(hud.get("dialog_active"))
+	if dialog_blocking:
+		if hud.has_method("hide_hint"):
+			hud.call("hide_hint")
+		return
 
 	if step < points.size():
 		if trail_label != null:
@@ -115,8 +115,7 @@ func _process(_delta: float) -> void:
 			story_shown = true
 			Sfx.play("warn", 0.9, -12.0)
 			if hud != null:
-				hud.call("show_banner", "伐木队的血迹", "血迹还没干，有人往东逃了", 2.8)
-				hud.call("show_notice", "跟着血迹，找到幸存的伐木工")
+				hud.call("show_dialog", "旁白", "血迹还没干，有人往东逃了。沿着血迹找到幸存的伐木工。")
 		if player.global_position.distance_to(points[step]) <= STEP_RADIUS:
 			if hud != null:
 				hud.call("show_hint", "[%s] 查看血迹" % Settings.binding_text("interact"))
@@ -145,11 +144,12 @@ func _confirm_trace() -> void:
 	if hud != null:
 		hud.call("hide_hint")
 		if index < TRACE_TEXTS.size():
-			hud.call("show_notice", TRACE_TEXTS[index])
+			if index == TRACE_TEXTS.size() - 1:
+				hud.call("show_dialog", "旁白", "最后一段血迹停在营地门口。伐木队遭灰烬兽袭击，伤者把最后一份建材拖到营地藏好。")
+			else:
+				hud.call("show_notice", TRACE_TEXTS[index])
 	if step >= points.size():
 		_spawn_cache()
-		if hud != null:
-			hud.call("show_banner", "血迹的来历", "伐木队遭灰烬兽袭击，伤者把最后一份建材拖到营地藏好。", 4.0)
 
 
 func _spawn_cache() -> void:

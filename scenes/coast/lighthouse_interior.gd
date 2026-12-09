@@ -211,7 +211,7 @@ func _light_lighthouse() -> void:
 	if core != null and is_instance_valid(core):
 		core.visible = true
 	pedestal_glow.modulate = Color(1.0, 0.72, 0.28, 0.38)
-	hud.call("show_notice", "灯塔重新亮起，海岸上的三面铜镜需要校准")
+	hud.call("show_dialog", "旁白", "灯塔重新亮起。海岸上还有三面铜镜需要校准，才能让光束贯通潮门。")
 	_refresh_objective()
 	Sfx.play("craft", 1.0, 1.5)
 

@@ -56,8 +56,9 @@ func on_scene_ready() -> void:
 	set_objective("驾驶小船前往最终岛")
 	set_tutorial("WASD 操舵 · F 开启龙潮雷达（船会停下）")
 	hud.call("show_banner", "外海", "赤潮之外，龙巢在风暴尽头", 3.0)
-	hud.call("show_notice", "船夫：雷达会把主岛和龙巢连成一条线。遇到黑礁就绕开。", 4.8)
-	show_tip_later("外海航行", "WASD 操舵。按 F 打开龙潮雷达，船会停下；绿色扫描线会标出主岛与最终岛。", 3.2)
+	if not Global.sea_route_intro_seen:
+		Global.sea_route_intro_seen = true
+		hud.call("show_dialog", "船夫", "雷达会把主岛和龙巢连成一条线。WASD 操舵，按 F 打开龙潮雷达，船会停下；遇到黑礁就绕开。")
 	SaveGame.save_game("外海")
 
 

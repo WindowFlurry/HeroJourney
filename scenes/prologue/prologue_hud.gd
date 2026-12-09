@@ -73,6 +73,10 @@ var death_overlay: Control
 var banner_label: Label
 var banner_subtitle: Label
 var dialog_active := false
+var dialog_pages: Array[String] = []
+var dialog_page := 0
+var dialog_queue: Array[Dictionary] = []
+var _dialog_consumed_frame := -1
 var select_active := false
 var character_open := false
 var diary_open := false
@@ -279,7 +283,7 @@ func _build_prompts() -> void:
 	tutorial_panel.position = Vector2(74, 218)
 	tutorial_panel.size = Vector2(332, 16)
 	tutorial_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tutorial_panel.add_theme_stylebox_override("panel", _style(Color(0.04, 0.03, 0.025, 0.92), Color(0.72, 0.56, 0.3, 0.72)))
+	tutorial_panel.add_theme_stylebox_override("panel", _style(Color(0.04, 0.03, 0.025, 0.35), Color(0.72, 0.56, 0.3, 0.45)))
 	tutorial_panel.visible = false
 	root.add_child(tutorial_panel)
 	tutorial_label = _label("", 6, Color(0.96, 0.9, 0.74))
@@ -294,7 +298,7 @@ func _build_prompts() -> void:
 	notice_panel.position = Vector2(110, 51)
 	notice_panel.size = Vector2(260, 20)
 	notice_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	notice_panel.add_theme_stylebox_override("panel", _style(Color(0.035, 0.025, 0.02, 0.94), Color(0.82, 0.58, 0.24, 0.8)))
+	notice_panel.add_theme_stylebox_override("panel", _style(Color(0.035, 0.025, 0.02, 0.35), Color(0.82, 0.58, 0.24, 0.45)))
 	notice_panel.visible = false
 	root.add_child(notice_panel)
 	notice_label = _label("", 7, Color(1.0, 0.87, 0.55))
@@ -398,8 +402,9 @@ func _build_banner() -> void:
 func _build_dialog() -> void:
 	dialog_panel = Panel.new()
 	dialog_panel.name = "DialogPanel"
-	dialog_panel.position = Vector2(80, 176)
+	dialog_panel.position = Vector2(80, 216)
 	dialog_panel.size = Vector2(320, 43)
+	dialog_panel.z_index = 40
 	dialog_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	dialog_panel.add_theme_stylebox_override("panel", _style(Color(0.035, 0.028, 0.022, 0.98), Color(0.72, 0.53, 0.25), 3))
 	dialog_panel.visible = false
@@ -407,18 +412,18 @@ func _build_dialog() -> void:
 	dialog_title = _label("", 7, Color(1.0, 0.76, 0.36))
 	dialog_title.name = "DialogTitle"
 	dialog_title.position = Vector2(8, 4)
-	dialog_title.size = Vector2(304, 10)
+	dialog_title.size = Vector2(257, 10)
 	dialog_panel.add_child(dialog_title)
 	dialog_body = _label("", 6, Color(0.94, 0.9, 0.82))
 	dialog_body.name = "DialogBody"
 	dialog_body.position = Vector2(8, 15)
-	dialog_body.size = Vector2(304, 18)
+	dialog_body.size = Vector2(257, 25)
 	dialog_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dialog_panel.add_child(dialog_body)
 	dialog_button = _button("继续", 6)
 	dialog_button.name = "DialogContinue"
-	dialog_button.position = Vector2(273, 31)
-	dialog_button.size = Vector2(42, 12)
+	dialog_button.position = Vector2(273, 8)
+	dialog_button.size = Vector2(42, 31)
 	dialog_button.custom_minimum_size = Vector2(42, 12)
 	dialog_button.pressed.connect(close_dialog)
 	dialog_panel.add_child(dialog_button)
@@ -535,7 +540,7 @@ func _build_center_tip() -> void:
 	center_tip_panel.size = Vector2(360, 64)
 	center_tip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center_tip_panel.z_index = 18
-	center_tip_panel.add_theme_stylebox_override("panel", _style(Color(0.035, 0.03, 0.025, 0.94), Color(0.82, 0.62, 0.3, 0.9), 3))
+	center_tip_panel.add_theme_stylebox_override("panel", _style(Color(0.035, 0.03, 0.025, 0.35), Color(0.82, 0.62, 0.3, 0.45), 3))
 	center_tip_panel.visible = false
 	root.add_child(center_tip_panel)
 	center_tip_title = _label("", 9, Color(1.0, 0.84, 0.48))
@@ -554,6 +559,8 @@ func _build_center_tip() -> void:
 
 func show_center_tip(title: String, body: String, duration: float = 4.2) -> void:
 	if center_tip_panel == null:
+		return
+	if center_tip_panel.visible and center_tip_title.text == title and center_tip_body.text == body:
 		return
 	if _center_tip_tween != null and _center_tip_tween.is_valid():
 		_center_tip_tween.kill()
@@ -584,6 +591,8 @@ func show_tutorial(text: String) -> void:
 
 
 func show_interaction(text: String) -> void:
+	if dialog_active:
+		return
 	interaction_label.text = text
 	interaction_label.visible = not text.is_empty()
 
@@ -617,6 +626,8 @@ func show_notice(text: String, duration: float = 2.4) -> void:
 
 
 func show_banner(title: String, subtitle: String = "", duration: float = 2.4) -> void:
+	if banner_label.visible and banner_label.text == title and banner_subtitle.text == subtitle:
+		return
 	banner_label.text = title
 	banner_subtitle.text = subtitle
 	banner_label.visible = true
@@ -639,8 +650,31 @@ func show_banner(title: String, subtitle: String = "", duration: float = 2.4) ->
 func show_dialog(speaker: String, text: String) -> void:
 	if death_open:
 		return
+	var clean := text.strip_edges()
+	if clean.is_empty():
+		return
+	if dialog_active:
+		if dialog_title.text == speaker and dialog_body.text == clean:
+			return
+		if not dialog_queue.is_empty():
+			var last: Dictionary = dialog_queue[dialog_queue.size() - 1]
+			if str(last.get("speaker", "")) == speaker and str(last.get("text", "")) == clean:
+				return
+		dialog_queue.append({"speaker": speaker, "text": clean})
+		return
+	_begin_dialog(speaker, clean)
+
+
+func _begin_dialog(speaker: String, text: String) -> void:
+	show_interaction("")
+	if center_tip_panel != null:
+		center_tip_panel.visible = false
+		if _center_tip_tween != null and _center_tip_tween.is_valid():
+			_center_tip_tween.kill()
+	dialog_pages = _dialog_pages_for(text)
+	dialog_page = 0
 	dialog_title.text = speaker
-	dialog_body.text = text
+	dialog_body.text = dialog_pages[0]
 	dialog_panel.visible = true
 	dialog_active = true
 	dialog_button.focus_mode = Control.FOCUS_ALL
@@ -649,14 +683,52 @@ func show_dialog(speaker: String, text: String) -> void:
 		player.call("set_input_locked", true)
 
 
+func dialog_blocks_input() -> bool:
+	return dialog_active or _dialog_consumed_frame == Engine.get_process_frames()
+
+
 func close_dialog() -> void:
 	if not dialog_active:
 		return
+	_dialog_consumed_frame = Engine.get_process_frames()
+	dialog_page += 1
+	if dialog_page < dialog_pages.size():
+		dialog_body.text = dialog_pages[dialog_page]
+		return
 	dialog_active = false
 	dialog_panel.visible = false
+	if not dialog_queue.is_empty():
+		var next: Dictionary = dialog_queue.pop_front()
+		_begin_dialog(str(next.get("speaker", "")), str(next.get("text", "")))
+		return
 	if player != null and not select_active and not character_open and not death_open:
 		player.call("set_input_locked", false)
 	dialog_finished.emit()
+
+
+func _dialog_pages_for(text: String) -> Array[String]:
+	var pages: Array[String] = []
+	var remaining := text.replace("\n", " ").strip_edges()
+	var max_chars := 100
+	while remaining.length() > max_chars:
+		var cut := -1
+		for i in range(max_chars, maxi(max_chars - 36, 1), -1):
+			if _is_dialog_break(remaining[i - 1]):
+				cut = i
+				break
+		if cut <= 0:
+			cut = max_chars
+		pages.append(remaining.substr(0, cut).strip_edges())
+		remaining = remaining.substr(cut).strip_edges()
+	if not remaining.is_empty():
+		pages.append(remaining)
+	if pages.is_empty():
+		pages.append("")
+	return pages
+
+
+func _is_dialog_break(ch: String) -> bool:
+	return "。！？；…，、,.!?;:".contains(ch)
 
 
 func open_profession_select(current_id: String = "", allow_cancel: bool = false) -> void:
@@ -886,6 +958,10 @@ func _on_health_changed(current: int, maximum: int) -> void:
 func _on_player_died() -> void:
 	if death_open:
 		return
+	if dialog_active:
+		dialog_active = false
+		dialog_panel.visible = false
+		dialog_queue.clear()
 	death_open = true
 	death_overlay.visible = true
 	if player != null:

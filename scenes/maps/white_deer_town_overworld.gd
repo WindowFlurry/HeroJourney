@@ -37,19 +37,16 @@ func on_scene_ready() -> void:
 		elif Global.final_route_unlocked:
 			set_objective("前往白鹿镇码头，乘船前往最终岛")
 			set_tutorial("雷达已选中：航行时按 F 扫描主岛与最终岛")
-			show_tip_later("最终航线", "去镇右下方的白鹿镇码头上船。航行时按 F 使用龙潮雷达。", 3.2)
 		else:
 			set_objective("回公会向米拉复命")
 			set_tutorial("三座誓火已经共鸣")
-			show_tip_later("三碑共鸣", "回公会找米拉，领取龙潮雷达并解锁最终航线。", 3.2)
 	else:
 		set_objective("前往冒险者公会，与米拉交谈")
-		set_tutorial("白鹿镇是白鹿地区的冒险者枢纽，公会位于镇中")
+		set_tutorial("")
 	hud.call("show_banner", "白鹿镇", "序章 · 灰杉村的黎明 已完成", 3.0)
-	if not Global.guild_registered:
-		show_tip_later("白鹿镇 · 公会", "先找米拉登记，再选择三处誓火。公会位于镇中。", 3.2)
-	elif QuestSystem.chapter_states.get("chapter_2", "locked") == "active" and QuestSystem.guardian_completed_count() < 3:
-		show_tip_later("三碑调查", "白桦林地、失誓修道院、赤烬海岸顺序自由。击败 Boss 并点燃石碑后回公会。", 3.2)
+	if not Global.guild_registered and not Global.white_deer_intro_seen:
+		Global.white_deer_intro_seen = true
+		hud.call("show_dialog", "旁白", "白鹿镇是白鹿地区的冒险者枢纽。先去镇中的公会找米拉登记，再选择三处誓火。")
 	SaveGame.save_game("白鹿镇")
 
 

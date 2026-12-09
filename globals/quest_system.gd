@@ -555,7 +555,6 @@ func _talk_to_mira(hud: Node) -> void:
 		)
 		if hud != null:
 			hud.call("set_objective", "前往白鹿镇码头，乘船前往最终岛")
-			hud.call("show_center_tip", "最终航线", "雷达已入手。去白鹿镇码头按 F 上船，航行时按 F 扫描。", 4.8)
 		return
 	if Global.valos_defeated and not ending_complete:
 		ending_complete = true

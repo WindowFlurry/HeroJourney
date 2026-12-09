@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://scenes/prologue/training_dummy.tscn" id="9_dummy"]
 [ext_resource type="Script" path="res://scenes/visual/grayfir_visuals.gd" id="10_visuals"]
 [ext_resource type="Script" path="res://scenes/visual/scenery_mood.gd" id="11_mood"]
+[ext_resource type="Texture2D" path="res://graphics/characters/npc_gareth.png" id="12_gareth_npc"]
 
 [sub_resource type="RectangleShape2D" id="RectTop"]
 size = Vector2(960, 24)
@@ -95,7 +96,8 @@ z_index = 11
 npc_id = "gareth"
 display_name = "加雷斯"
 label_text = "加雷斯爵士"
-tint = Color(0.82, 0.78, 0.62, 1)
+sprite_texture = ExtResource("12_gareth_npc")
+tint = Color(1, 1, 1, 1)
 
 [node name="TrainingDummy" parent="World" instance=ExtResource("9_dummy")]
 position = Vector2(646, 318)

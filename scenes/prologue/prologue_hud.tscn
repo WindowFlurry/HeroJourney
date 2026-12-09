@@ -743,18 +743,19 @@ horizontal_alignment = 1
 
 [node name="DialogPanel" type="Panel" parent="Root" unique_id=1994770608]
 visible = false
+z_index = 40
 layout_mode = 0
 offset_left = 80.0
-offset_top = 176.0
+offset_top = 216.0
 offset_right = 400.0
-offset_bottom = 219.0
+offset_bottom = 259.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_uvevw")
 
 [node name="DialogTitle" type="Label" parent="Root/DialogPanel" unique_id=133108464]
 layout_mode = 0
 offset_left = 8.0
 offset_top = 4.0
-offset_right = 312.0
+offset_right = 265.0
 offset_bottom = 27.0
 theme_override_colors/font_color = Color(1, 0.76, 0.36, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
@@ -766,8 +767,8 @@ theme_override_font_sizes/font_size = 7
 layout_mode = 0
 offset_left = 8.0
 offset_top = 15.0
-offset_right = 312.0
-offset_bottom = 38.0
+offset_right = 265.0
+offset_bottom = 40.0
 theme_override_colors/font_color = Color(0.94, 0.9, 0.82, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
 theme_override_constants/outline_size = 2
@@ -779,9 +780,9 @@ autowrap_mode = 3
 custom_minimum_size = Vector2(42, 12)
 layout_mode = 0
 offset_left = 273.0
-offset_top = 31.0
+offset_top = 8.0
 offset_right = 315.0
-offset_bottom = 62.0
+offset_bottom = 39.0
 theme_override_colors/font_color = Color(0.96, 0.9, 0.76, 1)
 theme_override_colors/font_hover_color = Color(1, 0.82, 0.38, 1)
 theme_override_fonts/font = SubResource("SystemFont_6uqkx")

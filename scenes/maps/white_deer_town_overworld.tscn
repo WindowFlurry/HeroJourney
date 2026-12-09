@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/quests/quest_npc.tscn" id="8_questnpc"]
 [ext_resource type="Script" path="res://scenes/visual/white_deer_visuals.gd" id="9_visuals"]
 [ext_resource type="Script" path="res://scenes/visual/scenery_mood.gd" id="10_mood"]
+[ext_resource type="Texture2D" path="res://graphics/characters/npc_mira.png" id="11_mira_npc"]
 
 [sub_resource type="RectangleShape2D" id="top_bound"]
 size = Vector2(960, 24)
@@ -103,7 +104,8 @@ z_index = 11
 npc_id = "mira"
 display_name = "米拉"
 label_text = "公会接待员 米拉"
-tint = Color(0.68, 0.78, 1, 1)
+sprite_texture = ExtResource("11_mira_npc")
+tint = Color(1, 1, 1, 1)
 
 [node name="Player" type="CharacterBody2D" parent="." groups=["Player"] instance=ExtResource("2_player")]
 z_index = 10

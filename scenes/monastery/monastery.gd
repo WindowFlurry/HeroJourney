@@ -16,7 +16,7 @@ const DEAD_TREE: Texture2D = preload("res://graphics/monastery/dead_tree.png")
 const RUBBLE: Texture2D = preload("res://graphics/monastery/rubble.png")
 const RELIQUARY: Texture2D = preload("res://graphics/monastery/reliquary.png")
 const GLOW: Texture2D = preload("res://graphics/fx/glow_white.png")
-const ESCORT_SHEET: Texture2D = preload("res://graphics/monastery/escort_keeper_sheet.png")
+const ESCORT_SHEET: Texture2D = preload("res://graphics/characters/npc_elaine_sheet.png")
 const ESCORT_KEEPER_SCRIPT: Script = preload("res://scenes/monastery/escort_keeper.gd")
 const POND: Texture2D = preload("res://scenes/lookdev/assets/pond_water.png")
 const FLOWER: Texture2D = preload("res://graphics/trees/white_birch/white_birch_flower.png")
@@ -139,8 +139,6 @@ func on_scene_ready() -> void:
 	bell_defense_timer = BELL_DEFENSE_TIME
 	_build_bell_event()
 	hud.call("show_banner", "失誓修道院", "雾中的墓园与失誓者", 2.8)
-	if not Global.monastery_right_seal and not Global.monastery_chapel_open:
-		show_tip_later("失誓修道院", "钟楼顺序：中 → 左 → 右。守钟时留在房间内 35 秒，离开会失败。", 3.2)
 	refresh_objective()
 	SaveGame.save_game("失誓修道院")
 	if Global.second_stele_lit:
@@ -1008,7 +1006,7 @@ func _build_return_gate() -> void:
 	var gate := Node2D.new()
 	gate.set_script(RETURN_GATE_SCRIPT)
 	gate.position = RETURN_POS
-	gate.set("label_text", "返回白鹿镇")
+	gate.set("label_text", "返回白鹿镇 · 130失誓朝圣路")
 	gate.set("interactive", false)
 	objects.add_child(gate)
 
@@ -1169,7 +1167,7 @@ func on_scene_process(delta: float) -> void:
 		return
 
 	if player.global_position.distance_to(RETURN_POS) <= 40.0:
-		hud.call("show_interaction", "%s 返回白鹿镇" % interact_text)
+		hud.call("show_interaction", "%s 返回白鹿镇 · 130失誓朝圣路" % interact_text)
 		if Input.is_action_just_pressed("interact"):
 			Global.return_to_white_deer_town()
 		return
@@ -1255,17 +1253,17 @@ func _create_escort() -> void:
 	escort_sprite.hframes = 4
 	escort_sprite.vframes = 1
 	escort_sprite.frame = 0
-	escort_sprite.position = Vector2(0, -24)
-	escort_sprite.scale = Vector2(1.5, 1.5)
-	escort_sprite.modulate = Color(1.0, 0.94, 0.82, 1.0)
+	escort_sprite.position = Vector2(0, -16)
+	escort_sprite.scale = Vector2(1.0, 1.0)
+	escort_sprite.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	escort_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	escort_sprite.z_index = 1
 	escort_npc.add_child(escort_sprite)
 
 	var glow := Sprite2D.new()
 	glow.texture = GLOW
-	glow.position = Vector2(0, -24)
-	glow.scale = Vector2(2.4, 2.4)
+	glow.position = Vector2(9, -9)
+	glow.scale = Vector2(1.2, 1.2)
 	glow.modulate = Color(0.78, 0.58, 0.26, 0.20)
 	glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	glow.z_index = 0
@@ -1273,7 +1271,7 @@ func _create_escort() -> void:
 
 	escort_label = Label.new()
 	escort_label.text = "守墓人 伊莲"
-	escort_label.position = Vector2(-60, -98)
+	escort_label.position = Vector2(-60, -62)
 	escort_label.size = Vector2(120, 16)
 	escort_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	escort_label.add_theme_font_override("font", hud.ui_font)
@@ -1286,14 +1284,14 @@ func _create_escort() -> void:
 	escort_npc.add_child(escort_label)
 
 	escort_bar_bg = ColorRect.new()
-	escort_bar_bg.position = Vector2(-25, -82)
+	escort_bar_bg.position = Vector2(-25, -46)
 	escort_bar_bg.size = Vector2(50, 6)
 	escort_bar_bg.color = Color(0.12, 0.07, 0.06, 0.92)
 	escort_bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	escort_bar_bg.z_index = 20
 	escort_npc.add_child(escort_bar_bg)
 	escort_bar_fill = ColorRect.new()
-	escort_bar_fill.position = Vector2(-23, -80)
+	escort_bar_fill.position = Vector2(-23, -44)
 	escort_bar_fill.size = Vector2(46, 2)
 	escort_bar_fill.color = Color(0.82, 0.36, 0.24, 1.0)
 	escort_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1318,9 +1316,7 @@ func _start_escort() -> void:
 	escort_npc.add_to_group("EscortTarget")
 	hud.call("clear_interaction")
 	hud.call("show_banner", "守墓人的请求", "护送伊莲到东侧钟楼庭院；未完成前大门不会开启", 2.8)
-	hud.call("show_notice", "伊莲：钟声把亡者惊醒了……请护送我到东侧钟楼庭院。别离我太远。", 5.0)
-	if hud.has_method("show_center_tip"):
-		hud.call("show_center_tip", "护送路线", "西侧回廊花园 → 中殿 → 东侧钟楼庭院。保持在伊莲 120 步内。", 4.6)
+	hud.call("show_dialog", "伊莲", "钟声把亡者惊醒了……请护送我到东侧钟楼庭院。沿西侧回廊经中殿前往，别离我超过 120 步。")
 	refresh_objective()
 
 

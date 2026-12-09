@@ -371,6 +371,11 @@ func _prepare_state(profession: String, spawn: Vector2, map_id: String) -> void:
 	Global.prologue_started = true
 	Global.prologue_completed = true
 	Global.prologue_intro_seen = true
+	Global.white_deer_intro_seen = true
+	Global.birch_intro_seen = true
+	Global.sea_route_intro_seen = true
+	Global.coast_intro_seen = true
+	Global.sacred_valley_intro_seen = true
 	Global.gareth_talked = true
 	Global.tutorial_attack_done = true
 	Global.tutorial_skill_done = true

@@ -71,6 +71,11 @@ var boss_defeated := false
 var prologue_started := false
 var prologue_completed := false
 var prologue_intro_seen := false
+var white_deer_intro_seen := false
+var birch_intro_seen := false
+var sea_route_intro_seen := false
+var coast_intro_seen := false
+var sacred_valley_intro_seen := false
 var player_title := ""
 var gareth_talked := false
 var profession := ""
@@ -152,14 +157,14 @@ func return_to_white_deer_town() -> void:
 		current_path = get_tree().current_scene.scene_file_path
 	match current_path:
 		"res://scenes/maps/birch_woodland_overworld.tscn":
-			target = "res://scenes/maps/white_deer_town_overworld.tscn"
-			spawn_id = "from_birch"
+			target = "res://scenes/maps/route_120_overworld.tscn"
+			spawn_id = "south"
 		"res://scenes/maps/oathbreak_abbey_overworld.tscn", "res://scenes/monastery/monastery.tscn":
-			target = "res://scenes/maps/white_deer_town_overworld.tscn"
-			spawn_id = "from_monastery"
+			target = "res://scenes/maps/route_130_overworld.tscn"
+			spawn_id = "north"
 		"res://scenes/maps/red_ash_coast_overworld.tscn", "res://scenes/coast/coast.tscn":
-			target = "res://scenes/maps/white_deer_town_overworld.tscn"
-			spawn_id = "from_coast"
+			target = "res://scenes/maps/route_140_overworld.tscn"
+			spawn_id = "east"
 		"res://scenes/maps/ember_crown_island_overworld.tscn":
 			target = "res://scenes/maps/red_ash_coast_overworld.tscn"
 			spawn_id = "east"
@@ -476,6 +481,11 @@ func apply_save_data(data: Dictionary) -> void:
 		prologue_started = bool(flags.get("prologue_started", false))
 		prologue_completed = bool(flags.get("prologue_completed", false))
 		prologue_intro_seen = bool(flags.get("prologue_intro_seen", false))
+		white_deer_intro_seen = bool(flags.get("white_deer_intro_seen", false))
+		birch_intro_seen = bool(flags.get("birch_intro_seen", false))
+		sea_route_intro_seen = bool(flags.get("sea_route_intro_seen", false))
+		coast_intro_seen = bool(flags.get("coast_intro_seen", false))
+		sacred_valley_intro_seen = bool(flags.get("sacred_valley_intro_seen", false))
 		player_title = str(flags.get("player_title", ""))
 		gareth_talked = bool(flags.get("gareth_talked", false))
 		profession = str(flags.get("profession", ""))
@@ -600,6 +610,11 @@ func reset_state() -> void:
 	prologue_started = false
 	prologue_completed = false
 	prologue_intro_seen = false
+	white_deer_intro_seen = false
+	birch_intro_seen = false
+	sea_route_intro_seen = false
+	coast_intro_seen = false
+	sacred_valley_intro_seen = false
 	player_title = ""
 	gareth_talked = false
 	profession = ""

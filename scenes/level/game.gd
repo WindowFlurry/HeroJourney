@@ -72,8 +72,9 @@ func _ready() -> void:
 		return
 	_build_level_quests()
 	var hud := get_tree().get_first_node_in_group("HUD")
-	if hud != null:
-		hud.call("show_center_tip", "白桦林地", "修桥需要三份建材；戴上烬符才能穿过浓雾。Boss 会在雾散后出现。", 5.0)
+	if hud != null and not Global.birch_intro_seen:
+		Global.birch_intro_seen = true
+		hud.call("show_dialog", "旁白", "修桥需要三份建材。戴上烬符才能穿过浓雾；雾散之后，灰袍守林人会出现。")
 	SaveGame.save_game("白桦林地")
 
 
@@ -81,7 +82,7 @@ func _build_return_gate() -> void:
 	var gate := Node2D.new()
 	gate.set_script(TOWN_RETURN_GATE_SCRIPT)
 	gate.position = Vector2(40, 90)
-	gate.set("label_text", "返回白鹿镇")
+	gate.set("label_text", "返回白鹿镇 · 120白桦径")
 	objects.add_child(gate)
 
 

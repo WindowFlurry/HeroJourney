@@ -30,8 +30,7 @@ func on_scene_ready() -> void:
 	set_objective("击败%s" % FINAL_BOSS_NAME)
 	set_tutorial("最终决战 · 借黑曜石柱躲避爪击与龙焰")
 	hud.call("show_banner", "烬冠岛 · 龙巢", "赤冠之龙瓦洛斯的最后一战", 3.0)
-	hud.call("show_notice", "龙骨上的余温还没散。瓦洛斯就在黑曜石祭坛前。", 4.0)
-	show_tip_later("最终决战", "利用黑曜石柱躲避爪击、龙焰和根刺。岛屿边缘有空气墙，瓦洛斯不会因距离回血。", 3.2)
+	hud.call("show_dialog", "旁白", "龙骨上的余温还没散，瓦洛斯就在黑曜石祭坛前。利用黑曜石柱躲避爪击、龙焰和根刺；岛屿边缘有空气墙，他不会因距离回血。")
 	SaveGame.save_game("烬冠岛")
 
 
