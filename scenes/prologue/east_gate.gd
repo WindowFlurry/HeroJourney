@@ -68,11 +68,11 @@ func start_assault() -> void:
 	player.call("set_input_locked", true)
 	hud.call("set_attack_tint", true)
 	hud.call("show_banner", "灰杉村遇袭", "赤色龙焰照亮了东门", 1.7)
-	show_tip_later("守村战", "两波翼蜥；第二波会出现精英。观察红橙色预警，及时走位，用武器特技反击。", 1.9)
 	Sfx.play("danger", 0.7, 0.0)
 	set_objective("击退第一波翼蜥")
 	set_tutorial("观察红橙色预警，及时走位；用武器特技反击")
-	await get_tree().create_timer(1.7).timeout
+	hud.call("show_dialog", "旁白", "两波翼蜥，第二波会出现精英。观察红橙色预警，及时走位，用武器特技反击。")
+	await hud.dialog_finished
 	if active_generation != generation or transitioning:
 		return
 	player.call("set_input_locked", false)

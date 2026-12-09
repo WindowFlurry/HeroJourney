@@ -38,7 +38,10 @@ func on_scene_process(delta: float) -> void:
 	gate_notice_cooldown = maxf(gate_notice_cooldown - delta, 0.0)
 	if player.global_position.x >= 905.0:
 		if QuestSystem.quest_state("C1-MQ03") == "completed":
-			travel_to(EAST_GATE_SCENE)
+			if Global.east_gate_cleared:
+				travel_to(ROUTE_110, "grayfir")
+			else:
+				travel_to(EAST_GATE_SCENE)
 		else:
 			player.global_position.x = 896.0
 			if gate_notice_cooldown <= 0.0:
@@ -73,7 +76,6 @@ func _on_dialog_finished() -> void:
 	intro_active = false
 	Global.prologue_intro_seen = true
 	player.call("set_input_locked", false)
-	hud.call("show_center_tip", "灰杉村 · 目标", "先去村庄中段找加雷斯爵士。他会告诉你誓约与东门的事。", 4.6)
 	_refresh_story_objective()
 	SaveGame.save_game("灰杉村")
 
@@ -93,7 +95,7 @@ func _refresh_story_objective() -> void:
 	elif not Global.prologue_chest_opened:
 		set_tutorial("打开训练场东侧的新手补给箱")
 	else:
-		set_tutorial("沿村庄道路向东前往东门")
+		set_tutorial("沿 110 灰鹿古道前往白鹿镇" if Global.east_gate_cleared else "沿村庄道路向东前往东门")
 
 
 func on_after_revive() -> void:

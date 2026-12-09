@@ -237,7 +237,9 @@ func on_scene_ready() -> void:
 	_apply_progress_visuals()
 	_build_return_gate()
 	hud.call("show_banner", "赤烬海岸", "赤潮与灰烬的边境", 2.8)
-	show_tip_later("赤烬海岸", "先找回灯塔透镜，再校准崖顶、海蚀洞、沉船三面铜镜。低潮时可进入沉船。", 3.2)
+	if not Global.coast_intro_seen:
+		Global.coast_intro_seen = true
+		hud.call("show_dialog", "旁白", "先找回灯塔透镜，再校准崖顶、海蚀洞、沉船三面铜镜。低潮时可以进入沉船。")
 	refresh_objective()
 	SaveGame.save_game("赤烬海岸")
 	if Global.third_stele_lit:
@@ -421,7 +423,7 @@ func _build_return_gate() -> void:
 	var gate_node := Node2D.new()
 	gate_node.set_script(RETURN_GATE_SCRIPT)
 	gate_node.position = RETURN_POS
-	gate_node.set("label_text", "返回白鹿镇")
+	gate_node.set("label_text", "返回白鹿镇 · 140赤烬驿道")
 	gate_node.set("interactive", false)
 	objects.add_child(gate_node)
 
@@ -1385,7 +1387,7 @@ func on_scene_process(delta: float) -> void:
 	var interact_text := "[%s]" % Settings.binding_text("interact")
 
 	if player.global_position.distance_to(RETURN_POS) <= 40.0:
-		hud.call("show_interaction", "%s 返回白鹿镇" % interact_text)
+		hud.call("show_interaction", "%s 返回白鹿镇 · 140赤烬驿道" % interact_text)
 		if Input.is_action_just_pressed("interact"):
 			Global.return_to_white_deer_town()
 		return

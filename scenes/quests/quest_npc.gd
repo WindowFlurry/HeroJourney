@@ -4,6 +4,7 @@ extends Node2D
 @export var display_name := ""
 @export var label_text := ""
 @export var tint := Color.WHITE
+@export var sprite_texture: Texture2D
 
 var player
 var hud
@@ -16,6 +17,8 @@ func _ready() -> void:
 	add_to_group("QuestNPCs")
 	var sprite := get_node_or_null("Sprite2D") as Sprite2D
 	if sprite != null:
+		if sprite_texture != null:
+			sprite.texture = sprite_texture
 		sprite.modulate = tint
 		sprite.visible = npc_id not in ["profession_stone", "supply_chest"]
 	marker = Label.new()
@@ -42,6 +45,17 @@ func _process(_delta: float) -> void:
 	if hud == null or not is_instance_valid(hud):
 		hud = get_tree().get_first_node_in_group("HUD")
 	if player == null or hud == null:
+		return
+	var dialog_blocking := false
+	if hud != null:
+		if hud.has_method("dialog_blocks_input"):
+			dialog_blocking = bool(hud.call("dialog_blocks_input"))
+		else:
+			dialog_blocking = bool(hud.get("dialog_active"))
+	if dialog_blocking:
+		if was_near:
+			hud.call("clear_interaction")
+			was_near = false
 		return
 	var promotable := npc_id == "mira" and QuestSystem.is_promotion_available()
 	if promotable != was_promotable:

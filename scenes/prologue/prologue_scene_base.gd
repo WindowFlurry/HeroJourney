@@ -68,6 +68,9 @@ func _process(delta: float) -> void:
 	if modal_open:
 		hud.call("clear_interaction")
 		return
+	if hud.has_method("dialog_blocks_input") and bool(hud.call("dialog_blocks_input")):
+		hud.call("clear_interaction")
+		return
 	on_scene_process(delta)
 
 

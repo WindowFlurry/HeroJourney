@@ -70,6 +70,16 @@
 
 实现文件：`scenes/prologue/east_gate.tscn`、`scenes/visual/east_gate_visuals.gd`、`scenes/visual/assets/east_gate/*`；未改 `east_gate.gd`、碰撞、波次、触发和存档。
 
+## NPC 正面设定与实装（2026-12-09）
+
+米拉、加雷斯爵士、伊莲的正面设计图与游戏内精灵已实装：
+
+- 设定图：`docs/visual/concept/npc_front/`（单页 + 总览，48×64 设计网格）
+- 实机精灵：`graphics/characters/npc_mira.png`、`npc_gareth.png`、`npc_elaine_sheet.png`
+- 实机截图：`docs/visual/captures/npc_mira_after.png`（白鹿镇公会）、`npc_gareth_after.png`（灰杉村）、`npc_gareth_house_after.png`（加雷斯屋内）、`npc_elaine_after.png`（修道院护送）
+- `quest_npc.gd` 新增 `sprite_texture` 导出字段，NPC 不再共用主角帧；NPC 精灵统一为主角尺度（0.75× → 1×），伊莲由 32×48@1.5× 改为同帧内的紧凑身形 @1×，名字/血条位置同步上移。
+- 生成脚本：`pixel-art/npc_designs/build.py`（设定图）、`build_game_sprites.py`（实机精灵）。
+
 ## 目录整理
 
 - 旧概念图统一归档到 `docs/visual/concept/archive/`；本文旧链接已加 `archive/`。
