@@ -82,6 +82,9 @@ func _physics_process(delta: float) -> void:
 	var wall_hit := get_world_2d().direct_space_state.intersect_ray(query)
 	if not wall_hit.is_empty():
 		global_position = wall_hit.position
+		var wall_runtime = _get_skill_runtime()
+		if wall_runtime != null and is_instance_valid(wall_runtime):
+			wall_runtime.call("on_projectile_wall", _get_source_skill_id())
 		_finish(wall_hit.position)
 		return
 	global_position = next_position
@@ -104,6 +107,8 @@ func _check_enemies() -> void:
 	for node in get_tree().get_nodes_in_group("Enemies"):
 		var enemy := node as Node2D
 		if enemy == null or enemy.is_queued_for_deletion():
+			continue
+		if not enemy.has_method("take_damage") and not enemy.has_method("take_damage_from"):
 			continue
 		var multiplier := 1.0
 		if enemy.has_method("hit_test_projectile"):
@@ -144,10 +149,16 @@ func _damage_enemy(enemy: Node2D, multiplier: float = 1.0) -> void:
 		return
 	hit_targets[id] = true
 	var final_damage := maxi(1, int(round(float(damage) * multiplier)))
+	var runtime = _get_skill_runtime()
+	var source_id := _get_source_skill_id()
+	if runtime != null and is_instance_valid(runtime):
+		final_damage = int(runtime.call("get_projectile_damage", source_id, enemy, final_damage))
 	if enemy.has_method("take_damage_from"):
 		enemy.call("take_damage_from", final_damage, global_position)
 	else:
 		enemy.call("take_damage", final_damage)
+	if runtime != null and is_instance_valid(runtime):
+		runtime.call("on_projectile_hit", source_id, enemy, final_damage)
 
 
 func _explode() -> void:
@@ -159,6 +170,8 @@ func _explode() -> void:
 		for node in get_tree().get_nodes_in_group("Enemies"):
 			var enemy := node as Node2D
 			if enemy == null or enemy.is_queued_for_deletion():
+				continue
+			if not enemy.has_method("take_damage") and not enemy.has_method("take_damage_from"):
 				continue
 			var multiplier := 1.0
 			if enemy.has_method("hit_test_projectile"):
@@ -194,6 +207,19 @@ func _spawn_split() -> void:
 			"setup_friendly", direction.rotated(offset), 135.0, split_damage,
 			projectile_color, 3.0, false, "orb"
 		)
+		var runtime = _get_skill_runtime()
+		if runtime != null:
+			child.set_meta("skill_runtime", runtime)
+		if has_meta("source_skill_id"):
+			child.set_meta("source_skill_id", _get_source_skill_id())
+
+
+func _get_skill_runtime():
+	return get_meta("skill_runtime") if has_meta("skill_runtime") else null
+
+
+func _get_source_skill_id() -> String:
+	return str(get_meta("source_skill_id")) if has_meta("source_skill_id") else ""
 
 
 func _finish(at_position: Vector2) -> void:

@@ -11,13 +11,17 @@ const ACTIONS := [
 	{"action": "down", "label": "移动下"},
 	{"action": "action", "label": "攻击"},
 	{"action": "run", "label": "疾跑"},
-	{"action": "dash", "label": "职业技能"},
+	{"action": "skill_1", "label": "技能 1"},
+	{"action": "skill_2", "label": "技能 2"},
+	{"action": "skill_3", "label": "技能 3"},
+	{"action": "skill_4", "label": "技能 4"},
 	{"action": "weapon_skill", "label": "武器特技"},
 	{"action": "interact", "label": "交互 / 拾取"},
 	{"action": "character_menu", "label": "角色 / 背包"},
 	{"action": "use_herb", "label": "使用草药"},
 	{"action": "craft", "label": "打开制作"},
 	{"action": "quest_log", "label": "任务日志"},
+	{"action": "skill_exchange", "label": "技能兑换"},
 	{"action": "weapon_1", "label": "武器 1"},
 	{"action": "weapon_2", "label": "武器 2"},
 	{"action": "weapon_3", "label": "武器 3"},
@@ -48,11 +52,21 @@ func _ensure_sfx_bus() -> void:
 
 
 func _ensure_default_actions() -> void:
+	_ensure_empty_action("dash")
 	_ensure_key_action("pause", KEY_ESCAPE)
-	_ensure_key_action("dash", KEY_Z)
+	_ensure_key_action("skill_1", KEY_Z)
+	_ensure_key_action("skill_2", KEY_X)
+	_ensure_key_action("skill_3", KEY_C)
+	_ensure_key_action("skill_4", KEY_V)
 	_ensure_key_action("character_menu", KEY_E)
 	_ensure_key_action("quest_log", KEY_J)
+	_ensure_key_action("skill_exchange", KEY_K)
 	_ensure_mouse_action("weapon_skill", MOUSE_BUTTON_RIGHT)
+
+
+func _ensure_empty_action(action: StringName) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
 
 
 func _ensure_key_action(action: StringName, keycode: Key) -> void:
@@ -96,6 +110,18 @@ func _load_settings() -> void:
 			if ev != null:
 				InputMap.action_erase_events(action)
 				InputMap.action_add_event(action, ev)
+	_migrate_legacy_dash_binding()
+
+
+func _migrate_legacy_dash_binding() -> void:
+	if _config.has_section_key("bindings", "skill_1") or not _config.has_section_key("bindings", "dash"):
+		return
+	var saved = _config.get_value("bindings", "dash", null)
+	if saved is Dictionary:
+		var ev := _deserialize_event(saved)
+		if ev != null:
+			InputMap.action_erase_events("skill_1")
+			InputMap.action_add_event("skill_1", ev)
 
 
 func _save_settings() -> void:

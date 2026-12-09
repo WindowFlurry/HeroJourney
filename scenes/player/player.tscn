@@ -6,6 +6,7 @@
 [ext_resource type="AudioStream" uid="uid://dff6xghytlqqh" path="res://audio/step.mp3" id="6_75vfm"]
 [ext_resource type="Texture2D" uid="uid://bth80tqc1rmo4" path="res://graphics/fx/glow_white.png" id="7_heal_glow"]
 [ext_resource type="Texture2D" uid="uid://g7lgrcwk4hnr" path="res://graphics/fx/heal_plus.png" id="8_heal_plus"]
+[ext_resource type="Script" path="res://scenes/player/skill_runtime.gd" id="9_skill_runtime"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_yewv4"]
 radius = 5.0
@@ -947,6 +948,9 @@ parameters/ToolStateMachine/hoe/blend_position = Vector2(-0.536646, -0.652174)
 parameters/ToolStateMachine/water/blend_position = Vector2(0, 0)
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=694490482]
+
+[node name="SkillRuntime" type="Node" parent="." unique_id=1149075119]
+script = ExtResource("9_skill_runtime")
 
 [node name="Sounds" type="Node" parent="." unique_id=842952]
 

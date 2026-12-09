@@ -31,6 +31,10 @@ var skill_detail_type: Label
 var skill_detail_body: Label
 var skill_detail_key: Label
 var skills_heading: Label
+var skill_prev_button: Button
+var skill_next_button: Button
+var skill_clear_button: Button
+var skill_library_button: Button
 
 
 func _ready() -> void:
@@ -44,6 +48,7 @@ func _ready() -> void:
 		_bind_static_ui()
 	else:
 		_build()
+	_build_skill_controls()
 	Global.inventory_changed.connect(_on_inventory_changed)
 
 
@@ -85,6 +90,36 @@ func _bind_static_ui() -> void:
 func _connect_once(source: Object, signal_name: StringName, target: Callable) -> void:
 	if not source.is_connected(signal_name, target):
 		source.connect(signal_name, target)
+
+
+func _build_skill_controls() -> void:
+	if skill_detail_key == null or skill_detail_key.get_parent() == null:
+		return
+	var detail := skill_detail_key.get_parent()
+	skill_detail_key.position.y = 174.0
+	skill_detail_key.size.y = 18.0
+	skill_prev_button = _button("◀", 6)
+	skill_prev_button.position = Vector2(12, 151)
+	skill_prev_button.size = Vector2(24, 17)
+	skill_prev_button.tooltip_text = "切换到当前技能库中的上一个技能"
+	skill_prev_button.pressed.connect(_cycle_selected_slot.bind(-1))
+	detail.add_child(skill_prev_button)
+	skill_next_button = _button("▶", 6)
+	skill_next_button.position = Vector2(40, 151)
+	skill_next_button.size = Vector2(24, 17)
+	skill_next_button.tooltip_text = "切换到当前技能库中的下一个技能"
+	skill_next_button.pressed.connect(_cycle_selected_slot.bind(1))
+	detail.add_child(skill_next_button)
+	skill_clear_button = _button("清空槽位", 6)
+	skill_clear_button.position = Vector2(208, 151)
+	skill_clear_button.size = Vector2(68, 17)
+	skill_clear_button.pressed.connect(_clear_selected_slot)
+	detail.add_child(skill_clear_button)
+	skill_library_button = _button("全部技能", 6)
+	skill_library_button.position = Vector2(70, 151)
+	skill_library_button.size = Vector2(78, 17)
+	skill_library_button.pressed.connect(_open_skill_library)
+	detail.add_child(skill_library_button)
 
 
 func open(player_node) -> void:
@@ -376,6 +411,55 @@ func _select_skill(index: int) -> void:
 	_refresh_skills()
 
 
+func _cycle_selected_slot(direction_value: int) -> void:
+	if player == null:
+		return
+	var runtime = player.get_node_or_null("SkillRuntime")
+	if runtime == null or not bool(runtime.call("can_configure_skills")):
+		_show_skill_notice("当前状态无法配置技能")
+		return
+	var profession := str(player.get("profession"))
+	var learned: Array = Global.learned_skills.get(profession, [])
+	if learned.is_empty():
+		return
+	var current := str(Global.skill_slots[profession][selected_skill])
+	var current_index := learned.find(current) if not current.is_empty() else -1
+	var next_index := posmod(current_index + direction_value, learned.size())
+	Global.set_skill_slot(profession, selected_skill, str(learned[next_index]))
+	_refresh_skills()
+
+
+func _clear_selected_slot() -> void:
+	if player == null:
+		return
+	var runtime = player.get_node_or_null("SkillRuntime")
+	if runtime == null or not bool(runtime.call("can_configure_skills")):
+		_show_skill_notice("当前状态无法配置技能")
+		return
+	var profession := str(player.get("profession"))
+	Global.set_skill_slot(profession, selected_skill, "")
+	_refresh_skills()
+
+
+func _show_skill_notice(text: String) -> void:
+	var hud := get_tree().get_first_node_in_group("HUD")
+	if hud != null and hud.has_method("show_notice"):
+		hud.call("show_notice", text, 2.0)
+
+
+func _open_skill_library() -> void:
+	if player == null:
+		return
+	var library := (load("res://scenes/ui/skill_exchange.tscn") as PackedScene).instantiate() as Control
+	library.z_index = 60
+	var hud := get_tree().get_first_node_in_group("HUD")
+	if hud != null and is_instance_valid(hud):
+		hud.add_child(library)
+	else:
+		add_child(library)
+	library.call("open_library", player)
+
+
 func _refresh() -> void:
 	if player == null:
 		return
@@ -466,17 +550,16 @@ func _refresh_inventory() -> void:
 func _refresh_skills() -> void:
 	var skills := _skill_data()
 	if skills_heading != null:
-		skills_heading.text = "%s · %s · 技能槽 %d / 4" % [
+		skills_heading.text = "%s · %s · 技能槽 4 / 4" % [
 			str(player.call("get_profession_name")),
 			QuestSystem.rank_name(),
-			QuestSystem.skill_slot_capacity(),
 		]
 		skills_heading.add_theme_color_override("font_color", QuestSystem.rank_color())
 	for i in skill_buttons.size():
 		var data: Dictionary = skills[i]
 		skill_buttons[i].text = "%s\n%s" % [str(data["slot"]), str(data["name"])]
 		skill_buttons[i].add_theme_stylebox_override("normal", _tab_style(i == selected_skill))
-		skill_buttons[i].modulate = Color.WHITE if QuestSystem.is_skill_slot_unlocked(i + 1) else Color(0.58, 0.56, 0.52)
+		skill_buttons[i].modulate = Color.WHITE
 	var data: Dictionary = skills[selected_skill]
 	skill_detail_title.text = str(data["name"])
 	skill_detail_type.text = "%s  ·  %s" % [str(data["slot"]), str(data["type"])]
@@ -486,53 +569,39 @@ func _refresh_skills() -> void:
 
 func _skill_data() -> Array:
 	var profession := str(player.get("profession"))
-	var key_skill := Settings.binding_text("dash")
-	var key_weapon := Settings.binding_text("weapon_skill")
-	var third_unlocked := QuestSystem.is_skill_slot_unlocked(3)
-	var fourth_unlocked := QuestSystem.is_skill_slot_unlocked(4)
-	var third_slot := {
-		"slot": "主动3",
-		"name": "等待职业技能" if third_unlocked else "阶级未开放",
-		"type": "冒险者阶级",
-		"description": "第三个主动技能槽已开放，后续可通过职业任务装配新技能。" if third_unlocked else "晋升白银级后开放第三个主动技能槽。",
-		"footer": "当前阶级：%s" % QuestSystem.rank_name(),
-	}
-	var fourth_slot := {
-		"slot": "主动4",
-		"name": "等待职业技能" if fourth_unlocked else "阶级未开放",
-		"type": "冒险者阶级",
-		"description": "第四个主动技能槽已开放，可装配黄金级职业能力。" if fourth_unlocked else "晋升黄金级后开放第四个主动技能槽。",
-		"footer": "当前阶级：%s" % QuestSystem.rank_name(),
-	}
-	var data_by_profession := {
-		"warrior": [
-			{"slot": "主动1", "name": "破阵冲锋", "type": "职业技能", "description": "向当前方向冲锋，击退沿途敌人并使其短暂失衡；距离提升，可穿过敌人。\n被动：穿戴见习者皮甲时额外获得 1 点防御。", "footer": "[%s] 释放  ·  冷却 5 秒" % key_skill},
-			{"slot": "主动2", "name": "横斩", "type": "武器特技", "description": "挥出大范围横斩，造成高额伤害并击退近身敌人。", "footer": "[%s] 使用  ·  冷却 4.2 秒" % key_weapon},
-			third_slot,
-			fourth_slot,
-		],
-		"ranger": [
-			{"slot": "主动1", "name": "翻滚", "type": "职业技能", "description": "向当前方向翻滚，翻滚期间免疫伤害；距离提升，可穿过敌人。\n被动：游侠拥有更高的机动性，依靠翻滚穿过危险攻击。", "footer": "[%s] 释放  ·  冷却 4.5 秒" % key_skill},
-			{"slot": "主动2", "name": "三连射", "type": "武器特技", "description": "同时射出三支箭矢，适合中距离压制。", "footer": "[%s] 使用  ·  冷却 3.5 秒" % key_weapon},
-			third_slot,
-			fourth_slot,
-		],
-		"mage": [
-			{"slot": "主动1", "name": "闪现", "type": "职业技能", "description": "短距离瞬移，瞬移期间免疫伤害；距离提升，可穿过敌人。\n被动：熟练操控龙焰魔法，爆发能力高于其他职业。", "footer": "[%s] 释放  ·  冷却 5 秒" % key_skill},
-			{"slot": "主动2", "name": "蓄力火球", "type": "武器特技", "description": "短暂蓄力后发射火球，命中时造成范围爆炸。", "footer": "[%s] 使用  ·  冷却 5 秒" % key_weapon},
-			third_slot,
-			fourth_slot,
-		],
-	}
-	var result: Array = data_by_profession.get(profession, data_by_profession["warrior"])
-	if not Global.profession_skill_unlocked:
-		result[0] = {
-			"slot": "主动1",
-			"name": "未解锁",
-			"type": "职业技能",
-			"description": "完成灰杉村东门守村战后觉醒本职业技能。",
-			"footer": "东门守村战奖励",
-		}
+	var result: Array = []
+	var slots: Array = Global.skill_slots.get(profession, ["", "", "", ""])
+	var key_actions := ["skill_1", "skill_2", "skill_3", "skill_4"]
+	for i in 4:
+		var skill_id := str(slots[i]) if i < slots.size() else ""
+		if skill_id.is_empty():
+			result.append({
+				"slot": "槽位 %d" % (i + 1),
+				"name": "空槽",
+				"type": "可配置",
+				"description": "固定四槽允许留空。只有在本轮已拥有对应职业技能时才能装配。",
+				"footer": "[%s] 空槽 · 点击可配置" % Settings.binding_text(key_actions[i]),
+			})
+			continue
+		var data := SkillCatalog.get_skill(skill_id)
+		var type_text := "主动" if str(data.get("type", "")) == "active" else "被动"
+		var footer := ""
+		if type_text == "主动":
+			footer = "[%s] 施放 · 法力 %d · 冷却 %.1f 秒" % [
+				Settings.binding_text(key_actions[i]),
+				int(data.get("mana_cost", 0)),
+				float(data.get("cooldown", 0.0)),
+			]
+		else:
+			footer = "[%s] 被动 · 装配后自动生效" % Settings.binding_text(key_actions[i])
+		var tags: Array = data.get("tags", [])
+		result.append({
+			"slot": "槽位 %d" % (i + 1),
+			"name": str(data.get("name", skill_id)),
+			"type": "%s · %s" % [type_text, " / ".join(PackedStringArray(tags))],
+			"description": str(data.get("description", "")),
+			"footer": footer,
+		})
 	return result
 
 

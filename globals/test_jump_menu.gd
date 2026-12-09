@@ -32,12 +32,21 @@ var reset_target := false
 var is_open := false
 var was_paused := false
 var player_was_locked := false
+var jump_page: Control
+var skill_page: Control
+var jump_tab: Button
+var skill_tab: Button
+var skill_context_label: Label
+var skill_picker: OptionButton
+var skill_description: Label
+var skill_status: Label
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
 	overlay.visible = false
+	Global.skill_state_changed.connect(_refresh_skill_choices)
 
 
 func _build_ui() -> void:
@@ -83,24 +92,52 @@ func _build_ui() -> void:
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	panel.add_child(note)
 
+	var page_tabs := HBoxContainer.new()
+	page_tabs.position = Vector2(14, 49)
+	page_tabs.size = Vector2(332, 18)
+	page_tabs.add_theme_constant_override("separation", 4)
+	panel.add_child(page_tabs)
+	jump_tab = _button("跳转与职业", 6)
+	jump_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	jump_tab.custom_minimum_size = Vector2(164, 18)
+	jump_tab.pressed.connect(_show_jump_page)
+	page_tabs.add_child(jump_tab)
+	skill_tab = _button("技能授予", 6)
+	skill_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	skill_tab.custom_minimum_size = Vector2(164, 18)
+	skill_tab.pressed.connect(_show_skill_page)
+	page_tabs.add_child(skill_tab)
+
+	var pages := Control.new()
+	pages.position = Vector2(0, 70)
+	pages.size = Vector2(360, 220)
+	panel.add_child(pages)
+	jump_page = Control.new()
+	jump_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pages.add_child(jump_page)
+	skill_page = Control.new()
+	skill_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	skill_page.visible = false
+	pages.add_child(skill_page)
+
 	var prof_label := _label("职业身份", 6, Color(0.82, 0.76, 0.64))
-	prof_label.position = Vector2(14, 54)
+	prof_label.position = Vector2(14, 0)
 	prof_label.size = Vector2(80, 12)
-	panel.add_child(prof_label)
+	jump_page.add_child(prof_label)
 	for i in PROFESSIONS.size():
 		var id: String = PROFESSIONS[i]
 		var button := _button(PROFESSION_NAMES[id], 7)
-		button.position = Vector2(14 + i * 112, 68)
+		button.position = Vector2(14 + i * 112, 14)
 		button.size = Vector2(104, 22)
 		button.pressed.connect(_select_profession.bind(id))
-		panel.add_child(button)
+		jump_page.add_child(button)
 		profession_buttons[id] = button
 
 	var map_label := _label("跳转到", 6, Color(0.82, 0.76, 0.64))
-	map_label.position = Vector2(14, 96)
+	map_label.position = Vector2(14, 42)
 	map_label.size = Vector2(80, 12)
-	panel.add_child(map_label)
-	var map_y := 110
+	jump_page.add_child(map_label)
+	var map_y := 56
 	for i in MAPS.size():
 		var data: Dictionary = MAPS[i]
 		var column := i % 2
@@ -109,29 +146,95 @@ func _build_ui() -> void:
 		button.position = Vector2(14 + column * 172, map_y + row * 24)
 		button.size = Vector2(160, 20)
 		button.pressed.connect(_jump_to.bind(str(data["id"])))
-		panel.add_child(button)
+		jump_page.add_child(button)
 		map_buttons[str(data["id"])] = button
 
 	var preset := _button("三关通关 · 尚未领取雷达（从主岛开始）", 6)
-	preset.position = Vector2(14, 184)
+	preset.position = Vector2(14, 130)
 	preset.size = Vector2(332, 20)
 	preset.pressed.connect(_jump_three_guardians)
-	panel.add_child(preset)
+	jump_page.add_child(preset)
 	var reset_button := _button("重置目标：关", 7)
-	reset_button.position = Vector2(14, 212)
+	reset_button.position = Vector2(14, 158)
 	reset_button.size = Vector2(160, 20)
 	reset_button.pressed.connect(_toggle_reset)
-	panel.add_child(reset_button)
+	jump_page.add_child(reset_button)
 	var close := _button("关闭", 7)
-	close.position = Vector2(186, 212)
+	close.position = Vector2(186, 158)
 	close.size = Vector2(160, 20)
 	close.pressed.connect(close_menu)
-	panel.add_child(close)
+	jump_page.add_child(close)
 	var hint := _label("Tab / Esc 关闭", 5, Color(0.6, 0.56, 0.48))
-	hint.position = Vector2(0, 250)
+	hint.position = Vector2(0, 196)
 	hint.size = Vector2(360, 10)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	panel.add_child(hint)
+	jump_page.add_child(hint)
+
+	_build_skill_page()
+	_show_jump_page()
+
+
+func _build_skill_page() -> void:
+	skill_context_label = _label("技能授予 · 战士", 7, Color(0.78, 0.88, 1.0))
+	skill_context_label.position = Vector2(14, 0)
+	skill_context_label.size = Vector2(332, 12)
+	skill_page.add_child(skill_context_label)
+
+	skill_picker = OptionButton.new()
+	skill_picker.position = Vector2(14, 18)
+	skill_picker.size = Vector2(332, 22)
+	skill_picker.add_theme_font_override("font", font)
+	skill_picker.add_theme_font_size_override("font_size", 7)
+	skill_picker.item_selected.connect(_on_skill_selected)
+	skill_page.add_child(skill_picker)
+
+	var grant_selected := _button("获得所选技能", 6)
+	grant_selected.position = Vector2(14, 46)
+	grant_selected.size = Vector2(160, 20)
+	grant_selected.pressed.connect(_grant_selected_skill)
+	skill_page.add_child(grant_selected)
+	var grant_all := _button("获得本职业全部技能", 6)
+	grant_all.position = Vector2(186, 46)
+	grant_all.size = Vector2(160, 20)
+	grant_all.pressed.connect(_grant_all_skills)
+	skill_page.add_child(grant_all)
+
+	skill_description = _label("", 6, Color(0.88, 0.82, 0.7))
+	skill_description.position = Vector2(14, 74)
+	skill_description.size = Vector2(332, 72)
+	skill_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	skill_page.add_child(skill_description)
+
+	skill_status = _label("", 6, Color(1.0, 0.82, 0.42))
+	skill_status.position = Vector2(14, 152)
+	skill_status.size = Vector2(332, 34)
+	skill_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	skill_page.add_child(skill_status)
+
+	var hint := _label("作弊授予不受贡献点限制；空槽会自动装配", 5, Color(0.6, 0.56, 0.48))
+	hint.position = Vector2(0, 196)
+	hint.size = Vector2(360, 10)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	skill_page.add_child(hint)
+
+
+func _show_jump_page() -> void:
+	if jump_page == null or skill_page == null:
+		return
+	jump_page.visible = true
+	skill_page.visible = false
+	jump_tab.disabled = true
+	skill_tab.disabled = false
+
+
+func _show_skill_page() -> void:
+	if jump_page == null or skill_page == null:
+		return
+	jump_page.visible = false
+	skill_page.visible = true
+	jump_tab.disabled = false
+	skill_tab.disabled = true
+	_refresh_skill_choices()
 
 
 func _style(bg: Color, border: Color, radius: int = 3) -> StyleBoxFlat:
@@ -214,6 +317,7 @@ func open_menu() -> void:
 	was_paused = get_tree().paused
 	selected_profession = _current_profession()
 	_refresh_profession_buttons()
+	_refresh_skill_choices()
 	overlay.visible = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	get_tree().paused = true
@@ -251,11 +355,89 @@ func _select_profession(id: String) -> void:
 		return
 	selected_profession = id
 	_refresh_profession_buttons()
+	_refresh_skill_choices()
+
+
+func _refresh_skill_choices() -> void:
+	if skill_picker == null:
+		return
+	var previous_id := _selected_skill_id()
+	skill_picker.clear()
+	var profession_id := selected_profession if selected_profession in PROFESSIONS else "warrior"
+	if skill_context_label != null:
+		skill_context_label.text = "技能授予 · %s" % str(PROFESSION_NAMES.get(profession_id, profession_id))
+	var selected_index := 0
+	var first_unlearned := -1
+	for skill_id in SkillCatalog.profession_skills(profession_id):
+		var data := SkillCatalog.get_skill(skill_id)
+		var kind := "被动" if str(data.get("type", "")) == "passive" else "主动"
+		var learned := Global.has_learned_skill(skill_id, profession_id)
+		var suffix := " · 已获得" if learned else ""
+		skill_picker.add_item("%s · %s%s" % [str(data.get("name", skill_id)), kind, suffix])
+		var index := skill_picker.get_item_count() - 1
+		skill_picker.set_item_metadata(index, skill_id)
+		if skill_id == previous_id:
+			selected_index = index
+		if not learned and first_unlearned < 0:
+			first_unlearned = index
+	if previous_id.is_empty() and first_unlearned >= 0:
+		selected_index = first_unlearned
+	skill_picker.select(selected_index)
+	_on_skill_selected(selected_index)
+
+
+func _on_skill_selected(index: int) -> void:
+	if skill_picker == null or index < 0 or index >= skill_picker.get_item_count():
+		return
+	var skill_id := _skill_id_at(index)
+	var data := SkillCatalog.get_skill(skill_id)
+	if data.is_empty():
+		return
+	skill_description.text = str(data.get("description", ""))
+	var learned := Global.has_learned_skill(skill_id, selected_profession)
+	skill_status.text = "已获得，可继续选择其他技能。" if learned else "点击“获得所选技能”直接加入技能库。"
+
+
+func _selected_skill_id() -> String:
+	if skill_picker == null or skill_picker.get_item_count() <= 0 or skill_picker.selected < 0:
+		return ""
+	return _skill_id_at(skill_picker.selected)
+
+
+func _skill_id_at(index: int) -> String:
+	if skill_picker == null or index < 0 or index >= skill_picker.get_item_count():
+		return ""
+	return str(skill_picker.get_item_metadata(index))
+
+
+func _grant_selected_skill() -> void:
+	var skill_id := _selected_skill_id()
+	if skill_id.is_empty():
+		skill_status.text = "没有可授予的技能。"
+		return
+	var data := SkillCatalog.get_skill(skill_id)
+	if Global.has_learned_skill(skill_id, selected_profession):
+		skill_status.text = "%s 已获得。" % str(data.get("name", skill_id))
+		return
+	if Global.learn_skill(skill_id, true):
+		skill_status.text = "已获得 %s。" % str(data.get("name", skill_id))
+	else:
+		skill_status.text = "授予失败：%s。" % str(data.get("name", skill_id))
+	_refresh_skill_choices()
+
+
+func _grant_all_skills() -> void:
+	var count := 0
+	for skill_id in SkillCatalog.profession_skills(selected_profession):
+		if not Global.has_learned_skill(skill_id, selected_profession) and Global.learn_skill(skill_id, true):
+			count += 1
+	_refresh_skill_choices()
+	skill_status.text = "已为%s获得 %d 个技能。" % [str(PROFESSION_NAMES.get(selected_profession, selected_profession)), count]
 
 
 func _toggle_reset() -> void:
 	reset_target = not reset_target
-	for child in panel.get_children():
+	for child in jump_page.get_children():
 		if child is Button and str(child.text).begins_with("重置目标"):
 			child.text = "重置目标：%s" % ("开" if reset_target else "关")
 			break
