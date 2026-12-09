@@ -80,6 +80,7 @@ const PROFESSION_DATA := {
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var heal_aura: Sprite2D = $HealAura
 @onready var heal_plus: Sprite2D = $HealPlus
+@onready var skill_runtime: Node = $SkillRuntime
 
 var direction: Vector2
 var last_direction := Vector2.DOWN
@@ -102,6 +103,7 @@ var armor_tier := 1
 var has_axe := false
 var has_sword := false
 var current_weapon := "fist"
+var equipped_weapon_item := ""
 var herb_hold := 0.0
 var herb_hold_used := false
 var knockback_timer := 0.0
@@ -161,6 +163,7 @@ func _ready() -> void:
 			snd.bus = "SFX"
 	health_changed.emit(health, max_health)
 	Global.enemy_killed.connect(_on_enemy_killed)
+	Global.skill_state_changed.connect(_on_skill_state_changed)
 	_apply_weapon_animations()
 	if not SaveGame.pending_player_data.is_empty():
 		apply_save_data(SaveGame.pending_player_data)
@@ -168,6 +171,9 @@ func _ready() -> void:
 	if profession.is_empty() and not Global.profession.is_empty():
 		profession = Global.profession
 		_apply_profession_weapon()
+	if not profession.is_empty():
+		Global.set_profession(profession, true)
+		skill_runtime.call("initialize", profession)
 
 
 func _process(delta: float) -> void:
@@ -257,10 +263,13 @@ func _physics_process(delta: float) -> void:
 
 	if dash_cd_timer > 0.0:
 		dash_cd_timer -= delta
+	for i in 4:
+		if Input.is_action_just_pressed("skill_%d" % (i + 1)):
+			skill_runtime.call("cast_slot", i)
 	if Input.is_action_just_pressed("dash"):
 		_trigger_skill()
 	if not profession.is_empty() and Input.is_action_just_pressed("weapon_skill"):
-		_use_selected_quick_action()
+		skill_runtime.call("use_weapon_skill")
 	if heavy_timer > 0.0:
 		_process_heavy(delta)
 		move_and_slide()
@@ -301,6 +310,7 @@ func _physics_process(delta: float) -> void:
 		$Sounds/WalkSoundTimer.stop()
 
 	var current_speed := speed if sailing_mode else ((speed * 2) if Input.is_action_pressed("run") else speed)
+	current_speed *= float(skill_runtime.call("get_move_speed_multiplier"))
 	velocity = direction * current_speed
 	move_and_slide()
 	animation()
@@ -320,6 +330,8 @@ func animation() -> void:
 
 func _attack() -> void:
 	if sailing_mode:
+		return
+	if float(skill_runtime.get("cast_pause_remaining")) > 0.0:
 		return
 	if not profession.is_empty():
 		_attack_as_profession()
@@ -374,7 +386,7 @@ func _attack_as_profession() -> void:
 		return
 	var data: Dictionary = PROFESSION_DATA[profession]
 	var attack_damage := get_weapon_damage()
-	var interval := float(data["attack_interval"])
+	var interval := float(data["attack_interval"]) * float(skill_runtime.call("get_attack_interval_multiplier"))
 	if profession == "ranger" and Global.has_oath("ska_ranger") and oath_haste_timer > 0.0:
 		interval *= 0.88
 	attack_cooldown = interval
@@ -384,6 +396,8 @@ func _attack_as_profession() -> void:
 		var speed := 245.0 if profession == "ranger" else 185.0
 		var color := Color(0.95, 0.82, 0.38) if profession == "ranger" else Color(0.55, 0.8, 1.0)
 		var pierce := profession == "ranger" and oath_next_arrow_pierce > 0.0
+		if profession == "ranger":
+			pierce = pierce or bool(skill_runtime.call("consume_steady_aim_pierce")) or bool(skill_runtime.call("consume_focus_full_pierce"))
 		var area := 1.20 if oath_next_fireball_bonus else 1.0
 		_fire_prologue_projectile(
 			mouse_direction,
@@ -396,13 +410,16 @@ func _attack_as_profession() -> void:
 			pierce,
 			false,
 			area,
+			"normal_attack",
 		)
 		if pierce:
 			oath_next_arrow_pierce = 0.0
 		oath_next_fireball_bonus = false
 		return
 	var counter := Global.has_oath("roland_warrior") and oath_counter_timer > 0.0
-	if _hit_enemies(float(data["reach"]), attack_damage, mouse_direction, 0.4 if counter else 0.0):
+	var hit_any := _hit_enemies(float(data["reach"]), attack_damage, mouse_direction, 0.4 if counter else 0.0)
+	skill_runtime.call("on_normal_attack", hit_any)
+	if hit_any:
 		Sfx.play("hit")
 		_shake_screen(2.0, 0.12)
 		_hit_stop(0.05)
@@ -433,6 +450,7 @@ func _fire_prologue_projectile(
 	pierce: bool = false,
 	split_on_impact: bool = false,
 	area_scale: float = 1.0,
+	source_skill_id: String = "",
 ) -> void:
 	var projectile := PROLOGUE_PROJECTILE.instantiate() as Node2D
 	if projectile == null:
@@ -443,6 +461,9 @@ func _fire_prologue_projectile(
 		"setup_friendly", direction_value, speed_value, damage_value, color, radius,
 		explode, style, pierce, split_on_impact, area_scale
 	)
+	if not source_skill_id.is_empty() and skill_runtime != null:
+		projectile.set_meta("skill_runtime", skill_runtime)
+		projectile.set_meta("source_skill_id", source_skill_id)
 
 
 func _use_selected_quick_action() -> void:
@@ -521,6 +542,11 @@ func _on_enemy_killed() -> void:
 			heal_by(5)
 
 
+func _on_skill_state_changed() -> void:
+	if skill_runtime != null and not profession.is_empty():
+		skill_runtime.call("refresh_loadout")
+
+
 func _shake_screen(strength: float, duration: float) -> void:
 	shake_strength = maxf(shake_strength, strength)
 	shake_time = maxf(shake_time, duration)
@@ -592,7 +618,8 @@ func _trigger_skill() -> void:
 
 func get_skill_name() -> String:
 	if not profession.is_empty():
-		return str(PROFESSION_DATA[profession]["skill"])
+		var skill_id := str(skill_runtime.call("get_slot_skill", 0))
+		return SkillCatalog.skill_name(skill_id) if not skill_id.is_empty() else "空槽"
 	match current_weapon:
 		"axe":
 			return "重击"
@@ -603,7 +630,8 @@ func get_skill_name() -> String:
 
 func get_weapon_skill_name() -> String:
 	if not profession.is_empty():
-		return str(PROFESSION_DATA[profession]["weapon_skill"])
+		var skill_id := SkillCatalog.weapon_skill_for(get_equipped_weapon_item())
+		return SkillCatalog.skill_name(skill_id) if not skill_id.is_empty() else ""
 	return ""
 
 
@@ -712,6 +740,7 @@ func _hit_enemies(reach: float, damage: int, dir: Vector2, stagger: float = 0.0)
 		if hit:
 			hit_any = true
 			var final_damage := maxi(1, int(round(float(damage) * multiplier)))
+			final_damage = int(skill_runtime.call("get_projectile_damage", "normal_attack", enemy_node, final_damage))
 			if enemy_node.has_method("take_damage_from"):
 				enemy_node.call("take_damage_from", final_damage, global_position)
 			else:
@@ -831,28 +860,42 @@ func _spawn_dash_ghost() -> void:
 func take_damage(amount: int, from_boss: bool = false) -> void:
 	if dead or invulnerable_timer > 0.0 or dash_timer > 0.0 or _in_safe_zone():
 		return
+	if bool(skill_runtime.call("try_counter_block")):
+		return
 	last_hit_from_boss = from_boss
-	var reduced := maxi(amount - defense, 1)
+	var reduced := maxf(float(maxi(amount - defense, 1)) * float(skill_runtime.call("get_damage_taken_multiplier")), 1.0)
 	var absorbed := 0
 	if oath_shield > 0:
-		absorbed = mini(oath_shield, reduced)
+		absorbed = mini(oath_shield, int(reduced))
 		oath_shield -= absorbed
 		reduced -= absorbed
-	if reduced <= 0:
+	var armor_result: Dictionary = skill_runtime.call("absorb_player_damage", reduced)
+	reduced = float(armor_result.get("hp", reduced))
+	var armor_absorbed := float(armor_result.get("absorbed", 0.0))
+	if reduced <= 0.0:
 		invulnerable_timer = invulnerable_time
 		Sfx.play("hurt", 0.6)
-		Global.spawn_float_text(global_position + Vector2(0, -30), "护盾 -%d" % absorbed, Color(0.55, 0.82, 1.0), 8, 16.0, 0.6)
+		Global.spawn_float_text(global_position + Vector2(0, -30), "护甲 -%d" % int(absorbed + armor_absorbed), Color(0.55, 0.82, 1.0), 8, 16.0, 0.6)
+		_trigger_survival_oath()
 		return
-	health = maxi(health - reduced, 0)
+	var hp_damage := maxi(1, int(ceil(reduced)))
+	skill_runtime.call("on_player_damaged", hp_damage)
+	health = maxi(health - hp_damage, 0)
 	health_changed.emit(health, max_health)
 	invulnerable_timer = invulnerable_time
 	_flash_damage()
 	Sfx.play("hurt")
 	_shake_screen(2.2, 0.16)
-	Global.spawn_float_text(global_position + Vector2(0, -30), "-%d  防%d" % [reduced, defense], Color(0.62, 0.82, 1.0), 8, 16.0, 0.6)
+	Global.spawn_float_text(global_position + Vector2(0, -30), "-%d  护甲-%d" % [hp_damage, int(armor_absorbed)], Color(0.62, 0.82, 1.0), 8, 16.0, 0.6)
 	if Global.has_oath("roland_warrior") and health > 0:
 		oath_counter_timer = 1.5
 		_spawn_oath_burst(global_position, 22.0, Color(1.0, 0.38, 0.18, 0.9))
+	_trigger_survival_oath()
+	if health <= 0:
+		_die()
+
+
+func _trigger_survival_oath() -> void:
 	if Global.has_oath("roland_survival") and health > 0 and oath_shield_cd <= 0.0 and health <= int(float(max_health) * 0.3):
 		oath_shield = 8
 		oath_shield_cd = 60.0
@@ -860,8 +903,6 @@ func take_damage(amount: int, from_boss: bool = false) -> void:
 		var hud := get_tree().get_first_node_in_group("HUD")
 		if hud != null:
 			hud.call("show_notice", "铁壁触发：获得 8 点护盾", 1.8)
-	if health <= 0:
-		_die()
 
 
 func _die() -> void:
@@ -985,7 +1026,7 @@ func setup_profession(id: String, apply_stats: bool = true) -> bool:
 		return false
 	profession = id
 	mage_charge_timer = 0.0
-	Global.profession = id
+	Global.set_profession(id, true)
 	var data: Dictionary = PROFESSION_DATA[id]
 	if apply_stats:
 		max_health = int(data["max_health"])
@@ -996,6 +1037,12 @@ func setup_profession(id: String, apply_stats: bool = true) -> bool:
 	current_weapon = "sword" if id == "warrior" else "axe"
 	has_sword = id == "warrior"
 	has_axe = id != "warrior"
+	equipped_weapon_item = get_profession_weapon_item()
+	skill_runtime.call("initialize", id)
+	skill_runtime.call("refresh_weapon_skill")
+	# 新手武器没有武器技能，序章不再要求无法执行的武器特技训练。
+	if not has_weapon_skill():
+		Global.tutorial_weapon_skill_done = true
 	_apply_weapon_animations()
 	health_changed.emit(health, max_health)
 	return true
@@ -1005,6 +1052,8 @@ func _apply_profession_weapon() -> void:
 	current_weapon = "sword" if profession == "warrior" else "axe"
 	has_sword = profession == "warrior"
 	has_axe = profession != "warrior"
+	if equipped_weapon_item.is_empty():
+		equipped_weapon_item = get_profession_weapon_item()
 	_apply_weapon_animations()
 
 
@@ -1018,6 +1067,24 @@ func get_profession_weapon_item() -> String:
 	if profession.is_empty() or not PROFESSION_DATA.has(profession):
 		return ""
 	return str(PROFESSION_DATA[profession]["weapon_item"])
+
+
+func get_equipped_weapon_item() -> String:
+	if not equipped_weapon_item.is_empty():
+		return equipped_weapon_item
+	return get_profession_weapon_item()
+
+
+func set_equipped_weapon_item(item_id: String) -> bool:
+	if not SkillCatalog.is_known_weapon_item(item_id):
+		return false
+	equipped_weapon_item = item_id
+	skill_runtime.call("refresh_weapon_skill")
+	return true
+
+
+func has_weapon_skill() -> bool:
+	return SkillCatalog.has_weapon_skill(get_equipped_weapon_item())
 
 
 func apply_oath_stats(oath_id: String) -> void:
@@ -1304,6 +1371,7 @@ func revive_at_camp() -> void:
 	invulnerable_timer = invulnerable_time
 	dead = false
 	health_changed.emit(health, max_health)
+	skill_runtime.call("reset_combat_resources")
 	if not prologue_mode:
 		SaveGame.save_game("营地")
 
@@ -1331,6 +1399,7 @@ func get_save_data() -> Dictionary:
 		"has_axe": has_axe,
 		"has_sword": has_sword,
 		"current_weapon": current_weapon,
+		"equipped_weapon_item": equipped_weapon_item,
 		"attack_upgrades": attack_upgrades,
 		"defense": defense,
 		"defense_upgrades": defense_upgrades,
@@ -1352,6 +1421,7 @@ func apply_save_data(data: Dictionary) -> void:
 	has_axe = bool(data.get("has_axe", false))
 	has_sword = bool(data.get("has_sword", false))
 	current_weapon = str(data.get("current_weapon", "fist"))
+	var saved_weapon_item := str(data.get("equipped_weapon_item", ""))
 	attack_upgrades = int(data.get("attack_upgrades", 0))
 	defense = int(data.get("defense", 1))
 	defense_upgrades = int(data.get("defense_upgrades", 0))
@@ -1364,6 +1434,11 @@ func apply_save_data(data: Dictionary) -> void:
 	defense_cap = 9 if armor_tier >= 2 else 5
 	if not profession.is_empty() and PROFESSION_DATA.has(profession):
 		_apply_profession_weapon()
+	equipped_weapon_item = saved_weapon_item if SkillCatalog.is_known_weapon_item(saved_weapon_item) else get_profession_weapon_item()
+	if not profession.is_empty():
+		skill_runtime.call("initialize", profession)
+		if not has_weapon_skill():
+			Global.tutorial_weapon_skill_done = true
 	if not has_weapon(current_weapon):
 		current_weapon = "fist"
 	_apply_weapon_animations()

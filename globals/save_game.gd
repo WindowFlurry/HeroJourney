@@ -3,7 +3,7 @@ extends Node
 # 单存档：只保留上一次游戏的进度。新游戏会覆盖旧存档。
 
 const PATH := "user://savegame.json"
-const CURRENT_VERSION := 3
+const CURRENT_VERSION := 4
 
 var pending_player_data: Dictionary = {}
 var pending_scene_path := ""
@@ -61,6 +61,7 @@ func save_game(location: String) -> void:
 		"hotbar": Global.hotbar.duplicate(),
 		"hotbar_counts": Global.hotbar_counts.duplicate(),
 		"equipment": Global.equipment.duplicate(true),
+		"skills": Global.export_skill_state(),
 		"flags": {
 			"bridge_repaired": Global.bridge_repaired,
 			"bridge_repair_stage": Global.bridge_repair_stage,
@@ -93,6 +94,7 @@ func save_game(location: String) -> void:
 			"east_gate_cleared": Global.east_gate_cleared,
 			"guild_registered": Global.guild_registered,
 			"skill_points": Global.skill_points,
+			"guild_contribution_points": Global.guild_contribution_points,
 			"first_stele_lit": Global.first_stele_lit,
 			"roland_defeated": Global.roland_defeated,
 			"second_stele_lit": Global.second_stele_lit,

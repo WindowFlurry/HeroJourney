@@ -470,6 +470,7 @@ func _build_skill_bar() -> void:
 	dash_key_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dash_key_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	dash_panel.add_child(dash_key_label)
+	dash_panel.visible = false
 
 
 func _build_weapon_bar() -> void:
@@ -781,18 +782,7 @@ func _refresh_stats() -> void:
 func _refresh_skill() -> void:
 	if player == null or dash_fill == null:
 		return
-	var cd := float(player.dash_cd_timer)
-	var total := maxf(float(player.get_skill_cooldown()), 0.01)
-	var progress := clampf(1.0 - cd / total, 0.0, 1.0)
-	dash_fill.offset_top = -2.0 - 28.0 * progress
-	var skill_name := str(player.get_skill_name())
-	if skill_name_label.text != skill_name:
-		skill_name_label.text = skill_name
-	var key_text := Settings.binding_text("dash")
-	if key_text.begins_with("鼠标"):
-		key_text = key_text.substr(2)
-	if dash_key_label.text != key_text:
-		dash_key_label.text = key_text
+	dash_panel.visible = false
 
 
 func _build_heal_hint() -> void:

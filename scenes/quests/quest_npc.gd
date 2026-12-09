@@ -10,6 +10,9 @@ var hud
 var was_near := false
 var was_promotable := false
 var marker: Label
+var skill_exchange: Control
+
+const SKILL_EXCHANGE_SCENE: PackedScene = preload("res://scenes/ui/skill_exchange.tscn")
 
 
 func _ready() -> void:
@@ -58,13 +61,33 @@ func _process(_delta: float) -> void:
 			prompt = "打开补给箱"
 		elif npc_id == "mira" and promotable:
 			prompt = "完成冒险者阶级晋升"
+		elif npc_id == "mira" and Global.guild_registered:
+			prompt = "交谈 · [%s] 技能兑换" % Settings.binding_text("skill_exchange")
 		hud.call("show_interaction", "[%s] %s" % [Settings.binding_text("interact"), prompt])
+		if npc_id == "mira" and Global.guild_registered and Input.is_action_just_pressed("skill_exchange"):
+			_open_skill_exchange()
+			was_near = true
+			return
 		if Input.is_action_just_pressed("interact"):
 			QuestSystem.interact_with_npc(npc_id, hud)
 		was_near = true
 	elif was_near:
 		hud.call("clear_interaction")
 		was_near = false
+
+
+func _open_skill_exchange() -> void:
+	if skill_exchange == null or not is_instance_valid(skill_exchange):
+		skill_exchange = SKILL_EXCHANGE_SCENE.instantiate()
+		skill_exchange.z_index = 50
+		if hud != null and is_instance_valid(hud):
+			hud.add_child(skill_exchange)
+		else:
+			var scene := get_tree().current_scene
+			if scene == null:
+				scene = get_parent()
+			scene.add_child(skill_exchange)
+	skill_exchange.call("open", player)
 
 
 func _draw() -> void:

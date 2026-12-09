@@ -13,6 +13,8 @@ func _ready() -> void:
 	arrow.call("setup_friendly", Vector2.RIGHT, 245.0, 7, Color(0.95, 0.82, 0.38), 3.0, false, "arrow")
 	_check(str(arrow.get("projectile_style")) == "arrow", "wfz projectile configures arrow style")
 	_check(is_equal_approx(float(arrow.rotation), -PI * 0.5), "wfz arrow faces its travel direction")
+	_check(arrow.call("_get_skill_runtime") == null, "projectile safely handles missing skill runtime metadata")
+	_check(str(arrow.call("_get_source_skill_id")).is_empty(), "projectile safely handles missing source skill metadata")
 	arrow.queue_free()
 
 	var orb := PROJECTILE_SCENE.instantiate() as Node2D

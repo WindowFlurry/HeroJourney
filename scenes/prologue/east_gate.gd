@@ -53,7 +53,7 @@ func refresh_ready_objective() -> void:
 		set_tutorial("先在中央广场完成职业选择")
 	elif not Global.tutorial_weapon_skill_done:
 		set_objective("返回中央广场完成训练")
-		set_tutorial("尚未完成攻击与武器特技训练")
+		set_tutorial("尚未完成攻击与职业技能训练")
 	else:
 		set_objective("返回铁匠铺领取补给")
 		set_tutorial("补给尚未领取")
@@ -68,10 +68,10 @@ func start_assault() -> void:
 	player.call("set_input_locked", true)
 	hud.call("set_attack_tint", true)
 	hud.call("show_banner", "灰杉村遇袭", "赤色龙焰照亮了东门", 1.7)
-	show_tip_later("守村战", "两波翼蜥；第二波会出现精英。观察红橙色预警，及时走位，用武器特技反击。", 1.9)
+	show_tip_later("守村战", "两波翼蜥；第二波会出现精英。观察红橙色预警，及时走位，用职业技能反击。", 1.9)
 	Sfx.play("danger", 0.7, 0.0)
 	set_objective("击退第一波翼蜥")
-	set_tutorial("观察红橙色预警，及时走位；用武器特技反击")
+	set_tutorial("观察红橙色预警，及时走位；用职业技能反击")
 	await get_tree().create_timer(1.7).timeout
 	if active_generation != generation or transitioning:
 		return
@@ -98,7 +98,7 @@ func spawn_wave_one(active_generation: int) -> void:
 	spawn_enemy("melee", Vector2(535, 247), active_generation)
 	spawn_enemy("ranged", Vector2(575, 145), active_generation)
 	set_objective("击退第一波翼蜥")
-	set_tutorial("观察红橙色预警，及时走位；用武器特技反击")
+	set_tutorial("观察红橙色预警，及时走位；用职业技能反击")
 
 
 func spawn_wave_two(active_generation: int) -> void:
@@ -159,8 +159,7 @@ func _finish_assault() -> void:
 	if int(Global.inventory.get("white_deer_letter", 0)) <= 0:
 		Global.add_item("white_deer_letter", 1)
 	Global.add_item("herb", 1)
-	var skill_name := str(player.call("get_skill_name"))
-	hud.call("show_banner", "东门守住了 · 职业觉醒", "已解锁 [Z] %s（更远、可穿过敌人）；远方传来自龙骨山的龙吼" % skill_name, 2.8)
+	hud.call("show_banner", "东门守住了 · 职业试炼完成", "四槽技能构筑已记录；远方传来自龙骨山的龙吼", 2.8)
 	Sfx.play("danger", 0.42, 0.0)
 	open_gate()
 	SaveGame.save_game("灰杉村东门")
