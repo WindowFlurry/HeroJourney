@@ -28,8 +28,8 @@ func refresh_objective() -> void:
 		set_objective("攻击训练木桩（%d/2）" % mini(attack_hits, 2))
 		set_tutorial("[%s] 攻击训练木桩" % Settings.binding_text("action"))
 	elif not Global.tutorial_weapon_skill_done:
-		set_objective("使用一次武器特技")
-		set_tutorial("[%s] 使用武器特技" % Settings.binding_text("weapon_skill"))
+		set_objective("使用一次职业技能")
+		set_tutorial("[Z/X/C/V] 使用已装配的职业技能")
 	else:
 		set_objective("前往铁匠铺领取补给")
 		set_tutorial("离开广场，前往村庄东侧的铁匠铺")

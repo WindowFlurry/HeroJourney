@@ -10,21 +10,21 @@ const PROFESSION_CARDS := [
 		"name": "战士",
 		"tag": "推荐新手",
 		"color": Color(0.96, 0.62, 0.3),
-		"body": "近战 / 承伤 / 击退\n生命 120  防御 3\n旧铁长剑\n右键：横斩",
+		"body": "近战 / 承伤 / 击退\n生命 120  法力 60\nZ 破阵冲锋  X 横斩\n新手武器：无武器技能",
 	},
 	{
 		"id": "ranger",
 		"name": "游侠",
 		"tag": "机动",
 		"color": Color(0.56, 0.88, 0.44),
-		"body": "中距 / 机动 / 持续输出\n生命 95  防御 2\n猎弓\n右键：三连射",
+		"body": "中距 / 机动 / 持续输出\n生命 95  法力 90\nZ 战术翻滚  X 三连射\n新手武器：无武器技能",
 	},
 	{
 		"id": "mage",
 		"name": "法师",
 		"tag": "爆发",
 		"color": Color(0.55, 0.72, 1.0),
-		"body": "远程 / 爆发 / 位移\n生命 85  防御 1\n见习法杖\n右键：蓄力火球",
+		"body": "远程 / 爆发 / 位移\n生命 85  法力 130\nZ 闪现  X 蓄力法球\n新手武器：无武器技能",
 	},
 ]
 const CHARACTER_UI_SCENE: PackedScene = preload("res://scenes/prologue/character_ui.tscn")
@@ -103,7 +103,7 @@ func _ready() -> void:
 		player.died.connect(_on_player_died)
 		_on_health_changed(player.health, player.max_health)
 	if skill_panel != null:
-		skill_panel.visible = Global.profession_skill_unlocked
+		skill_panel.visible = false
 
 
 func _bind_static_ui() -> void:
@@ -921,14 +921,7 @@ func _on_hotbar_drop(target_index: int, drag_data: Dictionary) -> void:
 func _refresh_skill() -> void:
 	if player == null or skill_panel == null:
 		return
-	skill_panel.visible = Global.profession_skill_unlocked
-	if not Global.profession_skill_unlocked:
-		return
-	skill_name_label.text = str(player.call("get_skill_name"))
-	skill_key_label.text = "[%s] 职业技能" % Settings.binding_text("dash")
-	var cooldown := float(player.get("dash_cd_timer"))
-	var total := maxf(float(player.call("get_skill_cooldown")), 0.01)
-	skill_fill.size.x = 78.0 * clampf(1.0 - cooldown / total, 0.0, 1.0)
+	skill_panel.visible = false
 
 
 func set_attack_tint(enabled: bool) -> void:

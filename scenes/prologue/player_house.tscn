@@ -45,6 +45,9 @@ font_names = PackedStringArray("Microsoft YaHei", "KaiTi")
 [node name="PlayerHouse" type="Node2D" unique_id=854423576]
 script = ExtResource("1_4axnj")
 
+[node name="RestPoint" type="Node2D" parent="." unique_id=920144101 groups=["RestPoints"]]
+position = Vector2(330, 276)
+
 [node name="Objects" type="Node2D" parent="." unique_id=514094036]
 
 [node name="Player" type="CharacterBody2D" parent="Objects" unique_id=717950352 groups=["Player"] instance=ExtResource("2_vim5t")]

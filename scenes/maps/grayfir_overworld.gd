@@ -91,7 +91,7 @@ func _refresh_story_objective() -> void:
 	elif Global.profession.is_empty():
 		set_tutorial("从村庄北门沿 101 神谕山径前往神谕山谷")
 	elif not Global.tutorial_weapon_skill_done:
-		set_tutorial("在训练木桩旁完成职业技能与武器特技训练")
+		set_tutorial("在训练木桩旁完成攻击与职业技能训练")
 	elif not Global.prologue_chest_opened:
 		set_tutorial("打开训练场东侧的新手补给箱")
 	else:

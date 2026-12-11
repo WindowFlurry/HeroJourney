@@ -1,6 +1,6 @@
 extends Control
 
-# 临时测试面板：Tab 打开，可增减所有道具、调整血量。后续删除。
+# 临时测试面板：Tab 打开，可增减道具、调整血量、直接获得技能。后续删除。
 
 const ITEM_ORDER := ["gland", "shell", "slime", "herb", "vine", "material", "mask"]
 
@@ -9,6 +9,9 @@ var hud
 var ui_font: SystemFont
 var count_labels := {}
 var hp_label: Label
+var skill_picker: OptionButton
+var skill_description: Label
+var skill_status: Label
 var panel_open := false
 
 
@@ -25,7 +28,9 @@ func _ready() -> void:
 		player.health_changed.connect(_on_health_changed)
 		_on_health_changed(player.health, player.max_health)
 	Global.inventory_changed.connect(_refresh_items)
+	Global.skill_state_changed.connect(_refresh_skill_choices)
 	_refresh_items()
+	_refresh_skill_choices()
 
 
 func _build_ui() -> void:
@@ -40,9 +45,9 @@ func _build_ui() -> void:
 	panel.anchor_right = 0.5
 	panel.anchor_top = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left = -116.0
+	panel.offset_left = -230.0
 	panel.offset_top = -104.0
-	panel.offset_right = 116.0
+	panel.offset_right = 230.0
 	panel.offset_bottom = 104.0
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.08, 0.07, 0.06, 0.96)
@@ -62,9 +67,21 @@ func _build_ui() -> void:
 	margin.add_theme_constant_override("margin_bottom", 6)
 	panel.add_child(margin)
 
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 8)
+	margin.add_child(columns)
+
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 2)
-	margin.add_child(box)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_child(box)
+	columns.add_child(VSeparator.new())
+
+	var skill_box := VBoxContainer.new()
+	skill_box.custom_minimum_size = Vector2(196, 0)
+	skill_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	skill_box.add_theme_constant_override("separation", 3)
+	columns.add_child(skill_box)
 
 	var title := _make_label("测试模式    Tab / Esc 关闭", 9, Color(1, 0.85, 0.45))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -109,6 +126,130 @@ func _build_ui() -> void:
 	hp_plus.pressed.connect(_change_hp.bind(10))
 	hp_row.add_child(hp_plus)
 	box.add_child(hp_row)
+	_build_skill_cheat(skill_box)
+
+
+func _build_skill_cheat(parent: VBoxContainer) -> void:
+	var title := _make_label("技能作弊", 9, Color(0.72, 0.88, 1.0))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	parent.add_child(title)
+	parent.add_child(HSeparator.new())
+
+	var hint := _make_label("直接加入本职业已获得技能库", 7, Color(0.75, 0.72, 0.65))
+	parent.add_child(hint)
+
+	skill_picker = OptionButton.new()
+	skill_picker.custom_minimum_size = Vector2(0, 20)
+	skill_picker.add_theme_font_override("font", ui_font)
+	skill_picker.add_theme_font_size_override("font_size", 8)
+	skill_picker.item_selected.connect(_on_skill_selected)
+	parent.add_child(skill_picker)
+
+	var button_row := HBoxContainer.new()
+	button_row.add_theme_constant_override("separation", 4)
+	parent.add_child(button_row)
+	var grant := _make_button("获得所选", 72)
+	grant.pressed.connect(_grant_selected_skill)
+	button_row.add_child(grant)
+	var grant_all := _make_button("全部获得", 72)
+	grant_all.pressed.connect(_grant_all_current_skills)
+	button_row.add_child(grant_all)
+
+	skill_description = _make_label("", 7, Color(0.9, 0.84, 0.72))
+	skill_description.custom_minimum_size = Vector2(0, 58)
+	skill_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(skill_description)
+
+	skill_status = _make_label("", 7, Color(1.0, 0.82, 0.42))
+	skill_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(skill_status)
+
+
+func _refresh_skill_choices() -> void:
+	if skill_picker == null:
+		return
+	var previous_id := _selected_skill_id()
+	skill_picker.clear()
+	var profession_id := str(Global.profession)
+	if profession_id.is_empty():
+		skill_picker.add_item("请先选择职业")
+		skill_picker.set_item_disabled(0, true)
+		skill_picker.select(0)
+		skill_description.text = "选定职业后才能授予对应职业技能。"
+		skill_status.text = ""
+		return
+
+	var selected_index := 0
+	var first_unlearned := -1
+	for skill_id in SkillCatalog.profession_skills(profession_id):
+		var data := SkillCatalog.get_skill(skill_id)
+		var kind := "被动" if str(data.get("type", "")) == "passive" else "主动"
+		var learned := Global.has_learned_skill(skill_id, profession_id)
+		var suffix := " · 已获得" if learned else ""
+		skill_picker.add_item("%s · %s [%s]%s" % [str(data.get("name", skill_id)), kind, str(data.get("contribution_cost", 0)), suffix])
+		var index := skill_picker.item_count - 1
+		skill_picker.set_item_metadata(index, skill_id)
+		if skill_id == previous_id:
+			selected_index = index
+		if not learned and first_unlearned < 0:
+			first_unlearned = index
+	if previous_id.is_empty() and first_unlearned >= 0:
+		selected_index = first_unlearned
+	skill_picker.select(selected_index)
+	_on_skill_selected(selected_index)
+
+
+func _on_skill_selected(index: int) -> void:
+	if skill_picker == null or index < 0 or index >= skill_picker.item_count:
+		return
+	var skill_id := str(skill_picker.get_item_metadata(index))
+	var data := SkillCatalog.get_skill(skill_id)
+	if data.is_empty():
+		skill_description.text = ""
+		return
+	var learned := Global.has_learned_skill(skill_id, str(Global.profession))
+	skill_description.text = str(data.get("description", ""))
+	skill_status.text = "已获得，可重复点击检查状态。" if learned else "点击“获得所选”直接加入技能库。"
+
+
+func _selected_skill_id() -> String:
+	if skill_picker == null or skill_picker.item_count <= 0 or skill_picker.selected < 0:
+		return ""
+	return str(skill_picker.get_item_metadata(skill_picker.selected))
+
+
+func _grant_selected_skill() -> void:
+	_grant_skill_by_id(_selected_skill_id())
+
+
+func _grant_skill_by_id(skill_id: String) -> bool:
+	if skill_id.is_empty():
+		skill_status.text = "请先选择职业和技能。"
+		return false
+	var data := SkillCatalog.get_skill(skill_id)
+	if data.is_empty() or str(data.get("profession_id", "")) != str(Global.profession):
+		skill_status.text = "该技能不属于当前职业。"
+		return false
+	if Global.has_learned_skill(skill_id, str(Global.profession)):
+		skill_status.text = "%s 已获得。" % str(data.get("name", skill_id))
+		return false
+	var granted := Global.learn_skill(skill_id, true)
+	skill_status.text = "%s %s。" % [str(data.get("name", skill_id)), "已获得" if granted else "获得失败"]
+	_refresh_skill_choices()
+	return granted
+
+
+func _grant_all_current_skills() -> void:
+	var profession_id := str(Global.profession)
+	if profession_id.is_empty():
+		skill_status.text = "请先选择职业。"
+		return
+	var count := 0
+	for skill_id in SkillCatalog.profession_skills(profession_id):
+		if not Global.has_learned_skill(skill_id, profession_id) and Global.learn_skill(skill_id, true):
+			count += 1
+	_refresh_skill_choices()
+	skill_status.text = "已获得 %d 个技能。" % count
 
 
 func _make_label(text: String, size: int, color: Color = Color(0.9, 0.86, 0.78)) -> Label:

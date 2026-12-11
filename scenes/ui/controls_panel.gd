@@ -110,10 +110,12 @@ func _refresh() -> void:
 		["移动", ["left", "right", "up", "down"]],
 		["攻击", ["action"]],
 		["疾跑", ["run"]],
-		["技能", ["dash"]],
+		["技能 1-4", ["skill_1", "skill_2", "skill_3", "skill_4"]],
+		["武器技能", ["weapon_skill"]],
 		["交互 / 拾取", ["interact"]],
 		["使用草药", ["use_herb"]],
 		["任务日志", ["quest_log"]],
+		["技能兑换", ["skill_exchange"]],
 		["物品栏", ["weapon_1", "weapon_2", "weapon_3", "weapon_4"]],
 		["暂停", ["pause"]],
 	]
