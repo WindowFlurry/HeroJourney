@@ -30,33 +30,37 @@ const PROFESSION_CARDS := [
 const CHARACTER_UI_SCENE: PackedScene = preload("res://scenes/prologue/character_ui.tscn")
 const DIARY_UI_SCENE: PackedScene = preload("res://scenes/level/diary_ui.tscn")
 const CRAFTING_UI_SCENE: PackedScene = preload("res://scenes/level/crafting_ui.tscn")
-const HOTBAR_SLOT_SCRIPT: Script = preload("res://scenes/prologue/hotbar_slot.gd")
 
 var player
 var ui_font: SystemFont
+var ui_font_bold: SystemFont
+var health_panel: Control
+var health_lag: ProgressBar
+var _health_lag_tween: Tween
+var mana_row: Control
+var armor_row: Control
+var resource_row: Control
+var mana_fill: ColorRect
+var armor_fill: ColorRect
+var resource_fill: ColorRect
+var resource_text_label: Label
+var mana_value_label: Label
+var armor_value_label: Label
+var resource_value_label: Label
 var root: Control
 var health_bar: ProgressBar
 var health_text: Label
 var profession_label: Label
 var objective_panel: Panel
 var objective_label: Label
-var center_tip_panel: Panel
-var center_tip_title: Label
-var center_tip_body: Label
-var _center_tip_tween: Tween
+var objective_tip_label: Label
+var _tutorial_text := ""
+var _center_tip_text := ""
+var _center_tip_until := 0.0
+var _channel_text := ""
 var interaction_label: Label
-var tutorial_panel: Panel
-var tutorial_label: Label
 var notice_panel: Panel
 var notice_label: Label
-var quick_panel: Panel
-var quick_slots: Array[Panel] = []
-var quick_labels: Array[Label] = []
-var quick_keys: Array[Label] = []
-var skill_panel: Panel
-var skill_name_label: Label
-var skill_key_label: Label
-var skill_fill: ColorRect
 var dialog_panel: Panel
 var dialog_title: Label
 var dialog_body: Label
@@ -92,18 +96,22 @@ func _ready() -> void:
 	add_to_group("HUD")
 	ui_font = SystemFont.new()
 	ui_font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
+	ui_font_bold = UISkin.title_font()
 	if has_node("Root"):
 		_bind_static_ui()
 	else:
 		_build()
-	_build_center_tip()
+	_layout_vitals_panel()
+	_layout_task_bar()
+	_apply_skin()
+	_build_vitals_bars()
+	_refresh_vitals()
+	_refresh_objective_tip()
 	player = get_tree().get_first_node_in_group("Player")
 	if player != null:
 		player.health_changed.connect(_on_health_changed)
 		player.died.connect(_on_player_died)
 		_on_health_changed(player.health, player.max_health)
-	if skill_panel != null:
-		skill_panel.visible = false
 
 
 func _bind_static_ui() -> void:
@@ -114,21 +122,8 @@ func _bind_static_ui() -> void:
 	objective_panel = root.find_child("ObjectivePanel", true, false)
 	objective_label = root.find_child("ObjectiveLabel", true, false)
 	interaction_label = root.find_child("InteractionLabel", true, false)
-	tutorial_panel = root.find_child("TutorialPanel", true, false)
-	tutorial_label = root.find_child("TutorialLabel", true, false)
 	notice_panel = root.find_child("NoticePanel", true, false)
 	notice_label = root.find_child("NoticeLabel", true, false)
-	quick_panel = root.find_child("QuickPanel", true, false)
-	for i in 4:
-		var slot := root.find_child("QuickSlot%d" % i, true, false)
-		quick_slots.append(slot)
-		quick_labels.append(slot.get_node("Text"))
-		quick_keys.append(slot.get_node("Key"))
-		_connect_once(slot, "item_dropped", _on_hotbar_drop)
-	skill_panel = root.find_child("SkillPanel", true, false)
-	skill_name_label = root.find_child("SkillName", true, false)
-	skill_key_label = root.find_child("SkillKey", true, false)
-	skill_fill = root.find_child("SkillFill", true, false)
 	banner_label = root.find_child("BannerTitle", true, false)
 	banner_subtitle = root.find_child("BannerSubtitle", true, false)
 	dialog_panel = root.find_child("DialogPanel", true, false)
@@ -163,10 +158,10 @@ func _process(delta: float) -> void:
 		player = get_tree().get_first_node_in_group("Player")
 	if player == null:
 		return
-	_refresh_skill()
-	refresh_quick_slots()
 	if profession_label != null:
 		profession_label.text = str(player.call("get_profession_name"))
+	_refresh_vitals()
+	_refresh_objective_tip()
 
 
 func _style(bg: Color, border: Color, radius: int = 3) -> StyleBoxFlat:
@@ -174,14 +169,14 @@ func _style(bg: Color, border: Color, radius: int = 3) -> StyleBoxFlat:
 	style.bg_color = bg
 	style.border_color = border
 	style.set_border_width_all(1)
-	style.set_corner_radius_all(radius)
+	style.set_corner_radius_all(0)
 	return style
 
 
 func _label(text: String, size: int, color: Color = Color(0.94, 0.9, 0.82)) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_override("font", ui_font)
+	label.add_theme_font_override("font", ui_font_bold if size >= 10 else ui_font)
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", Color(0.06, 0.035, 0.02, 0.95))
@@ -193,14 +188,303 @@ func _label(text: String, size: int, color: Color = Color(0.94, 0.9, 0.82)) -> L
 func _button(text: String, size: int = 7) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.add_theme_font_override("font", ui_font)
-	button.add_theme_font_size_override("font_size", size)
-	button.add_theme_color_override("font_color", Color(0.96, 0.9, 0.76))
-	button.add_theme_color_override("font_hover_color", Color(1.0, 0.82, 0.38))
-	button.add_theme_stylebox_override("normal", _style(Color(0.09, 0.07, 0.045, 0.98), Color(0.55, 0.42, 0.23)))
-	button.add_theme_stylebox_override("hover", _style(Color(0.18, 0.12, 0.055, 1.0), Color(1.0, 0.72, 0.28)))
-	button.add_theme_stylebox_override("pressed", _style(Color(0.26, 0.16, 0.06, 1.0), Color(1.0, 0.8, 0.34)))
+	UISkin.apply_button(button, size, size >= 10)
 	return button
+
+
+func _apply_skin() -> void:
+	if health_bar != null:
+		UISkin.apply_hp_bar(health_bar)
+		var hp_panel := health_bar.get_parent()
+		if hp_panel is Control:
+			health_panel = hp_panel as Control
+			UISkin.apply_panel(hp_panel, "slim")
+		_setup_health_ui()
+	for p in [objective_panel, notice_panel]:
+		if p != null:
+			UISkin.apply_panel(p, "slim")
+	if dialog_panel != null:
+		UISkin.apply_panel(dialog_panel, "frame")
+	if dialog_title != null:
+		dialog_title.add_theme_font_override("font", ui_font_bold)
+	if dialog_body != null:
+		dialog_body.add_theme_color_override("font_color", UISkin.TEXT)
+	if select_cards != null:
+		for card in select_cards.get_children():
+			if card is Panel:
+				UISkin.apply_panel(card, "frame")
+	var buttons: Array[Button] = []
+	if dialog_button != null:
+		buttons.append(dialog_button)
+	if select_confirm != null:
+		buttons.append(select_confirm)
+	if select_overlay != null:
+		var cancel := select_overlay.get_node_or_null("Cancel") as Button
+		if cancel != null:
+			buttons.append(cancel)
+	if death_overlay != null:
+		var revive := death_overlay.get_node_or_null("ReviveButton") as Button
+		if revive != null:
+			buttons.append(revive)
+	for b in buttons:
+		UISkin.apply_button(b, 7, true)
+	if banner_label != null:
+		banner_label.add_theme_font_override("font", ui_font_bold)
+
+
+func _setup_health_ui() -> void:
+	if health_bar == null or health_lag != null:
+		return
+	var parent := health_bar.get_parent()
+	health_lag = ProgressBar.new()
+	health_lag.name = "HealthLag"
+	health_lag.show_percentage = false
+	health_lag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	health_lag.anchor_left = health_bar.anchor_left
+	health_lag.anchor_top = health_bar.anchor_top
+	health_lag.anchor_right = health_bar.anchor_right
+	health_lag.anchor_bottom = health_bar.anchor_bottom
+	health_lag.offset_left = health_bar.offset_left
+	health_lag.offset_top = health_bar.offset_top
+	health_lag.offset_right = health_bar.offset_right
+	health_lag.offset_bottom = health_bar.offset_bottom
+	health_lag.max_value = health_bar.max_value
+	health_lag.value = health_bar.value
+	var lag_fill := StyleBoxFlat.new()
+	lag_fill.bg_color = Color(0.95, 0.60, 0.26, 0.92)
+	lag_fill.set_corner_radius_all(0)
+	health_lag.add_theme_stylebox_override("background", StyleBoxEmpty.new())
+	health_lag.add_theme_stylebox_override("fill", lag_fill)
+	parent.add_child(health_lag)
+	parent.move_child(health_lag, health_bar.get_index())
+
+
+func _layout_vitals_panel() -> void:
+	if health_bar == null:
+		return
+	var panel := health_bar.get_parent() as Control
+	if panel == null:
+		return
+	health_panel = panel
+	panel.anchor_left = 0.0
+	panel.anchor_top = 0.0
+	panel.anchor_right = 0.0
+	panel.anchor_bottom = 0.0
+	panel.offset_left = 8.0
+	panel.offset_top = 8.0
+	panel.offset_right = 98.0
+	panel.offset_bottom = 66.0
+	if profession_label != null:
+		profession_label.offset_left = 5.0
+		profession_label.offset_top = 1.0
+		profession_label.offset_right = 84.0
+		profession_label.offset_bottom = 12.0
+		profession_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		profession_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		profession_label.add_theme_font_override("font", ui_font_bold)
+		profession_label.add_theme_font_size_override("font_size", 7)
+		profession_label.add_theme_color_override("font_color", UISkin.GOLD)
+	health_bar.offset_left = 16.0
+	health_bar.offset_top = 14.0
+	health_bar.offset_right = 80.0
+	health_bar.offset_bottom = 21.0
+	health_text.offset_left = 16.0
+	health_text.offset_top = 14.0
+	health_text.offset_right = 80.0
+	health_text.offset_bottom = 21.0
+	health_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	health_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	health_text.add_theme_font_size_override("font_size", 5)
+	health_text.add_theme_color_override("font_color", UISkin.TEXT)
+
+
+func _build_vitals_bars() -> void:
+	if health_panel == null or mana_row != null:
+		return
+	var hp_label := _label("生命", 5, Color(0.86, 0.72, 0.66))
+	hp_label.offset_left = 4.0
+	hp_label.offset_top = 14.0
+	hp_label.offset_right = 14.0
+	hp_label.offset_bottom = 21.0
+	hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	health_panel.add_child(hp_label)
+	var mana := _make_vitals_row(health_panel, "法力", 24.0, Color(0.30, 0.52, 0.92))
+	mana_row = mana["row"]
+	mana_fill = mana["fill"]
+	mana_value_label = mana["value"]
+	var armor := _make_vitals_row(health_panel, "护甲", 33.0, Color(0.48, 0.68, 0.82))
+	armor_row = armor["row"]
+	armor_fill = armor["fill"]
+	armor_value_label = armor["value"]
+	var resource := _make_vitals_row(health_panel, "资源", 42.0, Color(0.92, 0.58, 0.2))
+	resource_row = resource["row"]
+	resource_fill = resource["fill"]
+	resource_text_label = resource["label"]
+	resource_value_label = resource["value"]
+	resource_row.visible = false
+
+
+func _make_vitals_row(parent: Control, text: String, y: float, color: Color) -> Dictionary:
+	var row := Control.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.offset_left = 4.0
+	row.offset_top = y
+	row.offset_right = 84.0
+	row.offset_bottom = y + 8.0
+	parent.add_child(row)
+	var label := _label(text, 5, Color(0.78, 0.76, 0.7))
+	label.offset_left = 0.0
+	label.offset_top = 0.0
+	label.offset_right = 14.0
+	label.offset_bottom = 8.0
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(label)
+	var bg := ColorRect.new()
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.color = Color(0.02, 0.02, 0.02, 0.82)
+	bg.offset_left = 16.0
+	bg.offset_top = 0.0
+	bg.offset_right = 80.0
+	bg.offset_bottom = 7.0
+	row.add_child(bg)
+	var fill := ColorRect.new()
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fill.color = color
+	fill.offset_left = 1.0
+	fill.offset_top = 1.0
+	fill.offset_right = 63.0
+	fill.offset_bottom = 6.0
+	bg.add_child(fill)
+	var value := _label("", 5, UISkin.TEXT)
+	value.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bg.add_child(value)
+	return {"row": row, "label": label, "fill": fill, "value": value}
+
+
+func _refresh_vitals() -> void:
+	if player == null or health_panel == null:
+		return
+	var runtime = player.get_node_or_null("SkillRuntime")
+	if runtime == null:
+		return
+	var has_profession := not str(runtime.get("profession_id")).is_empty()
+	var has_resource := has_profession and bool(runtime.call("has_resource"))
+	if health_panel != null:
+		if not has_profession:
+			health_panel.offset_bottom = 34.0
+		elif has_resource:
+			health_panel.offset_bottom = 61.0
+		else:
+			health_panel.offset_bottom = 53.0
+	if mana_row != null:
+		mana_row.visible = has_profession
+	if armor_row != null:
+		armor_row.visible = has_profession
+	if has_profession:
+		var mana_now := int(round(float(runtime.get("mana"))))
+		var mana_max := int(round(float(runtime.get("max_mana"))))
+		if mana_max <= 0:
+			mana_now = 100
+			mana_max = 100
+		if mana_fill != null:
+			mana_fill.size.x = 62.0 * clampf(float(mana_now) / maxf(float(mana_max), 1.0), 0.0, 1.0)
+		if mana_value_label != null:
+			mana_value_label.text = "%d / %d" % [mana_now, mana_max]
+		var armor_now := int(round(float(runtime.call("get_total_armor"))))
+		var armor_max := int(round(float(runtime.get("base_armor_max"))))
+		if armor_max <= 0:
+			armor_now = 100
+			armor_max = 100
+		if armor_fill != null:
+			armor_fill.size.x = 62.0 * clampf(float(armor_now) / maxf(float(armor_max), 1.0), 0.0, 1.0)
+		if armor_value_label != null:
+			armor_value_label.text = "%d / %d" % [armor_now, armor_max]
+	if resource_row != null:
+		resource_row.visible = has_resource
+		if has_resource:
+			if resource_text_label != null:
+				resource_text_label.text = str(runtime.call("get_resource_name"))
+			if resource_fill != null:
+				resource_fill.size.x = 62.0 * clampf(float(runtime.get("resource_value")) / 100.0, 0.0, 1.0)
+			if resource_value_label != null:
+				resource_value_label.text = "%d / 100" % int(round(float(runtime.get("resource_value"))))
+
+
+func _layout_task_bar() -> void:
+	if objective_panel == null:
+		return
+	objective_panel.anchor_left = 0.0
+	objective_panel.anchor_top = 0.0
+	objective_panel.anchor_right = 0.0
+	objective_panel.anchor_bottom = 0.0
+	objective_panel.offset_left = 100.0
+	objective_panel.offset_top = 6.0
+	objective_panel.offset_right = 380.0
+	objective_panel.offset_bottom = 40.0
+	UISkin.apply_panel(objective_panel, "slim")
+	if objective_label != null:
+		objective_label.anchor_left = 0.0
+		objective_label.anchor_top = 0.0
+		objective_label.anchor_right = 1.0
+		objective_label.anchor_bottom = 0.0
+		objective_label.offset_left = 6.0
+		objective_label.offset_top = 1.0
+		objective_label.offset_right = -6.0
+		objective_label.offset_bottom = 17.0
+		objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		objective_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if objective_tip_label == null:
+		objective_tip_label = _label("", 5, Color(0.82, 0.78, 0.68))
+		objective_tip_label.anchor_left = 0.0
+		objective_tip_label.anchor_top = 0.0
+		objective_tip_label.anchor_right = 1.0
+		objective_tip_label.anchor_bottom = 0.0
+		objective_tip_label.offset_left = 6.0
+		objective_tip_label.offset_top = 17.0
+		objective_tip_label.offset_right = -6.0
+		objective_tip_label.offset_bottom = 32.0
+		objective_tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		objective_tip_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		objective_tip_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		objective_tip_label.visible = false
+		objective_panel.add_child(objective_tip_label)
+	if notice_panel != null:
+		notice_panel.anchor_left = 0.0
+		notice_panel.anchor_top = 0.0
+		notice_panel.anchor_right = 0.0
+		notice_panel.anchor_bottom = 0.0
+		notice_panel.offset_left = 110.0
+		notice_panel.offset_top = 44.0
+		notice_panel.offset_right = 370.0
+		notice_panel.offset_bottom = 64.0
+	if interaction_label != null:
+		interaction_label.anchor_left = 0.0
+		interaction_label.anchor_top = 0.0
+		interaction_label.anchor_right = 0.0
+		interaction_label.anchor_bottom = 0.0
+		interaction_label.offset_left = 80.0
+		interaction_label.offset_top = 194.0
+		interaction_label.offset_right = 400.0
+		interaction_label.offset_bottom = 206.0
+
+
+func _refresh_objective_tip() -> void:
+	if objective_tip_label == null:
+		return
+	var text := ""
+	if not _center_tip_text.is_empty() and Time.get_ticks_msec() / 1000.0 < _center_tip_until:
+		text = _center_tip_text
+	elif not _channel_text.is_empty():
+		text = _channel_text
+	elif not _tutorial_text.is_empty():
+		text = _tutorial_text
+	elif QuestSystem != null and QuestSystem.has_method("tracker_line"):
+		text = str(QuestSystem.call("tracker_line"))
+	if objective_tip_label.text != text:
+		objective_tip_label.text = text
+	objective_tip_label.visible = not text.is_empty()
 
 
 func _build() -> void:
@@ -212,8 +496,6 @@ func _build() -> void:
 	_build_health()
 	_build_objective()
 	_build_prompts()
-	_build_quickbar()
-	_build_skill()
 	_build_banner()
 	_build_dialog()
 	_build_profession_select()
@@ -256,8 +538,8 @@ func _build_health() -> void:
 func _build_objective() -> void:
 	objective_panel = Panel.new()
 	objective_panel.name = "ObjectivePanel"
-	objective_panel.position = Vector2(92, 6)
-	objective_panel.size = Vector2(296, 23)
+	objective_panel.position = Vector2(100, 6)
+	objective_panel.size = Vector2(280, 34)
 	objective_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	objective_panel.add_theme_stylebox_override("panel", _style(Color(0.04, 0.035, 0.03, 0.78), Color(0.73, 0.55, 0.24, 0.68)))
 	root.add_child(objective_panel)
@@ -278,24 +560,9 @@ func _build_prompts() -> void:
 	interaction_label.visible = false
 	root.add_child(interaction_label)
 
-	tutorial_panel = Panel.new()
-	tutorial_panel.name = "TutorialPanel"
-	tutorial_panel.position = Vector2(74, 218)
-	tutorial_panel.size = Vector2(332, 16)
-	tutorial_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tutorial_panel.add_theme_stylebox_override("panel", _style(Color(0.04, 0.03, 0.025, 0.35), Color(0.72, 0.56, 0.3, 0.45)))
-	tutorial_panel.visible = false
-	root.add_child(tutorial_panel)
-	tutorial_label = _label("", 6, Color(0.96, 0.9, 0.74))
-	tutorial_label.name = "TutorialLabel"
-	tutorial_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tutorial_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tutorial_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	tutorial_panel.add_child(tutorial_label)
-
 	notice_panel = Panel.new()
 	notice_panel.name = "NoticePanel"
-	notice_panel.position = Vector2(110, 51)
+	notice_panel.position = Vector2(110, 44)
 	notice_panel.size = Vector2(260, 20)
 	notice_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notice_panel.add_theme_stylebox_override("panel", _style(Color(0.035, 0.025, 0.02, 0.35), Color(0.82, 0.58, 0.24, 0.45)))
@@ -307,80 +574,6 @@ func _build_prompts() -> void:
 	notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notice_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	notice_panel.add_child(notice_label)
-
-
-func _build_quickbar() -> void:
-	quick_panel = Panel.new()
-	quick_panel.name = "QuickPanel"
-	quick_panel.position = Vector2(185, 232)
-	quick_panel.size = Vector2(110, 27)
-	quick_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	quick_panel.add_theme_stylebox_override("panel", _style(Color(0.04, 0.03, 0.025, 0.88), Color(0.55, 0.43, 0.26)))
-	root.add_child(quick_panel)
-
-	var row := HBoxContainer.new()
-	row.name = "QuickRow"
-	row.position = Vector2(4, 3)
-	row.size = Vector2(102, 21)
-	row.add_theme_constant_override("separation", 3)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	quick_panel.add_child(row)
-	for i in Global.HOTBAR_SIZE:
-		var slot := Panel.new()
-		slot.name = "QuickSlot%d" % i
-		slot.custom_minimum_size = Vector2(23, 21)
-		slot.set_script(HOTBAR_SLOT_SCRIPT)
-		slot.call("setup", i)
-		slot.connect("item_dropped", _on_hotbar_drop)
-		slot.add_theme_stylebox_override("panel", _style(Color(0.08, 0.06, 0.04, 0.9), Color(0.32, 0.25, 0.16), 2))
-		row.add_child(slot)
-		var text := _label("", 5, Color(0.94, 0.88, 0.75))
-		text.name = "Text"
-		text.position = Vector2(1, 3)
-		text.size = Vector2(21, 14)
-		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		slot.add_child(text)
-		var key := _label("", 4, Color(1.0, 0.82, 0.46))
-		key.name = "Key"
-		key.position = Vector2(1, 0)
-		key.size = Vector2(20, 7)
-		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		slot.add_child(key)
-		quick_slots.append(slot)
-		quick_labels.append(text)
-		quick_keys.append(key)
-
-
-func _build_skill() -> void:
-	skill_panel = Panel.new()
-	skill_panel.name = "SkillPanel"
-	skill_panel.position = Vector2(385, 229)
-	skill_panel.size = Vector2(84, 31)
-	skill_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	skill_panel.add_theme_stylebox_override("panel", _style(Color(0.04, 0.03, 0.025, 0.9), Color(0.58, 0.45, 0.25)))
-	root.add_child(skill_panel)
-	skill_name_label = _label("职业技能", 6, Color(1.0, 0.88, 0.6))
-	skill_name_label.name = "SkillName"
-	skill_name_label.position = Vector2(4, 2)
-	skill_name_label.size = Vector2(76, 10)
-	skill_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	skill_panel.add_child(skill_name_label)
-	skill_key_label = _label("", 5, Color(0.88, 0.8, 0.65))
-	skill_key_label.name = "SkillKey"
-	skill_key_label.position = Vector2(4, 12)
-	skill_key_label.size = Vector2(76, 8)
-	skill_key_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	skill_panel.add_child(skill_key_label)
-	skill_fill = ColorRect.new()
-	skill_fill.name = "SkillFill"
-	skill_fill.color = Color(0.78, 0.46, 0.16, 0.92)
-	skill_fill.position = Vector2(3, 29)
-	skill_fill.size = Vector2(78, 1.5)
-	skill_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	skill_panel.add_child(skill_fill)
-
 
 func _build_banner() -> void:
 	banner_label = _label("", 20, Color(1.0, 0.76, 0.4))
@@ -533,49 +726,11 @@ func _build_death() -> void:
 	death_overlay.add_child(revive)
 
 
-func _build_center_tip() -> void:
-	center_tip_panel = Panel.new()
-	center_tip_panel.name = "CenterTip"
-	center_tip_panel.position = Vector2(60, 108)
-	center_tip_panel.size = Vector2(360, 64)
-	center_tip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center_tip_panel.z_index = 18
-	center_tip_panel.add_theme_stylebox_override("panel", _style(Color(0.035, 0.03, 0.025, 0.35), Color(0.82, 0.62, 0.3, 0.45), 3))
-	center_tip_panel.visible = false
-	root.add_child(center_tip_panel)
-	center_tip_title = _label("", 9, Color(1.0, 0.84, 0.48))
-	center_tip_title.position = Vector2(0, 6)
-	center_tip_title.size = Vector2(360, 16)
-	center_tip_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	center_tip_panel.add_child(center_tip_title)
-	center_tip_body = _label("", 7, Color(0.95, 0.9, 0.8))
-	center_tip_body.position = Vector2(14, 23)
-	center_tip_body.size = Vector2(332, 34)
-	center_tip_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	center_tip_body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	center_tip_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	center_tip_panel.add_child(center_tip_body)
-
-
 func show_center_tip(title: String, body: String, duration: float = 4.2) -> void:
-	if center_tip_panel == null:
-		return
-	if center_tip_panel.visible and center_tip_title.text == title and center_tip_body.text == body:
-		return
-	if _center_tip_tween != null and _center_tip_tween.is_valid():
-		_center_tip_tween.kill()
-	center_tip_title.text = title
-	center_tip_body.text = body
-	center_tip_panel.visible = true
-	center_tip_panel.modulate.a = 0.0
-	_center_tip_tween = create_tween()
-	_center_tip_tween.tween_property(center_tip_panel, "modulate:a", 1.0, 0.25)
-	_center_tip_tween.tween_interval(maxf(duration, 0.5))
-	_center_tip_tween.tween_property(center_tip_panel, "modulate:a", 0.0, 0.4)
-	_center_tip_tween.tween_callback(func() -> void:
-		if center_tip_panel != null:
-			center_tip_panel.visible = false
-	)
+	var text := body if title.is_empty() else "%s：%s" % [title, body]
+	_center_tip_text = text.strip_edges()
+	_center_tip_until = Time.get_ticks_msec() / 1000.0 + maxf(duration, 0.5)
+	_refresh_objective_tip()
 
 
 func set_objective(text: String) -> void:
@@ -586,8 +741,8 @@ func set_objective(text: String) -> void:
 
 
 func show_tutorial(text: String) -> void:
-	tutorial_label.text = text
-	tutorial_panel.visible = not text.is_empty()
+	_tutorial_text = text.strip_edges()
+	_refresh_objective_tip()
 
 
 func show_interaction(text: String) -> void:
@@ -667,10 +822,8 @@ func show_dialog(speaker: String, text: String) -> void:
 
 func _begin_dialog(speaker: String, text: String) -> void:
 	show_interaction("")
-	if center_tip_panel != null:
-		center_tip_panel.visible = false
-		if _center_tip_tween != null and _center_tip_tween.is_valid():
-			_center_tip_tween.kill()
+	if health_panel != null:
+		health_panel.visible = false
 	dialog_pages = _dialog_pages_for(text)
 	dialog_page = 0
 	dialog_title.text = speaker
@@ -701,6 +854,8 @@ func close_dialog() -> void:
 		var next: Dictionary = dialog_queue.pop_front()
 		_begin_dialog(str(next.get("speaker", "")), str(next.get("text", "")))
 		return
+	if health_panel != null:
+		health_panel.visible = true
 	if player != null and not select_active and not character_open and not death_open:
 		player.call("set_input_locked", false)
 	dialog_finished.emit()
@@ -818,23 +973,8 @@ func _on_character_closed() -> void:
 
 
 func refresh_quick_slots() -> void:
-	if player == null or quick_slots.is_empty():
-		return
-	var key_actions := ["weapon_1", "weapon_2", "weapon_3", "weapon_4"]
-	var selected := int(player.get("selected_quick_slot"))
-	for i in quick_slots.size():
-		var item_id := Global.hotbar[i]
-		var count := int(Global.hotbar_counts[i])
-		var item_name := str(Global.ITEM_NAMES.get(item_id, item_id))
-		quick_slots[i].call("set_item", item_id if count > 0 else "")
-		quick_labels[i].text = _short_item_name(item_name) if count > 0 else "—"
-		if count > 1:
-			quick_labels[i].text += "\n%d" % count
-		quick_keys[i].text = Settings.binding_text(str(key_actions[i]))
-		var active := i == selected
-		var accent := Color(1.0, 0.72, 0.3) if active else Color(0.32, 0.25, 0.16)
-		var bg := Color(0.18, 0.11, 0.04, 0.98) if active else Color(0.08, 0.06, 0.04, 0.9)
-		quick_slots[i].add_theme_stylebox_override("panel", _style(bg, accent, 2))
+	# 物品快捷栏已移除；保留接口供旧场景调用。
+	pass
 
 
 func _refresh_weapon_bar() -> void:
@@ -844,19 +984,16 @@ func _refresh_weapon_bar() -> void:
 func _refresh_stats() -> void:
 	if player != null:
 		_on_health_changed(int(player.get("health")), int(player.get("max_health")))
-		_refresh_skill()
 
 
 func show_channel(progress: float, text: String) -> void:
-	if tutorial_panel == null or tutorial_label == null:
-		return
-	tutorial_label.text = "%s  %d%%" % [text, clampi(int(progress * 100.0), 0, 100)]
-	tutorial_panel.visible = true
+	_channel_text = "%s  %d%%" % [text, clampi(int(progress * 100.0), 0, 100)]
+	_refresh_objective_tip()
 
 
 func hide_channel() -> void:
-	if tutorial_panel != null:
-		tutorial_panel.visible = false
+	_channel_text = ""
+	_refresh_objective_tip()
 
 
 func _ensure_crafting_ui() -> void:
@@ -909,21 +1046,6 @@ func open_note(title: String, body: String) -> void:
 func _on_diary_closed() -> void:
 	diary_open = false
 
-
-func _short_item_name(value: String) -> String:
-	return value if value.length() <= 3 else value.substr(0, 3)
-
-
-func _on_hotbar_drop(target_index: int, drag_data: Dictionary) -> void:
-	Global.move_item_to_hotbar(target_index, drag_data)
-
-
-func _refresh_skill() -> void:
-	if player == null or skill_panel == null:
-		return
-	skill_panel.visible = false
-
-
 func set_attack_tint(enabled: bool) -> void:
 	if enabled:
 		var tint := ColorRect.new()
@@ -946,6 +1068,15 @@ func _on_health_changed(current: int, maximum: int) -> void:
 	health_bar.max_value = maximum
 	health_bar.value = current
 	health_text.text = "%d / %d" % [current, maximum]
+	if health_lag != null:
+		health_lag.max_value = maximum
+		if current >= int(health_lag.value):
+			health_lag.value = current
+		else:
+			if _health_lag_tween != null and _health_lag_tween.is_valid():
+				_health_lag_tween.kill()
+			_health_lag_tween = create_tween()
+			_health_lag_tween.tween_property(health_lag, "value", float(current), 0.35)
 
 
 func _on_player_died() -> void:
@@ -966,6 +1097,8 @@ func _on_revive_pressed() -> void:
 	get_tree().paused = false
 	death_open = false
 	death_overlay.visible = false
+	if health_panel != null:
+		health_panel.visible = true
 	revive_requested.emit()
 
 

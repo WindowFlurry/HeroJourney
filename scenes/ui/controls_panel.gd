@@ -3,6 +3,7 @@ extends Control
 signal closed
 
 var _font: SystemFont
+var _font_bold: SystemFont
 
 
 func _ready() -> void:
@@ -11,6 +12,7 @@ func _ready() -> void:
 	visible = false
 	_font = SystemFont.new()
 	_font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
+	_font_bold = UISkin.title_font()
 	_build()
 
 
@@ -36,7 +38,7 @@ func _style(bg: Color, border: Color) -> StyleBoxFlat:
 func _label(text: String, size: int, color: Color = Color(0.9, 0.86, 0.78)) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_override("font", _font)
+	l.add_theme_font_override("font", _font_bold if size >= 10 else _font)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	return l
@@ -45,16 +47,7 @@ func _label(text: String, size: int, color: Color = Color(0.9, 0.86, 0.78)) -> L
 func _button(text: String) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.add_theme_font_override("font", _font)
-	b.add_theme_font_size_override("font_size", 7)
-	b.add_theme_color_override("font_color", Color(0.92, 0.88, 0.8))
-	b.add_theme_color_override("font_hover_color", Color(1.0, 0.9, 0.6))
-	b.add_theme_stylebox_override("normal", _style(Color(0.1, 0.08, 0.06, 0.95), Color(0.45, 0.36, 0.22)))
-	b.add_theme_stylebox_override("hover", _style(Color(0.18, 0.13, 0.07, 0.98), Color(0.9, 0.7, 0.35)))
-	b.add_theme_stylebox_override("pressed", _style(Color(0.24, 0.17, 0.09, 1.0), Color(1.0, 0.8, 0.4)))
-	var focus_style := _style(Color(0, 0, 0, 0), Color(1.0, 0.8, 0.4))
-	focus_style.set_border_width_all(2)
-	b.add_theme_stylebox_override("focus", focus_style)
+	UISkin.apply_button(b, 7, false)
 	return b
 
 
@@ -77,7 +70,7 @@ func _build() -> void:
 	panel.offset_top = 18.0
 	panel.offset_right = -36.0
 	panel.offset_bottom = -18.0
-	panel.add_theme_stylebox_override("panel", _style(Color(0.07, 0.06, 0.05, 0.98), Color(0.72, 0.58, 0.32)))
+	UISkin.apply_panel(panel, "frame")
 	add_child(panel)
 
 	var title := _label("操作说明", 11, Color(1.0, 0.88, 0.55))
@@ -115,8 +108,8 @@ func _refresh() -> void:
 		["交互 / 拾取", ["interact"]],
 		["使用草药", ["use_herb"]],
 		["任务日志", ["quest_log"]],
+		["技能配置", ["character_menu"]],
 		["技能兑换", ["skill_exchange"]],
-		["物品栏", ["weapon_1", "weapon_2", "weapon_3", "weapon_4"]],
 		["暂停", ["pause"]],
 	]
 	for entry in entries:

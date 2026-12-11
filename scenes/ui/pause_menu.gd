@@ -5,6 +5,7 @@ const CONTROLS_PANEL := preload("res://scenes/ui/controls_panel.tscn")
 
 var _root: Control
 var _font: SystemFont
+var _font_bold: SystemFont
 var _buttons: Array[Button] = []
 var _info_label: Label
 var _settings_panel: Control
@@ -16,6 +17,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_font = SystemFont.new()
 	_font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
+	_font_bold = UISkin.title_font()
 	_build()
 	_root.visible = false
 
@@ -32,7 +34,7 @@ func _style(bg: Color, border: Color, radius: int = 3) -> StyleBoxFlat:
 func _label(text: String, size: int, color: Color = Color(0.9, 0.86, 0.78)) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_override("font", _font)
+	l.add_theme_font_override("font", _font_bold if size >= 10 else _font)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
@@ -44,17 +46,7 @@ func _label(text: String, size: int, color: Color = Color(0.9, 0.86, 0.78)) -> L
 func _button(text: String, size: int = 8) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.add_theme_font_override("font", _font)
-	b.add_theme_font_size_override("font_size", size)
-	b.add_theme_color_override("font_color", Color(0.92, 0.88, 0.8))
-	b.add_theme_color_override("font_hover_color", Color(1.0, 0.9, 0.6))
-	b.add_theme_color_override("font_pressed_color", Color(1.0, 0.82, 0.45))
-	b.add_theme_stylebox_override("normal", _style(Color(0.1, 0.08, 0.06, 0.9), Color(0.45, 0.36, 0.22)))
-	b.add_theme_stylebox_override("hover", _style(Color(0.18, 0.13, 0.07, 0.95), Color(0.9, 0.7, 0.35)))
-	b.add_theme_stylebox_override("pressed", _style(Color(0.24, 0.17, 0.09, 1.0), Color(1.0, 0.8, 0.4)))
-	var focus_style := _style(Color(0, 0, 0, 0), Color(1.0, 0.8, 0.4), 3)
-	focus_style.set_border_width_all(2)
-	b.add_theme_stylebox_override("focus", focus_style)
+	UISkin.apply_button(b, size, size >= 10)
 	return b
 
 
@@ -78,12 +70,24 @@ func _build() -> void:
 	panel.offset_top = -110.0
 	panel.offset_right = 100.0
 	panel.offset_bottom = 110.0
-	panel.add_theme_stylebox_override("panel", _style(Color(0.07, 0.06, 0.05, 0.98), Color(0.72, 0.58, 0.32)))
+	UISkin.apply_panel(panel, "frame")
 	_root.add_child(panel)
 
 	var title := _label("游戏暂停", 11, Color(1.0, 0.86, 0.5))
 	title.position = Vector2(14, 10)
 	panel.add_child(title)
+
+	var divider := ColorRect.new()
+	divider.position = Vector2(14, 31)
+	divider.size = Vector2(172, 1)
+	divider.color = UISkin.GOLD_DIM
+	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(divider)
+	var gem := _label("◆", 5, UISkin.GOLD)
+	gem.position = Vector2(98, 27)
+	gem.size = Vector2(10, 9)
+	gem.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel.add_child(gem)
 
 	var labels := ["继续游戏", "任务日志", "保存并返回主菜单", "操作说明", "设置", "退出游戏"]
 	var calls: Array[Callable] = [
@@ -140,6 +144,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _hud_blocks_pause(hud: Node) -> bool:
+	var exchange := hud.find_child("SkillExchange", true, false) as Control
+	if exchange != null and exchange.visible:
+		return true
 	for property_name in [
 		"diary_open",
 		"crafting_open",
