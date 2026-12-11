@@ -7,6 +7,7 @@ extends Area2D
 
 func _ready() -> void:
 	add_to_group("SafeZones")
+	add_to_group("RestPoints")
 	if checkpoint:
 		monitoring = true
 		collision_mask = 2

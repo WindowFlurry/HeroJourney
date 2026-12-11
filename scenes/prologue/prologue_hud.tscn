@@ -889,7 +889,7 @@ text = "近战 / 承伤 / 击退
 生命 120  防御 3
 旧铁长剑
 Z：破阵冲锋
-右键：横斩"
+新手武器：无武器技能"
 autowrap_mode = 3
 
 [node name="Card1" type="Panel" parent="Root/ProfessionSelect/SelectCards" unique_id=1028570551]
@@ -941,7 +941,7 @@ text = "中距 / 机动 / 持续输出
 生命 95  防御 2
 猎弓
 Z：翻滚
-右键：三连射"
+新手武器：无武器技能"
 autowrap_mode = 3
 
 [node name="Card2" type="Panel" parent="Root/ProfessionSelect/SelectCards" unique_id=366846618]
@@ -993,7 +993,7 @@ text = "远程 / 爆发 / 位移
 生命 85  防御 1
 见习法杖
 Z：闪现
-右键：蓄力火球"
+新手武器：无武器技能"
 autowrap_mode = 3
 
 [node name="ConfirmProfession" type="Button" parent="Root/ProfessionSelect" unique_id=1809772620]

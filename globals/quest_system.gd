@@ -394,7 +394,7 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 				hud.call("open_profession_select", Global.profession, not Global.profession.is_empty())
 		"supply_chest":
 			if not Global.tutorial_weapon_skill_done:
-				_show_dialog(hud, "补给箱", "箱盖上的银誓封条尚未解除。先完成训练场的攻击与武器特技教学。")
+				_show_dialog(hud, "补给箱", "箱盖上的银誓封条尚未解除。先完成训练场的攻击与职业技能教学。")
 			elif not Global.prologue_chest_opened:
 				Global.prologue_chest_opened = true
 				var player := get_tree().get_first_node_in_group("Player")
@@ -417,7 +417,7 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 					_show_dialog(
 						hud,
 						"补给箱",
-						"获得职业武器、见习者皮甲、2 份草药与银誓徽记。\n[1～4 / 滚轮] 选择快捷栏，左键攻击，右键武器特技，[%s] 使用草药。" % Settings.binding_text("use_herb"),
+						"获得职业武器、见习者皮甲、2 份草药与银誓徽记。\n[1～4 / 滚轮] 选择快捷栏，左键攻击，Z/X/C/V 使用技能；右键仅在高阶武器提供武器技能时可用，[%s] 使用草药。" % Settings.binding_text("use_herb"),
 					)
 			else:
 				_show_dialog(hud, "补给箱", "补给已经领取。沿村庄道路前往东门。")
@@ -464,7 +464,7 @@ func _on_training_action(action_name: String) -> void:
 	var hud := get_tree().get_first_node_in_group("HUD")
 	if hud != null:
 		if not was_attack and Global.tutorial_attack_done:
-			hud.call("show_notice", "基础攻击掌握：继续练习武器特技", 2.2)
+			hud.call("show_notice", "基础攻击掌握：继续练习职业技能", 2.2)
 		elif not was_weapon_skill and Global.tutorial_weapon_skill_done:
 			hud.call("show_notice", "训练完成：前往新手补给箱领取装备", 2.6)
 
@@ -510,14 +510,13 @@ func _on_profession_selected(profession_id: String) -> void:
 	var hud := get_tree().get_first_node_in_group("HUD")
 	var profession_name: String = str({"warrior": "战士", "ranger": "游侠", "mage": "法师"}.get(profession_id, "冒险者"))
 	var weapon_skill_name := str(player.call("get_weapon_skill_name"))
+	var guidance := "新手武器没有武器技能；装备提供技能的高阶武器后，右键技能才会启用。"
+	if not weapon_skill_name.is_empty():
+		guidance = "当前武器技能：%s，[%s] 可使用。" % [weapon_skill_name, Settings.binding_text("weapon_skill")]
 	_show_dialog(
 		hud,
 		"%s职业石碑" % profession_name,
-		"你选择了%s之路。\n[%s] %s\n回到灰杉村训练场，用木桩熟悉武器特技。" % [
-			profession_name,
-			Settings.binding_text("weapon_skill"),
-			weapon_skill_name,
-		],
+		"你选择了%s之路。\n初始技能已进入技能槽。\n%s" % [profession_name, guidance],
 	)
 
 
@@ -573,7 +572,7 @@ func _gareth_hint() -> String:
 	if not _quest_done("C1-MQ02"):
 		return "沿村庄北面的 101 神谕山径前往山谷，职业石碑会回应你。"
 	if not _quest_done("C1-MQ03"):
-		return "回到训练场，完成攻击、武器特技与补给教学。"
+		return "回到训练场，完成攻击、职业技能与补给教学。"
 	if not _quest_done("C1-MQ04"):
 		return "东门正在告警。击退两波翼蜥，守住村庄。"
 	return "沿 110 灰鹿古道前往白鹿镇，把这里的消息带给冒险者公会。"
