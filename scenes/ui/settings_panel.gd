@@ -3,6 +3,7 @@ extends Control
 signal closed
 
 var _font: SystemFont
+var _font_bold: SystemFont
 var _master_slider: HSlider
 var _sfx_slider: HSlider
 var _master_value: Label
@@ -23,6 +24,7 @@ func _ready() -> void:
 	visible = false
 	_font = SystemFont.new()
 	_font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
+	_font_bold = UISkin.title_font()
 	_build()
 
 
@@ -49,7 +51,7 @@ func _panel_style(bg: Color, border: Color, radius: int = 3) -> StyleBoxFlat:
 func _make_label(text: String, size: int, color: Color = Color(0.9, 0.86, 0.78)) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_override("font", _font)
+	l.add_theme_font_override("font", _font_bold if size >= 10 else _font)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
@@ -60,16 +62,7 @@ func _make_label(text: String, size: int, color: Color = Color(0.9, 0.86, 0.78))
 func _make_button(text: String, size: int = 7) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.add_theme_font_override("font", _font)
-	b.add_theme_font_size_override("font_size", size)
-	b.add_theme_color_override("font_color", Color(0.92, 0.88, 0.8))
-	b.add_theme_color_override("font_hover_color", Color(1.0, 0.9, 0.6))
-	b.add_theme_stylebox_override("normal", _panel_style(Color(0.1, 0.08, 0.06, 0.95), Color(0.45, 0.36, 0.22)))
-	b.add_theme_stylebox_override("hover", _panel_style(Color(0.18, 0.13, 0.07, 0.98), Color(0.9, 0.7, 0.35)))
-	b.add_theme_stylebox_override("pressed", _panel_style(Color(0.24, 0.17, 0.09, 1.0), Color(1.0, 0.8, 0.4)))
-	var focus_style := _panel_style(Color(0, 0, 0, 0), Color(1.0, 0.8, 0.4), 3)
-	focus_style.set_border_width_all(2)
-	b.add_theme_stylebox_override("focus", focus_style)
+	UISkin.apply_button(b, size, false)
 	return b
 
 
@@ -89,7 +82,7 @@ func _build() -> void:
 	panel.offset_top = 8.0
 	panel.offset_right = -16.0
 	panel.offset_bottom = -8.0
-	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.07, 0.06, 0.05, 0.98), Color(0.72, 0.58, 0.32)))
+	UISkin.apply_panel(panel, "frame")
 	add_child(panel)
 
 	var title := _make_label("设置", 12, Color(1.0, 0.88, 0.55))
@@ -219,7 +212,7 @@ func _build() -> void:
 	rpanel.offset_top = -55.0
 	rpanel.offset_right = 110.0
 	rpanel.offset_bottom = 55.0
-	rpanel.add_theme_stylebox_override("panel", _panel_style(Color(0.07, 0.06, 0.05, 1.0), Color(0.9, 0.7, 0.35)))
+	UISkin.apply_panel(rpanel, "frame")
 	_rebind_overlay.add_child(rpanel)
 
 	var rtitle := _make_label("修改按键", 10, Color(1.0, 0.88, 0.55))

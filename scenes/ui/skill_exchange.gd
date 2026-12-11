@@ -56,6 +56,15 @@ func close() -> void:
 	closed.emit()
 
 
+func _input(event: InputEvent) -> void:
+	# 顶层页面优先吃掉 ESC：先关闭技能配置/技能库，而不是打开暂停菜单。
+	if not visible:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close()
+
+
 func _build() -> void:
 	var dim := ColorRect.new()
 	dim.color = Color(0.012, 0.01, 0.008, 0.82)
@@ -187,7 +196,7 @@ func _purchase_selected() -> void:
 		var hud := get_tree().get_first_node_in_group("HUD")
 		if hud != null:
 			if slots_full:
-				hud.call("show_notice", "已加入技能库；四槽已满，请在角色界面配置", 2.4)
+				hud.call("show_notice", "已加入技能库；四槽已满，可按 [E] 打开技能配置", 2.4)
 			else:
 				hud.call("show_notice", "已兑换 %s，消耗 %d 贡献点" % [str(data.get("name", selected_skill_id)), cost], 2.2)
 	else:

@@ -19,7 +19,7 @@ func refresh_objective() -> void:
 		set_tutorial("补给已经领取，离开铁匠铺前往东门")
 	elif not Global.profession.is_empty() and Global.tutorial_weapon_skill_done:
 		set_objective("打开补给宝箱")
-		set_tutorial("[%s] 打开补给宝箱 · [%s] 查看角色" % [
+		set_tutorial("[%s] 打开补给宝箱 · [%s] 配置技能" % [
 			Settings.binding_text("interact"),
 			Settings.binding_text("character_menu"),
 		])
@@ -60,7 +60,7 @@ func _open_chest() -> void:
 	Global.ensure_hotbar_defaults()
 	player.call("equip_base_armor")
 	player.set_spawn_position(door_position + Vector2(0, -42))
-	hud.call("show_notice", "获得见习者皮甲、2瓶生命药水与银誓徽记", 3.0)
+	hud.call("show_notice", "获得生命药水与补给", 3.0)
 	SaveGame.save_game("灰杉村铁匠铺")
 	refresh_objective()
 

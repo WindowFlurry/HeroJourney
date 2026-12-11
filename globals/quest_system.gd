@@ -146,8 +146,6 @@ var _suppress_save := false
 var _ui_layer: CanvasLayer
 var _ui_root: Control
 var _quest_text: RichTextLabel
-var _tracker_panel: Panel
-var _tracker_label: Label
 var _stamp_label: Label
 var _font: SystemFont
 var _last_announced_chapter := ""
@@ -417,7 +415,7 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 					_show_dialog(
 						hud,
 						"补给箱",
-						"获得职业武器、见习者皮甲、2 份草药与银誓徽记。\n[1～4 / 滚轮] 选择快捷栏，左键攻击，Z/X/C/V 使用技能；右键仅在高阶武器提供武器技能时可用，[%s] 使用草药。" % Settings.binding_text("use_herb"),
+						"获得职业武器与补给。\n左键攻击，Z/X/C/V 使用技能；右键仅在高阶武器提供武器技能时可用，[%s] 使用草药。" % Settings.binding_text("use_herb"),
 					)
 			else:
 				_show_dialog(hud, "补给箱", "补给已经领取。沿村庄道路前往东门。")
@@ -1278,21 +1276,6 @@ func _build_ui() -> void:
 	close_button.size = Vector2(68, 18)
 	close_button.pressed.connect(close_log)
 	panel.add_child(close_button)
-	_tracker_panel = Panel.new()
-	_tracker_panel.anchor_left = 1.0
-	_tracker_panel.anchor_right = 1.0
-	_tracker_panel.offset_left = -190.0
-	_tracker_panel.offset_right = -6.0
-	_tracker_panel.offset_top = 5.0
-	_tracker_panel.offset_bottom = 32.0
-	_tracker_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tracker_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.04, 0.04, 0.03, 0.76), Color(0.65, 0.48, 0.22, 0.58), 3))
-	_ui_layer.add_child(_tracker_panel)
-	_tracker_label = _label("", 6, Color(1.0, 0.88, 0.58))
-	_tracker_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_tracker_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_tracker_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_tracker_panel.add_child(_tracker_label)
 	_stamp_label = _label("", 16, Color(1.0, 0.78, 0.3))
 	_stamp_label.anchor_left = 0.5
 	_stamp_label.anchor_right = 0.5
@@ -1421,7 +1404,6 @@ func open_log() -> void:
 	log_open = true
 	_refresh_ui()
 	_ui_root.visible = true
-	_tracker_panel.visible = false
 	get_tree().paused = true
 	var player := get_tree().get_first_node_in_group("Player")
 	if player != null and player.has_method("set_input_locked"):
@@ -1433,7 +1415,6 @@ func close_log() -> void:
 		return
 	log_open = false
 	_ui_root.visible = false
-	_tracker_panel.visible = true
 	get_tree().paused = false
 	var player := get_tree().get_first_node_in_group("Player")
 	if player != null and player.has_method("set_input_locked"):
@@ -1448,24 +1429,26 @@ func _refresh_ui() -> void:
 	_update_tracker()
 
 
-func _update_tracker() -> void:
-	if _tracker_panel == null:
-		return
-	var in_menu := get_tree().current_scene != null and get_tree().current_scene.scene_file_path == MAIN_MENU_SCENE
-	_tracker_panel.visible = not in_menu and not log_open and not get_tree().paused
-	if in_menu:
-		return
+func tracker_line() -> String:
+	if log_open or get_tree().paused:
+		return ""
+	if get_tree().current_scene == null or get_tree().current_scene.scene_file_path == MAIN_MENU_SCENE:
+		return ""
 	var progress := ""
 	if current_chapter_id() == "chapter_2":
 		progress = " · 三碑 %d/3" % guardian_completed_count()
 	if is_promotion_available():
 		progress += " · ★ 可晋升"
-	_tracker_label.text = "%s%s\n%s  [%s]" % [
+	return "%s%s  [%s]" % [
 		current_chapter_title(),
 		progress,
-		current_objective_text(),
 		Settings.binding_text("quest_log"),
 	]
+
+
+func _update_tracker() -> void:
+	# 进度文案由 HUD 在任务栏中拉取（tracker_line），这里保留刷新入口。
+	pass
 
 
 func _build_log_text() -> String:

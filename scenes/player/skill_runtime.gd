@@ -98,11 +98,6 @@ var _status_clock := 0.0
 var _hud_clock := 0.0
 var _hud_root: Control
 var _hud_layer: CanvasLayer
-var _mana_fill: ColorRect
-var _armor_fill: ColorRect
-var _resource_fill: ColorRect
-var _resource_panel: Panel
-var _resource_label: Label
 var _slot_panels: Array[Panel] = []
 var _slot_names: Array[Label] = []
 var _slot_keys: Array[Label] = []
@@ -110,6 +105,7 @@ var _slot_cooldowns: Array[Label] = []
 var _weapon_panel: Panel
 var _weapon_label: Label
 var _weapon_fill: ColorRect
+var _config_hint: Label
 var _hud_font: SystemFont
 var _hud_visibility_timer: Timer
 
@@ -1712,27 +1708,6 @@ func _build_hud() -> void:
 	_hud_visibility_timer.timeout.connect(_sync_hud_visibility)
 	_hud_layer.add_child(_hud_visibility_timer)
 
-	var vitals := Panel.new()
-	vitals.position = Vector2(8, 58)
-	vitals.size = Vector2(118, 38)
-	vitals.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vitals.add_theme_stylebox_override("panel", _hud_style(Color(0.035, 0.045, 0.065, 0.9), Color(0.35, 0.54, 0.82, 0.8)))
-	_hud_root.add_child(vitals)
-	vitals.add_child(_make_hud_label("法力", Vector2(4, 1), Vector2(30, 8), 5, Color(0.62, 0.78, 1.0)))
-	vitals.add_child(_make_hud_label("护甲", Vector2(4, 13), Vector2(30, 8), 5, Color(0.72, 0.82, 0.9)))
-	_mana_fill = _make_bar(vitals, Vector2(35, 2), Vector2(78, 7), Color(0.24, 0.46, 0.88))
-	_armor_fill = _make_bar(vitals, Vector2(35, 14), Vector2(78, 7), Color(0.48, 0.68, 0.82))
-
-	_resource_panel = Panel.new()
-	_resource_panel.position = Vector2(8, 99)
-	_resource_panel.size = Vector2(118, 18)
-	_resource_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_resource_panel.add_theme_stylebox_override("panel", _hud_style(Color(0.045, 0.035, 0.025, 0.9), Color(0.64, 0.48, 0.24, 0.8)))
-	_hud_root.add_child(_resource_panel)
-	_resource_label = _make_hud_label("", Vector2(4, 1), Vector2(44, 8), 5, Color(1.0, 0.82, 0.46))
-	_resource_panel.add_child(_resource_label)
-	_resource_fill = _make_bar(_resource_panel, Vector2(4, 11), Vector2(110, 4), Color(0.92, 0.58, 0.2))
-
 	var slots_panel := Panel.new()
 	slots_panel.anchor_left = 0.5
 	slots_panel.anchor_right = 0.5
@@ -1740,8 +1715,8 @@ func _build_hud() -> void:
 	slots_panel.anchor_bottom = 1.0
 	slots_panel.offset_left = -98.0
 	slots_panel.offset_right = 98.0
-	slots_panel.offset_top = -87.0
-	slots_panel.offset_bottom = -56.0
+	slots_panel.offset_top = -50.0
+	slots_panel.offset_bottom = -16.0
 	slots_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slots_panel.add_theme_stylebox_override("panel", _hud_style(Color(0.04, 0.032, 0.025, 0.9), Color(0.58, 0.44, 0.24, 0.82)))
 	_hud_root.add_child(slots_panel)
@@ -1789,6 +1764,19 @@ func _build_hud() -> void:
 	_weapon_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_weapon_panel.add_child(_weapon_label)
 	_weapon_fill = _make_bar(_weapon_panel, Vector2(3, 20), Vector2(86, 3), Color(0.82, 0.56, 0.22))
+
+	_config_hint = _make_hud_label("", Vector2.ZERO, Vector2(90, 9), 5, Color(0.66, 0.62, 0.54))
+	_config_hint.anchor_left = 0.5
+	_config_hint.anchor_right = 0.5
+	_config_hint.anchor_top = 1.0
+	_config_hint.anchor_bottom = 1.0
+	_config_hint.offset_left = 102.0
+	_config_hint.offset_right = 192.0
+	_config_hint.offset_top = -45.0
+	_config_hint.offset_bottom = -36.0
+	_config_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_config_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hud_root.add_child(_config_hint)
 	_update_hud()
 
 
@@ -1798,12 +1786,10 @@ func _update_hud() -> void:
 	_hud_root.visible = _should_show_hud()
 	if profession_id.is_empty():
 		return
-	_mana_fill.size.x = 78.0 * clampf(mana / maxf(max_mana, 1.0), 0.0, 1.0)
-	_armor_fill.size.x = 78.0 * clampf(get_total_armor() / maxf(base_armor_max, 1.0), 0.0, 1.0)
-	_resource_panel.visible = has_resource()
-	if has_resource():
-		_resource_label.text = "%s %d" % [get_resource_name(), int(resource_value)]
-		_resource_fill.size.x = 110.0 * clampf(resource_value / 100.0, 0.0, 1.0)
+	if _config_hint != null:
+		var hint := "按 %s 进入技能配置" % Settings.binding_text("character_menu")
+		if _config_hint.text != hint:
+			_config_hint.text = hint
 	for i in SLOT_COUNT:
 		var skill_id := get_slot_skill(i)
 		_slot_keys[i].text = Settings.binding_text("skill_%d" % (i + 1))

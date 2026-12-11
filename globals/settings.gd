@@ -17,7 +17,7 @@ const ACTIONS := [
 	{"action": "skill_4", "label": "技能 4"},
 	{"action": "weapon_skill", "label": "武器特技"},
 	{"action": "interact", "label": "交互 / 拾取"},
-	{"action": "character_menu", "label": "角色 / 背包"},
+	{"action": "character_menu", "label": "技能配置"},
 	{"action": "use_herb", "label": "使用草药"},
 	{"action": "craft", "label": "打开制作"},
 	{"action": "quest_log", "label": "任务日志"},
@@ -110,18 +110,6 @@ func _load_settings() -> void:
 			if ev != null:
 				InputMap.action_erase_events(action)
 				InputMap.action_add_event(action, ev)
-	_migrate_legacy_dash_binding()
-
-
-func _migrate_legacy_dash_binding() -> void:
-	if _config.has_section_key("bindings", "skill_1") or not _config.has_section_key("bindings", "dash"):
-		return
-	var saved = _config.get_value("bindings", "dash", null)
-	if saved is Dictionary:
-		var ev := _deserialize_event(saved)
-		if ev != null:
-			InputMap.action_erase_events("skill_1")
-			InputMap.action_add_event("skill_1", ev)
 
 
 func _save_settings() -> void:
