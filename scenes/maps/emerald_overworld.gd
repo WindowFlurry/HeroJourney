@@ -8,7 +8,6 @@ const ROUTE_130 := "res://scenes/maps/route_130_overworld.tscn"
 const OATHBREAK_ABBEY := "res://scenes/maps/oathbreak_abbey_overworld.tscn"
 const ROUTE_140 := "res://scenes/maps/route_140_overworld.tscn"
 const RED_ASH_COAST := "res://scenes/maps/red_ash_coast_overworld.tscn"
-const EMBER_CROWN_ISLAND := "res://scenes/maps/ember_crown_island_overworld.tscn"
 
 const MAP_DATA := {
 	"route_101": {
@@ -73,15 +72,9 @@ const MAP_DATA := {
 		"objective": "探索赤烬海岸",
 		"exits": [
 			{"side": "north", "limit": 30.0, "target": ROUTE_140, "spawn": "south"},
-			{"side": "east", "limit": 936.0, "target": EMBER_CROWN_ISLAND, "spawn": "west"},
 		],
 	},
-	"ember_crown_island": {
-		"default": Vector2(90, 300),
-		"spawns": {"west": Vector2(90, 300)},
-		"objective": "前往烬冠峰",
-		"exits": [{"side": "west", "limit": 24.0, "target": RED_ASH_COAST, "spawn": "east"}],
-	},
+	# 烬冠岛陆路已隐藏：不再提供从赤烬海岸向东进入的出口。
 }
 
 @export var map_id := ""
