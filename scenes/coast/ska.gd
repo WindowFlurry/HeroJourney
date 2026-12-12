@@ -146,11 +146,13 @@ func activate() -> void:
 	attack_cd = 1.4
 	ui_panel.visible = true
 	Sfx.play("danger", 0.55, 0.0)
+	Music.play_boss("boss_level")
 
 
 func reset_fight() -> void:
 	if dead:
 		return
+	Music.end_boss()
 	active = false
 	state = "idle"
 	health = max_health
@@ -522,6 +524,7 @@ func _die() -> void:
 		ui_panel.visible = false
 	died.emit()
 	Sfx.play("enemy_death", 0.55, 0.0)
+	Music.end_boss()
 	var tween := create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(self, "modulate:a", 0.0, 1.0)

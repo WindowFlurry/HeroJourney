@@ -1,16 +1,14 @@
 extends Node2D
 
-# 区域环境音：北（鸟鸣）→ 中（风）→ 南（低频压迫感），随玩家位置平滑过渡。
-# 第一次进入南区时给一次低频闷响 + 屏幕边缘暗角脉冲，不使用任何文字。
+# 区域环境音：北（鸟鸣）→ 中（风），随玩家位置平滑过渡。
+# 南侧持续低频层已按需求移除；第一次进入南侧仍保留一次低鸣 + 暗角脉冲。
 
 const STREAMS := {
 	"north": preload("res://audio/ambient/ambient_birds.wav"),
 	"mid": preload("res://audio/ambient/ambient_wind.wav"),
-	"south": preload("res://audio/ambient/ambient_dread.wav"),
 }
 const VIGNETTE_TEXTURE: Texture2D = preload("res://graphics/fx/vignette.png")
 const NORTH_BLEND := Vector2(560.0, 760.0)
-const SOUTH_BLEND := Vector2(900.0, 1080.0)
 const DANGER_Y := 1120.0
 const SILENT_DB := -80.0
 
@@ -71,11 +69,9 @@ func _process(delta: float) -> void:
 			return
 	var y := _player.global_position.y
 	var t1 := _smoothstep(NORTH_BLEND.x, NORTH_BLEND.y, y)
-	var t2 := _smoothstep(SOUTH_BLEND.x, SOUTH_BLEND.y, y)
 	var smoothing := 1.0 - exp(-5.0 * delta)
 	_set_gain("north", 1.0 - t1, smoothing)
-	_set_gain("mid", t1 * (1.0 - t2), smoothing)
-	_set_gain("south", t2, smoothing)
+	_set_gain("mid", t1, smoothing)
 
 	if not _danger_seen and y >= DANGER_Y:
 		_danger_seen = true
