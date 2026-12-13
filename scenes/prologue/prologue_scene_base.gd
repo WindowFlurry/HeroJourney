@@ -15,6 +15,7 @@ var player
 var hud
 var loaded_from_save := false
 var transitioning := false
+var _last_bounty_lock_notice_ms := -9999
 
 
 func _ready() -> void:
@@ -93,6 +94,12 @@ func resolve_spawn(default_position: Vector2, entries: Dictionary = {}) -> void:
 
 func travel_to(scene_path: String, spawn_id: String = "") -> void:
 	if transitioning:
+		return
+	if BountySystem != null and not BountySystem.can_change_scene():
+		var now := Time.get_ticks_msec()
+		if hud != null and now - _last_bounty_lock_notice_ms >= 1500:
+			_last_bounty_lock_notice_ms = now
+			hud.call("show_notice", "精英仍在追猎，无法离开此区域。", 2.4)
 		return
 	transitioning = true
 	SaveGame.pending_player_data = player.call("get_save_data")

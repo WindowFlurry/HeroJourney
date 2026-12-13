@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 signal died
+signal died_with_context(enemy_id: String, region_id: String, is_elite: bool)
 
 enum EnemyType { MELEE, RANGED, ELITE }
 
@@ -125,6 +126,28 @@ var windup_kind := ""
 var strafe_sign := 0
 var strafe_timer := 0.0
 var aggro_timer := 0.0
+var bounty_profile: Dictionary = {}
+var bounty_enemy_id := ""
+var bounty_region_id := ""
+var is_bounty_elite := false
+var encounter_managed := false
+var encounter_bounds := Rect2()
+var aggro_radius := 0.0
+var activity_radius := 0.0
+var leash_timeout := 0.8
+var leash_timer := 0.0
+var leash_returning := false
+var bounty_invulnerable := false
+
+
+func configure_bounty(profile: Dictionary, region_id: String, elite_flag: bool = false) -> void:
+	bounty_profile = profile.duplicate(true)
+	bounty_region_id = region_id
+	bounty_enemy_id = str(profile.get("target_id", profile.get("name", region_id)))
+	is_bounty_elite = elite_flag
+	encounter_managed = true
+	var role := str(profile.get("role", "melee"))
+	enemy_type = EnemyType.RANGED if role == "ranged" and not elite_flag else (EnemyType.ELITE if elite_flag else EnemyType.MELEE)
 
 
 func _ready() -> void:
@@ -143,10 +166,25 @@ func _ready() -> void:
 	wander_radius = float(stats["wander_radius"])
 	wander_pause = float(stats["wander_pause"])
 	projectile_speed = float(stats["projectile_speed"])
+	if not bounty_profile.is_empty():
+		max_health = maxi(1, int(bounty_profile.get("health", max_health)))
+		health = max_health
+		damage = maxi(0, int(bounty_profile.get("damage", damage)))
+		move_speed = float(bounty_profile.get("speed", move_speed))
+		attack_range = float(bounty_profile.get("attack_range", attack_range))
+		aggro_radius = float(bounty_profile.get("aggro_radius", stats["detect_range"]))
+		activity_radius = float(bounty_profile.get("activity_radius", wander_radius))
+		detect_range = aggro_radius
+		wander_radius = activity_radius
+		projectile_speed = 132.0 if enemy_type == EnemyType.RANGED else 0.0
+		permanent_aggro = is_bounty_elite
 	region_tier = clampi(region_tier, 0, 2)
 	base_tint = TIER_TINTS[region_tier]
+	if not bounty_profile.is_empty():
+		base_tint = bounty_profile.get("tint", base_tint)
 	sprite.modulate = base_tint
-	sprite.scale = Vector2.ONE * float(stats["scale"]) * float(TIER_SCALES[region_tier])
+	var bounty_scale := float(bounty_profile.get("scale", stats["scale"])) if not bounty_profile.is_empty() else float(stats["scale"])
+	sprite.scale = Vector2.ONE * bounty_scale * float(TIER_SCALES[region_tier])
 
 	match enemy_type:
 		EnemyType.MELEE:
@@ -178,6 +216,7 @@ func _ready() -> void:
 	player = get_tree().get_first_node_in_group("Player") as Node2D
 	_update_health_bar()
 	_build_tier_pips()
+	_add_bounty_nameplate()
 
 
 func _build_tier_pips() -> void:
@@ -195,6 +234,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if player == null:
 		player = get_tree().get_first_node_in_group("Player") as Node2D
+	if encounter_managed and _update_encounter_leash(delta):
+		return
 
 	# 安全区兜底：任何已经进入营地的怪都向外走，避免卡在营地里。
 	if _point_in_safe_zone(global_position, 2.0):
@@ -230,6 +271,7 @@ func _physics_process(delta: float) -> void:
 	_apply_separation()
 	_update_animation()
 	move_and_slide()
+	_clamp_to_encounter()
 	_keep_out_of_boss_island()
 	_check_stuck(delta)
 
@@ -496,8 +538,11 @@ func take_damage(amount: int) -> void:
 
 
 func take_damage_from(amount: int, _source_pos: Vector2) -> void:
-	if dead:
+	if dead or bounty_invulnerable:
 		return
+	if encounter_managed:
+		leash_returning = false
+		leash_timer = 0.0
 	health = maxi(health - amount, 0)
 	time_since_player_hit = 0.0
 	aggro_timer = 5.0
@@ -519,6 +564,7 @@ func _die() -> void:
 	$CollisionShape2D.set_deferred("disabled", true)
 	if drops_enabled:
 		_spawn_drops()
+	died_with_context.emit(bounty_enemy_id, bounty_region_id, is_bounty_elite)
 	died.emit()
 	Global.enemy_killed.emit()
 	var tween := create_tween()
@@ -629,7 +675,8 @@ func _check_stuck(delta: float) -> void:
 		var teleport_pos := Global.find_reachable_position(player.global_position + offset, 48.0)
 		if teleport_pos != Vector2.INF:
 			global_position = teleport_pos
-			last_position = teleport_pos
+			_clamp_to_encounter()
+			last_position = global_position
 			chase_stuck_time = 0.0
 			stuck_time = 0.0
 
@@ -637,6 +684,14 @@ func _check_stuck(delta: float) -> void:
 func _has_aggro() -> bool:
 	if player == null:
 		return false
+	if leash_returning:
+		return false
+	if is_bounty_elite:
+		return true
+	if encounter_managed:
+		if aggro_timer > 0.0 or time_since_player_hit < hit_aggro_time:
+			return true
+		return global_position.distance_to(player.global_position) <= maxf(aggro_radius, detect_range)
 	if aggro_timer > 0.0:
 		return true
 	if enemy_type == EnemyType.ELITE and permanent_aggro:
@@ -644,6 +699,71 @@ func _has_aggro() -> bool:
 	if time_since_player_hit < hit_aggro_time:
 		return true
 	return global_position.distance_to(player.global_position) <= detect_range
+
+
+func _update_encounter_leash(delta: float) -> bool:
+	if player == null:
+		return false
+	if is_bounty_elite:
+		return false
+	var distance := global_position.distance_to(player.global_position)
+	if not leash_returning and _has_aggro():
+		if distance > maxf(aggro_radius, detect_range) * 1.25:
+			leash_timer += delta
+			if leash_timer >= leash_timeout:
+				leash_returning = true
+				aggro_timer = 0.0
+				time_since_player_hit = 999.0
+		else:
+			leash_timer = 0.0
+	if not leash_returning:
+		return false
+	var home_delta := spawn_position - global_position
+	if home_delta.length() <= 5.0:
+		global_position = spawn_position
+		velocity = Vector2.ZERO
+		leash_returning = false
+		leash_timer = 0.0
+		health = max_health
+		_update_health_bar()
+		return false
+	velocity = home_delta.normalized() * maxf(move_speed, 35.0)
+	facing = _cardinal(velocity)
+	move_and_slide()
+	_clamp_to_encounter()
+	_update_animation()
+	return true
+
+
+func _clamp_to_encounter() -> void:
+	if not encounter_managed or encounter_bounds.size == Vector2.ZERO:
+		return
+	var clamped := Vector2(
+		clampf(global_position.x, encounter_bounds.position.x, encounter_bounds.end.x),
+		clampf(global_position.y, encounter_bounds.position.y, encounter_bounds.end.y),
+	)
+	if clamped != global_position:
+		global_position = clamped
+		velocity = Vector2.ZERO
+
+
+func _add_bounty_nameplate() -> void:
+	if not encounter_managed or bounty_profile.is_empty() or bounty_enemy_id == "road_generic":
+		return
+	var label := Label.new()
+	label.name = "BountyName"
+	var display_name := str(bounty_profile.get("name", bounty_enemy_id))
+	label.text = "★ " + display_name if is_bounty_elite else "⚑ " + display_name
+	label.position = Vector2(-54, -42 if is_bounty_elite else -36)
+	label.size = Vector2(108, 12)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 6)
+	label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.3) if is_bounty_elite else Color(1.0, 0.9, 0.55))
+	label.add_theme_color_override("font_outline_color", Color(0.02, 0.015, 0.01, 0.95))
+	label.add_theme_constant_override("outline_size", 2)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.z_index = 8
+	add_child(label)
 
 
 func _player_in_safe_zone() -> bool:

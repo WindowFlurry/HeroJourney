@@ -175,6 +175,11 @@ func quit_game() -> void:
 func return_to_white_deer_town() -> void:
 	if town_return_pending:
 		return
+	if BountySystem != null and not BountySystem.can_change_scene():
+		var locked_hud := get_tree().get_first_node_in_group("HUD")
+		if locked_hud != null:
+			locked_hud.call("show_notice", "精英仍在追猎，无法离开此区域。", 2.4)
+		return
 	var target := "res://scenes/maps/white_deer_town_overworld.tscn"
 	var spawn_id := ""
 	var current_path := ""
@@ -828,6 +833,8 @@ func reset_state() -> void:
 	all_main_completed = false
 	final_route_unlocked = false
 	town_return_pending = false
+	if BountySystem != null:
+		BountySystem.reset_state(false)
 	inventory_changed.emit()
 
 func find_reachable_position(pos: Vector2, max_radius: float = 32.0) -> Vector2:
