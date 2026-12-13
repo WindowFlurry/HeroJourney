@@ -147,6 +147,9 @@ func _hud_blocks_pause(hud: Node) -> bool:
 	var exchange := hud.find_child("SkillExchange", true, false) as Control
 	if exchange != null and exchange.visible:
 		return true
+	var bounty_board := hud.find_child("BountyBoard", true, false) as Control
+	if bounty_board != null and bounty_board.visible:
+		return true
 	for property_name in [
 		"diary_open",
 		"crafting_open",

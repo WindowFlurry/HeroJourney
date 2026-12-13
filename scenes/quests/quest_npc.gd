@@ -5,6 +5,7 @@ extends Node2D
 @export var label_text := ""
 @export var tint := Color.WHITE
 @export var sprite_texture: Texture2D
+@export var interact_range := 44.0
 
 var player
 var hud
@@ -66,7 +67,7 @@ func _process(_delta: float) -> void:
 		if npc_id == "mira":
 			marker.text = "★ 可晋升 · 公会接待员 米拉" if promotable else (label_text if not label_text.is_empty() else display_name)
 			marker.add_theme_color_override("font_color", Color(1.0, 0.68, 0.16) if promotable else Color(1.0, 0.86, 0.52))
-	var near: bool = player.global_position.distance_to(global_position) <= 44.0
+	var near: bool = player.global_position.distance_to(global_position) <= interact_range
 	if near:
 		var prompt := "与%s交谈" % display_name
 		if npc_id == "profession_stone":

@@ -171,7 +171,7 @@ func _check_armor_and_migration() -> void:
 	_check(float(runtime.call("get_total_armor")) <= cap + 0.01, "temporary armor cap is 150%")
 	var result: Dictionary = runtime.call("absorb_player_damage", 20.0)
 	_check(float(result.get("absorbed", 0.0)) > 0.0, "armor absorbs damage before HP")
-	_check(int(SaveGame.CURRENT_VERSION) == 4, "save version is 4")
+	_check(int(SaveGame.CURRENT_VERSION) == 5, "save version is 5")
 	var exported: Dictionary = Global.export_skill_state()
 	Global.import_skill_state(exported, "warrior")
 	_check(Global.has_learned_skill("warrior_breach_charge", "warrior"), "skill state round-trip preserves learned skills")

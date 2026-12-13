@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="7_pause_script"]
 [ext_resource type="Script" path="res://scenes/visual/route_140_visuals.gd" id="8_visuals"]
 [ext_resource type="Script" path="res://scenes/visual/scenery_mood.gd" id="9_mood"]
+[ext_resource type="PackedScene" path="res://scenes/bounty/bounty_encounter.tscn" id="10_bounty"]
 
 [sub_resource type="RectangleShape2D" id="top_bound"]
 size = Vector2(960, 20)
@@ -105,3 +106,6 @@ script = ExtResource("5_hud_script")
 process_mode = 3
 layer = 30
 script = ExtResource("7_pause_script")
+
+[node name="BountyEncounter" parent="." instance=ExtResource("10_bounty")]
+region_id = "route_140"
