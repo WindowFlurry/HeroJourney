@@ -29,6 +29,7 @@ const TRACKS := {
 	"res://scenes/level/game.tscn": {"stream": HOMELAND, "loop": 10.0, "gain_db": 7.0, "loop_start": 5.2},
 	"res://scenes/maps/grayfir_village_overworld.tscn": {"stream": HOMELAND, "loop": 10.0, "gain_db": 7.0, "loop_start": 5.2},
 	"res://scenes/maps/white_deer_town_overworld.tscn": {"stream": HOMELAND, "loop": 10.0, "gain_db": 7.0, "loop_start": 5.2},
+	"res://scenes/town/guild_interior.tscn": {"stream": HOMELAND, "loop": 10.0, "gain_db": 7.0, "loop_start": 5.2},
 	"res://scenes/maps/route_110_overworld.tscn": {"stream": HOMELAND, "loop": 10.0, "gain_db": 7.0, "loop_start": 5.2},
 	"res://scenes/maps/road_110_graydeer_way.tscn": {"stream": HOMELAND, "loop": 10.0, "gain_db": 7.0, "loop_start": 5.2},
 	"res://scenes/maps/grayfir_region.tscn": {"stream": HOMELAND, "loop": 10.0, "gain_db": 7.0, "loop_start": 5.2},

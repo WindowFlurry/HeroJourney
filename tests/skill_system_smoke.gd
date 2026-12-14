@@ -2,13 +2,17 @@ extends Node2D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 const STATUS_TARGET_SCRIPT: Script = preload("res://tests/skill_status_target.gd")
+const SAVE_PATH := "user://savegame.json"
+const SAVE_BACKUP := "user://skill_system_smoke_save_backup.json"
 
 var failures: Array[String] = []
 var player
 var runtime
+var had_save := false
 
 
 func _ready() -> void:
+	_backup_save()
 	await get_tree().process_frame
 	_check(SkillCatalog.SKILLS.size() == 45, "catalog has 45 skills")
 	_check(SkillCatalog.validate_catalog(), "catalog validation passes")
@@ -35,7 +39,29 @@ func _ready() -> void:
 		for failure in failures:
 			push_error("SKILL_SYSTEM_SMOKE_FAIL: " + failure)
 		print("SKILL_SYSTEM_SMOKE_FAILED count=%d" % failures.size())
+	_restore_save()
 	get_tree().quit(1 if not failures.is_empty() else 0)
+
+
+func _backup_save() -> void:
+	had_save = FileAccess.file_exists(SAVE_PATH)
+	if not had_save:
+		return
+	var source := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var target := FileAccess.open(SAVE_BACKUP, FileAccess.WRITE)
+	if source != null and target != null:
+		target.store_buffer(source.get_buffer(source.get_length()))
+
+
+func _restore_save() -> void:
+	if had_save and FileAccess.file_exists(SAVE_BACKUP):
+		var source := FileAccess.open(SAVE_BACKUP, FileAccess.READ)
+		var target := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+		if source != null and target != null:
+			target.store_buffer(source.get_buffer(source.get_length()))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_BACKUP))
+	elif not had_save and FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 
 
 func _check_profession(profession_id: String) -> void:
@@ -171,6 +197,7 @@ func _check_armor_and_migration() -> void:
 	_check(float(runtime.call("get_total_armor")) <= cap + 0.01, "temporary armor cap is 150%")
 	var result: Dictionary = runtime.call("absorb_player_damage", 20.0)
 	_check(float(result.get("absorbed", 0.0)) > 0.0, "armor absorbs damage before HP")
+	_check(float(result.get("hp", 0.0)) > 0.0, "HP still takes damage while armor remains")
 	_check(int(SaveGame.CURRENT_VERSION) == 5, "save version is 5")
 	var exported: Dictionary = Global.export_skill_state()
 	Global.import_skill_state(exported, "warrior")

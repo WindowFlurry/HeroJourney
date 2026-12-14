@@ -7,6 +7,8 @@ signal skill_cast(slot_index: int, skill_id: String)
 
 const SLOT_COUNT := 4
 const ARMOR_CAP_RATIO := 1.5
+# 单次受击时护甲最多吸收的比例：剩余部分直接扣血，护甲未耗尽也会掉血。
+const ARMOR_HIT_ABSORB := 0.7
 const BOSS_STABILITY_MAX := 100.0
 const BOSS_STABILITY_REGEN := 8.0
 const BOSS_BREAK_DURATION := 2.0
@@ -1488,23 +1490,22 @@ func try_counter_block() -> bool:
 func absorb_player_damage(amount: float) -> Dictionary:
 	if amount <= 0.0:
 		return {"hp": 0.0, "absorbed": 0.0}
-	var remaining := amount
+	# 先算护甲本击能吸收的上限；剩余部分无视护甲直接扣血。
+	var armor_budget := amount * ARMOR_HIT_ABSORB
 	var absorbed := 0.0
 	if temporary_armor > 0.0:
-		var used := minf(temporary_armor, remaining)
+		var used := minf(temporary_armor, armor_budget)
 		temporary_armor -= used
-		remaining -= used
 		absorbed += used
-	if remaining > 0.0 and base_armor > 0.0:
-		var used := minf(base_armor, remaining)
+	if absorbed < armor_budget and base_armor > 0.0:
+		var used := minf(base_armor, armor_budget - absorbed)
 		base_armor -= used
-		remaining -= used
 		absorbed += used
 	if whirlwind_time <= 0.0:
 		armor_regen_wait = armor_regen_delay
 	if absorbed > 0.0:
 		player.set("invulnerable_timer", maxf(float(player.get("invulnerable_timer")), 0.5))
-	return {"hp": remaining, "absorbed": absorbed}
+	return {"hp": amount - absorbed, "absorbed": absorbed}
 
 
 func add_temporary_armor(amount: float, duration: float) -> float:
