@@ -231,6 +231,7 @@ func _start_new_game() -> void:
 	SaveGame.delete_save()
 	Global.reset_state()
 	QuestSystem.reset_state(false)
+	BountySystem.reset_state(false)
 	SaveGame.pending_player_data = {}
 	Global.prologue_started = true
 	get_tree().change_scene_to_file("res://scenes/level/game.tscn")
