@@ -88,6 +88,13 @@ var crafting_open := false
 var death_open := false
 var _notice_generation := 0
 var _refresh_clock := 0.0
+var heal_root: Control
+var heal_panel: Panel
+var heal_fill: ColorRect
+var heal_key_label: Label
+var heal_text_label: Label
+var _heal_flash := 0.0
+var _heal_used_prev := false
 
 
 func _ready() -> void:
@@ -105,6 +112,7 @@ func _ready() -> void:
 	_layout_task_bar()
 	_apply_skin()
 	_build_vitals_bars()
+	_build_heal_hint()
 	_refresh_vitals()
 	_refresh_objective_tip()
 	player = get_tree().get_first_node_in_group("Player")
@@ -151,11 +159,12 @@ func _connect_once(source: Object, signal_name: StringName, target: Callable) ->
 
 func _process(delta: float) -> void:
 	_refresh_clock -= delta
+	if player == null:
+		player = get_tree().get_first_node_in_group("Player")
+	_refresh_heal_hint()
 	if _refresh_clock > 0.0:
 		return
 	_refresh_clock = 0.12
-	if player == null:
-		player = get_tree().get_first_node_in_group("Player")
 	if player == null:
 		return
 	if profession_label != null:
@@ -410,6 +419,94 @@ func _refresh_vitals() -> void:
 				resource_fill.size.x = 62.0 * clampf(float(runtime.get("resource_value")) / 100.0, 0.0, 1.0)
 			if resource_value_label != null:
 				resource_value_label.text = "%d / 100" % int(round(float(runtime.get("resource_value"))))
+
+
+# ---------------------------------------------------------------- 回血提示
+# 与 scenes/level/hud.gd 的 Q 回血提示保持一致：扣血且有草药时在角色头顶显示。
+func _build_heal_hint() -> void:
+	heal_root = Control.new()
+	heal_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	heal_root.visible = false
+	add_child(heal_root)
+
+	heal_panel = Panel.new()
+	heal_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	heal_panel.position = Vector2.ZERO
+	heal_panel.size = Vector2(11, 13)
+	heal_panel.add_theme_stylebox_override("panel", UISkin.keycap_style())
+	heal_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	heal_root.add_child(heal_panel)
+
+	heal_fill = ColorRect.new()
+	heal_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	heal_fill.color = Color(0.78, 0.58, 0.24, 0.95)
+	heal_fill.anchor_left = 0.0
+	heal_fill.anchor_right = 1.0
+	heal_fill.anchor_top = 1.0
+	heal_fill.anchor_bottom = 1.0
+	heal_fill.offset_left = 1.5
+	heal_fill.offset_right = -1.5
+	heal_fill.offset_top = -1.5
+	heal_fill.offset_bottom = -1.5
+	heal_panel.add_child(heal_fill)
+
+	heal_key_label = _label("Q", 6, Color(1.0, 0.95, 0.78))
+	heal_key_label.anchor_left = 0.0
+	heal_key_label.anchor_right = 1.0
+	heal_key_label.anchor_top = 0.0
+	heal_key_label.anchor_bottom = 1.0
+	heal_key_label.offset_left = 0.0
+	heal_key_label.offset_right = 0.0
+	heal_key_label.offset_top = 0.0
+	heal_key_label.offset_bottom = 0.0
+	heal_key_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heal_key_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	heal_panel.add_child(heal_key_label)
+
+	heal_text_label = _label("回血", 5, Color(1.0, 0.32, 0.28))
+	heal_text_label.position = Vector2(13.0, 2.0)
+	heal_root.add_child(heal_text_label)
+
+
+func _refresh_heal_hint() -> void:
+	if player == null or heal_root == null:
+		return
+	var herbs := int(Global.inventory.get("herb", 0))
+	var can_heal := herbs > 0 and int(player.health) < int(player.max_health) and not bool(player.dead)
+	var modal := dialog_active or select_active or character_open or diary_open or crafting_open or death_open
+	var show := can_heal and not modal
+	heal_root.visible = show
+	if heal_text_label != null:
+		heal_text_label.text = "草药"
+
+	var holding := Input.is_action_pressed("use_herb")
+	var used := bool(player.herb_hold_used)
+	if used and not _heal_used_prev:
+		_heal_flash = 0.28
+	_heal_used_prev = used
+	if _heal_flash > 0.0:
+		_heal_flash = maxf(_heal_flash - get_process_delta_time(), 0.0)
+
+	if not show:
+		return
+
+	var screen_pos: Vector2 = get_viewport().get_canvas_transform() * player.global_position
+	heal_root.position = screen_pos + Vector2(-5.0, -30.0)
+
+	var progress := 0.0
+	if _heal_flash > 0.0:
+		progress = 1.0
+	elif holding and not used:
+		progress = clampf(float(player.herb_hold) / maxf(float(player.herb_hold_time), 0.01), 0.0, 1.0)
+	heal_fill.offset_top = -1.5 - 10.0 * progress
+
+	var key_text := Settings.binding_text("use_herb")
+	if key_text.begins_with("鼠标"):
+		key_text = key_text.substr(2)
+	if heal_key_label.text != key_text:
+		heal_key_label.text = key_text
+		var key_size := 6 if key_text.length() <= 2 else 4
+		heal_key_label.add_theme_font_size_override("font_size", key_size)
 
 
 func _layout_task_bar() -> void:

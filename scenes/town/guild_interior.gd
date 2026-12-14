@@ -55,7 +55,7 @@ var fire_light: PointLight2D
 var fire_base := 0.9
 var elapsed := 0.0
 var prompt_active := false
-var _door_armed := false
+var _player_at_exit := false
 var bounty_board: Control
 
 
@@ -73,15 +73,17 @@ func on_scene_ready() -> void:
 	var mira := get_node_or_null("MiraQuestNPC")
 	if mira != null:
 		mira.reparent(objects, false)
-	# 门洞是一个 Area2D，形状可以在编辑器里拖
+	# 门洞是一个 Area2D，形状可以在编辑器里拖；进圈后按交互键（默认 F）才离开。
 	var exit_area := get_node_or_null("ExitDoorArea") as Area2D
 	if exit_area != null:
 		exit_area.body_entered.connect(_on_exit_door_entered)
+		exit_area.body_exited.connect(_on_exit_door_exited)
+	# 门洞下方是画外的暗底：加一道不可见空气墙，玩家只能停在门口，不能走出画面。
+	add_blocker(Rect2(226, 252, 28, 24))
 	resolve_spawn(ENTRANCE, {"entrance": ENTRANCE, "guild_door": ENTRANCE})
 	player.set_spawn_position(ENTRANCE)
 	player.z_index = 0   # 和家具同层，交给 Y 排序决定前后
-	_door_armed = false
-	get_tree().create_timer(0.6).timeout.connect(_arm_exit_door)
+	_player_at_exit = false
 	_fix_camera()
 	hud.call("show_banner", "冒险者公会", "白鹿镇 · 主厅", 2.2)
 
@@ -293,7 +295,12 @@ func on_scene_process(delta: float) -> void:
 	var key := "[%s]" % Settings.binding_text("interact")
 	var pos: Vector2 = player.global_position
 
-	# 出门判定交给场景里的 ExitDoorArea（Area2D），这里只处理按键交互
+	if _player_at_exit:
+		_show_prompt("%s 离开公会" % key)
+		if Input.is_action_just_pressed("interact"):
+			_clear_prompt()
+			travel_to(TOWN_SCENE, "guild_door")
+		return
 
 	# 柜台这一段交给米拉本人（MiraQuestNPC），这里不再挂占位对话
 
@@ -348,21 +355,20 @@ func _open_bounty_board() -> void:
 
 
 # ---------------------------------------------------------------- 门洞
-func _arm_exit_door() -> void:
-	_door_armed = true
-	# 万一落地时人已经在圈里，补一次判定
-	var area := get_node_or_null("ExitDoorArea") as Area2D
-	if area != null and player != null and area.overlaps_body(player):
-		_on_exit_door_entered(player)
-
-
 func _on_exit_door_entered(body: Node2D) -> void:
-	if not _door_armed or body != player:
+	if body != player:
 		return
-	_door_armed = false
+	_player_at_exit = true
+
+
+func _on_exit_door_exited(body: Node2D) -> void:
+	if body != player:
+		return
+	_player_at_exit = false
 	_clear_prompt()
-	travel_to(TOWN_SCENE, "guild_door")
 
 
 func on_after_revive() -> void:
 	player.global_position = ENTRANCE
+	_player_at_exit = false
+	_clear_prompt()
