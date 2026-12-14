@@ -20,6 +20,14 @@ const MAPS := [
 	{"id": "village", "label": "灰杉村", "scene": "res://scenes/level/game.tscn", "pos": Vector2(168, 330)},
 	{"id": "ember", "label": "烬冠岛", "scene": "res://scenes/coast/final_island.tscn", "pos": Vector2(520, 1250)},
 ]
+const BOSS_JUMPS := [
+	{"id": "boss_birch", "label": "小Boss · 莫尔", "scene": "res://scenes/maps/birch_woodland_overworld.tscn",
+		"pos": Vector2(520, 1500), "map_id": "birch"},
+	{"id": "boss_roland", "label": "小Boss · 罗兰", "scene": "res://scenes/maps/oathbreak_abbey_overworld.tscn",
+		"pos": Vector2(888, 300), "map_id": "monastery"},
+	{"id": "boss_ska", "label": "小Boss · 斯卡", "scene": "res://scenes/maps/red_ash_coast_overworld.tscn",
+		"pos": Vector2(2000, 720), "map_id": "coast"},
+]
 
 var layer: CanvasLayer
 var overlay: Control
@@ -71,8 +79,8 @@ func _build_ui() -> void:
 	panel.anchor_bottom = 0.5
 	panel.offset_left = -180
 	panel.offset_right = 180
-	panel.offset_top = -150
-	panel.offset_bottom = 150
+	panel.offset_top = -135
+	panel.offset_bottom = 135
 	panel.add_theme_stylebox_override("panel", _style(Color(0.055, 0.043, 0.032, 0.98), Color(0.72, 0.55, 0.28), 3))
 	overlay.add_child(panel)
 
@@ -110,7 +118,7 @@ func _build_ui() -> void:
 
 	var pages := Control.new()
 	pages.position = Vector2(0, 70)
-	pages.size = Vector2(360, 220)
+	pages.size = Vector2(360, 200)
 	panel.add_child(pages)
 	jump_page = Control.new()
 	jump_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -127,45 +135,57 @@ func _build_ui() -> void:
 	for i in PROFESSIONS.size():
 		var id: String = PROFESSIONS[i]
 		var button := _button(PROFESSION_NAMES[id], 7)
-		button.position = Vector2(14 + i * 112, 14)
-		button.size = Vector2(104, 22)
+		button.position = Vector2(14 + i * 112, 12)
+		button.size = Vector2(104, 18)
 		button.pressed.connect(_select_profession.bind(id))
 		jump_page.add_child(button)
 		profession_buttons[id] = button
 
 	var map_label := _label("跳转到", 6, Color(0.82, 0.76, 0.64))
-	map_label.position = Vector2(14, 42)
+	map_label.position = Vector2(14, 34)
 	map_label.size = Vector2(80, 12)
 	jump_page.add_child(map_label)
-	var map_y := 56
+	var map_y := 46
 	for i in MAPS.size():
 		var data: Dictionary = MAPS[i]
 		var column := i % 2
 		var row := i / 2
 		var button := _button(str(data["label"]), 7)
-		button.position = Vector2(14 + column * 172, map_y + row * 24)
-		button.size = Vector2(160, 20)
+		button.position = Vector2(14 + column * 172, map_y + row * 22)
+		button.size = Vector2(160, 18)
 		button.pressed.connect(_jump_to.bind(str(data["id"])))
 		jump_page.add_child(button)
 		map_buttons[str(data["id"])] = button
 
+	var boss_label := _label("小Boss 直达", 6, Color(0.92, 0.72, 0.46))
+	boss_label.position = Vector2(14, 114)
+	boss_label.size = Vector2(120, 12)
+	jump_page.add_child(boss_label)
+	for i in BOSS_JUMPS.size():
+		var boss_data: Dictionary = BOSS_JUMPS[i]
+		var boss_button := _button(str(boss_data["label"]), 6)
+		boss_button.position = Vector2(14 + i * 108, 126)
+		boss_button.size = Vector2(104, 18)
+		boss_button.pressed.connect(_jump_to_boss.bind(str(boss_data["id"])))
+		jump_page.add_child(boss_button)
+
 	var preset := _button("三关通关 · 尚未领取雷达（从主岛开始）", 6)
-	preset.position = Vector2(14, 130)
-	preset.size = Vector2(332, 20)
+	preset.position = Vector2(14, 148)
+	preset.size = Vector2(332, 18)
 	preset.pressed.connect(_jump_three_guardians)
 	jump_page.add_child(preset)
 	var reset_button := _button("重置目标：关", 7)
-	reset_button.position = Vector2(14, 158)
-	reset_button.size = Vector2(160, 20)
+	reset_button.position = Vector2(14, 170)
+	reset_button.size = Vector2(160, 18)
 	reset_button.pressed.connect(_toggle_reset)
 	jump_page.add_child(reset_button)
 	var close := _button("关闭", 7)
-	close.position = Vector2(186, 158)
-	close.size = Vector2(160, 20)
+	close.position = Vector2(186, 170)
+	close.size = Vector2(160, 18)
 	close.pressed.connect(close_menu)
 	jump_page.add_child(close)
 	var hint := _label("Tab / Esc 关闭", 5, Color(0.6, 0.56, 0.48))
-	hint.position = Vector2(0, 196)
+	hint.position = Vector2(0, 190)
 	hint.size = Vector2(360, 10)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	jump_page.add_child(hint)
@@ -212,7 +232,7 @@ func _build_skill_page() -> void:
 	skill_page.add_child(skill_status)
 
 	var hint := _label("作弊授予不受贡献点限制；空槽会自动装配", 5, Color(0.6, 0.56, 0.48))
-	hint.position = Vector2(0, 196)
+	hint.position = Vector2(0, 190)
 	hint.size = Vector2(360, 10)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	skill_page.add_child(hint)
@@ -461,6 +481,49 @@ func _jump_to(map_id: String) -> void:
 	get_tree().paused = false
 	_prepare_state(selected_profession, Vector2(entry["pos"]), map_id)
 	get_tree().change_scene_to_file(str(entry["scene"]))
+
+
+func _jump_to_boss(boss_id: String) -> void:
+	var entry: Dictionary = {}
+	for data in BOSS_JUMPS:
+		if str(data["id"]) == boss_id:
+			entry = data
+			break
+	if entry.is_empty():
+		return
+	close_menu()
+	get_tree().paused = false
+	_prepare_state(selected_profession, Vector2(entry["pos"]), str(entry["map_id"]))
+	_apply_boss_state(boss_id)
+	get_tree().change_scene_to_file(str(entry["scene"]))
+
+
+func _apply_boss_state(boss_id: String) -> void:
+	match boss_id:
+		"boss_birch":
+			Global.boss_defeated = false
+			Global.first_stele_lit = false
+			Global.mask_crafted = true
+			Global.mask_equipped = true
+			Global.bridge_repaired = true
+			Global.bridge_repair_stage = 3
+			Global.bridge_tracking_done = true
+		"boss_roland":
+			Global.roland_defeated = false
+			Global.second_stele_lit = false
+			Global.monastery_chapel_open = true
+			Global.monastery_right_seal = true
+			Global.monastery_escort_complete = true
+		"boss_ska":
+			Global.ska_defeated = false
+			Global.third_stele_lit = false
+			Global.coast_lens_found = true
+			Global.coast_lighthouse_lit = true
+			Global.coast_beam_aligned = true
+			Global.coast_tide_key = true
+	Global.final_route_unlocked = false
+	Global.all_main_completed = false
+	QuestSystem.sync_from_flags()
 
 
 func _reset_level(map_id: String) -> void:
