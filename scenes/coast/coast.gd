@@ -92,7 +92,116 @@ const BOSS_GATE_RECT := Rect2(1720, 650, 40, 100)
 const BOSS_POS := Vector2(2040, 720)
 const STELE_POS := Vector2(2040, 470)
 const ARENA_RECT := Rect2(1760, 400, 540, 600)
-const ARENA_SAFE := Rect2(1850, 500, 350, 400)
+const ARENA_CENTER := Vector2(2030, 700)
+const ARENA_SAFE_RADIUS := 190.0
+const ARENA_OUTER_RADIUS := 250.0
+
+
+# 圆形黑曜石祭坛：圆形地面、同心刻线、符文安全环、中央法阵。
+class ArenaFloorDraw extends Node2D:
+	const SAFE_R := 190.0
+	const OUTER_R := 250.0
+
+	func _draw() -> void:
+		draw_rect(Rect2(-270, -300, 540, 600), Color(0.055, 0.05, 0.045))
+		draw_circle(Vector2.ZERO, OUTER_R, Color(0.115, 0.10, 0.09))
+		draw_circle(Vector2.ZERO, 200.0, Color(0.07, 0.09, 0.11))
+		for i in 6:
+			draw_arc(Vector2.ZERO, 38.0 + i * 26.0, 0.0, TAU, 72, Color(0.15, 0.20, 0.24), 1.0, false)
+		for i in 16:
+			var a := TAU * float(i) / 16.0
+			draw_line(Vector2(cos(a) * 36.0, sin(a) * 36.0),
+				Vector2(cos(a) * 192.0, sin(a) * 192.0), Color(0.13, 0.18, 0.22), 1.0, false)
+		# 骨白安全环
+		draw_arc(Vector2.ZERO, SAFE_R, 0.0, TAU, 128, Color(0.76, 0.70, 0.56), 2.0, false)
+		draw_arc(Vector2.ZERO, SAFE_R - 3.0, 0.0, TAU, 128, Color(0.46, 0.42, 0.34), 1.0, false)
+		for i in 12:
+			var a := TAU * float(i) / 12.0
+			var p := Vector2(cos(a) * SAFE_R, sin(a) * SAFE_R)
+			draw_rect(Rect2(p - Vector2(2, 1), Vector2(4, 2)), Color(0.86, 0.72, 0.42))
+			draw_rect(Rect2(p - Vector2(1, 3), Vector2(2, 6)), Color(0.86, 0.72, 0.42))
+		# 中央符文法阵
+		draw_arc(Vector2.ZERO, 70.0, 0.0, TAU, 96, Color(0.86, 0.66, 0.34), 2.0, false)
+		draw_arc(Vector2.ZERO, 58.0, 0.0, TAU, 96, Color(0.70, 0.52, 0.28), 1.0, false)
+		for i in 8:
+			var a := TAU * float(i) / 8.0 + PI / 8.0
+			var p := Vector2(cos(a) * 64.0, sin(a) * 64.0)
+			draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), Color(0.94, 0.78, 0.46))
+		# 裂纹 / 熔岩缝
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 913
+		for i in 70:
+			var a := rng.randf() * TAU
+			var r := rng.randf_range(40.0, 192.0)
+			var p := Vector2(cos(a) * r, sin(a) * r)
+			var ln := rng.randf_range(4.0, 14.0)
+			draw_line(p, p + Vector2(cos(a + rng.randf_range(-0.5, 0.5)) * ln, sin(a + rng.randf_range(-0.5, 0.5)) * ln),
+				Color(0.20, 0.25, 0.28), 1.0, false)
+		for i in 8:
+			var a := TAU * float(i) / 8.0 + 0.2
+			var p := Vector2(cos(a) * 186.0, sin(a) * 186.0)
+			draw_line(p, p + Vector2(cos(a) * 14.0, sin(a) * 14.0), Color(0.82, 0.28, 0.08), 2.0, false)
+			draw_line(p, p + Vector2(cos(a) * 14.0, sin(a) * 14.0), Color(1.0, 0.58, 0.20), 1.0, false)
+
+
+# 赤潮外环：只覆盖安全环到外缘，phase 2 渐显。
+class ArenaTideRing extends Node2D:
+	const SAFE_R := 190.0
+	const OUTER_R := 250.0
+
+	func _draw() -> void:
+		draw_arc(Vector2.ZERO, (SAFE_R + OUTER_R) * 0.5, 0.0, TAU, 160,
+			Color(0.43, 0.10, 0.06, 0.88), OUTER_R - SAFE_R, false)
+		draw_arc(Vector2.ZERO, OUTER_R - 2.0, 0.0, TAU, 160, Color(0.78, 0.24, 0.10, 0.9), 2.0, false)
+		draw_arc(Vector2.ZERO, SAFE_R + 2.0, 0.0, TAU, 160, Color(0.98, 0.42, 0.16, 0.9), 2.0, false)
+		for i in 40:
+			var a := TAU * float(i) / 40.0
+			var r := 208.0 + float(i % 3) * 10.0
+			draw_rect(Rect2(Vector2(cos(a) * r, sin(a) * r), Vector2(2, 1)), Color(0.93, 0.42, 0.18, 0.9))
+
+
+# 巨型分段肋骨：左右和上方围合，作为竞技场尺度框架。
+class ArenaRibFrame extends Node2D:
+	func _rib(p0: Vector2, p1: Vector2, p2: Vector2, width: float, bone: Color, light: Color) -> void:
+		var pts := PackedVector2Array()
+		for i in 33:
+			var t := float(i) / 32.0
+			pts.append(p0 * (1.0 - t) * (1.0 - t) + p1 * 2.0 * (1.0 - t) * t + p2 * t * t)
+		var shadow := PackedVector2Array()
+		for p in pts:
+			shadow.append(p + Vector2(3, 3))
+		draw_polyline(shadow, Color(0.06, 0.055, 0.05), width + 6.0, false)
+		draw_polyline(pts, bone, width, false)
+		var hi := PackedVector2Array()
+		for p in pts:
+			hi.append(p + Vector2(-1, -2))
+		draw_polyline(hi, light, maxf(1.0, width * 0.22), false)
+		for i in range(1, 4):
+			var p: Vector2 = pts[int(i * 32 / 4)]
+			draw_circle(p, width * 0.65, bone)
+			draw_circle(p - Vector2(1, 1), width * 0.3, light)
+
+	func _draw() -> void:
+		for k in 3:
+			var off := float(k) * 13.0
+			_rib(Vector2(-250 + off, 300), Vector2(-330 + off, 30), Vector2(-120 + off, -230), 9.0 - k * 2.0,
+				Color(0.22, 0.21, 0.19), Color(0.42, 0.39, 0.33))
+			_rib(Vector2(250 - off, 300), Vector2(330 - off, 30), Vector2(120 - off, -230), 9.0 - k * 2.0,
+				Color(0.22, 0.21, 0.19), Color(0.42, 0.39, 0.33))
+		_rib(Vector2(-130, -245), Vector2(0, -340), Vector2(130, -245), 8.0,
+			Color(0.24, 0.23, 0.20), Color(0.44, 0.40, 0.34))
+
+
+# 四座潮汐骨柱：phase 2 时变红，作为安全环的四个角标。
+class ArenaPylons extends Node2D:
+	func _draw() -> void:
+		for dx in [-132.0, 132.0]:
+			for dy in [-132.0, 132.0]:
+				var p := Vector2(dx, dy)
+				draw_rect(Rect2(p - Vector2(3, 18), Vector2(6, 21)), Color(0.24, 0.21, 0.17))
+				draw_rect(Rect2(p - Vector2(5, 22), Vector2(10, 4)), Color(0.55, 0.50, 0.40))
+				draw_rect(Rect2(p - Vector2(2, 27), Vector2(4, 5)), Color(0.72, 0.18, 0.09))
+				draw_circle(p - Vector2(0, 25), 4.0, Color(0.82, 0.22, 0.10, 0.55))
 
 const TIDE_LOW_TIME := 24.0
 const TIDE_RISE_TIME := 6.0
@@ -373,10 +482,32 @@ func build_coast() -> void:
 	_wall(Rect2(1720, 1000, 600, 20))
 	_wall(Rect2(2300, 400, 36, 600))
 
+	_build_arena_visuals()
 	_build_gate()
 	_build_tide_overlays()
 	_build_boss_tide_overlays()
 	_build_props()
+
+
+func _build_arena_visuals() -> void:
+	# 圆形黑曜石祭坛 + 肋骨拱 + 潮汐骨柱（旧的中央龙骷髅不再生成）。
+	var floor_draw := ArenaFloorDraw.new()
+	floor_draw.position = ARENA_CENTER
+	floor_draw.z_index = 0
+	objects.add_child(floor_draw)
+	var ribs := ArenaRibFrame.new()
+	ribs.position = ARENA_CENTER
+	ribs.z_index = 0
+	objects.add_child(ribs)
+	var pylons := ArenaPylons.new()
+	pylons.position = ARENA_CENTER
+	pylons.z_index = 1
+	objects.add_child(pylons)
+	# 西侧桥式入口：石面 + 两侧火把
+	_floor(Rect2(1640, 656, 150, 88), STONE_PATH, 835)
+	for pos in [Vector2(1678, 660), Vector2(1678, 742)]:
+		_prop(BRAZIER, pos, 1.2)
+		_glow(pos, Color(1.0, 0.50, 0.20, 0.30), 1.2)
 
 
 func _floor(rect: Rect2, tex: Texture2D, seed: int) -> void:
@@ -449,12 +580,12 @@ func _build_tide_overlays() -> void:
 
 func _build_boss_tide_overlays() -> void:
 	boss_tide_overlays.clear()
-	for i in BOSS_TIDE_RECTS.size():
-		var rect: Rect2 = BOSS_TIDE_RECTS[i]
-		var layer := add_tile_area(rect, LAVA, TILE_CHOICES, 2, 950 + i)
-		layer.z_index = 2
-		layer.modulate.a = 0.0
-		boss_tide_overlays.append(layer)
+	var ring := ArenaTideRing.new()
+	ring.position = ARENA_CENTER
+	ring.z_index = 0
+	ring.modulate.a = 0.0
+	objects.add_child(ring)
+	boss_tide_overlays.append(ring)
 
 
 func _build_props() -> void:
@@ -574,23 +705,51 @@ func _build_props() -> void:
 	vault_chest_label = add_world_label("沉船宝箱", VAULT_CHEST_POS + Vector2(-55, -40), 7, Color(0.92, 0.82, 0.56))
 	add_world_label("沉船宝库", Vector2(1530, 1238), 7, Color(1.0, 0.76, 0.46))
 
-	# 龙骨祭坛：巨龙头骨、肋骨、火盆
-	_prop(DRAGON_SKULL, Vector2(2040, 660), 1.0)
-	add_blocker(Rect2(1960, 632, 160, 30))
-	_prop(RIBCAGE, Vector2(2040, 900), 1.0)
-	add_blocker(Rect2(1960, 890, 160, 12))
-	for pos in [Vector2(1800, 670), Vector2(2280, 670), Vector2(1800, 830), Vector2(2280, 830)]:
-		_prop(BRAZIER, pos, 1.0)
-		_glow(pos, Color(1.0, 0.45, 0.18, 0.3), 1.8)
-	for pos in [Vector2(1860, 520), Vector2(2220, 520), Vector2(1860, 900), Vector2(2220, 900)]:
-		_prop(DRAGONBONE, pos, 1.0, pos.x > 2040.0)
-		add_blocker(Rect2(pos.x - 30, pos.y - 12, 60, 12))
-	_prop(BONE_PILE, Vector2(1940, 960), 1.3)
-	_prop(BONE_PILE, Vector2(2140, 960), 1.3)
-	_prop(WHALE_BONES, Vector2(1900, 940), 0.8)
-	add_blocker(Rect2(1836, 930, 128, 12))
+	# 龙骨祭坛：只保留北侧祭坛与装饰；中央龙骷髅和中央肋骨已移除。
 	_prop(ALTAR, Vector2(2040, 540), 1.5)
 	_glow(Vector2(2040, 540), Color(1.0, 0.55, 0.2, 0.22), 2.2)
+	# 四座火盆移进安全环内的四个方向
+	for pos in [Vector2(2030, 560), Vector2(2030, 840), Vector2(1880, 700), Vector2(2180, 700)]:
+		_prop(BRAZIER, pos, 1.0)
+		_glow(pos, Color(1.0, 0.45, 0.18, 0.3), 1.8)
+	# 外圈玄武岩柱 / 龙骨 / 熔岩喷口：只做框景，不挡中央冲锋线
+	for pos in [Vector2(1830, 560), Vector2(2230, 560), Vector2(1830, 840), Vector2(2230, 840)]:
+		_prop(BASALT_COLUMN, pos, 1.0)
+		add_blocker(Rect2(pos.x - 10, pos.y - 14, 20, 14))
+	for pos in [Vector2(1880, 520), Vector2(2180, 520), Vector2(1880, 900), Vector2(2180, 900)]:
+		_prop(DRAGONBONE, pos, 1.0, pos.x > 2040.0)
+	for pos in [Vector2(1870, 620), Vector2(2190, 800)]:
+		_prop(LAVA_VENT, pos, 1.1)
+		_glow(pos, Color(1.0, 0.36, 0.12, 0.24), 1.3)
+	# 外圈残旗与符文柱板，增加龙骨祭坛的仪式感
+	for pos in [Vector2(1802, 598), Vector2(2258, 598), Vector2(1802, 802), Vector2(2258, 802)]:
+		var cloth := Polygon2D.new()
+		cloth.polygon = PackedVector2Array([
+			Vector2(-6, 0), Vector2(6, 0), Vector2(5, 22),
+			Vector2(0, 17), Vector2(-5, 22),
+		])
+		cloth.color = Color(0.43, 0.10, 0.08, 0.96)
+		cloth.position = pos
+		cloth.z_index = 1
+		objects.add_child(cloth)
+		var trim := Line2D.new()
+		trim.points = PackedVector2Array([Vector2(-5, 2), Vector2(5, 2)])
+		trim.width = 1.0
+		trim.default_color = Color(0.86, 0.68, 0.36, 0.9)
+		trim.position = pos
+		trim.z_index = 2
+		objects.add_child(trim)
+	for pos in [Vector2(1830, 560), Vector2(2230, 560), Vector2(1830, 840), Vector2(2230, 840)]:
+		var rune := Line2D.new()
+		rune.points = PackedVector2Array([Vector2(0, -8), Vector2(0, 8)])
+		rune.width = 1.0
+		rune.default_color = Color(0.78, 0.58, 0.28, 0.8)
+		rune.position = pos + Vector2(0, -2)
+		rune.z_index = 2
+		objects.add_child(rune)
+	_prop(BONE_PILE, Vector2(1940, 960), 1.0)
+	_prop(BONE_PILE, Vector2(2140, 960), 1.0)
+	_prop(WHALE_BONES, Vector2(1900, 940), 0.7)
 
 	# 玄武岩高台：岩柱、鲸骨地、碎石、枯树
 	for pos in [Vector2(500, 1170), Vector2(700, 1170), Vector2(900, 1170), Vector2(1300, 1170), Vector2(1700, 1170), Vector2(420, 900), Vector2(1200, 700), Vector2(1500, 520)]:
@@ -1369,8 +1528,16 @@ func _update_boss_tide(delta: float) -> void:
 	boss_tide_damage_timer -= delta
 	if boss_tide_damage_timer <= 0.0:
 		boss_tide_damage_timer = 0.8
-		if not ARENA_SAFE.has_point(player.global_position) and ARENA_RECT.has_point(player.global_position):
+		if not _in_safe_circle(player.global_position) and _in_arena_circle(player.global_position):
 			player.call("take_damage", 8)
+
+
+func _in_safe_circle(pos: Vector2) -> bool:
+	return pos.distance_to(ARENA_CENTER) <= ARENA_SAFE_RADIUS
+
+
+func _in_arena_circle(pos: Vector2) -> bool:
+	return pos.distance_to(ARENA_CENTER) <= ARENA_OUTER_RADIUS
 
 
 func on_scene_process(delta: float) -> void:
