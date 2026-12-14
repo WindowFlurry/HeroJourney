@@ -1516,6 +1516,21 @@ func _build_log_text() -> String:
 					guardian_completed_count(),
 				])
 		lines.append("")
+	var bounty_lines: Array[String] = []
+	for slot in BountySystem.get_slots():
+		var state := str(slot.get("state", BountySystem.STATE_AVAILABLE))
+		if state == BountySystem.STATE_ACTIVE or state == BountySystem.STATE_READY:
+			bounty_lines.append("[color=#e7c36f]悬赏 %s · %s[/color]  [color=#a9a293]%s · %s · %s[/color]" % [
+				BountyCatalog.level_name(int(slot.get("level_index", 0))),
+				str(slot.get("title", "悬赏")),
+				BountyCatalog.region_name(str(slot.get("region_id", ""))),
+				BountySystem.state_text(state),
+				BountySystem.progress_text(slot),
+			])
+	if not bounty_lines.is_empty():
+		lines.append("[color=#d7b86a][font_size=8]公会悬赏[/font_size][/color]")
+		lines.append_array(bounty_lines)
+		lines.append("")
 	lines.append("[color=#8d887e]%s 打开/关闭任务日志 · Esc 关闭[/color]" % Settings.binding_text("quest_log"))
 	return "\n".join(lines)
 

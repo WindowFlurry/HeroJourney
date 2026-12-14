@@ -39,6 +39,9 @@ size = Vector2(170, 58)
 [sub_resource type="RectangleShape2D" id="forge_block"]
 size = Vector2(180, 58)
 
+[sub_resource type="RectangleShape2D" id="guild_door_zone"]
+size = Vector2(40, 30)
+
 [node name="WhiteDeerTownOverworld" type="Node2D"]
 script = ExtResource("1_script")
 
@@ -98,15 +101,6 @@ position = Vector2(740, 379)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/Forge"]
 shape = SubResource("forge_block")
 
-[node name="MiraQuestNPC" parent="World" instance=ExtResource("8_questnpc")]
-position = Vector2(720, 180)
-z_index = 11
-npc_id = "mira"
-display_name = "米拉"
-label_text = "公会接待员 米拉"
-sprite_texture = ExtResource("11_mira_npc")
-tint = Color(1, 1, 1, 1)
-
 [node name="Player" type="CharacterBody2D" parent="." groups=["Player"] instance=ExtResource("2_player")]
 z_index = 10
 position = Vector2(86, 300)
@@ -133,3 +127,11 @@ script = ExtResource("5_hud_script")
 process_mode = 3
 layer = 30
 script = ExtResource("7_pause_script")
+
+[node name="GuildDoorArea" type="Area2D" parent="."]
+position = Vector2(720, 163)
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="GuildDoorArea"]
+shape = SubResource("guild_door_zone")
