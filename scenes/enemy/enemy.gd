@@ -455,7 +455,7 @@ func _execute_windup() -> void:
 
 func _melee_attack() -> void:
 	_play_attack_animation()
-	_play_attack_sound()
+	_play_attack_sound(false)
 	if player != null and global_position.distance_to(player.global_position) <= attack_range + 8.0 and not _player_in_safe_zone():
 		player.call("take_damage", damage)
 	if player != null:
@@ -466,7 +466,7 @@ func _melee_attack() -> void:
 
 func _ranged_attack() -> void:
 	_play_attack_animation()
-	_play_attack_sound()
+	_play_attack_sound(true)
 	if player == null:
 		return
 	var target := player.global_position
@@ -494,10 +494,10 @@ func _play_attack_animation() -> void:
 	$AnimationTree.set("parameters/OneShot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
-func _play_attack_sound() -> void:
+func _play_attack_sound(ranged: bool = false) -> void:
 	if player != null and global_position.distance_to(player.global_position) > 360.0:
 		return
-	Sfx.play("enemy_strike", float(TIER_PITCH[region_tier]), -9.0)
+	Sfx.play("enemy_cast" if ranged else "enemy_strike", float(TIER_PITCH[region_tier]), -9.0)
 
 
 func apply_stagger(duration: float) -> void:

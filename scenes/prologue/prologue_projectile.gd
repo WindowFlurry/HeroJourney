@@ -137,6 +137,8 @@ func _check_player() -> void:
 	if global_position.distance_to(center) > radius + 9.0:
 		return
 	victim.call("take_damage", damage)
+	if not explode_on_impact:
+		_play_hit_sound()
 	if explode_on_impact:
 		_explode()
 	else:
@@ -159,12 +161,20 @@ func _damage_enemy(enemy: Node2D, multiplier: float = 1.0) -> void:
 		enemy.call("take_damage", final_damage)
 	if runtime != null and is_instance_valid(runtime):
 		runtime.call("on_projectile_hit", source_id, enemy, final_damage)
+	if not explode_on_impact:
+		_play_hit_sound()
+
+
+func _play_hit_sound() -> void:
+	var id := "hit_arrow" if projectile_style == "arrow" else "hit_magic"
+	Sfx.play(id, randf_range(0.97, 1.03), -8.0)
 
 
 func _explode() -> void:
 	if dead:
 		return
 	dead = true
+	_play_hit_sound()
 	var blast_radius := 34.0 * area_scale
 	if friendly:
 		for node in get_tree().get_nodes_in_group("Enemies"):
