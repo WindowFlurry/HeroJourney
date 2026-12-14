@@ -347,14 +347,9 @@ func _attack() -> void:
 		# 无武器：用原“锄头”动画槽位承载拳头动作（14-15 帧）
 		$AnimationTree.set("parameters/ToolStateMachine/hoe/blend_position", visual_dir)
 		tool_state_machine.start("hoe")
-		Sfx.play("punch")
 	else:
 		$AnimationTree.set("parameters/ToolStateMachine/axe/blend_position", visual_dir)
 		tool_state_machine.start("axe")
-		if current_weapon == "sword":
-			Sfx.play("sword")
-		else:
-			$Sounds/AxeSound.play()
 	$AnimationTree.set("parameters/OneShot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 	var hit_any := false
@@ -375,8 +370,21 @@ func _attack() -> void:
 			else:
 				enemy_node.call("take_damage", damage)
 
+	# 命中优先：命中时挥击压低，挥空时保持正常音量。
+	var swing_offset := -8.0 if hit_any else 0.0
+	if current_weapon == "fist":
+		Sfx.play("swing_fist", 1.0, swing_offset)
+	elif current_weapon == "sword":
+		Sfx.play("swing_sword", 1.0, swing_offset)
+	else:
+		Sfx.play("swing_axe", 1.0, swing_offset)
 	if hit_any:
-		Sfx.play("hit")
+		var hit_id := "hit_blade"
+		if current_weapon == "fist":
+			hit_id = "hit_fist"
+		elif current_weapon == "axe":
+			hit_id = "hit_blunt"
+		Sfx.play(hit_id)
 		_shake_screen(1.7, 0.11)
 		_hit_stop(0.05)
 
@@ -399,6 +407,8 @@ func _attack_as_profession() -> void:
 		if profession == "ranger":
 			pierce = pierce or bool(skill_runtime.call("consume_steady_aim_pierce")) or bool(skill_runtime.call("consume_focus_full_pierce"))
 		var area := 1.20 if oath_next_fireball_bonus else 1.0
+		# 发射音与命中音由弹道负责，这里只播起手。
+		Sfx.play("bow_release" if profession == "ranger" else "staff_cast")
 		_fire_prologue_projectile(
 			mouse_direction,
 			attack_damage,
@@ -419,8 +429,9 @@ func _attack_as_profession() -> void:
 	var counter := Global.has_oath("roland_warrior") and oath_counter_timer > 0.0
 	var hit_any := _hit_enemies(float(data["reach"]), attack_damage, mouse_direction, 0.4 if counter else 0.0)
 	skill_runtime.call("on_normal_attack", hit_any)
+	Sfx.play("swing_sword", 1.0, -8.0 if hit_any else 0.0)
 	if hit_any:
-		Sfx.play("hit")
+		Sfx.play("hit_blade")
 		_shake_screen(2.0, 0.12)
 		_hit_stop(0.05)
 	if counter:
@@ -431,11 +442,9 @@ func _play_profession_attack_animation() -> void:
 	if profession == "warrior":
 		$AnimationTree.set("parameters/ToolStateMachine/axe/blend_position", aim_direction)
 		tool_state_machine.start("axe")
-		Sfx.play("sword")
 	else:
 		$AnimationTree.set("parameters/ToolStateMachine/hoe/blend_position", aim_direction)
 		tool_state_machine.start("hoe")
-		Sfx.play("punch", 1.25)
 	$AnimationTree.set("parameters/OneShot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
@@ -499,6 +508,7 @@ func _use_profession_weapon_skill() -> void:
 		"warrior":
 			weapon_skill_cd_timer = 4.2
 			if _hit_enemies(46.0, 18, mouse_direction, 0.5):
+				Sfx.play("hit_blade")
 				_shake_screen(3.0, 0.18)
 				_hit_stop(0.07)
 		"ranger":
@@ -529,7 +539,12 @@ func _use_profession_weapon_skill() -> void:
 			weapon_skill_cd_timer = 5.0
 			mage_charge_timer = 0.55
 			Sfx.play("charge")
-	Sfx.play("sword" if profession == "warrior" else "dash", 0.9)
+	if profession == "warrior":
+		Sfx.play("swing_sword", 0.9)
+	elif profession == "ranger":
+		Sfx.play("bow_release", 0.9)
+	else:
+		Sfx.play("staff_cast", 0.9)
 	_shake_screen(1.5, 0.1)
 
 
@@ -674,9 +689,10 @@ func _heavy_strike() -> void:
 	var reach := float(data["reach"]) + 6.0
 	var damage := maxi(1, int(round(get_weapon_damage() * 1.3)))
 	_play_tool_attack()
-	$Sounds/AxeSound.play()
-	if _hit_enemies(reach, damage, mouse_direction, 0.5):
-		Sfx.play("hit")
+	var hit_any := _hit_enemies(reach, damage, mouse_direction, 0.5)
+	Sfx.play("swing_axe", 1.0, -8.0 if hit_any else 0.0)
+	if hit_any:
+		Sfx.play("hit_blunt")
 		_shake_screen(3.5, 0.2)
 		_hit_stop(0.09)
 
@@ -708,8 +724,10 @@ func _combo_strike(index: int) -> void:
 	var mult := 1.0 if index == 3 else 0.7
 	var damage := maxi(1, int(round(get_weapon_damage() * mult)))
 	_play_tool_attack()
-	Sfx.play("sword")
-	if _hit_enemies(reach, damage, mouse_direction):
+	var hit_any := _hit_enemies(reach, damage, mouse_direction)
+	Sfx.play("swing_sword", 1.0, -8.0 if hit_any else 0.0)
+	if hit_any:
+		Sfx.play("hit_blade")
 		_shake_screen(1.6, 0.08)
 		_hit_stop(0.04)
 

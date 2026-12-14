@@ -29,6 +29,7 @@ func _physics_process(delta: float) -> void:
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("Player") and not _in_safe_zone(body.global_position):
+		Sfx.play("hit_magic", randf_range(0.97, 1.03), -8.0)
 		body.call("take_damage", damage)
 	queue_free()
 

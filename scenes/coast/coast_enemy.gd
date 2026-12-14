@@ -257,7 +257,6 @@ func _physics_process(delta: float) -> void:
 		pounce_windup = 0.45
 		velocity = Vector2.ZERO
 		_update_frame(2)
-		Sfx.play("warn", 1.3, -12.0)
 		_slide()
 		return
 
@@ -361,7 +360,6 @@ func _start_attack() -> void:
 		attack_windup = 0.72
 	cooldown_timer = attack_cooldown
 	attack_flash = attack_windup
-	Sfx.play("warn", 1.25, -12.0)
 
 
 func set_leash_rect(rect: Rect2) -> void:
