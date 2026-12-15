@@ -275,7 +275,7 @@ func _update_spawner(delta: float) -> void:
 
 
 func _spawn_big_wave() -> void:
-	Sfx.play("danger", 0.75, -6.0)
+	# 按需求移除大波来袭的低音提示；刷怪逻辑不变。
 	if _nearby_enemy_count() >= 10:
 		return
 	_spawn_enemy(MELEE, _random_spawn_pos())

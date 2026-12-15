@@ -48,6 +48,23 @@ var mist_bases: Array[Vector2] = []
 var elapsed := 0.0
 var rng := RandomNumberGenerator.new()
 
+# 职业石碑选职业互动
+var selection_mode := false
+var selection_index := -1
+var selection_committed := false
+var touch_phase := false
+var hud_signal_connected := false
+var resonance_ring_outer: Line2D
+var resonance_ring_inner: Line2D
+var resonance_thread: Line2D
+var resonance_thread_core: Line2D
+var resonance_sigil: Node2D
+var resonance_aura: Sprite2D
+var resonance_particles: CPUParticles2D
+var bond_sigil: Node2D
+var select_dim: ColorRect
+var select_dim_color := Color(0, 0, 0, 0)
+
 
 func _ready() -> void:
 	rng.seed = 511
@@ -74,7 +91,13 @@ func _process(delta: float) -> void:
 	for i in mist_nodes.size():
 		if i < mist_bases.size():
 			mist_nodes[i].position = mist_bases[i] + Vector2(sin(elapsed * 0.06 + i * 1.4) * 12.0, 0)
-	_update_stone_interaction()
+	if hud == null:
+		hud = get_tree().get_first_node_in_group("HUD")
+	_ensure_hud_signal()
+	if selection_mode:
+		_update_resonance()
+	else:
+		_update_stone_interaction()
 
 
 func _hide_legacy_profession_stone() -> void:
@@ -241,6 +264,9 @@ func _touch_stone(index: int) -> void:
 		return
 	animating = true
 	player.call("set_input_locked", true)
+	if hud != null:
+		hud.call("clear_interaction")
+	was_near_stone = false
 	var d: Dictionary = stones[index]
 	var ring: Sprite2D = d["ring"]
 	var accent: Color = d["accent"]
@@ -254,11 +280,19 @@ func _touch_stone(index: int) -> void:
 	tw.tween_property(ring, "modulate:a", 0.0, 0.85)
 	tw.tween_property(d["sprite"], "modulate", Color(1.22, 1.22, 1.22, 1.0), 0.3)
 	_burst(d)
+	selection_mode = true
+	selection_index = index
+	selection_committed = false
+	touch_phase = true
+	_start_resonance(d)
 	await get_tree().create_timer(0.9).timeout
 	if not is_instance_valid(self):
 		return
-	d["sprite"].modulate = Color.WHITE
+	touch_phase = false
+	if not selection_mode:
+		d["sprite"].modulate = Color.WHITE
 	animating = false
+	_ensure_hud_signal()
 	var quest := get_node_or_null("/root/QuestSystem")
 	if quest != null:
 		quest.call("open_profession_stone", str(d["id"]), hud)
@@ -294,6 +328,288 @@ func _burst(d: Dictionary) -> void:
 	p.material = cm
 	add_child(p)
 	p.finished.connect(p.queue_free)
+
+
+# ---------------------------------------------------------------- 选职业共鸣
+func _ensure_hud_signal() -> void:
+	if hud_signal_connected or hud == null:
+		return
+	if hud.has_signal("profession_selected"):
+		hud.connect("profession_selected", Callable(self, "_on_profession_selected"))
+		hud_signal_connected = true
+
+
+func _stone_index_for(profession_id: String) -> int:
+	for i in stones.size():
+		if str(stones[i]["id"]) == profession_id:
+			return i
+	return selection_index
+
+
+func _start_resonance(d: Dictionary) -> void:
+	var accent: Color = d["accent"]
+	_free_resonance()
+	resonance_ring_outer = Line2D.new()
+	resonance_ring_outer.width = 1.0
+	resonance_ring_outer.default_color = Color(accent.r, accent.g, accent.b, 0.95)
+	resonance_ring_outer.antialiased = false
+	resonance_ring_outer.z_index = 7
+	add_child(resonance_ring_outer)
+	resonance_ring_inner = Line2D.new()
+	resonance_ring_inner.width = 1.0
+	resonance_ring_inner.default_color = Color(1.0, 0.94, 0.72, 0.65)
+	resonance_ring_inner.antialiased = false
+	resonance_ring_inner.z_index = 7
+	add_child(resonance_ring_inner)
+	resonance_thread = Line2D.new()
+	resonance_thread.width = 1.0
+	resonance_thread.default_color = Color(accent.r, accent.g, accent.b, 0.95)
+	resonance_thread.antialiased = false
+	resonance_thread.z_index = 12
+	add_child(resonance_thread)
+	resonance_thread_core = Line2D.new()
+	resonance_thread_core.width = 0.25
+	resonance_thread_core.default_color = Color(1.0, 0.94, 0.72, 0.9)
+	resonance_thread_core.antialiased = false
+	resonance_thread_core.z_index = 13
+	add_child(resonance_thread_core)
+
+	var sigil := Node2D.new()
+	resonance_sigil = sigil
+	sigil.position = d["top"] + Vector2(0, -20)
+	sigil.z_index = 12
+	var pid := str(d["id"])
+	var acc := accent
+	sigil.draw.connect(func() -> void:
+		_draw_class_emblem(sigil, pid, acc)
+	)
+	add_child(sigil)
+
+	resonance_aura = Sprite2D.new()
+	resonance_aura.texture = GLOW_TEX
+	resonance_aura.centered = true
+	resonance_aura.position = player.global_position + Vector2(0, -10)
+	resonance_aura.scale = Vector2(0.9, 0.9)
+	resonance_aura.modulate = Color(accent.r, accent.g, accent.b, 0.34)
+	resonance_aura.z_index = 9
+	resonance_aura.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(resonance_aura)
+
+	var p := CPUParticles2D.new()
+	resonance_particles = p
+	p.texture = GLOW_TEX
+	p.position = d["top"]
+	p.z_index = 8
+	p.amount = 24
+	p.lifetime = 0.9
+	p.explosiveness = 0.0
+	p.direction = Vector2(0, -1)
+	p.spread = 40.0
+	p.gravity = Vector2(0, -25)
+	p.initial_velocity_min = 6.0
+	p.initial_velocity_max = 20.0
+	p.scale_amount_min = 0.06
+	p.scale_amount_max = 0.14
+	p.color = Color(accent.r, accent.g, accent.b, 0.8)
+	var cm := CanvasItemMaterial.new()
+	cm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	p.material = cm
+	p.emitting = true
+	add_child(p)
+
+	_recolor_resonance(accent)
+	_set_stone_emphasis(selection_index, false)
+	_update_resonance_geometry()
+	if hud != null:
+		var overlay := hud.get("select_overlay") as Control
+		if overlay != null:
+			for child in overlay.get_children():
+				if child is ColorRect:
+					select_dim = child as ColorRect
+					select_dim_color = select_dim.color
+					select_dim.color = Color(select_dim_color.r, select_dim_color.g, select_dim_color.b, 0.70)
+					break
+	Sfx.play("craft", 1.0, 1.0)
+
+
+func _recolor_resonance(accent: Color) -> void:
+	if resonance_ring_outer != null and is_instance_valid(resonance_ring_outer):
+		resonance_ring_outer.default_color = Color(accent.r, accent.g, accent.b, 0.95)
+	if resonance_ring_inner != null and is_instance_valid(resonance_ring_inner):
+		resonance_ring_inner.default_color = Color(1.0, 0.94, 0.72, 0.65)
+	if resonance_thread != null and is_instance_valid(resonance_thread):
+		resonance_thread.default_color = Color(accent.r, accent.g, accent.b, 0.95)
+	if resonance_thread_core != null and is_instance_valid(resonance_thread_core):
+		resonance_thread_core.default_color = Color(1.0, 0.94, 0.72, 0.9)
+	if resonance_aura != null and is_instance_valid(resonance_aura):
+		resonance_aura.modulate = Color(accent.r, accent.g, accent.b, 0.34)
+	if resonance_particles != null and is_instance_valid(resonance_particles):
+		resonance_particles.color = Color(accent.r, accent.g, accent.b, 0.8)
+
+
+func _update_resonance() -> void:
+	if not selection_mode:
+		return
+	_update_resonance_geometry()
+	var pulse := 0.9 + 0.1 * sin(elapsed * 6.5)
+	if resonance_aura != null and is_instance_valid(resonance_aura):
+		resonance_aura.modulate.a = 0.26 + 0.14 * pulse
+	if resonance_sigil != null and is_instance_valid(resonance_sigil):
+		resonance_sigil.scale = Vector2.ONE * (0.9 + 0.1 * sin(elapsed * 5.0))
+		resonance_sigil.queue_redraw()
+	if not selection_committed and not touch_phase and hud != null and not bool(hud.get("select_active")):
+		_end_selection()
+
+
+func _update_resonance_geometry() -> void:
+	if selection_index < 0 or selection_index >= stones.size():
+		return
+	if player == null or not is_instance_valid(player):
+		return
+	var d: Dictionary = stones[selection_index]
+	var chest: Vector2 = player.global_position + Vector2(0, -10)
+	var center: Vector2 = (d["pos"] + player.global_position) * 0.5 + Vector2(0, 6)
+	if resonance_ring_outer != null and is_instance_valid(resonance_ring_outer):
+		resonance_ring_outer.points = _ring_points(center, 56.0, 17.0)
+	if resonance_ring_inner != null and is_instance_valid(resonance_ring_inner):
+		resonance_ring_inner.points = _ring_points(center, 50.0, 14.0)
+	var p0: Vector2 = d["top"]
+	var ctrl: Vector2 = (p0 + chest) * 0.5 + Vector2(0, -34)
+	var pts := PackedVector2Array()
+	for i in 33:
+		var t := float(i) / 32.0
+		pts.append(p0 * (1.0 - t) * (1.0 - t) + ctrl * 2.0 * (1.0 - t) * t + chest * t * t)
+	if resonance_thread != null and is_instance_valid(resonance_thread):
+		resonance_thread.points = pts
+	if resonance_thread_core != null and is_instance_valid(resonance_thread_core):
+		resonance_thread_core.points = pts
+	if resonance_aura != null and is_instance_valid(resonance_aura):
+		resonance_aura.position = chest
+	if resonance_sigil != null and is_instance_valid(resonance_sigil):
+		resonance_sigil.position = d["top"] + Vector2(0, -20)
+	if resonance_particles != null and is_instance_valid(resonance_particles):
+		resonance_particles.position = d["top"]
+
+
+func _set_stone_emphasis(chosen: int, committed: bool) -> void:
+	for i in stones.size():
+		var d: Dictionary = stones[i]
+		var on := i == chosen
+		d["beam"].modulate.a = 0.95 if on else (0.045 if committed else 0.12)
+		d["glow"].modulate.a = 0.62 if on else (0.045 if committed else 0.10)
+		if on:
+			d["sprite"].modulate = Color(1.18, 1.18, 1.18, 1.0)
+		elif committed:
+			d["sprite"].modulate = Color(0.45, 0.48, 0.55, 1.0)
+		else:
+			d["sprite"].modulate = Color(0.80, 0.82, 0.86, 1.0)
+		d["ring"].modulate.a = 0.0
+
+
+func _draw_class_emblem(node: Node2D, profession_id: String, accent: Color) -> void:
+	var light := Color(1.0, 0.94, 0.72, 0.95)
+	node.draw_circle(Vector2.ZERO, 10.0, Color(accent.r, accent.g, accent.b, 0.9), false, 1.0)
+	if profession_id == "warrior":
+		node.draw_line(Vector2(0, -7), Vector2(0, 6), light, 1.0, false)
+		node.draw_line(Vector2(-5, 2), Vector2(5, 2), Color(accent.r, accent.g, accent.b, 1.0), 1.0, false)
+		node.draw_line(Vector2(-1, 7), Vector2(1, 10), Color(accent.r, accent.g, accent.b, 1.0), 1.0, false)
+	elif profession_id == "ranger":
+		node.draw_arc(Vector2(-1, 0), 7.0, -1.2, 1.2, 12, light, 1.0, false)
+		node.draw_line(Vector2(4, -7), Vector2(4, 7), Color(accent.r, accent.g, accent.b, 1.0), 1.0, false)
+	else:
+		node.draw_line(Vector2(0, -8), Vector2(0, 8), light, 1.0, false)
+		node.draw_circle(Vector2(0, -9), 3.0, Color(accent.r, accent.g, accent.b, 0.95))
+		node.draw_circle(Vector2(0, -9), 1.2, Color(1.0, 0.95, 0.75, 1.0))
+
+
+func _ring_points(center: Vector2, rx: float, ry: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 65:
+		var a := TAU * float(i) / 64.0
+		pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+	return pts
+
+
+func _on_profession_selected(profession_id: String) -> void:
+	if not selection_mode:
+		return
+	selection_committed = true
+	var idx := _stone_index_for(profession_id)
+	if idx >= 0:
+		selection_index = idx
+	if selection_index < 0 or selection_index >= stones.size():
+		_end_selection()
+		return
+	var d: Dictionary = stones[selection_index]
+	var accent: Color = d["accent"]
+	_recolor_resonance(accent)
+	_set_stone_emphasis(selection_index, true)
+	if resonance_sigil != null and is_instance_valid(resonance_sigil):
+		resonance_sigil.visible = false
+
+	var sigil := Node2D.new()
+	bond_sigil = sigil
+	sigil.position = d["top"] + Vector2(0, -20)
+	sigil.z_index = 14
+	var pid := str(d["id"])
+	var acc := accent
+	sigil.draw.connect(func() -> void:
+		_draw_class_emblem(sigil, pid, acc)
+	)
+	add_child(sigil)
+	var target: Vector2 = player.global_position + Vector2(0, -10)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(sigil, "position", target, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_property(sigil, "scale", Vector2(0.4, 0.4), 0.5)
+	tw.tween_property(sigil, "modulate:a", 0.0, 0.5)
+	await tw.finished
+	if not is_instance_valid(self):
+		return
+	_burst({"top": player.global_position + Vector2(0, -20), "accent": accent})
+	Sfx.play("heal", 0.9, 0.0)
+	if resonance_aura != null and is_instance_valid(resonance_aura):
+		resonance_aura.scale = Vector2(1.8, 1.8)
+		resonance_aura.modulate.a = 0.75
+	await get_tree().create_timer(0.25).timeout
+	if not is_instance_valid(self):
+		return
+	_end_selection()
+
+
+func _end_selection() -> void:
+	selection_mode = false
+	selection_committed = false
+	touch_phase = false
+	selection_index = -1
+	if select_dim != null and is_instance_valid(select_dim):
+		select_dim.color = select_dim_color
+	select_dim = null
+	animating = false
+	_free_resonance()
+	if bond_sigil != null and is_instance_valid(bond_sigil):
+		bond_sigil.queue_free()
+	bond_sigil = null
+	active_stone = -1
+	was_near_stone = false
+	for d in stones:
+		d["sprite"].modulate = Color.WHITE
+		d["beam"].modulate.a = 0.08
+		d["glow"].modulate.a = 0.09
+		d["ring"].modulate.a = 0.0
+
+
+func _free_resonance() -> void:
+	for node in [resonance_ring_outer, resonance_ring_inner, resonance_thread, resonance_thread_core,
+			resonance_sigil, resonance_aura, resonance_particles]:
+		if node != null and is_instance_valid(node):
+			node.queue_free()
+	resonance_ring_outer = null
+	resonance_ring_inner = null
+	resonance_thread = null
+	resonance_thread_core = null
+	resonance_sigil = null
+	resonance_aura = null
+	resonance_particles = null
 
 
 func _interact_key() -> String:

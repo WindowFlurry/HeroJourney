@@ -3,24 +3,38 @@ extends Node
 # 全局音效播放器：不依赖具体场景，任何脚本都可以调用 Sfx.play("hit")
 
 const STREAMS := {
-	"hit": preload("res://audio/sfx/hit.wav"),
-	"hurt": preload("res://audio/sfx/hurt.wav"),
-	"pickup": preload("res://audio/sfx/pickup.wav"),
-	"craft": preload("res://audio/sfx/craft.wav"),
-	"door": preload("res://audio/sfx/door.wav"),
+	# 旧 id 保留兼容；大部分换成战斗重做版。
+	"hit": preload("res://audio/sfx/combat/hit.wav"),
+	"hurt": preload("res://audio/sfx/combat/hurt.wav"),
+	"pickup": preload("res://audio/sfx/combat/pickup.wav"),
+	"craft": preload("res://audio/sfx/combat/craft.wav"),
+	"door": preload("res://audio/sfx/combat/door.wav"),
 	"warn": preload("res://audio/sfx/warn.wav"),
 	"dash": preload("res://audio/sfx/dash.wav"),
-	"sword": preload("res://audio/sfx/sword.wav"),
-	"punch": preload("res://audio/sfx/punch.wav"),
-	"charge": preload("res://audio/sfx/charge.wav"),
-	"heal": preload("res://audio/sfx/heal.wav"),
-	"enemy_strike": preload("res://audio/sfx/enemy_strike.wav"),
-	"enemy_death": preload("res://audio/sfx/enemy_death.wav"),
-	"crow": preload("res://audio/sfx/crow.wav"),
-	"danger": preload("res://audio/sfx/danger.wav"),
+	"sword": preload("res://audio/sfx/combat/sword.wav"),
+	"punch": preload("res://audio/sfx/combat/swing_fist.wav"),
+	"charge": preload("res://audio/sfx/combat/charge.wav"),
+	"heal": preload("res://audio/sfx/combat/heal.wav"),
+	"enemy_strike": preload("res://audio/sfx/combat/enemy_strike.wav"),
+	"enemy_death": preload("res://audio/sfx/combat/enemy_death.wav"),
+	"crow": preload("res://audio/sfx/combat/crow.wav"),
+	"danger": preload("res://audio/sfx/combat/danger.wav"),
+	# 战斗细分 id
+	"swing_sword": preload("res://audio/sfx/combat/swing_sword.wav"),
+	"swing_axe": preload("res://audio/sfx/combat/swing_axe.wav"),
+	"swing_fist": preload("res://audio/sfx/combat/swing_fist.wav"),
+	"bow_release": preload("res://audio/sfx/combat/bow_release.wav"),
+	"staff_cast": preload("res://audio/sfx/combat/staff_cast.wav"),
+	"hit_blade": preload("res://audio/sfx/combat/hit_blade.wav"),
+	"hit_blunt": preload("res://audio/sfx/combat/hit_blunt.wav"),
+	"hit_fist": preload("res://audio/sfx/combat/hit_fist.wav"),
+	"hit_arrow": preload("res://audio/sfx/combat/hit_arrow.wav"),
+	"hit_magic": preload("res://audio/sfx/combat/hit_magic.wav"),
+	"enemy_cast": preload("res://audio/sfx/combat/enemy_cast.wav"),
+	"hurt_shield": preload("res://audio/sfx/combat/hurt_shield.wav"),
 }
 
-const POOL_SIZE := 8
+const POOL_SIZE := 12
 const VOLUME_DB := -7.0
 
 var _players: Array[AudioStreamPlayer] = []
@@ -49,3 +63,11 @@ func play(id: String, pitch: float = 1.0, volume_offset: float = 0.0) -> void:
 	p.pitch_scale = pitch
 	p.volume_db = VOLUME_DB + volume_offset
 	p.play()
+
+
+func has_stream(id: String) -> bool:
+	return STREAMS.has(id)
+
+
+func get_stream(id: String) -> AudioStream:
+	return STREAMS.get(id)

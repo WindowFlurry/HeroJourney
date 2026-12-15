@@ -47,7 +47,8 @@ var ui_panel: Panel
 var ui_bar: ProgressBar
 var ui_font: SystemFont
 
-const ARENA_SAFE := Rect2(1850, 500, 350, 400)
+const ARENA_CENTER := Vector2(2030, 700)
+const ARENA_SAFE_RADIUS := 190.0
 
 
 func _ready() -> void:
@@ -146,11 +147,13 @@ func activate() -> void:
 	attack_cd = 1.4
 	ui_panel.visible = true
 	Sfx.play("danger", 0.55, 0.0)
+	Music.play_boss("boss_level")
 
 
 func reset_fight() -> void:
 	if dead:
 		return
+	Music.end_boss()
 	active = false
 	state = "idle"
 	health = max_health
@@ -383,8 +386,9 @@ func _do_pools() -> void:
 	var base := player.global_position
 	for offset in [Vector2.ZERO, Vector2(64, 0), Vector2(-64, 0)]:
 		var pos: Vector2 = base + offset
-		pos.x = clampf(pos.x, ARENA_SAFE.position.x + 20.0, ARENA_SAFE.end.x - 20.0)
-		pos.y = clampf(pos.y, ARENA_SAFE.position.y + 20.0, ARENA_SAFE.end.y - 20.0)
+		var from_center := pos - ARENA_CENTER
+		if from_center.length() > ARENA_SAFE_RADIUS - 24.0:
+			pos = ARENA_CENTER + from_center.normalized() * (ARENA_SAFE_RADIUS - 24.0)
 		var pool := LAVA_POOL_SCENE.instantiate() as Node2D
 		if pool == null:
 			continue
@@ -522,6 +526,7 @@ func _die() -> void:
 		ui_panel.visible = false
 	died.emit()
 	Sfx.play("enemy_death", 0.55, 0.0)
+	Music.end_boss()
 	var tween := create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(self, "modulate:a", 0.0, 1.0)

@@ -140,6 +140,7 @@ func _activate() -> void:
 	if hud != null:
 		hud.call("show_banner", "灰袍守林人 · 莫尔", "白桦林地最后的钟声", 2.6)
 	Sfx.play("danger", 0.6, 0.0)
+	Music.play_boss("boss_level")
 
 
 func _physics_process(delta: float) -> void:
@@ -609,6 +610,7 @@ func _die() -> void:
 	if hud != null:
 		hud.call("show_banner", "灰袍守林人倒下了", "白桦林地的钟声终于停下", 3.0)
 	Sfx.play("enemy_death", 0.52, 0.0)
+	Music.end_boss()
 	died.emit()
 	var t := create_tween()
 	t.set_parallel(true)
@@ -625,6 +627,7 @@ func _on_player_died() -> void:
 func _reset_fight() -> void:
 	if dead:
 		return
+	Music.end_boss()
 	active = false
 	state = "idle"
 	phase = 1
