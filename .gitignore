@@ -3,3 +3,7 @@
 /android/
 HeroJourney_wfz/
 $null
+
+# Local backups and editor update cache
+.docs_backup_*/
+addons/.godot_ai_update/

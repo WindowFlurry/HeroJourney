@@ -270,4 +270,3 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, radius + 2.0, Color(projectile_color, 0.22))
 	draw_circle(Vector2.ZERO, radius, projectile_color)
 	draw_circle(Vector2(-radius * 0.25, -radius * 0.25), maxf(radius * 0.35, 1.0), Color(1.0, 0.96, 0.75, 0.9))
-
