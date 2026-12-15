@@ -315,7 +315,6 @@ func _start_attack() -> void:
 	attack_windup = 0.42 if enemy_kind != "ember_crown" else 0.65
 	cooldown_timer = attack_cooldown
 	attack_flash = attack_windup
-	Sfx.play("warn", 1.25, -12.0)
 
 
 func _execute_attack() -> void:

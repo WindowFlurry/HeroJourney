@@ -13,7 +13,7 @@ const GUILD_INTERIOR := "res://scenes/town/guild_interior.tscn"
 
 var exit_prompt_active := false
 var exit_zone_name := ""
-var _guild_door_armed := false
+var _guild_player_inside := false
 
 
 func on_scene_ready() -> void:
@@ -31,12 +31,11 @@ func on_scene_ready() -> void:
 		"guild_door": Vector2(690, 214),
 	})
 	player.set_spawn_position(DEFAULT_SPAWN)
-	# 出生后 0.6 秒再启用自动进门，避免从室内出来时落点正好在门口被立刻送回去
-	_guild_door_armed = false
-	get_tree().create_timer(0.6).timeout.connect(_arm_guild_door)
+	# 公会门口：进入感应区后按交互键（默认 F）才进入，不再自动传送。
 	var guild_area := get_node_or_null("GuildDoorArea") as Area2D
 	if guild_area != null:
 		guild_area.body_entered.connect(_on_guild_door_entered)
+		guild_area.body_exited.connect(_on_guild_door_exited)
 	_build_road_labels()
 	_build_town_dock()
 	if Global.guild_registered and QuestSystem.chapter_states.get("chapter_2", "locked") == "active":
@@ -105,6 +104,14 @@ func on_scene_process(_delta: float) -> void:
 		travel_to(ROUTE_110, "white_deer")
 		return
 
+	if _guild_player_inside:
+		_clear_exit_prompt()
+		hud.call("show_interaction", "[%s] 进入冒险者公会" % Settings.binding_text("interact"))
+		if Input.is_action_just_pressed("interact"):
+			hud.call("clear_interaction")
+			travel_to(GUILD_INTERIOR, "entrance")
+		return
+
 	var zone := _stage_exit_zone()
 	if zone.is_empty():
 		_clear_exit_prompt()
@@ -132,21 +139,17 @@ func on_scene_process(_delta: float) -> void:
 		travel_to(str(target["scene"]))
 
 
-func _arm_guild_door() -> void:
-	_guild_door_armed = true
-	# 万一落地时人已经在圈里，补一次判定
-	var area := get_node_or_null("GuildDoorArea") as Area2D
-	if area != null and player != null and area.overlaps_body(player):
-		_on_guild_door_entered(player)
-
-
 func _on_guild_door_entered(body: Node2D) -> void:
-	# 公会门口：踏进门洞就直接进室内，不用按键
-	if not _guild_door_armed or body != player:
+	if body != player:
 		return
-	_guild_door_armed = false
-	_clear_exit_prompt()
-	travel_to(GUILD_INTERIOR, "entrance")
+	_guild_player_inside = true
+
+
+func _on_guild_door_exited(body: Node2D) -> void:
+	if body != player:
+		return
+	_guild_player_inside = false
+	hud.call("clear_interaction")
 
 
 func _stage_exit_zone() -> String:

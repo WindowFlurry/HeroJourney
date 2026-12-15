@@ -147,7 +147,6 @@ func _start_normal_windup() -> void:
 	windup_timer = 0.56 if enemy_kind == "elite" else 0.34
 	attack_cooldown = 1.35 if enemy_kind == "elite" else (1.25 if enemy_kind == "ranged" else 0.9)
 	sprite.modulate = Color(1.0, 0.3, 0.16)
-	Sfx.play("warn", 1.35, -12.0)
 
 
 func _execute_normal_attack() -> void:
