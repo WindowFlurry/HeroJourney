@@ -19,6 +19,7 @@ const MAPS := [
 	{"id": "coast", "label": "赤烬海岸", "scene": "res://scenes/maps/red_ash_coast_overworld.tscn", "pos": Vector2(240, 1500)},
 	{"id": "village", "label": "灰杉村", "scene": "res://scenes/level/game.tscn", "pos": Vector2(168, 330)},
 	{"id": "ember", "label": "烬冠岛", "scene": "res://scenes/coast/final_island.tscn", "pos": Vector2(520, 1250)},
+	{"id": "guild", "label": "公会 · 主厅", "scene": "res://scenes/town/guild_interior.tscn", "pos": Vector2(424, 432)},
 ]
 
 var layer: CanvasLayer
@@ -150,22 +151,22 @@ func _build_ui() -> void:
 		map_buttons[str(data["id"])] = button
 
 	var preset := _button("三关通关 · 尚未领取雷达（从主岛开始）", 6)
-	preset.position = Vector2(14, 130)
+	preset.position = Vector2(14, 152)
 	preset.size = Vector2(332, 20)
 	preset.pressed.connect(_jump_three_guardians)
 	jump_page.add_child(preset)
 	var reset_button := _button("重置目标：关", 7)
-	reset_button.position = Vector2(14, 158)
+	reset_button.position = Vector2(14, 178)
 	reset_button.size = Vector2(160, 20)
 	reset_button.pressed.connect(_toggle_reset)
 	jump_page.add_child(reset_button)
 	var close := _button("关闭", 7)
-	close.position = Vector2(186, 158)
+	close.position = Vector2(186, 178)
 	close.size = Vector2(160, 20)
 	close.pressed.connect(close_menu)
 	jump_page.add_child(close)
 	var hint := _label("Tab / Esc 关闭", 5, Color(0.6, 0.56, 0.48))
-	hint.position = Vector2(0, 196)
+	hint.position = Vector2(0, 202)
 	hint.size = Vector2(360, 10)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	jump_page.add_child(hint)
