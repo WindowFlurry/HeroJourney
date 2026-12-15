@@ -694,6 +694,17 @@ func _refresh_inventory() -> void:
 		label.text = _display_name(item_id) if not item_id.is_empty() else "空"
 		label.add_theme_color_override("font_color", Color(0.82, 0.78, 0.69) if not item_id.is_empty() else Color(0.42, 0.4, 0.36))
 
+	var preview := get_node_or_null("Frame/InventoryPage/PreviewPanel/Preview") as TextureRect
+	if preview != null:
+		var class_tex: Texture2D = null
+		if player != null and player.has_method("get_class_model_texture"):
+			class_tex = player.call("get_class_model_texture")
+		var atlas := preview.texture as AtlasTexture
+		if atlas == null:
+			atlas = AtlasTexture.new()
+			preview.texture = atlas
+		atlas.atlas = class_tex if class_tex != null else PLAYER_TEXTURE
+		atlas.region = Rect2(0, 0, 48, 48)
 	var profession_name := str(player.call("get_profession_name"))
 	var rank_name := QuestSystem.rank_name()
 	character_name.text = profession_name if profession_name == rank_name else "%s  ·  %s" % [profession_name, rank_name]

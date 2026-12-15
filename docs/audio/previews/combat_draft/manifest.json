@@ -1,0 +1,350 @@
+{
+  "generated_from": [
+    "C:\\Users\\Lenovo\\Desktop\\sword.wav",
+    "C:\\Users\\Lenovo\\Desktop\\arrow.mp3"
+  ],
+  "cues": [
+    {
+      "name": "swing_axe",
+      "category": "玩家挥击",
+      "file": "swing_axe.wav",
+      "duration": 0.26,
+      "budget": 0.26,
+      "peak_db": -3.0,
+      "rms_db": -20.49
+    },
+    {
+      "name": "swing_fist",
+      "category": "玩家挥击",
+      "file": "swing_fist.wav",
+      "duration": 0.1,
+      "budget": 0.1,
+      "peak_db": -3.0,
+      "rms_db": -21.37
+    },
+    {
+      "name": "bow_release",
+      "category": "玩家远程",
+      "file": "bow_release.wav",
+      "duration": 0.17,
+      "budget": 0.17,
+      "peak_db": -3.0,
+      "rms_db": -18.84
+    },
+    {
+      "name": "staff_cast",
+      "category": "玩家远程",
+      "file": "staff_cast.wav",
+      "duration": 0.26,
+      "budget": 0.26,
+      "peak_db": -3.0,
+      "rms_db": -21.07
+    },
+    {
+      "name": "hit_blade",
+      "category": "命中",
+      "file": "hit_blade.wav",
+      "duration": 0.15,
+      "budget": 0.15,
+      "peak_db": -3.0,
+      "rms_db": -18.22
+    },
+    {
+      "name": "hit_blunt",
+      "category": "命中",
+      "file": "hit_blunt.wav",
+      "duration": 0.15,
+      "budget": 0.15,
+      "peak_db": -3.0,
+      "rms_db": -15.46
+    },
+    {
+      "name": "hit_fist",
+      "category": "命中",
+      "file": "hit_fist.wav",
+      "duration": 0.1,
+      "budget": 0.1,
+      "peak_db": -3.0,
+      "rms_db": -13.89
+    },
+    {
+      "name": "hit_arrow",
+      "category": "命中",
+      "file": "hit_arrow.wav",
+      "duration": 0.12,
+      "budget": 0.12,
+      "peak_db": -3.0,
+      "rms_db": -19.37
+    },
+    {
+      "name": "hit_magic",
+      "category": "命中",
+      "file": "hit_magic.wav",
+      "duration": 0.17,
+      "budget": 0.17,
+      "peak_db": -3.0,
+      "rms_db": -21.84
+    },
+    {
+      "name": "hit",
+      "category": "命中",
+      "file": "hit.wav",
+      "duration": 0.14,
+      "budget": 0.14,
+      "peak_db": -3.0,
+      "rms_db": -17.95
+    },
+    {
+      "name": "punch",
+      "category": "玩家挥击",
+      "file": "punch.wav",
+      "duration": 0.1,
+      "budget": 0.1,
+      "peak_db": -3.0,
+      "rms_db": -13.89
+    },
+    {
+      "name": "hurt",
+      "category": "玩家受伤",
+      "file": "hurt.wav",
+      "duration": 0.2,
+      "budget": 0.25,
+      "peak_db": -3.0,
+      "rms_db": -19.52
+    },
+    {
+      "name": "hurt_shield",
+      "category": "玩家受伤",
+      "file": "hurt_shield.wav",
+      "duration": 0.19,
+      "budget": 0.19,
+      "peak_db": -3.0,
+      "rms_db": -17.58
+    },
+    {
+      "name": "charge",
+      "category": "蓄力",
+      "file": "charge.wav",
+      "duration": 0.44,
+      "budget": 0.44,
+      "peak_db": -3.0,
+      "rms_db": -14.32
+    },
+    {
+      "name": "heal",
+      "category": "回复",
+      "file": "heal.wav",
+      "duration": 0.36,
+      "budget": 0.36,
+      "peak_db": -3.0,
+      "rms_db": -17.62
+    },
+    {
+      "name": "pickup",
+      "category": "拾取",
+      "file": "pickup.wav",
+      "duration": 0.18,
+      "budget": 0.18,
+      "peak_db": -3.0,
+      "rms_db": -17.25
+    },
+    {
+      "name": "craft",
+      "category": "制作",
+      "file": "craft.wav",
+      "duration": 0.34,
+      "budget": 0.34,
+      "peak_db": -3.0,
+      "rms_db": -18.53
+    },
+    {
+      "name": "door",
+      "category": "门",
+      "file": "door.wav",
+      "duration": 0.46,
+      "budget": 0.46,
+      "peak_db": -3.0,
+      "rms_db": -21.72
+    },
+    {
+      "name": "warn",
+      "category": "提示",
+      "file": "warn.wav",
+      "duration": 0.26,
+      "budget": 0.26,
+      "peak_db": -3.0,
+      "rms_db": -18.67
+    },
+    {
+      "name": "enemy_strike",
+      "category": "敌人",
+      "file": "enemy_strike.wav",
+      "duration": 0.18,
+      "budget": 0.18,
+      "peak_db": -3.0,
+      "rms_db": -20.56
+    },
+    {
+      "name": "enemy_cast",
+      "category": "敌人",
+      "file": "enemy_cast.wav",
+      "duration": 0.22,
+      "budget": 0.22,
+      "peak_db": -3.0,
+      "rms_db": -19.68
+    },
+    {
+      "name": "enemy_death",
+      "category": "敌人",
+      "file": "enemy_death.wav",
+      "duration": 0.58,
+      "budget": 0.58,
+      "peak_db": -3.0,
+      "rms_db": -19.11
+    },
+    {
+      "name": "crow",
+      "category": "环境",
+      "file": "crow.wav",
+      "duration": 0.52,
+      "budget": 0.52,
+      "peak_db": -3.0,
+      "rms_db": -20.77
+    },
+    {
+      "name": "danger",
+      "category": "危险",
+      "file": "danger.wav",
+      "duration": 1.2,
+      "budget": 1.2,
+      "peak_db": -3.0,
+      "rms_db": -18.93
+    },
+    {
+      "name": "sword",
+      "category": "玩家挥击",
+      "file": "sword.wav",
+      "duration": 0.42,
+      "budget": 0.42,
+      "peak_db": -3.0,
+      "rms_db": -22.71
+    },
+    {
+      "name": "swing_sword",
+      "category": "玩家挥击",
+      "file": "swing_sword.wav",
+      "duration": 0.32,
+      "budget": 0.32,
+      "peak_db": -3.0,
+      "rms_db": -21.53
+    },
+    {
+      "name": "arrow",
+      "category": "投射",
+      "file": "arrow.wav",
+      "duration": 0.45,
+      "budget": 0.45,
+      "peak_db": -3.0,
+      "rms_db": -22.68
+    },
+    {
+      "name": "dash",
+      "category": "移动",
+      "file": "dash.wav",
+      "duration": 0.2,
+      "budget": null,
+      "peak_db": -7.85,
+      "rms_db": -20.92
+    },
+    {
+      "name": "reference_sword.wav",
+      "category": "参考",
+      "file": "reference_sword.wav",
+      "duration": 1.105,
+      "budget": null,
+      "peak_db": null,
+      "rms_db": null
+    },
+    {
+      "name": "reference_arrow.mp3",
+      "category": "参考",
+      "file": "reference_arrow.mp3",
+      "duration": 1.046,
+      "budget": null,
+      "peak_db": null,
+      "rms_db": null
+    },
+    {
+      "name": "layer_sword_swing_only",
+      "category": "叠加测试",
+      "file": "layer_sword_swing_only.wav",
+      "duration": 0.32,
+      "budget": null,
+      "peak_db": -3.0,
+      "rms_db": -21.52
+    },
+    {
+      "name": "layer_sword_hit_only",
+      "category": "叠加测试",
+      "file": "layer_sword_hit_only.wav",
+      "duration": 0.15,
+      "budget": null,
+      "peak_db": -3.0,
+      "rms_db": -18.26
+    },
+    {
+      "name": "layer_sword_stack_equal",
+      "category": "叠加测试",
+      "file": "layer_sword_stack_equal.wav",
+      "duration": 0.32,
+      "budget": null,
+      "peak_db": -3.0,
+      "rms_db": -18.47
+    },
+    {
+      "name": "layer_sword_stack_hit_led",
+      "category": "叠加测试",
+      "file": "layer_sword_stack_hit_led.wav",
+      "duration": 0.32,
+      "budget": null,
+      "peak_db": -3.0,
+      "rms_db": -20.84
+    },
+    {
+      "name": "layer_sword_stack_offset60",
+      "category": "叠加测试",
+      "file": "layer_sword_stack_offset60.wav",
+      "duration": 0.32,
+      "budget": null,
+      "peak_db": -3.0,
+      "rms_db": -20.57
+    },
+    {
+      "name": "layer_axe_stack_equal",
+      "category": "叠加测试",
+      "file": "layer_axe_stack_equal.wav",
+      "duration": 0.26,
+      "budget": null,
+      "peak_db": -3.0,
+      "rms_db": -18.66
+    },
+    {
+      "name": "layer_axe_stack_hit_led",
+      "category": "叠加测试",
+      "file": "layer_axe_stack_hit_led.wav",
+      "duration": 0.26,
+      "budget": null,
+      "peak_db": -3.0,
+      "rms_db": -17.11
+    },
+    {
+      "name": "layer_fist_stack_equal",
+      "category": "叠加测试",
+      "file": "layer_fist_stack_equal.wav",
+      "duration": 0.1,
+      "budget": null,
+      "peak_db": -3.0,
+      "rms_db": -16.66
+    }
+  ]
+}
