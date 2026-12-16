@@ -343,7 +343,11 @@ func _setup_contract_embers() -> void:
 
 
 func _setup_contract_rim() -> void:
-	player_sprite = player.get_node_or_null("Sprite2D") as Sprite2D
+	var class_sprite := player.get_node_or_null("ClassSprite") as Sprite2D
+	if class_sprite != null and class_sprite.visible:
+		player_sprite = class_sprite
+	else:
+		player_sprite = player.get_node_or_null("Sprite2D") as Sprite2D
 	if player_sprite == null:
 		return
 	var old_rim := player.get_node_or_null("OathContractRim")

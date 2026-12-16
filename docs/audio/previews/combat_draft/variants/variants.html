@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>hurt / dash 方向候选</title>
+<style>
+body{background:#171512;color:#e8ddc8;font:14px/1.6 "Microsoft YaHei",sans-serif;margin:24px;max-width:980px}
+h1{font-size:20px;color:#f0c987} h2{font-size:16px;color:#d8a85c;margin-top:26px}
+table{width:100%;border-collapse:collapse} td,th{padding:6px 8px;border-bottom:1px solid #3a3228;text-align:left;vertical-align:middle}
+th{color:#9d8f78;font-weight:normal} audio{width:320px;height:32px} .note{color:#9d8f78}
+.ref{color:#9d8f78} .pick{color:#8fd18a}
+</style><h1>hurt / dash 修改方向候选</h1>
+<p class="note">页面版本：2026-12-14 13:44:33。独立文件名，不受 index.html 缓存影响。先听旧版和当前版，再听候选，告诉我编号或方向。</p>
+
+<h2>玩家受击 hurt</h2><table><tr><th>候选</th><th>时长</th><th>峰值</th><th>RMS</th><th>方向</th><th>试听</th></tr>
+<tr><td class="ref">旧版（游戏）</td><td>0.260s</td><td>-6.97</td><td>-16.77</td><td>当前游戏里的声音</td><td><audio controls preload="none" src="../compare/old_hurt_game.wav"></audio></td></tr>
+<tr><td class="pick">已选用：voice</td><td>0.200s</td><td>-3.00</td><td>-19.52</td><td>主草稿 hurt.wav，人声闷哼</td><td><audio controls preload="none" src="../compare/new_hurt_draft.wav?v=8f74e822"></audio></td></tr>
+<tr><td class="pick">dry</td><td>0.150s</td><td>-3.0</td><td>-19.2</td><td>更短更干：0.15s，高频冲击 + 紧气息，几乎不闷</td><td><audio controls preload="none" src="hurt_dry.wav"></audio></td></tr>
+<tr><td class="pick">voice_heavy</td><td>0.280s</td><td>-3.0</td><td>-20.2</td><td>人声为主：0.28s，低音闷哼 + 身体声</td><td><audio controls preload="none" src="hurt_voice_heavy.wav"></audio></td></tr>
+<tr><td class="pick">heavy</td><td>0.280s</td><td>-3.0</td><td>-15.1</td><td>纯冲击重版：0.28s，无 formant，低频更多</td><td><audio controls preload="none" src="hurt_heavy.wav"></audio></td></tr>
+</table>
+<h2>冲刺 dash</h2><p class="note">已确定使用游戏旧版，不再修改。</p><table><tr><th>版本</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td class="ref">旧版（游戏，采用）</td><td>0.200s</td><td>-7.85</td><td>-20.92</td><td><audio controls preload="none" src="../compare/old_dash_game.wav"></audio></td></tr></table>

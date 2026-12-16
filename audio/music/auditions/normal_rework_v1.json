@@ -1,0 +1,71 @@
+{
+  "source": "普通.mp3",
+  "source_analysis": {
+    "duration_s": 15.576,
+    "bpm": 117.45,
+    "key": "B minor",
+    "progression": [
+      "Bm",
+      "C#m",
+      "Em",
+      "F#m",
+      "G"
+    ]
+  },
+  "rework": {
+    "bpm": 84.0,
+    "bars": 24,
+    "key": "B minor / natural minor",
+    "progression": [
+      "Bm",
+      "Bm",
+      "G",
+      "F#m",
+      "Bm",
+      "Bm",
+      "G",
+      "G",
+      "D",
+      "D",
+      "A",
+      "F#m",
+      "G",
+      "G",
+      "D",
+      "D",
+      "Em",
+      "Em",
+      "F#m",
+      "Bm",
+      "Bm",
+      "G",
+      "Em",
+      "F#"
+    ],
+    "duration_s": 70.971,
+    "palette": [
+      "low strings drone",
+      "lute/harp",
+      "soft flute",
+      "frame drum",
+      "low pad",
+      "bell"
+    ]
+  },
+  "measure": {
+    "path": "audio\\music\\auditions\\normal_rework_v1.wav",
+    "duration_s": 70.971,
+    "peak_dbfs": -1.4,
+    "rms_dbfs": -16.77,
+    "centroid_hz": 930.2,
+    "rolloff85_hz": 1593.2,
+    "band_pct": {
+      "20-80": 7.7,
+      "80-250": 22.22,
+      "250-800": 67.48,
+      "800-2500": 2.34,
+      "2500-6000": 0.25,
+      "6000-12000": 0.01
+    }
+  }
+}

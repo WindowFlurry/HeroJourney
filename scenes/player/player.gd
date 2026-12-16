@@ -15,6 +15,31 @@ const CAMPFIRE_HEAL_RATE := 10.0
 const PROLOGUE_PROJECTILE: PackedScene = preload("res://scenes/prologue/prologue_projectile.tscn")
 const OATH_FIRE_TRAIL_SCENE: PackedScene = preload("res://scenes/level/oath_fire_trail.tscn")
 const OATH_BURST_SCENE: PackedScene = preload("res://scenes/level/oath_burst.tscn")
+const CLASS_MODEL_SHEETS := {
+	"warrior": preload("res://graphics/characters/player_warrior.png"),
+	"ranger": preload("res://graphics/characters/player_ranger.png"),
+	"mage": preload("res://graphics/characters/player_mage.png"),
+}
+const CLASS_FRAME_STAND_RIGHT := 0
+const CLASS_FRAME_STAND_LEFT := 1
+const CLASS_FRAME_ATTACK_RIGHT := 2
+const CLASS_FRAME_ATTACK_LEFT := 3
+const CLASS_FRAME_WALK_RIGHT_BASE := 4   # 4=左脚在前 5=过渡(并脚上浮) 6=右脚在前
+const CLASS_FRAME_WALK_LEFT_BASE := 7    # 7=左脚在前 8=过渡(并脚上浮) 9=右脚在前（右朝向镜像）
+const CLASS_FRAME_IDLE_BOB_RIGHT := 10   # 待机呼吸帧（参考原主角：脚不动，上半身下沉 1px）
+const CLASS_FRAME_IDLE_BOB_LEFT := 11
+const CLASS_FRAME_ATTACK2_RIGHT := 12    # 战士攻击第 2 帧：挥砍下劈 + 银白月牙
+const CLASS_FRAME_ATTACK2_LEFT := 13
+const CLASS_FRAME_ATTACK3_RIGHT := 14    # 战士攻击第 3 帧：收势平举长剑
+const CLASS_FRAME_ATTACK3_LEFT := 15
+const CLASS_FRAME_COUNT := 16
+const CLASS_ATTACK_POSE_TIME := 0.32
+const CLASS_ATTACK_RAISE_TIME := 0.12    # 战士第 1 帧举剑蓄力时长
+const CLASS_ATTACK_SLASH_END_TIME := 0.32  # 战士第 2 帧挥砍结束，之后切到第 3 帧收势
+const CLASS_ATTACK_WARRIOR_TIME := 0.40  # 战士三帧攻击总时长
+const CLASS_WALK_STEP_TIME := 0.20
+const CLASS_WALK_CYCLE := [0, 1, 2, 1]
+const CLASS_IDLE_BOB_TIME := 0.30
 
 const PROFESSION_DATA := {
 	"warrior": {
@@ -78,6 +103,7 @@ const PROFESSION_DATA := {
 @onready var move_state_machine: AnimationNodeStateMachinePlayback = $AnimationTree.get("parameters/MoveStateMachine/playback")
 @onready var tool_state_machine: AnimationNodeStateMachinePlayback = $AnimationTree.get("parameters/ToolStateMachine/playback")
 @onready var sprite: Sprite2D = $Sprite2D
+@onready var class_sprite: Sprite2D = $ClassSprite
 @onready var heal_aura: Sprite2D = $HealAura
 @onready var heal_plus: Sprite2D = $HealPlus
 @onready var skill_runtime: Node = $SkillRuntime
@@ -125,6 +151,14 @@ var combo_timer := 0.0
 var combo_strike_timer := 0.0
 var combo_hits := 0
 var profession := ""
+var class_attack_pose_timer := 0.0
+var class_attack_pose_total := 0.0
+var class_attack_pose_right := true
+var class_facing_right := true
+var class_walk_timer := 0.0
+var class_walk_step := -1
+var class_idle_timer := 0.0
+var class_idle_bob := false
 var prologue_mode := false
 var sailing_mode := false
 var input_locked := false
@@ -174,6 +208,7 @@ func _ready() -> void:
 	if not profession.is_empty():
 		Global.set_profession(profession, true)
 		skill_runtime.call("initialize", profession)
+	_apply_class_model()
 
 
 func _process(delta: float) -> void:
@@ -183,6 +218,7 @@ func _process(delta: float) -> void:
 	if to_mouse.length() > 1.0:
 		mouse_direction = to_mouse.normalized()
 		aim_direction = _cardinal(mouse_direction)
+	_update_class_model(delta)
 	if shake_time > 0.0:
 		shake_time -= delta
 		$Camera2D.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake_strength
@@ -225,10 +261,10 @@ func _physics_process(delta: float) -> void:
 		mage_charge_timer -= delta
 		direction = Vector2.ZERO
 		velocity = Vector2.ZERO
-		sprite.modulate = Color(1.0, 0.5 + 0.3 * absf(sin(mage_charge_timer * 18.0)), 0.18)
+		_set_model_modulate(Color(1.0, 0.5 + 0.3 * absf(sin(mage_charge_timer * 18.0)), 0.18))
 		if mage_charge_timer <= 0.0:
 			mage_charge_timer = 0.0
-			sprite.modulate = Color.WHITE
+			_set_model_modulate(Color.WHITE)
 			var fire_area := 1.20 if oath_next_fireball_bonus else 1.0
 			_fire_prologue_projectile(
 				mouse_direction, 24, 155.0, Color(1.0, 0.48, 0.16), 8.0, true, "orb",
@@ -439,6 +475,17 @@ func _attack_as_profession() -> void:
 
 
 func _play_profession_attack_animation() -> void:
+	# 职业模型：攻击姿态朝向跟随实际攻击方向（左右二选一），与概念图一致。
+	if absf(mouse_direction.x) > 0.01:
+		class_attack_pose_right = mouse_direction.x > 0.0
+	else:
+		class_attack_pose_right = class_facing_right
+	var attack_total := CLASS_ATTACK_WARRIOR_TIME if profession == "warrior" else CLASS_ATTACK_POSE_TIME
+	class_attack_pose_timer = maxf(class_attack_pose_timer, attack_total)
+	class_attack_pose_total = class_attack_pose_timer
+	class_idle_timer = 0.0
+	class_idle_bob = false
+	_update_class_model_frame()
 	if profession == "warrior":
 		$AnimationTree.set("parameters/ToolStateMachine/axe/blend_position", aim_direction)
 		tool_state_machine.start("axe")
@@ -538,6 +585,8 @@ func _use_profession_weapon_skill() -> void:
 		"mage":
 			weapon_skill_cd_timer = 5.0
 			mage_charge_timer = 0.55
+			class_attack_pose_timer = maxf(class_attack_pose_timer, 0.62)
+			class_attack_pose_total = maxf(class_attack_pose_total, class_attack_pose_timer)
 			Sfx.play("charge")
 	if profession == "warrior":
 		Sfx.play("swing_sword", 0.9)
@@ -674,10 +723,10 @@ func _start_heavy() -> void:
 func _process_heavy(delta: float) -> void:
 	heavy_timer -= delta
 	velocity = Vector2.ZERO
-	sprite.modulate = Color(1.0, 0.65 + 0.25 * sin((0.45 - heavy_timer) * 18.0), 0.3)
+	_set_model_modulate(Color(1.0, 0.65 + 0.25 * sin((0.45 - heavy_timer) * 18.0), 0.3))
 	if heavy_timer <= 0.0:
 		heavy_timer = 0.0
-		sprite.modulate = Color.WHITE
+		_set_model_modulate(Color.WHITE)
 		if not heavy_struck:
 			heavy_struck = true
 			_heavy_strike()
@@ -863,13 +912,14 @@ func _dash_damage() -> void:
 
 
 func _spawn_dash_ghost() -> void:
-	var ghost := $Sprite2D.duplicate() as Sprite2D
+	var source := _active_display_sprite()
+	var ghost := source.duplicate() as Sprite2D
 	if ghost == null:
 		return
 	ghost.modulate = Color(0.55, 0.8, 1.0, 0.45)
-	ghost.z_index = $Sprite2D.z_index - 1
+	ghost.z_index = source.z_index - 1
 	get_parent().add_child(ghost)
-	ghost.global_position = $Sprite2D.global_position
+	ghost.global_position = source.global_position
 	var tween := ghost.create_tween()
 	tween.tween_property(ghost, "modulate:a", 0.0, 0.2)
 	tween.tween_callback(ghost.queue_free)
@@ -1062,6 +1112,7 @@ func setup_profession(id: String, apply_stats: bool = true) -> bool:
 	if not has_weapon_skill():
 		Global.tutorial_weapon_skill_done = true
 	_apply_weapon_animations()
+	_apply_class_model()
 	health_changed.emit(health, max_health)
 	return true
 
@@ -1073,6 +1124,7 @@ func _apply_profession_weapon() -> void:
 	if equipped_weapon_item.is_empty():
 		equipped_weapon_item = get_profession_weapon_item()
 	_apply_weapon_animations()
+	_apply_class_model()
 
 
 func get_profession_name() -> String:
@@ -1478,9 +1530,10 @@ func debug_set_health(value: int) -> void:
 
 
 func _flash_damage() -> void:
-	sprite.modulate = Color(1.0, 0.35, 0.35)
+	_set_model_modulate(Color(1.0, 0.35, 0.35))
 	var tween := create_tween()
 	tween.tween_property(sprite, "modulate", Color.WHITE, 0.2)
+	tween.parallel().tween_property(class_sprite, "modulate", Color.WHITE, 0.2)
 
 
 func _in_safe_zone() -> bool:
@@ -1488,6 +1541,110 @@ func _in_safe_zone() -> bool:
 		if zone.has_method("contains_point") and bool(zone.call("contains_point", global_position)):
 			return true
 	return false
+
+
+func _apply_class_model() -> void:
+	if class_sprite == null:
+		return
+	if profession.is_empty() or not CLASS_MODEL_SHEETS.has(profession):
+		class_sprite.visible = false
+		class_sprite.texture = null
+		class_attack_pose_timer = 0.0
+		class_attack_pose_total = 0.0
+		sprite.visible = true
+		return
+	class_sprite.texture = CLASS_MODEL_SHEETS[profession]
+	class_sprite.hframes = CLASS_FRAME_COUNT
+	class_sprite.vframes = 1
+	class_sprite.flip_h = false
+	class_sprite.modulate = sprite.modulate
+	class_sprite.visible = true
+	sprite.visible = false
+	class_attack_pose_timer = 0.0
+	class_attack_pose_total = 0.0
+	class_walk_timer = 0.0
+	class_walk_step = -1
+	class_idle_timer = 0.0
+	class_idle_bob = false
+	_update_class_model_frame()
+
+
+func _update_class_model(delta: float) -> void:
+	if class_sprite == null or not class_sprite.visible:
+		return
+	var attacking := class_attack_pose_timer > 0.0
+	if attacking:
+		class_attack_pose_timer = maxf(0.0, class_attack_pose_timer - delta)
+	if aim_direction.x > 0.05:
+		class_facing_right = true
+	elif aim_direction.x < -0.05:
+		class_facing_right = false
+	elif absf(direction.x) > 0.05:
+		class_facing_right = direction.x > 0.0
+	if attacking:
+		class_walk_step = -1
+		class_walk_timer = 0.0
+		class_idle_timer = 0.0
+		class_idle_bob = false
+	else:
+		var moving := direction.length_squared() > 0.01 and not sailing_mode
+		if moving:
+			if class_walk_step < 0:
+				class_walk_step = 0
+			class_walk_timer += delta * (1.4 if Input.is_action_pressed("run") else 1.0)
+			while class_walk_timer >= CLASS_WALK_STEP_TIME:
+				class_walk_timer -= CLASS_WALK_STEP_TIME
+				class_walk_step = (class_walk_step + 1) % CLASS_WALK_CYCLE.size()
+			class_idle_timer = 0.0
+			class_idle_bob = false
+		else:
+			class_walk_step = -1
+			class_walk_timer = 0.0
+			class_idle_timer += delta
+			class_idle_bob = int(class_idle_timer / CLASS_IDLE_BOB_TIME) % 2 == 1
+	_update_class_model_frame()
+
+
+func _update_class_model_frame() -> void:
+	if class_sprite == null or not class_sprite.visible:
+		return
+	var frame_index := CLASS_FRAME_STAND_RIGHT if class_facing_right else CLASS_FRAME_STAND_LEFT
+	if class_attack_pose_timer > 0.0:
+		if profession == "warrior":
+			var elapsed := class_attack_pose_total - class_attack_pose_timer
+			if elapsed >= CLASS_ATTACK_SLASH_END_TIME:
+				frame_index = CLASS_FRAME_ATTACK3_RIGHT if class_attack_pose_right else CLASS_FRAME_ATTACK3_LEFT
+			elif elapsed >= CLASS_ATTACK_RAISE_TIME:
+				frame_index = CLASS_FRAME_ATTACK2_RIGHT if class_attack_pose_right else CLASS_FRAME_ATTACK2_LEFT
+			else:
+				frame_index = CLASS_FRAME_ATTACK_RIGHT if class_attack_pose_right else CLASS_FRAME_ATTACK_LEFT
+		else:
+			frame_index = CLASS_FRAME_ATTACK_RIGHT if class_attack_pose_right else CLASS_FRAME_ATTACK_LEFT
+	elif class_walk_step >= 0:
+		var phase: int = int(CLASS_WALK_CYCLE[class_walk_step])
+		frame_index = (CLASS_FRAME_WALK_RIGHT_BASE if class_facing_right else CLASS_FRAME_WALK_LEFT_BASE) + phase
+	elif class_idle_bob:
+		frame_index = CLASS_FRAME_IDLE_BOB_RIGHT if class_facing_right else CLASS_FRAME_IDLE_BOB_LEFT
+	if class_sprite.frame != frame_index:
+		class_sprite.frame = frame_index
+
+
+func _set_model_modulate(color: Color) -> void:
+	sprite.modulate = color
+	if class_sprite != null:
+		class_sprite.modulate = color
+
+
+func _active_display_sprite() -> Sprite2D:
+	if class_sprite != null and class_sprite.visible:
+		return class_sprite
+	return sprite
+
+
+func get_class_model_texture() -> Texture2D:
+	if not profession.is_empty() and CLASS_MODEL_SHEETS.has(profession):
+		return CLASS_MODEL_SHEETS[profession]
+	return null
 
 
 func _cardinal(v: Vector2) -> Vector2:

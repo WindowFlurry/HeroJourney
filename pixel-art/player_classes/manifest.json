@@ -1,0 +1,92 @@
+{
+  "frame_size": [
+    48,
+    48
+  ],
+  "frames": [
+    "stand_right",
+    "stand_left",
+    "attack_right",
+    "attack_left",
+    "walk_right_left_front",
+    "walk_right_mid",
+    "walk_right_right_front",
+    "walk_left_left_front",
+    "walk_left_mid",
+    "walk_left_right_front",
+    "idle_bob_right",
+    "idle_bob_left",
+    "attack2_right",
+    "attack2_left",
+    "attack3_right",
+    "attack3_left"
+  ],
+  "classes": {
+    "warrior": {
+      "label": "战士",
+      "sheet": "warrior_sheet.png",
+      "frames": [
+        "stand_right",
+        "stand_left",
+        "attack_right",
+        "attack_left",
+        "walk_right_left_front",
+        "walk_right_mid",
+        "walk_right_right_front",
+        "walk_left_left_front",
+        "walk_left_mid",
+        "walk_left_right_front",
+        "idle_bob_right",
+        "idle_bob_left",
+        "attack2_right",
+        "attack2_left",
+        "attack3_right",
+        "attack3_left"
+      ]
+    },
+    "ranger": {
+      "label": "游侠",
+      "sheet": "ranger_sheet.png",
+      "frames": [
+        "stand_right",
+        "stand_left",
+        "attack_right",
+        "attack_left",
+        "walk_right_left_front",
+        "walk_right_mid",
+        "walk_right_right_front",
+        "walk_left_left_front",
+        "walk_left_mid",
+        "walk_left_right_front",
+        "idle_bob_right",
+        "idle_bob_left",
+        "attack2_right",
+        "attack2_left",
+        "attack3_right",
+        "attack3_left"
+      ]
+    },
+    "mage": {
+      "label": "法师",
+      "sheet": "mage_sheet.png",
+      "frames": [
+        "stand_right",
+        "stand_left",
+        "attack_right",
+        "attack_left",
+        "walk_right_left_front",
+        "walk_right_mid",
+        "walk_right_right_front",
+        "walk_left_left_front",
+        "walk_left_mid",
+        "walk_left_right_front",
+        "idle_bob_right",
+        "idle_bob_left",
+        "attack2_right",
+        "attack2_left",
+        "attack3_right",
+        "attack3_left"
+      ]
+    }
+  }
+}

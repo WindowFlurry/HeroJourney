@@ -928,6 +928,11 @@ texture = ExtResource("2_yewv4")
 hframes = 26
 vframes = 4
 
+[node name="ClassSprite" type="Sprite2D" parent="." unique_id=1837462519]
+visible = false
+position = Vector2(0, -9)
+hframes = 16
+
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1421220748]
 shape = SubResource("CapsuleShape2D_yewv4")
 
