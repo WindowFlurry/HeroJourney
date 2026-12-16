@@ -7,8 +7,6 @@ signal skill_cast(slot_index: int, skill_id: String)
 
 const SLOT_COUNT := 4
 const ARMOR_CAP_RATIO := 1.5
-# 单次受击时护甲最多吸收的比例：剩余部分直接扣血，护甲未耗尽也会掉血。
-const ARMOR_HIT_ABSORB := 0.7
 const BOSS_STABILITY_MAX := 100.0
 const BOSS_STABILITY_REGEN := 8.0
 const BOSS_BREAK_DURATION := 2.0
@@ -16,15 +14,15 @@ const BOSS_BREAK_VULNERABILITY := 0.15
 
 const PROFESSION_STATS := {
 	"warrior": {
-		"mana": 60.0, "armor": 60.0, "mana_regen": 3.0, "cast_pause": 0.8,
+		"mana": 60.0, "armor": 6.0, "mana_regen": 3.0, "cast_pause": 0.8,
 		"armor_regen": 12.0, "armor_delay": 3.0,
 	},
 	"ranger": {
-		"mana": 90.0, "armor": 40.0, "mana_regen": 4.0, "cast_pause": 0.6,
+		"mana": 90.0, "armor": 4.0, "mana_regen": 4.0, "cast_pause": 0.6,
 		"armor_regen": 10.0, "armor_delay": 3.3,
 	},
 	"mage": {
-		"mana": 130.0, "armor": 28.0, "mana_regen": 5.0, "cast_pause": 0.5,
+		"mana": 130.0, "armor": 2.0, "mana_regen": 5.0, "cast_pause": 0.5,
 		"armor_regen": 8.0, "armor_delay": 3.6,
 	},
 }
@@ -463,6 +461,16 @@ func restore_mana(amount: float) -> float:
 	return mana - before
 
 
+func spend_mana(amount: float) -> bool:
+	if amount <= 0.0:
+		return true
+	if mana + 0.001 < amount:
+		return false
+	mana = maxf(0.0, mana - amount)
+	mana_changed.emit(mana, max_mana)
+	return true
+
+
 func get_resource_name() -> String:
 	match profession_id:
 		"warrior":
@@ -710,8 +718,8 @@ func _cast_guard_step() -> void:
 
 func _cast_shield_shock() -> void:
 	var expanded := false
-	if get_total_armor() >= 10.0:
-		expanded = _consume_armor(10.0)
+	if get_total_armor() >= 1.0:
+		expanded = _consume_armor(1.0)
 	var radius := 90.0 if expanded or shield_wall_time > 0.0 else 62.0
 	var center: Vector2 = player.global_position + _aim() * 24.0
 	for target in _enemies_in_radius(center, radius):
@@ -1499,22 +1507,24 @@ func try_counter_block() -> bool:
 func absorb_player_damage(amount: float) -> Dictionary:
 	if amount <= 0.0:
 		return {"hp": 0.0, "absorbed": 0.0}
-	# 先算护甲本击能吸收的上限；剩余部分无视护甲直接扣血。
-	var armor_budget := amount * ARMOR_HIT_ABSORB
+	var remaining := amount
 	var absorbed := 0.0
 	if temporary_armor > 0.0:
-		var used := minf(temporary_armor, armor_budget)
+		var used := minf(temporary_armor, remaining)
 		temporary_armor -= used
 		absorbed += used
-	if absorbed < armor_budget and base_armor > 0.0:
-		var used := minf(base_armor, armor_budget - absorbed)
+		remaining -= used
+	if remaining > 0.0 and base_armor > 0.0:
+		var used := minf(base_armor, remaining)
 		base_armor -= used
 		absorbed += used
+		remaining -= used
 	if whirlwind_time <= 0.0:
 		armor_regen_wait = armor_regen_delay
 	if absorbed > 0.0:
 		player.set("invulnerable_timer", maxf(float(player.get("invulnerable_timer")), 0.5))
-	return {"hp": amount - absorbed, "absorbed": absorbed}
+		armor_changed.emit(get_total_armor(), base_armor_max)
+	return {"hp": remaining, "absorbed": absorbed}
 
 
 func add_temporary_armor(amount: float, duration: float) -> float:

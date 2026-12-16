@@ -67,13 +67,6 @@ const TIER_PIP_COLORS := [
 ]
 const TIER_PITCH := [1.12, 1.0, 0.86]
 
-# 掉落表按区域危险度：0 = 北，1 = 中，2 = 南
-const DROP_TABLE := [
-	{"gland_min": 1, "gland_max": 2, "shell_chance": 0.25, "slime_chance": 0.35},
-	{"gland_min": 1, "gland_max": 2, "shell_chance": 0.45, "slime_chance": 0.5},
-	{"gland_min": 2, "gland_max": 3, "shell_chance": 0.7, "slime_chance": 0.7},
-]
-
 @export var enemy_type: EnemyType = EnemyType.MELEE
 @export var region_tier := 1
 @export var hit_aggro_time := 5.0
@@ -84,7 +77,7 @@ const DROP_TABLE := [
 @onready var health_fill: ColorRect = $HealthBar/Fill
 
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/enemy/projectile.tscn")
-const PICKUP_SCENE: PackedScene = preload("res://scenes/level/pickup_item.tscn")
+const ENEMY_DROPS: Script = preload("res://scenes/level/enemy_drops.gd")
 const TEX_MELEE: Texture2D = preload("res://graphics/enemies/enemy_melee.png")
 const TEX_RANGED: Texture2D = preload("res://graphics/enemies/enemy_ranged.png")
 const TEX_ELITE: Texture2D = preload("res://graphics/enemies/enemy_elite.png")
@@ -573,54 +566,7 @@ func _die() -> void:
 
 
 func _spawn_drops() -> void:
-	var cfg: Dictionary = DROP_TABLE[clampi(region_tier, 0, 2)]
-	var drops: Array[String] = []
-
-	var glands := randi_range(int(cfg["gland_min"]), int(cfg["gland_max"]))
-	if enemy_type == EnemyType.ELITE:
-		glands += 2
-	for i in glands:
-		drops.append("gland")
-
-	var shell_chance := float(cfg["shell_chance"])
-	var slime_chance := float(cfg["slime_chance"])
-	if enemy_type == EnemyType.ELITE:
-		shell_chance = 1.0
-		slime_chance = minf(slime_chance + 0.3, 1.0)
-	elif enemy_type == EnemyType.RANGED:
-		shell_chance = minf(shell_chance + 0.1, 1.0)
-	if randf() < shell_chance:
-		drops.append("shell")
-		# 中、南段的怪有几率多掉一个岩甲碎片
-		if region_tier >= 1 and randf() < shell_chance * 0.35:
-			drops.append("shell")
-	if randf() < slime_chance:
-		drops.append("slime")
-		if region_tier >= 2 and randf() < slime_chance * 0.4:
-			drops.append("slime")
-
-	var parent := get_parent()
-	if parent == null:
-		return
-	for i in drops.size():
-		var item := PICKUP_SCENE.instantiate()
-		var angle := TAU * float(i) / float(drops.size())
-		var target := global_position + Vector2(cos(angle), sin(angle)) * 9.0
-		var drop_pos := Global.find_reachable_position(target, 24.0)
-		if not is_finite(drop_pos.x):
-			drop_pos = Global.find_reachable_position(global_position, 24.0)
-		if not is_finite(drop_pos.x):
-			item.free()
-			continue
-		parent.add_child(item)
-		item.global_position = drop_pos
-		match drops[i]:
-			"gland":
-				item.call("setup", "gland", "龙兽鳞片", Color(1.0, 0.22, 0.22, 1.0))
-			"shell":
-				item.call("setup", "shell", "岩甲碎片", Color(0.78, 0.78, 0.82, 1.0))
-			"slime":
-				item.call("setup", "slime", "灼热灰烬", Color(0.96, 0.98, 1.0, 1.0))
+	ENEMY_DROPS.spawn(get_parent(), global_position, region_tier, enemy_type == EnemyType.ELITE)
 
 
 func _flash() -> void:

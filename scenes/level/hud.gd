@@ -397,12 +397,8 @@ func _compute_objective() -> String:
 		return "白桦林地已净化"
 	if Global.boss_defeated:
 		return "点燃誓火石碑"
-	if Global.mask_equipped:
-		return "击败灰袍守林人莫尔"
 	if Global.bridge_repaired:
-		if Global.mask_crafted or int(Global.inventory.get("mask", 0)) > 0:
-			return "戴上灰烬护符，穿过龙焰烟尘"
-		return "制作灰烬护符"
+		return "击败灰袍守林人莫尔"
 	var stage := int(Global.bridge_repair_stage)
 	var materials := int(Global.inventory.get("material", 0))
 	if materials >= 3:

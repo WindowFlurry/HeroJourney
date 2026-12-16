@@ -8,6 +8,7 @@ const TEX_MELEE: Texture2D = preload("res://graphics/enemies/enemy_melee.png")
 const TEX_RANGED: Texture2D = preload("res://graphics/enemies/enemy_ranged.png")
 const TEX_ELITE: Texture2D = preload("res://graphics/enemies/enemy_elite.png")
 const TEX_BOSS: Texture2D = preload("res://graphics/boss/boss_sheet.png")
+const ENEMY_DROPS: Script = preload("res://scenes/level/enemy_drops.gd")
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var normal_shape: CollisionShape2D = $NormalShape
@@ -394,6 +395,8 @@ func _die() -> void:
 	if is_instance_valid(warning_visual):
 		warning_visual.queue_free()
 	Sfx.play("enemy_death", 0.72 if is_boss else 1.05, -2.0 if is_boss else -8.0)
+	if not is_boss:
+		ENEMY_DROPS.spawn(get_parent(), global_position, 0, enemy_kind == "elite")
 	died.emit()
 	if is_boss:
 		boss_health_changed.emit(0, max_health)

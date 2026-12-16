@@ -84,7 +84,7 @@ func _build_ui() -> void:
 	ui_font = SystemFont.new()
 	ui_font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
 	ui_layer = CanvasLayer.new()
-	ui_layer.layer = 3
+	ui_layer.layer = 2
 	add_child(ui_layer)
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

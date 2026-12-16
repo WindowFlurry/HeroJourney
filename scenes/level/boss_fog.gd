@@ -8,7 +8,7 @@ var revealed := false
 
 
 func _ready() -> void:
-	if Global.mask_equipped:
+	if Global.bridge_repaired:
 		force_clear()
 		return
 	fog_material.set_shader_parameter("dissolve", 0.0)
@@ -16,7 +16,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if not revealed and Global.mask_equipped:
+	if not revealed and Global.bridge_repaired:
 		reveal()
 
 

@@ -70,8 +70,6 @@ func save_game(location: String) -> void:
 			"bridge_crate_west": Global.bridge_crate_west,
 			"bridge_crate_east": Global.bridge_crate_east,
 			"material_crafted": Global.material_crafted,
-			"mask_crafted": Global.mask_crafted,
-			"mask_equipped": Global.mask_equipped,
 			"camp_gate_open": Global.camp_gate_open,
 			"boss_defeated": Global.boss_defeated,
 			"prologue_started": Global.prologue_started,

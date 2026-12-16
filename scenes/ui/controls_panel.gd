@@ -101,14 +101,13 @@ func _refresh() -> void:
 		child.queue_free()
 	var entries := [
 		["移动", ["left", "right", "up", "down"]],
-		["攻击", ["action"]],
 		["疾跑", ["run"]],
 		["技能 1-4", ["skill_1", "skill_2", "skill_3", "skill_4"]],
 		["武器技能", ["weapon_skill"]],
 		["交互 / 拾取", ["interact"]],
-		["使用草药/生命药水", ["use_herb"]],
-		["使用法力药水", ["use_mana_potion"]],
-		["切换消耗品", ["consumable_prev", "consumable_next"]],
+		["选中武器：左键攻击", ["action"]],
+		["选中消耗品：按住左键使用", []],
+		["切换选中物品", ["slot_prev", "slot_next"]],
 		["任务日志", ["quest_log"]],
 		["技能配置", ["character_menu"]],
 		["技能兑换", ["skill_exchange"]],

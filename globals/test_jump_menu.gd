@@ -8,9 +8,9 @@ const TOWN_SCENE := "res://scenes/maps/white_deer_town_overworld.tscn"
 const PROFESSIONS := ["warrior", "ranger", "mage"]
 const PROFESSION_NAMES := {"warrior": "战士", "ranger": "游侠", "mage": "法师"}
 const PROFESSION_STATS := {
-	"warrior": {"hp": 120, "weapon": "warrior_weapon", "current": "sword", "has_axe": false, "has_sword": true},
-	"ranger": {"hp": 95, "weapon": "ranger_weapon", "current": "axe", "has_axe": true, "has_sword": false},
-	"mage": {"hp": 85, "weapon": "mage_weapon", "current": "axe", "has_axe": true, "has_sword": false},
+	"warrior": {"hp": 12, "weapon": "warrior_weapon", "current": "sword", "has_axe": false, "has_sword": true},
+	"ranger": {"hp": 9, "weapon": "ranger_weapon", "current": "axe", "has_axe": true, "has_sword": false},
+	"mage": {"hp": 8, "weapon": "mage_weapon", "current": "axe", "has_axe": true, "has_sword": false},
 }
 const MAPS := [
 	{"id": "town", "label": "白鹿镇 · 公会", "scene": "res://scenes/maps/white_deer_town_overworld.tscn", "pos": Vector2(720, 320)},
@@ -503,8 +503,6 @@ func _apply_boss_state(boss_id: String) -> void:
 		"boss_birch":
 			Global.boss_defeated = false
 			Global.first_stele_lit = false
-			Global.mask_crafted = true
-			Global.mask_equipped = true
 			Global.bridge_repaired = true
 			Global.bridge_repair_stage = 3
 			Global.bridge_tracking_done = true

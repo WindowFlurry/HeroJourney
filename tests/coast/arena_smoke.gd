@@ -56,6 +56,10 @@ func _run() -> void:
 	# 赤潮伤害：安全环外、竞技场内应受伤；环内不应受伤。
 	scene.set("boss_tide_active", true)
 	scene.set("boss_tide_damage_timer", 0.0)
+	var runtime = player.get_node_or_null("SkillRuntime")
+	if runtime != null:
+		runtime.set("base_armor", 0.0)
+		runtime.set("temporary_armor", 0.0)
 	player.global_position = Vector2(2030, 940)
 	var before := int(player.get("health"))
 	scene.call("_update_boss_tide", 1.0)

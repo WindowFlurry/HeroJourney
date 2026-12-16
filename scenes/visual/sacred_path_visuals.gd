@@ -41,10 +41,12 @@ var elapsed := 0.0
 var stele_read := false
 var was_near_stele := false
 var rng := RandomNumberGenerator.new()
+var world: Node2D
 
 
 func _ready() -> void:
 	rng.seed = 101
+	world = get_parent().get_node_or_null("World") as Node2D
 	_add_ground()
 	_add_stream()
 	_add_structures()
@@ -103,7 +105,7 @@ func _add_structures() -> void:
 	_place(BRIDGE, Vector2(480, 230), Vector2(55, 50), 4)
 	_place(THRESHOLD, Vector2(480, 104), Vector2(55, 44), 3)
 	for p in [Vector2(250, 260), Vector2(710, 320), Vector2(350, 470), Vector2(650, 480), Vector2(345, 80)]:
-		_place(DEAD_TREE, p, Vector2(22, 58), 2)
+		_place_ysorted(DEAD_TREE, p, Vector2(22, 58))
 
 
 func _add_trees() -> void:
@@ -274,14 +276,23 @@ func _place(texture: Texture2D, base: Vector2, anchor: Vector2, z: int, modulate
 	return s
 
 
+func _place_ysorted(texture: Texture2D, base: Vector2, anchor: Vector2, modulate := Color.WHITE) -> Sprite2D:
+	var s := _place(texture, base, anchor, 10, modulate)
+	if world != null:
+		s.reparent(world, false)
+		s.z_index = 10
+		s.add_to_group("YsortedTrees")
+	return s
+
+
 func _place_birch(texture: Texture2D, base: Vector2, modulate: Color) -> void:
 	shadow(base + Vector2(2, 0), 8, 3, 44)
-	_place(texture, base, Vector2(texture.get_width() * 0.5, texture.get_height()), 2, modulate)
+	_place_ysorted(texture, base, Vector2(texture.get_width() * 0.5, texture.get_height()), modulate)
 
 
 func _fir(base: Vector2, modulate: Color) -> void:
 	var tex: Texture2D = [FIR_A, FIR_B, FIR_C][rng.randi_range(0, 2)]
-	_place(tex, base, Vector2(tex.get_width() * 0.5, tex.get_height() - 10.0), 2, modulate)
+	_place_ysorted(tex, base, Vector2(tex.get_width() * 0.5, tex.get_height() - 10.0), modulate)
 
 
 func _decor_cell(col: int, row: int) -> AtlasTexture:

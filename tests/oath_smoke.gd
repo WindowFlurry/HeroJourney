@@ -68,7 +68,7 @@ func _run() -> void:
 
 	Global.oaths.clear()
 	Global.add_oath("roland_survival")
-	player.set("health", 20)
+	player.set("health", maxi(1, int(player.get("max_health")) / 4))
 	player.set("dash_timer", 0.0)
 	player.set("invulnerable_timer", 0.0)
 	player.set("oath_shield", 0)
@@ -79,13 +79,16 @@ func _run() -> void:
 	Global.oaths.clear()
 	Global.add_oath("moir_survival")
 	player.set("oath_kill_count", 0)
-	player.set("health", 50)
+	var moir_health_before := maxi(1, int(player.get("max_health")) / 2)
+	player.set("health", moir_health_before)
 	for i in 6:
 		player.call("_on_enemy_killed")
-	_check(int(player.get("health")) > 50, "Moir survival heals every six kills")
+	_check(int(player.get("health")) > moir_health_before, "Moir survival heals every six kills")
 
 	Global.oaths.clear()
 	Global.add_oath("ska_survival")
+	var saved_max_health := int(player.get("max_health"))
+	player.set("max_health", 100)
 	player.set("health", 20)
 	player.set("selected_quick_slot", 0)
 	Global.hotbar[0] = "potion"
@@ -93,6 +96,8 @@ func _run() -> void:
 	Global.inventory["potion"] = 1
 	player.call("_use_potion", true)
 	_check(int(player.get("health")) >= 56, "Ska survival raises potion healing")
+	player.set("max_health", saved_max_health)
+	player.set("health", mini(int(player.get("health")), saved_max_health))
 
 	Global.reset_state()
 	Global.apply_save_data({"flags": {"east_gate_cleared": true}})

@@ -41,6 +41,7 @@ size = Vector2(178, 96)
 script = ExtResource("1_root")
 
 [node name="World" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="BoundaryTop" type="StaticBody2D" parent="World"]
 position = Vector2(480, 12)
@@ -92,7 +93,7 @@ shape = SubResource("RectShop")
 
 [node name="GarethQuestNPC" parent="World" instance=ExtResource("8_npc")]
 position = Vector2(385, 270)
-z_index = 11
+z_index = 10
 npc_id = "gareth"
 display_name = "加雷斯"
 label_text = "加雷斯爵士"
@@ -101,23 +102,17 @@ tint = Color(1, 1, 1, 1)
 
 [node name="TrainingDummy" parent="World" instance=ExtResource("9_dummy")]
 position = Vector2(646, 318)
+z_index = 10
 
 [node name="SupplyChest" parent="World" instance=ExtResource("8_npc")]
 position = Vector2(760, 300)
-z_index = 11
+z_index = 10
 npc_id = "supply_chest"
 display_name = "补给箱"
 label_text = "新手补给"
 tint = Color(1.0, 0.78, 0.32, 1)
 
-[node name="GrayfirVisuals" type="Node2D" parent="."]
-script = ExtResource("10_visuals")
-
-[node name="Mood" type="Node2D" parent="."]
-script = ExtResource("11_mood")
-region = "grayfir"
-
-[node name="Player" type="CharacterBody2D" parent="." groups=["Player"] instance=ExtResource("2_player")]
+[node name="Player" type="CharacterBody2D" parent="World" groups=["Player"] instance=ExtResource("2_player")]
 z_index = 10
 position = Vector2(168, 330)
 collision_layer = 2
@@ -125,6 +120,13 @@ collision_mask = 5
 platform_floor_layers = 4294901762
 platform_wall_layers = 13
 script = ExtResource("3_player_script")
+
+[node name="GrayfirVisuals" type="Node2D" parent="."]
+script = ExtResource("10_visuals")
+
+[node name="Mood" type="Node2D" parent="."]
+script = ExtResource("11_mood")
+region = "grayfir"
 
 [node name="HUD" type="CanvasLayer" parent="." instance=ExtResource("4_hud")]
 process_mode = 3

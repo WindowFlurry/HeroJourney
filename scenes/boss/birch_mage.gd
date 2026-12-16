@@ -54,7 +54,7 @@ var ui_bar: ProgressBar
 var ui_font: SystemFont
 var player_connected := false
 var revealed := false
-var waiting_for_mask := false
+var waiting_for_reveal := false
 var reveal_timer := 0.0
 
 
@@ -77,17 +77,17 @@ func _ready() -> void:
 	remove_from_group("Enemies")
 	set_physics_process(false)
 	set_process(true)
-	if Global.mask_equipped:
-		waiting_for_mask = true
+	if Global.bridge_repaired:
+		waiting_for_reveal = true
 		reveal_timer = 0.35
 
 
 func _process(delta: float) -> void:
 	if revealed:
 		return
-	if not waiting_for_mask:
-		if Global.mask_equipped:
-			waiting_for_mask = true
+	if not waiting_for_reveal:
+		if Global.bridge_repaired:
+			waiting_for_reveal = true
 			reveal_timer = 3.2
 			Sfx.play("warn", 0.8, -8.0)
 		return
@@ -100,7 +100,7 @@ func _reveal_boss() -> void:
 	if revealed:
 		return
 	revealed = true
-	waiting_for_mask = false
+	waiting_for_reveal = false
 	visible = true
 	set_process(false)
 	set_physics_process(true)
@@ -652,7 +652,7 @@ func _build_ui() -> void:
 	ui_font = SystemFont.new()
 	ui_font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
 	ui_layer = CanvasLayer.new()
-	ui_layer.layer = 3
+	ui_layer.layer = 2
 	add_child(ui_layer)
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -699,18 +699,22 @@ func _build_ui() -> void:
 	ui_bar.add_theme_stylebox_override("background", bg)
 	ui_bar.add_theme_stylebox_override("fill", fill)
 	ui_panel.add_child(ui_bar)
-	ui_panel.visible = false
+	ui_layer.visible = false
 
 
 func _show_ui() -> void:
 	if ui_layer != null:
 		ui_layer.visible = true
-		_update_ui()
+	if ui_panel != null:
+		ui_panel.visible = true
+	_update_ui()
 
 
 func _hide_ui() -> void:
 	if ui_layer != null:
 		ui_layer.visible = false
+	if ui_panel != null:
+		ui_panel.visible = false
 
 
 func _update_ui() -> void:

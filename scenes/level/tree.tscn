@@ -13,6 +13,7 @@ shader_parameter/progress = 0.0
 size = Vector2(16, 20)
 
 [node name="Tree" type="StaticBody2D" groups=["Trees"]]
+z_index = 10
 script = ExtResource("1_gk3pd")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]

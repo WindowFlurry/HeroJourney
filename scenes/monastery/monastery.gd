@@ -341,6 +341,7 @@ func _draw() -> void:
 
 
 func build_monastery() -> void:
+	objects.y_sort_enabled = true
 	var modulate_node := CanvasModulate.new()
 	modulate_node.color = Color(0.76, 0.79, 0.9)
 	add_child(modulate_node)
@@ -1241,7 +1242,7 @@ func _create_escort() -> void:
 	escort_npc = Node2D.new()
 	escort_npc.name = "EscortIlyne"
 	escort_npc.position = ESCORT_START
-	escort_npc.z_index = 9
+	escort_npc.z_index = 10
 	escort_npc.set_script(ESCORT_KEEPER_SCRIPT)
 	escort_npc.call("setup", 100)
 	escort_npc.connect("health_changed", _on_escort_health_changed)
