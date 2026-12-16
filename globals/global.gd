@@ -15,6 +15,7 @@ const ITEM_NAMES := {
 	"material": "建材",
 	"mask": "灰烬护符",
 	"potion": "初级生命药水",
+	"mana_potion": "初级法力药水",
 	"radar": "龙潮雷达",
 	"warrior_weapon": "旧铁长剑",
 	"ranger_weapon": "猎弓",
@@ -30,6 +31,8 @@ const ITEM_NAMES := {
 # 有携带上限的道具
 const ITEM_CAPS := {
 	"herb": 5,
+	"potion": 5,
+	"mana_potion": 3,
 }
 const HOTBAR_SIZE := 4
 const EQUIPMENT_SLOTS := ["helmet", "chest", "pants", "shoes"]
@@ -45,6 +48,7 @@ var inventory := {
 	"material": 0,
 	"mask": 0,
 	"potion": 0,
+	"mana_potion": 0,
 	"radar": 0,
 	"warrior_weapon": 0,
 	"ranger_weapon": 0,
@@ -390,14 +394,24 @@ func item_cap(id: String) -> int:
 	return int(ITEM_CAPS.get(id, 999999))
 
 
+func owned_item_count(id: String) -> int:
+	var total := int(inventory.get(id, 0))
+	for i in HOTBAR_SIZE:
+		if str(hotbar[i]) == id:
+			total += maxi(int(hotbar_counts[i]), 0)
+	return total
+
+
 func is_item_full(id: String) -> bool:
-	return int(inventory.get(id, 0)) >= item_cap(id)
+	return owned_item_count(id) >= item_cap(id)
 
 
 func add_item(id: String, amount: int = 1, ignore_cap: bool = false) -> void:
-	var target := int(inventory.get(id, 0)) + amount
+	var current := int(inventory.get(id, 0))
+	var target := current + amount
 	if not ignore_cap:
-		target = mini(target, item_cap(id))
+		var remaining := maxi(item_cap(id) - owned_item_count(id), 0)
+		target = current + mini(amount, remaining)
 	inventory[id] = target
 	inventory_changed.emit()
 
@@ -577,7 +591,7 @@ func ensure_hotbar_defaults(fill_empty: bool = true) -> void:
 			"mage": "mage_weapon",
 		}.get(profession, ""),
 		"recruit_armor",
-		"potion",
+		"",
 		"silver_oath_sigil",
 	]
 	if fill_empty:

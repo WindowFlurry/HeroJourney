@@ -454,6 +454,15 @@ func get_total_armor() -> float:
 	return base_armor + temporary_armor
 
 
+func restore_mana(amount: float) -> float:
+	if amount <= 0.0 or max_mana <= 0.0:
+		return 0.0
+	var before := mana
+	mana = minf(max_mana, mana + amount)
+	mana_changed.emit(mana, max_mana)
+	return mana - before
+
+
 func get_resource_name() -> String:
 	match profession_id:
 		"warrior":

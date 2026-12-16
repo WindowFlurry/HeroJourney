@@ -30,6 +30,7 @@ const PROFESSION_CARDS := [
 const CHARACTER_UI_SCENE: PackedScene = preload("res://scenes/prologue/character_ui.tscn")
 const DIARY_UI_SCENE: PackedScene = preload("res://scenes/level/diary_ui.tscn")
 const CRAFTING_UI_SCENE: PackedScene = preload("res://scenes/level/crafting_ui.tscn")
+const CONSUMABLE_PANEL_SCENE: PackedScene = preload("res://scenes/ui/consumable_panel.tscn")
 
 var player
 var ui_font: SystemFont
@@ -95,6 +96,7 @@ var heal_key_label: Label
 var heal_text_label: Label
 var _heal_flash := 0.0
 var _heal_used_prev := false
+var consumable_panel: Control
 
 
 func _ready() -> void:
@@ -113,6 +115,7 @@ func _ready() -> void:
 	_apply_skin()
 	_build_vitals_bars()
 	_build_heal_hint()
+	_build_consumable_panel()
 	_refresh_vitals()
 	_refresh_objective_tip()
 	player = get_tree().get_first_node_in_group("Player")
@@ -469,44 +472,17 @@ func _build_heal_hint() -> void:
 
 
 func _refresh_heal_hint() -> void:
-	if player == null or heal_root == null:
+	if heal_root != null:
+		heal_root.visible = false
+
+
+func _build_consumable_panel() -> void:
+	if consumable_panel != null and is_instance_valid(consumable_panel):
 		return
-	var herbs := int(Global.inventory.get("herb", 0))
-	var can_heal := herbs > 0 and int(player.health) < int(player.max_health) and not bool(player.dead)
-	var modal := dialog_active or select_active or character_open or diary_open or crafting_open or death_open
-	var show := can_heal and not modal
-	heal_root.visible = show
-	if heal_text_label != null:
-		heal_text_label.text = "草药"
-
-	var holding := Input.is_action_pressed("use_herb")
-	var used := bool(player.herb_hold_used)
-	if used and not _heal_used_prev:
-		_heal_flash = 0.28
-	_heal_used_prev = used
-	if _heal_flash > 0.0:
-		_heal_flash = maxf(_heal_flash - get_process_delta_time(), 0.0)
-
-	if not show:
-		return
-
-	var screen_pos: Vector2 = get_viewport().get_canvas_transform() * player.global_position
-	heal_root.position = screen_pos + Vector2(-5.0, -30.0)
-
-	var progress := 0.0
-	if _heal_flash > 0.0:
-		progress = 1.0
-	elif holding and not used:
-		progress = clampf(float(player.herb_hold) / maxf(float(player.herb_hold_time), 0.01), 0.0, 1.0)
-	heal_fill.offset_top = -1.5 - 10.0 * progress
-
-	var key_text := Settings.binding_text("use_herb")
-	if key_text.begins_with("鼠标"):
-		key_text = key_text.substr(2)
-	if heal_key_label.text != key_text:
-		heal_key_label.text = key_text
-		var key_size := 6 if key_text.length() <= 2 else 4
-		heal_key_label.add_theme_font_size_override("font_size", key_size)
+	consumable_panel = CONSUMABLE_PANEL_SCENE.instantiate() as Control
+	consumable_panel.name = "ConsumablePanel"
+	consumable_panel.z_index = 6
+	add_child(consumable_panel)
 
 
 func _layout_task_bar() -> void:
