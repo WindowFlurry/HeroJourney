@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>HeroJourney hurt/dash 旧版 vs 新版</title>
+<style>
+body{background:#171512;color:#e8ddc8;font:15px/1.6 "Microsoft YaHei",sans-serif;margin:28px;max-width:900px}
+h1{font-size:20px;color:#f0c987;margin-bottom:4px}
+h2{font-size:16px;color:#d8a85c;margin-top:28px}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+td,th{padding:8px 10px;border-bottom:1px solid #3a3228;text-align:left;vertical-align:middle}
+th{color:#9d8f78;font-weight:normal}
+audio{width:360px;height:34px}
+.old{color:#9d8f78}.new{color:#8fd18a}
+.note{color:#9d8f78;font-size:13px}.warn{color:#f0a060}
+code{color:#d8c9a8;background:#241f19;padding:1px 4px}
+</style>
+<h1>hurt / dash：游戏旧版 vs 草稿新版</h1>
+<p class="note">本页使用独立复制文件，文件名为旧的 <code>old_*_game.wav</code> 和新的 <code>new_*_draft.wav</code>，不经过 <code>index.html</code> 的缓存，也不读取游戏里的文件。</p>
+<p class="warn">如果新版播放出来仍然和旧版一模一样，说明浏览器读到的还是旧文件；请把下面的大小/哈希与磁盘文件对照，或直接双击 compare 目录里的 wav 播放。</p>
+
+<h2>玩家受击 hurt</h2>
+<table>
+<tr><th>版本</th><th>文件</th><th>大小 / 哈希</th><th>试听</th></tr>
+<tr><td class="old">游戏旧版（当前游戏使用）</td><td><code>old_hurt_game.wav</code></td><td>11,510 B · c37b8536</td><td><audio controls preload="auto" src="old_hurt_game.wav"></audio></td></tr>
+<tr><td class="new">草稿新版（已选用 voice）</td><td><code>new_hurt_draft.wav</code></td><td>35,324 B · 8f74e822 · 0.200s</td><td><audio controls preload="auto" src="new_hurt_draft.wav"></audio></td></tr>
+</table>
+
+<h2>冲刺 dash</h2>
+<table>
+<tr><th>版本</th><th>文件</th><th>大小 / 哈希</th><th>试听</th></tr>
+<tr><td class="old">游戏旧版（已确定采用）</td><td><code>old_dash_game.wav</code></td><td>8,864 B · cdb771ca · 0.200s</td><td><audio controls preload="auto" src="old_dash_game.wav"></audio></td></tr>
+</table>
+
+<p class="note">hurt 新版 0.20s，已选用 voice（人声闷哼），RMS 约 -19.5dBFS；dash 已确定沿用旧版，不再修改。更多 hurt 方向见 <a href="../variants/variants.html" style="color:#8fd18a">variants/variants.html</a>。</p>

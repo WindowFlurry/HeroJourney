@@ -1,0 +1,84 @@
+<!doctype html><meta charset="utf-8"><title>HeroJourney SFX draft</title>
+<style>
+body{background:#171512;color:#e8ddc8;font:14px/1.5 "Microsoft YaHei",sans-serif;margin:24px;max-width:980px}
+h1{font-size:20px;color:#f0c987} h2{font-size:16px;color:#d8a85c;margin-top:28px}
+table{width:100%;border-collapse:collapse} td,th{padding:5px 8px;border-bottom:1px solid #3a3228;text-align:left}
+th{color:#9d8f78;font-weight:normal} audio{width:320px;height:32px}
+.note{color:#9d8f78} .warn{color:#f0a060} .ref{color:#7ab0d8}
+</style><h1>HeroJourney 战斗音效草稿</h1>
+<p class="note">页面版本：2026-12-14 13:44:31。仅试听，未接入游戏。脚本：tools/audio/generate_sfx_drafts.py。
+参考：reference_sword.wav / reference_arrow.mp3。所有生成文件 44.1kHz 立体声 16bit，默认峰值 -3dBFS；dash 使用游戏旧版，不再修改。
+叠加测试中 <b>layer_*_stack_hit_led</b> 是采用方案：命中时挥击压低 8dB。小怪预警音已移除。</p>
+<p class="warn">注意：游戏内仍是旧音效（audio/sfx/hurt.wav、dash.wav），本页的草稿没有接入游戏。每个音频 URL 已带文件哈希，若仍听到旧声音请 Ctrl+F5 或换无痕窗口。</p>
+<h2>参考</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td class="ref">reference_sword.wav</td><td>1.105s</td><td>-</td><td>-</td><td><audio controls preload="none" src="reference_sword.wav?v=d52690b3"></audio></td></tr>
+<tr><td class="ref">reference_arrow.mp3</td><td>1.046s</td><td>-</td><td>-</td><td><audio controls preload="none" src="reference_arrow.mp3?v=86270579"></audio></td></tr>
+</table>
+<h2>叠加测试</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td>layer_sword_swing_only</td><td>0.320s</td><td>-3.0 dBFS</td><td>-21.5 dBFS</td><td><audio controls preload="none" src="layer_sword_swing_only.wav?v=d811e13f"></audio></td></tr>
+<tr><td>layer_sword_hit_only</td><td>0.150s</td><td>-3.0 dBFS</td><td>-18.3 dBFS</td><td><audio controls preload="none" src="layer_sword_hit_only.wav?v=58be6da4"></audio></td></tr>
+<tr><td>layer_sword_stack_equal</td><td>0.320s</td><td>-3.0 dBFS</td><td>-18.5 dBFS</td><td><audio controls preload="none" src="layer_sword_stack_equal.wav?v=90d9ea5e"></audio></td></tr>
+<tr><td>layer_sword_stack_hit_led</td><td>0.320s</td><td>-3.0 dBFS</td><td>-20.8 dBFS</td><td><audio controls preload="none" src="layer_sword_stack_hit_led.wav?v=a2850b54"></audio></td></tr>
+<tr><td>layer_sword_stack_offset60</td><td>0.320s</td><td>-3.0 dBFS</td><td>-20.6 dBFS</td><td><audio controls preload="none" src="layer_sword_stack_offset60.wav?v=a01dbf1f"></audio></td></tr>
+<tr><td>layer_axe_stack_equal</td><td>0.260s</td><td>-3.0 dBFS</td><td>-18.7 dBFS</td><td><audio controls preload="none" src="layer_axe_stack_equal.wav?v=1d3dcfa4"></audio></td></tr>
+<tr><td>layer_axe_stack_hit_led</td><td>0.260s</td><td>-3.0 dBFS</td><td>-17.1 dBFS</td><td><audio controls preload="none" src="layer_axe_stack_hit_led.wav?v=a23d2836"></audio></td></tr>
+<tr><td>layer_fist_stack_equal</td><td>0.100s</td><td>-3.0 dBFS</td><td>-16.7 dBFS</td><td><audio controls preload="none" src="layer_fist_stack_equal.wav?v=ba705275"></audio></td></tr>
+</table>
+<h2>玩家挥击</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td>swing_axe</td><td>0.260s</td><td>-3.0 dBFS</td><td>-20.5 dBFS</td><td><audio controls preload="none" src="swing_axe.wav?v=732076df"></audio></td></tr>
+<tr><td>swing_fist</td><td>0.100s</td><td>-3.0 dBFS</td><td>-21.4 dBFS</td><td><audio controls preload="none" src="swing_fist.wav?v=18107345"></audio></td></tr>
+<tr><td>punch</td><td>0.100s</td><td>-3.0 dBFS</td><td>-13.9 dBFS</td><td><audio controls preload="none" src="punch.wav?v=a45093e6"></audio></td></tr>
+<tr><td>sword</td><td>0.420s</td><td>-3.0 dBFS</td><td>-22.7 dBFS</td><td><audio controls preload="none" src="sword.wav?v=0e25a708"></audio></td></tr>
+<tr><td>swing_sword</td><td>0.320s</td><td>-3.0 dBFS</td><td>-21.5 dBFS</td><td><audio controls preload="none" src="swing_sword.wav?v=0da40b18"></audio></td></tr>
+</table>
+<h2>玩家远程</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td>bow_release</td><td>0.170s</td><td>-3.0 dBFS</td><td>-18.8 dBFS</td><td><audio controls preload="none" src="bow_release.wav?v=bbaa0673"></audio></td></tr>
+<tr><td>staff_cast</td><td>0.260s</td><td>-3.0 dBFS</td><td>-21.1 dBFS</td><td><audio controls preload="none" src="staff_cast.wav?v=8ca85951"></audio></td></tr>
+</table>
+<h2>投射</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td>arrow</td><td>0.450s</td><td>-3.0 dBFS</td><td>-22.7 dBFS</td><td><audio controls preload="none" src="arrow.wav?v=111a795e"></audio></td></tr>
+</table>
+<h2>命中</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td>hit_blade</td><td>0.150s</td><td>-3.0 dBFS</td><td>-18.2 dBFS</td><td><audio controls preload="none" src="hit_blade.wav?v=b75b7f24"></audio></td></tr>
+<tr><td>hit_blunt</td><td>0.150s</td><td>-3.0 dBFS</td><td>-15.5 dBFS</td><td><audio controls preload="none" src="hit_blunt.wav?v=6a1921a8"></audio></td></tr>
+<tr><td>hit_fist</td><td>0.100s</td><td>-3.0 dBFS</td><td>-13.9 dBFS</td><td><audio controls preload="none" src="hit_fist.wav?v=a45093e6"></audio></td></tr>
+<tr><td>hit_arrow</td><td>0.120s</td><td>-3.0 dBFS</td><td>-19.4 dBFS</td><td><audio controls preload="none" src="hit_arrow.wav?v=b2d1c69a"></audio></td></tr>
+<tr><td>hit_magic</td><td>0.170s</td><td>-3.0 dBFS</td><td>-21.8 dBFS</td><td><audio controls preload="none" src="hit_magic.wav?v=62c6d593"></audio></td></tr>
+<tr><td>hit</td><td>0.140s</td><td>-3.0 dBFS</td><td>-17.9 dBFS</td><td><audio controls preload="none" src="hit.wav?v=1cb54feb"></audio></td></tr>
+</table>
+<h2>玩家受伤</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td>hurt</td><td>0.200s</td><td>-3.0 dBFS</td><td>-19.5 dBFS</td><td><audio controls preload="none" src="hurt.wav?v=8f74e822"></audio></td></tr>
+<tr><td>hurt_shield</td><td>0.190s</td><td>-3.0 dBFS</td><td>-17.6 dBFS</td><td><audio controls preload="none" src="hurt_shield.wav?v=de1cc7b4"></audio></td></tr>
+</table>
+<h2>移动</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td>dash</td><td>0.200s</td><td>-7.8 dBFS</td><td>-20.9 dBFS</td><td><audio controls preload="none" src="dash.wav?v=cdb771ca"></audio></td></tr>
+</table>
+<h2>蓄力</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td>charge</td><td>0.440s</td><td>-3.0 dBFS</td><td>-14.3 dBFS</td><td><audio controls preload="none" src="charge.wav?v=c5fbe05f"></audio></td></tr>
+</table>
+<h2>回复</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td>heal</td><td>0.360s</td><td>-3.0 dBFS</td><td>-17.6 dBFS</td><td><audio controls preload="none" src="heal.wav?v=eaa7d180"></audio></td></tr>
+</table>
+<h2>拾取</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td>pickup</td><td>0.180s</td><td>-3.0 dBFS</td><td>-17.2 dBFS</td><td><audio controls preload="none" src="pickup.wav?v=c696f653"></audio></td></tr>
+</table>
+<h2>制作</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td>craft</td><td>0.340s</td><td>-3.0 dBFS</td><td>-18.5 dBFS</td><td><audio controls preload="none" src="craft.wav?v=e56715ed"></audio></td></tr>
+</table>
+<h2>门</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td>door</td><td>0.460s</td><td>-3.0 dBFS</td><td>-21.7 dBFS</td><td><audio controls preload="none" src="door.wav?v=306281b8"></audio></td></tr>
+</table>
+<h2>提示</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td>warn</td><td>0.260s</td><td>-3.0 dBFS</td><td>-18.7 dBFS</td><td><audio controls preload="none" src="warn.wav?v=3ce2e840"></audio></td></tr>
+</table>
+<h2>敌人</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td>enemy_strike</td><td>0.180s</td><td>-3.0 dBFS</td><td>-20.6 dBFS</td><td><audio controls preload="none" src="enemy_strike.wav?v=b6deaacd"></audio></td></tr>
+<tr><td>enemy_cast</td><td>0.220s</td><td>-3.0 dBFS</td><td>-19.7 dBFS</td><td><audio controls preload="none" src="enemy_cast.wav?v=e45e658a"></audio></td></tr>
+<tr><td>enemy_death</td><td>0.580s</td><td>-3.0 dBFS</td><td>-19.1 dBFS</td><td><audio controls preload="none" src="enemy_death.wav?v=e59f6fcc"></audio></td></tr>
+</table>
+<h2>环境</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td>crow</td><td>0.520s</td><td>-3.0 dBFS</td><td>-20.8 dBFS</td><td><audio controls preload="none" src="crow.wav?v=6eef2cfe"></audio></td></tr>
+</table>
+<h2>危险</h2><table><tr><th>名称</th><th>时长</th><th>峰值</th><th>RMS</th><th>试听</th></tr>
+<tr><td>danger</td><td>1.200s</td><td>-3.0 dBFS</td><td>-18.9 dBFS</td><td><audio controls preload="none" src="danger.wav?v=259ebeb7"></audio></td></tr>
+</table>
