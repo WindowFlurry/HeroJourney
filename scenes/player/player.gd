@@ -94,6 +94,9 @@ const PROFESSION_DATA := {
 @export var pickup_radius := 40.0
 @export var herb_heal_amount := 20
 @export var herb_hold_time := 0.5
+@export var potion_cooldown_time := 3.0
+@export var mana_potion_ratio := 0.4
+@export var mana_hold_time := 0.5
 @export var dash_speed := 390.0
 @export var dash_duration := 0.16
 @export var dash_cooldown := 5.0
@@ -132,6 +135,9 @@ var current_weapon := "fist"
 var equipped_weapon_item := ""
 var herb_hold := 0.0
 var herb_hold_used := false
+var mana_hold := 0.0
+var mana_hold_used := false
+var potion_cooldown_timer := 0.0
 var knockback_timer := 0.0
 var knockback_dir := Vector2.ZERO
 var knockback_speed := 260.0
@@ -245,6 +251,8 @@ func _physics_process(delta: float) -> void:
 		oath_counter_timer = maxf(0.0, oath_counter_timer - delta)
 	if oath_shield_cd > 0.0:
 		oath_shield_cd = maxf(0.0, oath_shield_cd - delta)
+	if potion_cooldown_timer > 0.0:
+		potion_cooldown_timer = maxf(0.0, potion_cooldown_timer - delta)
 
 	if input_locked:
 		direction = Vector2.ZERO
@@ -338,6 +346,18 @@ func _physics_process(delta: float) -> void:
 	else:
 		herb_hold = 0.0
 		herb_hold_used = false
+
+	if Input.is_action_pressed("use_mana_potion"):
+		mana_hold += delta
+		var mana_hold_needed := mana_hold_time
+		if Global.has_oath("ska_survival"):
+			mana_hold_needed *= 0.85
+		if mana_hold >= mana_hold_needed and not mana_hold_used:
+			mana_hold_used = true
+			_use_mana_potion()
+	else:
+		mana_hold = 0.0
+		mana_hold_used = false
 
 	if direction and not sailing_mode:
 		if not $Sounds/WalkSoundTimer.time_left:
@@ -977,6 +997,11 @@ func _die() -> void:
 	dead = true
 	mage_charge_timer = 0.0
 	knockback_timer = 0.0
+	potion_cooldown_timer = 0.0
+	herb_hold = 0.0
+	herb_hold_used = false
+	mana_hold = 0.0
+	mana_hold_used = false
 	oath_shield = 0
 	oath_shield_cd = 0.0
 	oath_counter_timer = 0.0
@@ -1299,7 +1324,7 @@ func _pickup_nearby() -> void:
 		var item_id = item.get("item_id")
 		if item_id != null and Global.is_item_full(str(item_id)):
 			if hud != null:
-				hud.call("show_notice", "%s已满（%d/%d）" % [Global.ITEM_NAMES.get(str(item_id), "道具"), int(Global.inventory.get(str(item_id), 0)), Global.item_cap(str(item_id))])
+				hud.call("show_notice", "%s已满（%d/%d）" % [Global.ITEM_NAMES.get(str(item_id), "道具"), Global.owned_item_count(str(item_id)), Global.item_cap(str(item_id))])
 			continue
 		item.call("collect")
 
@@ -1363,29 +1388,77 @@ func _use_herb() -> void:
 	_show_heal_effect()
 
 
-func _use_potion(from_hotbar: bool) -> void:
-	if dead or health >= max_health:
+func _use_potion(from_hotbar: bool = false) -> void:
+	if dead or input_locked:
 		return
-	var available := int(Global.hotbar_counts[selected_quick_slot]) if from_hotbar else int(Global.inventory.get("potion", 0))
-	if available <= 0:
-		var hud := get_tree().get_first_node_in_group("HUD")
-		if hud != null:
-			hud.call("show_notice", "没有初级生命药水")
+	if health >= max_health:
+		_notice("生命已满")
+		return
+	if potion_cooldown_timer > 0.0:
+		_notice("药剂冷却中 %.1f 秒" % potion_cooldown_timer)
 		return
 	if from_hotbar:
-		if not Global.consume_hotbar_item(selected_quick_slot, 1):
+		if str(Global.hotbar[selected_quick_slot]) != "potion" or not Global.consume_hotbar_item(selected_quick_slot, 1):
+			_notice("没有初级生命药水")
 			return
-	else:
-		Global.remove_items({"potion": 1})
+	elif not _consume_potion_item("potion"):
+		_notice("没有初级生命药水")
+		return
 	var potion_heal := 30
 	if Global.has_oath("ska_survival"):
 		potion_heal = int(round(float(potion_heal) * 1.20))
 	var healed := mini(health + potion_heal, max_health) - health
 	health = mini(health + potion_heal, max_health)
 	health_changed.emit(health, max_health)
+	potion_cooldown_timer = potion_cooldown_time
 	Global.spawn_float_text(global_position + Vector2(0, -30), "+%d" % healed, Color(0.5, 1.0, 0.6), 9, 16.0, 0.6)
 	Sfx.play("heal")
 	_show_heal_effect()
+
+
+func _use_mana_potion() -> void:
+	if dead or input_locked:
+		return
+	if profession.is_empty() or skill_runtime == null:
+		_notice("尚未选择职业，无法使用法力药水")
+		return
+	var mana_max := float(skill_runtime.get("max_mana"))
+	if mana_max <= 0.0:
+		_notice("尚未选择职业，无法使用法力药水")
+		return
+	if float(skill_runtime.get("mana")) >= mana_max - 0.01:
+		_notice("法力已满")
+		return
+	if potion_cooldown_timer > 0.0:
+		_notice("药剂冷却中 %.1f 秒" % potion_cooldown_timer)
+		return
+	if not _consume_potion_item("mana_potion"):
+		_notice("没有初级法力药水")
+		return
+	var restore_amount := float(round(mana_max * mana_potion_ratio * (1.2 if Global.has_oath("ska_survival") else 1.0)))
+	var restored := float(skill_runtime.call("restore_mana", restore_amount))
+	potion_cooldown_timer = potion_cooldown_time
+	Global.spawn_float_text(global_position + Vector2(0, -30), "+%d" % int(round(restored)), Color(0.45, 0.72, 1.0), 9, 16.0, 0.6)
+	Sfx.play("heal", 1.35)
+	_show_heal_effect(Color(0.35, 0.62, 1.0, 0.9), Color(0.6, 0.8, 1.0, 1.0))
+
+
+func _consume_potion_item(item_id: String) -> bool:
+	if item_id.is_empty():
+		return false
+	if int(Global.inventory.get(item_id, 0)) > 0:
+		Global.remove_items({item_id: 1})
+		return true
+	for i in Global.HOTBAR_SIZE:
+		if str(Global.hotbar[i]) == item_id and int(Global.hotbar_counts[i]) > 0:
+			return Global.consume_hotbar_item(i, 1)
+	return false
+
+
+func _notice(text: String) -> void:
+	var hud := get_tree().get_first_node_in_group("HUD")
+	if hud != null and hud.has_method("show_notice"):
+		hud.call("show_notice", text, 1.6)
 
 
 func heal_by(amount: int) -> void:
@@ -1409,12 +1482,12 @@ func heal_by(amount: int) -> void:
 	_show_heal_effect()
 
 
-func _show_heal_effect() -> void:
+func _show_heal_effect(aura_color: Color = Color(0.35, 1.0, 0.45, 0.9), plus_color: Color = Color(0.55, 1.0, 0.55, 1.0)) -> void:
 	heal_aura.visible = true
 	heal_plus.visible = true
-	heal_aura.modulate = Color(0.35, 1.0, 0.45, 0.9)
+	heal_aura.modulate = aura_color
 	heal_aura.scale = Vector2(1.8, 1.8)
-	heal_plus.modulate = Color(0.55, 1.0, 0.55, 1.0)
+	heal_plus.modulate = plus_color
 	heal_plus.position = Vector2(0, -26)
 	var tween := create_tween()
 	tween.set_parallel(true)
@@ -1434,6 +1507,11 @@ func revive_at_camp() -> void:
 	health = max_health
 	mage_charge_timer = 0.0
 	knockback_timer = 0.0
+	potion_cooldown_timer = 0.0
+	herb_hold = 0.0
+	herb_hold_used = false
+	mana_hold = 0.0
+	mana_hold_used = false
 	campfire_heal_stop()
 	last_hit_from_boss = false
 	global_position = spawn_position

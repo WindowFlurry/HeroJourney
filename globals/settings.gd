@@ -18,7 +18,10 @@ const ACTIONS := [
 	{"action": "weapon_skill", "label": "武器特技"},
 	{"action": "interact", "label": "交互 / 拾取"},
 	{"action": "character_menu", "label": "技能配置"},
-	{"action": "use_herb", "label": "使用草药"},
+	{"action": "use_herb", "label": "使用草药 / 生命药水"},
+	{"action": "use_mana_potion", "label": "使用法力药水"},
+	{"action": "consumable_prev", "label": "切换上一消耗品"},
+	{"action": "consumable_next", "label": "切换下一消耗品"},
 	{"action": "craft", "label": "打开制作"},
 	{"action": "quest_log", "label": "任务日志"},
 	{"action": "skill_exchange", "label": "技能兑换"},
@@ -61,6 +64,9 @@ func _ensure_default_actions() -> void:
 	_ensure_key_action("character_menu", KEY_E)
 	_ensure_key_action("quest_log", KEY_J)
 	_ensure_key_action("skill_exchange", KEY_K)
+	_ensure_key_action("use_mana_potion", KEY_R)
+	_ensure_ctrl_key_action("consumable_prev", KEY_LEFT)
+	_ensure_ctrl_key_action("consumable_next", KEY_RIGHT)
 	_ensure_mouse_action("weapon_skill", MOUSE_BUTTON_RIGHT)
 
 
@@ -76,6 +82,17 @@ func _ensure_key_action(action: StringName, keycode: Key) -> void:
 		return
 	var ev := InputEventKey.new()
 	ev.physical_keycode = keycode
+	InputMap.action_add_event(action, ev)
+
+
+func _ensure_ctrl_key_action(action: StringName, keycode: Key) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	if not InputMap.action_get_events(action).is_empty():
+		return
+	var ev := InputEventKey.new()
+	ev.physical_keycode = keycode
+	ev.ctrl_pressed = true
 	InputMap.action_add_event(action, ev)
 
 
@@ -170,8 +187,18 @@ func binding_text(action: String) -> String:
 		return "未设置"
 	var ev: InputEvent = events[0]
 	if ev is InputEventKey:
-		var code: int = ev.keycode if ev.keycode != 0 else ev.physical_keycode
-		return OS.get_keycode_string(code)
+		var key := ev as InputEventKey
+		var code: int = key.keycode if key.keycode != 0 else key.physical_keycode
+		var prefix := ""
+		if key.ctrl_pressed:
+			prefix += "Ctrl+"
+		if key.alt_pressed:
+			prefix += "Alt+"
+		if key.shift_pressed:
+			prefix += "Shift+"
+		if key.meta_pressed:
+			prefix += "Meta+"
+		return prefix + OS.get_keycode_string(code)
 	if ev is InputEventMouseButton:
 		match (ev as InputEventMouseButton).button_index:
 			MOUSE_BUTTON_LEFT:
@@ -211,9 +238,11 @@ func rebind(action: String, event: InputEvent) -> void:
 
 func _same_event(a: InputEvent, b: InputEvent) -> bool:
 	if a is InputEventKey and b is InputEventKey:
-		var ak: int = (a as InputEventKey).physical_keycode if (a as InputEventKey).physical_keycode != 0 else (a as InputEventKey).keycode
-		var bk: int = (b as InputEventKey).physical_keycode if (b as InputEventKey).physical_keycode != 0 else (b as InputEventKey).keycode
-		return ak == bk
+		var left := a as InputEventKey
+		var right := b as InputEventKey
+		var ak: int = left.physical_keycode if left.physical_keycode != 0 else left.keycode
+		var bk: int = right.physical_keycode if right.physical_keycode != 0 else right.keycode
+		return ak == bk and left.ctrl_pressed == right.ctrl_pressed and left.alt_pressed == right.alt_pressed and left.shift_pressed == right.shift_pressed and left.meta_pressed == right.meta_pressed
 	if a is InputEventMouseButton and b is InputEventMouseButton:
 		return (a as InputEventMouseButton).button_index == (b as InputEventMouseButton).button_index
 	return false
@@ -227,6 +256,10 @@ func _serialize_event(event: InputEvent) -> Dictionary:
 			"keycode": key.keycode,
 			"physical": key.physical_keycode,
 			"unicode": key.unicode,
+			"ctrl": key.ctrl_pressed,
+			"alt": key.alt_pressed,
+			"shift": key.shift_pressed,
+			"meta": key.meta_pressed,
 		}
 	if event is InputEventMouseButton:
 		return {"type": "mouse", "button": (event as InputEventMouseButton).button_index}
@@ -240,6 +273,10 @@ func _deserialize_event(data: Dictionary) -> InputEvent:
 			key.keycode = int(data.get("keycode", 0))
 			key.physical_keycode = int(data.get("physical", 0))
 			key.unicode = int(data.get("unicode", 0))
+			key.ctrl_pressed = bool(data.get("ctrl", false))
+			key.alt_pressed = bool(data.get("alt", false))
+			key.shift_pressed = bool(data.get("shift", false))
+			key.meta_pressed = bool(data.get("meta", false))
 			return key
 		"mouse":
 			var mouse := InputEventMouseButton.new()

@@ -4,6 +4,8 @@ signal closed
 
 const RECIPES := [
 	{"page": 0, "type": "vine_to_herb", "req": {"vine": 1}},
+	{"page": 0, "type": "potion_red", "req": {"herb": 2}},
+	{"page": 0, "type": "potion_blue", "req": {"herb": 1, "vine": 1}},
 	{"page": 0, "type": "attack", "req": {}},
 	{"page": 0, "type": "defense", "req": {}},
 	{"page": 1, "type": "axe", "req": {"slime": 2, "shell": 2, "gland": 6}},
@@ -19,6 +21,8 @@ const ITEM_ICONS := {
 	"shell": preload("res://graphics/items/shell.png"),
 	"slime": preload("res://graphics/items/slime.png"),
 	"mask": preload("res://graphics/items/mask.png"),
+	"potion_red": preload("res://graphics/items/potion_red.png"),
+	"potion_blue": preload("res://graphics/items/potion_blue.png"),
 }
 const ITEM_NAMES := {
 	"herb": "草药",
@@ -27,6 +31,8 @@ const ITEM_NAMES := {
 	"shell": "岩甲",
 	"slime": "灰烬",
 	"mask": "护符",
+	"potion_red": "生命药水",
+	"potion_blue": "法力药水",
 }
 const ICON_FIST := preload("res://graphics/ui/weapon_fist.png")
 const ICON_AXE := preload("res://graphics/ui/weapon_axe.png")
@@ -111,6 +117,8 @@ func _recipe_title(recipe: Dictionary, locked: bool) -> String:
 	var title := ""
 	match recipe["type"]:
 		"vine_to_herb": title = "草药"
+		"potion_red": title = "初级生命药水"
+		"potion_blue": title = "初级法力药水"
 		"attack": title = "攻击 +10%"
 		"defense": title = "防御 +1"
 		"axe": title = "斧头 · 重击"
@@ -126,6 +134,8 @@ func _recipe_title(recipe: Dictionary, locked: bool) -> String:
 func _recipe_icon(recipe: Dictionary) -> Texture2D:
 	match recipe["type"]:
 		"vine_to_herb": return ITEM_ICONS["herb"]
+		"potion_red": return ITEM_ICONS["potion_red"]
+		"potion_blue": return ITEM_ICONS["potion_blue"]
 		"attack":
 			match str(player.current_weapon):
 				"axe": return ICON_AXE
@@ -262,6 +272,10 @@ func _is_maxed(type: String) -> bool:
 	match type:
 		"vine_to_herb":
 			return Global.is_item_full("herb")
+		"potion_red":
+			return Global.is_item_full("potion")
+		"potion_blue":
+			return Global.is_item_full("mana_potion")
 		"attack":
 			return player.attack_upgrades >= player.get_attack_upgrade_cap()
 		"defense":
@@ -299,6 +313,12 @@ func _craft(recipe: Dictionary) -> void:
 		"vine_to_herb":
 			Global.add_item("herb", 1)
 			_notice("草药 +1")
+		"potion_red":
+			Global.add_item("potion", 1)
+			_notice("初级生命药水 +1")
+		"potion_blue":
+			Global.add_item("mana_potion", 1)
+			_notice("初级法力药水 +1")
 		"attack":
 			var before := int(player.get_weapon_damage())
 			player.call("upgrade_attack")
