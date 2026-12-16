@@ -645,8 +645,9 @@ func _add_altar() -> void:
 func _add_waterfall() -> void:
 	var frames := SpriteFrames.new()
 	frames.set_animation_loop("default", true)
-	frames.set_animation_speed("default", 9.0)
-	for i in 3:
+	frames.set_animation_speed("default", 12.0)
+	var frame_count := maxi(int(WATERFALL.get_width() / 72.0), 1)
+	for i in frame_count:
 		var at := AtlasTexture.new()
 		at.atlas = WATERFALL
 		at.region = Rect2(i * 72, 0, 72, 156)
@@ -661,6 +662,36 @@ func _add_waterfall() -> void:
 	add_child(anim)
 	anim.play("default")
 	_glow(Vector2(820, 246), Vector2(1.0, 0.7), Color(0.62, 0.9, 0.94, 0.18))
+	_add_waterfall_spray()
+
+
+func _add_waterfall_spray() -> void:
+	var p := GPUParticles2D.new()
+	p.texture = GLOW_TEX
+	p.amount = 12
+	p.lifetime = 2.3
+	p.preprocess = 2.3
+	p.position = Vector2(820, 106)
+	p.local_coords = false
+	p.visibility_rect = Rect2(-700, -400, 1800, 1100)
+	p.z_index = 6
+	p.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	m.emission_box_extents = Vector3(24, 3, 1)
+	m.direction = Vector3(0, 1, 0)
+	m.spread = 5.0
+	m.initial_velocity_min = 48.0
+	m.initial_velocity_max = 62.0
+	m.gravity = Vector3(0, 10, 0)
+	m.scale_min = 0.025
+	m.scale_max = 0.05
+	m.color = Color(0.78, 0.94, 0.96, 0.5)
+	p.process_material = m
+	var cm := CanvasItemMaterial.new()
+	cm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	p.material = cm
+	add_child(p)
 
 
 func _add_trees() -> void:

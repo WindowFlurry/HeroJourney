@@ -28,15 +28,18 @@ const CLASS_FRAME_WALK_RIGHT_BASE := 4   # 4=左脚在前 5=过渡(并脚上浮)
 const CLASS_FRAME_WALK_LEFT_BASE := 7    # 7=左脚在前 8=过渡(并脚上浮) 9=右脚在前（右朝向镜像）
 const CLASS_FRAME_IDLE_BOB_RIGHT := 10   # 待机呼吸帧（参考原主角：脚不动，上半身下沉 1px）
 const CLASS_FRAME_IDLE_BOB_LEFT := 11
-const CLASS_FRAME_ATTACK2_RIGHT := 12    # 战士攻击第 2 帧：挥砍下劈 + 银白月牙
+const CLASS_FRAME_ATTACK2_RIGHT := 12    # 攻击第 2 帧：战士挥砍月牙 / 游侠松弦箭风 / 法师挥杖奥术弧
 const CLASS_FRAME_ATTACK2_LEFT := 13
-const CLASS_FRAME_ATTACK3_RIGHT := 14    # 战士攻击第 3 帧：收势平举长剑
+const CLASS_FRAME_ATTACK3_RIGHT := 14    # 攻击第 3 帧：三职业收势
 const CLASS_FRAME_ATTACK3_LEFT := 15
 const CLASS_FRAME_COUNT := 16
-const CLASS_ATTACK_POSE_TIME := 0.32
-const CLASS_ATTACK_RAISE_TIME := 0.12    # 战士第 1 帧举剑蓄力时长
-const CLASS_ATTACK_SLASH_END_TIME := 0.32  # 战士第 2 帧挥砍结束，之后切到第 3 帧收势
-const CLASS_ATTACK_WARRIOR_TIME := 0.40  # 战士三帧攻击总时长
+const CLASS_ATTACK_POSE_TIME := 0.32     # 无三帧时序配置时的兜底总时长
+# 三职业攻击三帧时序（秒）：pose2=切入第 2 帧，pose3=切入第 3 帧，total=攻击姿态总时长。
+const CLASS_ATTACK_TIMINGS := {
+	"warrior": {"pose2": 0.12, "pose3": 0.32, "total": 0.40},
+	"ranger": {"pose2": 0.10, "pose3": 0.26, "total": 0.34},
+	"mage": {"pose2": 0.16, "pose3": 0.38, "total": 0.48},
+}
 const CLASS_WALK_STEP_TIME := 0.20
 const CLASS_WALK_CYCLE := [0, 1, 2, 1]
 const CLASS_IDLE_BOB_TIME := 0.30
@@ -500,7 +503,8 @@ func _play_profession_attack_animation() -> void:
 		class_attack_pose_right = mouse_direction.x > 0.0
 	else:
 		class_attack_pose_right = class_facing_right
-	var attack_total := CLASS_ATTACK_WARRIOR_TIME if profession == "warrior" else CLASS_ATTACK_POSE_TIME
+	var timing: Dictionary = CLASS_ATTACK_TIMINGS.get(profession, {})
+	var attack_total := float(timing.get("total", CLASS_ATTACK_POSE_TIME))
 	class_attack_pose_timer = maxf(class_attack_pose_timer, attack_total)
 	class_attack_pose_total = class_attack_pose_timer
 	class_idle_timer = 0.0
@@ -1688,11 +1692,12 @@ func _update_class_model_frame() -> void:
 		return
 	var frame_index := CLASS_FRAME_STAND_RIGHT if class_facing_right else CLASS_FRAME_STAND_LEFT
 	if class_attack_pose_timer > 0.0:
-		if profession == "warrior":
+		var timing: Dictionary = CLASS_ATTACK_TIMINGS.get(profession, {})
+		if not timing.is_empty():
 			var elapsed := class_attack_pose_total - class_attack_pose_timer
-			if elapsed >= CLASS_ATTACK_SLASH_END_TIME:
+			if elapsed >= float(timing["pose3"]):
 				frame_index = CLASS_FRAME_ATTACK3_RIGHT if class_attack_pose_right else CLASS_FRAME_ATTACK3_LEFT
-			elif elapsed >= CLASS_ATTACK_RAISE_TIME:
+			elif elapsed >= float(timing["pose2"]):
 				frame_index = CLASS_FRAME_ATTACK2_RIGHT if class_attack_pose_right else CLASS_FRAME_ATTACK2_LEFT
 			else:
 				frame_index = CLASS_FRAME_ATTACK_RIGHT if class_attack_pose_right else CLASS_FRAME_ATTACK_LEFT

@@ -16,6 +16,11 @@ const MATERIAL_CACHES := [
 	{"pos": Vector2(500, 780), "flag": "bridge_crate_east", "label": "东侧补给"},
 ]
 const EAST_RECT := Rect2(560, 470, 760, 720)
+# Passage layout between the central forest and EastLand (shared with
+# scenes/visual/birch_visuals.gd so the coast visuals skip these land cells).
+# Water strips keep only two narrow land passages: rows 35-40 (north) and 63-68 (south).
+const EAST_CARVE_COLS := [35, 36, 37]
+const EAST_CARVE_ROWS := [29, 30, 31, 32, 33, 34, 41, 42, 43, 44, 60, 61, 62, 69, 70, 71, 72, 73]
 const EAST_TREE_SPOTS := [
 	Vector2(650, 545), Vector2(770, 520), Vector2(900, 525), Vector2(1040, 545),
 	Vector2(1180, 570), Vector2(1290, 650), Vector2(660, 870), Vector2(800, 900),
@@ -108,6 +113,15 @@ func _build_east_extension() -> void:
 	for y in range(start_cell.y, end_cell.y):
 		for x in range(start_cell.x, end_cell.x):
 			var cell := Vector2i(x, y)
+			if EAST_CARVE_COLS.has(x) and EAST_CARVE_ROWS.has(y):
+				# Keep these cells as water: they form the inlets that narrow
+				# the two passages into the eastern woodland.
+				for layer in layers.get_children():
+					if layer is TileMapLayer and layer != water:
+						(layer as TileMapLayer).erase_cell(cell)
+				if water != null:
+					water.set_cell(cell, 0, Vector2i(0, 0))
+				continue
 			if water != null:
 				water.erase_cell(cell)
 			cells.append(cell)
@@ -128,12 +142,13 @@ func _build_east_extension() -> void:
 		_add_sprite(STUMP if i % 2 == 0 else LOG, spot, 1.0, rng.randf() < 0.5)
 	for i in 10:
 		var detail := Vector2(rng.randf_range(600.0, 1280.0), rng.randf_range(520.0, 1160.0))
-		_add_sprite(FLOWER if i % 2 == 0 else FERN, detail, rng.randf_range(0.9, 1.1), rng.randf() < 0.5)
+		if _ground_free(detail):
+			_add_sprite(FLOWER if i % 2 == 0 else FERN, detail, rng.randf_range(0.9, 1.1), rng.randf() < 0.5)
 	for entry in EAST_ENEMY_SPOTS:
 		_spawn_east_enemy(entry)
 
 func _add_east_sign() -> void:
-	var pos := Vector2(600, 640)
+	var pos := Vector2(600, 616)
 	var sign_sprite := Sprite2D.new()
 	sign_sprite.texture = SIGN
 	sign_sprite.position = pos + Vector2(0, -15)

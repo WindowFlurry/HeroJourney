@@ -174,6 +174,25 @@ func _boundary_wall(parent: Node2D, pos: Vector2, size: Vector2) -> void:
 	parent.add_child(body)
 
 
+# Mirrors scenes/level/game.gd: EastLand is built in the parent's _ready, after
+# this visual layer runs. Cells in EAST_RECT become land (except carve water).
+const EAST_LAND_RECT := Rect2(560, 470, 760, 720)
+const EAST_CARVE_COLS := [35, 36, 37]
+const EAST_CARVE_ROWS := [29, 30, 31, 32, 33, 34, 41, 42, 43, 44, 60, 61, 62, 69, 70, 71, 72, 73]
+
+
+func _in_east_carve(cell: Vector2i) -> bool:
+	return EAST_CARVE_COLS.has(cell.x) and EAST_CARVE_ROWS.has(cell.y)
+
+
+func _east_future_land(cell: Vector2i, water: TileMapLayer) -> bool:
+	var start: Vector2i = water.local_to_map(EAST_LAND_RECT.position)
+	var end: Vector2i = water.local_to_map(EAST_LAND_RECT.position + EAST_LAND_RECT.size)
+	if cell.x < start.x or cell.x >= end.x or cell.y < start.y or cell.y >= end.y:
+		return false
+	return not _in_east_carve(cell)
+
+
 func _add_coast_edge_details() -> void:
 	if layers == null:
 		return
@@ -195,6 +214,8 @@ func _add_coast_edge_details() -> void:
 		if placed >= 260:
 			break
 		var cell: Vector2i = cells[i]
+		if _east_future_land(cell, water) or _in_east_carve(cell):
+			continue
 		var edge := false
 		for d in dirs:
 			if grass.get_cell_source_id(cell + d) != -1:
@@ -233,15 +254,20 @@ func _add_coast_bank() -> void:
 	rng.seed = 20261211
 	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 	var placed := 0
+	var bank_cells := {}
 	for layer in [grass, land, barren, seam]:
 		if layer == null:
 			continue
 		for cell in layer.get_used_cells():
 			if placed >= 2600:
 				break
+			if _in_east_carve(cell):
+				continue
 			for d in dirs:
 				var water_cell: Vector2i = cell + d
-				if water.get_cell_source_id(water_cell) == -1:
+				if _east_future_land(water_cell, water):
+					continue
+				if not _in_east_carve(water_cell) and water.get_cell_source_id(water_cell) == -1:
 					continue
 				var p: Vector2 = layer.to_global(layer.map_to_local(cell))
 				var tile := Sprite2D.new()
@@ -251,6 +277,7 @@ func _add_coast_bank() -> void:
 				tile.z_index = 1
 				tile.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 				bank.add_child(tile)
+				bank_cells[cell] = true
 				if rng.randf() < 0.55:
 					var foam := Sprite2D.new()
 					foam.texture = GLOW_TEX
@@ -262,6 +289,83 @@ func _add_coast_bank() -> void:
 					bank.add_child(foam)
 				placed += 1
 				break
+	# EastLand is created later by game.gd; still give the carved water inlets
+	# a bank border on their eastern/southern land side.
+	var start: Vector2i = water.local_to_map(EAST_LAND_RECT.position)
+	var end: Vector2i = water.local_to_map(EAST_LAND_RECT.position + EAST_LAND_RECT.size)
+	var east_bank := {}
+	for y in range(start.y, end.y):
+		for x in range(start.x, end.x):
+			var c := Vector2i(x, y)
+			if _in_east_carve(c) or bank_cells.has(c):
+				continue
+			for d in dirs:
+				var nc: Vector2i = c + d
+				if _in_east_carve(nc):
+					east_bank[c] = nc
+					break
+	for c in east_bank.keys():
+		var p: Vector2 = water.to_global(water.map_to_local(c))
+		var tile := Sprite2D.new()
+		tile.texture = COAST_BANK
+		tile.centered = true
+		tile.position = p
+		tile.z_index = 1
+		tile.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		bank.add_child(tile)
+		bank_cells[c] = true
+		if rng.randf() < 0.55:
+			var foam := Sprite2D.new()
+			foam.texture = GLOW_TEX
+			foam.centered = true
+			foam.position = water.to_global(water.map_to_local(east_bank[c]))
+			foam.scale = Vector2(0.45, 0.45)
+			foam.modulate = Color(0.68, 0.92, 0.96, 0.26)
+			foam.z_index = 1
+			bank.add_child(foam)
+	_add_coast_bank_walls(bank, bank_cells, water)
+
+
+func _add_coast_bank_walls(bank: Node2D, cells: Dictionary, grid: TileMapLayer) -> void:
+	# Boundary bank tiles are solid: the player stops at the inner edge of the
+	# brown border instead of standing inside/under boundary blocks.
+	if cells.is_empty():
+		return
+	var rows := {}
+	for cell in cells.keys():
+		var c: Vector2i = cell
+		if not rows.has(c.y):
+			rows[c.y] = []
+		rows[c.y].append(c.x)
+	var body := StaticBody2D.new()
+	body.name = "CoastBankWalls"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	bank.add_child(body)
+	var cell_w: float = grid.tile_set.tile_size.x
+	for y in rows.keys():
+		var xs: Array = rows[y]
+		xs.sort()
+		var start: int = xs[0]
+		var prev: int = xs[0]
+		var idx := 1
+		while idx <= xs.size():
+			var cur: int = xs[idx] if idx < xs.size() else prev + 2
+			if cur == prev + 1:
+				prev = cur
+				idx += 1
+				continue
+			var count := prev - start + 1
+			var first_center: Vector2 = grid.to_global(grid.map_to_local(Vector2i(start, y)))
+			var shape := CollisionShape2D.new()
+			var rect := RectangleShape2D.new()
+			rect.size = Vector2(count * cell_w, cell_w)
+			shape.shape = rect
+			shape.position = first_center + Vector2((count - 1) * cell_w * 0.5, 0.0)
+			body.add_child(shape)
+			start = cur
+			prev = cur
+			idx += 1
 
 
 func _add_spawn_ground() -> void:
