@@ -634,15 +634,18 @@ def warrior_attack_raise_right() -> Canvas:
 
 
 def draw_slash_crescent(c: Canvas):
-    """大幅银白月牙斩击轨迹（第 2 帧）：自左上方绕过身侧扫向底部与右前方。"""
-    cx, cy = 25.0, 25.0
-    r_mid = 19.8
-    a_start, a_end = 142.0, 24.0   # 角度递减：左下前 -> 底 -> 右下前（不绕到身后）
-    steps = int(abs(a_start - a_end) * 1.8) + 1
+    """身前竖向银白月牙斩击轨迹（第 2 帧）：圆心在角色胸口附近，弧段只落在身体前方（右侧），
+    自头顶前方扫向剑尖；左朝向由 build_sheet 精确镜像。"""
+    cx, cy = 24.0, 26.5
+    r_mid = 17.5
+    a_start, a_end = -62.0, 40.0   # 上端在头顶前方 -> 弧腹在正前方 -> 下端收向剑尖
+    max_thick = 4.4
+    steps = int(abs(a_start - a_end) * 1.9) + 1
     for k in range(steps):
         t = k / (steps - 1)
         a = math.radians(a_start + (a_end - a_start) * t)
-        thick = 1.0 + 3.9 * (math.sin(math.pi * t) ** 0.9)
+        taper = math.sin(math.pi * min(1.0, t ** 0.85)) ** 0.85
+        thick = 0.8 + (max_thick - 0.8) * taper
         n = int(round(thick * 2)) + 1
         for j in range(n + 1):
             off = -thick / 2 + thick * j / n
@@ -652,10 +655,10 @@ def draw_slash_crescent(c: Canvas):
             if not (0 <= x < FRAME and 0 <= y < FRAME):
                 continue
             rel = off / max(thick / 2, 0.01)   # -1 内缘 .. +1 外缘
-            if rel < -0.6:
+            if rel < -0.55:
                 ch = "Y"
             elif rel < 0.35:
-                ch = "Y" if thick > 2.0 else "y"
+                ch = "Y" if thick > 2.2 else "y"
             elif rel < 0.72:
                 ch = "y"
             else:
