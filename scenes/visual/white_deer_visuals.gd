@@ -3,6 +3,8 @@ extends Node2D
 # 白鹿镇视觉层：只负责画面，不改碰撞、四向出口、米拉/码头交互和存档。
 
 const GROUND := preload("res://scenes/visual/assets/white_deer/white_deer_ground.png")
+const DOCK_WATER_MASK := preload("res://scenes/visual/assets/white_deer/dock_water_mask.png")
+const WATER_SHADER := preload("res://scenes/visual/shaders/water.gdshader")
 const LIGHT_TEX := preload("res://graphics/camp/light_radial.png")
 const GLOW_TEX := preload("res://graphics/fx/glow_white.png")
 const FOG_TEX := preload("res://graphics/fx/fog_particle_light.png")
@@ -15,6 +17,7 @@ var run_once := false
 func _ready() -> void:
 	_hide_legacy()
 	_add_ground()
+	_add_dock_water()
 	_add_lights()
 	_add_atmosphere()
 	_add_nameplates()
@@ -74,6 +77,53 @@ func _add_ground() -> void:
 	ground.z_index = -20
 	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(ground)
+
+
+func _add_dock_water() -> void:
+	# Animated surface over the baked dock pool; the mask keeps pier, boat
+	# and shoreline foam from the ground image untouched.
+	var water := Sprite2D.new()
+	water.name = "DockWater"
+	water.texture = DOCK_WATER_MASK
+	water.centered = false
+	water.position = Vector2(744, 424)
+	water.z_index = -19
+	water.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var mat := ShaderMaterial.new()
+	mat.shader = WATER_SHADER
+	mat.set_shader_parameter("shimmer", 0.6)
+	water.material = mat
+	add_child(water)
+
+	var glints := GPUParticles2D.new()
+	glints.texture = GLOW_TEX
+	glints.amount = 10
+	glints.lifetime = 3.2
+	glints.preprocess = 3.2
+	glints.position = Vector2(855, 500)
+	glints.local_coords = false
+	glints.visibility_rect = Rect2(-800, -500, 1800, 1100)
+	glints.z_index = 7
+	glints.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	m.emission_box_extents = Vector3(88, 42, 1)
+	m.direction = Vector3(0, -1, 0)
+	m.spread = 90.0
+	m.initial_velocity_min = 0.1
+	m.initial_velocity_max = 0.5
+	m.gravity = Vector3.ZERO
+	m.scale_min = 0.03
+	m.scale_max = 0.07
+	m.color = Color(0.66, 0.92, 0.92, 0.42)
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = _fade(Color(0.66, 0.92, 0.92, 0.42))
+	m.color_ramp = ramp
+	glints.process_material = m
+	var cm := CanvasItemMaterial.new()
+	cm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	glints.material = cm
+	add_child(glints)
 
 
 func _add_lights() -> void:

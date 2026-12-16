@@ -1138,6 +1138,7 @@ position = Vector2(60, 800)
 position = Vector2(420, 900)
 
 [node name="Player" parent="Objects" unique_id=1178822824 instance=ExtResource("1_e6yxx")]
+z_index = 10
 position = Vector2(88, -80)
 
 [node name="NorthTree1" parent="Objects" instance=ExtResource("5_qrcxb")]

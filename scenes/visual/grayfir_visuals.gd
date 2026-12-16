@@ -46,7 +46,6 @@ const LANTERN := preload("res://graphics/coast/lantern_post.png")
 const CHEST := preload("res://graphics/coast/chest.png")
 const BANNER := preload("res://graphics/monastery/banner.png")
 const PUMPKIN := preload("res://graphics/plants/pumpkin.png")
-const PLAYER_SHEET := preload("res://graphics/characters/player_animations.png")
 const CAMPFIRE := preload("res://graphics/camp/campfire.png")
 
 const LIGHT_TEX := preload("res://graphics/camp/light_radial.png")
@@ -78,7 +77,6 @@ func _ready() -> void:
 	_add_orchards()
 	_add_props()
 	_add_plaza()
-	_add_villagers()
 	_add_gates()
 	_replace_dummy(world)
 	_replace_chest(world)
@@ -285,32 +283,6 @@ func _add_plaza() -> void:
 	_place_texture(LANTERN, Vector2(520, 290), Vector2(8, 48), 5)
 	_place_texture(LANTERN, Vector2(672, 290), Vector2(8, 48), 5)
 	_place_texture(LANTERN, Vector2(246, 306), Vector2(8, 48), 5)
-
-
-func _add_villagers() -> void:
-	for data in [
-		[686.0, 342.0, 0, Color(0.72, 0.80, 0.92)],
-		[626.0, 386.0, 2, Color(0.76, 0.86, 0.72)],
-		[462.0, 340.0, 2, Color(0.88, 0.78, 0.76)],
-	]:
-		_villager(Vector2(data[0], data[1]), int(data[2]), data[3])
-
-
-func _villager(pos: Vector2, frame: int, tint: Color) -> void:
-	_soft_shadow(pos, Vector2(1.0, 0.34), 0.28)
-	var at := AtlasTexture.new()
-	at.atlas = PLAYER_SHEET
-	at.region = Rect2(frame * 48, 0, 48, 48)
-	var s := Sprite2D.new()
-	s.texture = at
-	s.centered = false
-	s.offset = Vector2(-24, -32)
-	s.position = pos
-	s.scale = Vector2(0.75, 0.75)
-	s.modulate = tint
-	s.z_index = 9
-	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(s)
 
 
 func _add_gates() -> void:

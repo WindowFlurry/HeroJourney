@@ -48,6 +48,7 @@ RANGER = {
     "M": "#d4d8db", "N": "#949a9f", "X": "#5e6469",                                  # metal
     "Y": "#e7e0ca",                                                                   # string
     "A": "#bd8d56", "a": "#8c6038",                                                   # arrow shaft
+    "W": "#fbf6df", "Z": "#d3e3a6",                                                   # wind slash (箭风)
 }
 
 MAGE = {
@@ -63,6 +64,7 @@ MAGE = {
     "r": "#3c2b60", "R": "#2a1f47",                                                  # robe lining
     "0": "#ffffff", "1": "#d6ecff", "2": "#7fc4ff", "3": "#3f72e4", "4": "#2c37a4",
     "5": "#6b3fc6", "6": "#b96cf0", "x": "#e8d4ff", "7": "#f7d2ff",                 # orb / rings
+    "8": "#e9f3ff", "9": "#9fd8ff",                                                  # arcane blast highlight
 }
 
 PALETTES = {"warrior": WARRIOR, "ranger": RANGER, "mage": MAGE}
@@ -944,71 +946,229 @@ def ranger_walk_legs(c: Canvas, phase: int):
         c.put(40, 25, "KnnnnnK")
 
 
-def ranger_attack_right() -> Canvas:
-    c = Canvas()
-    # ---------------- billowing cape (behind, flying left) ----------------
-    for y, x, s in [
-        (26, 16, "KggHHhK"),
-        (27, 13, "KggHHHhhK"),
-        (28, 11, "KgggHHHHhhK"),
-        (29, 10, "KgggHHHHhhhK"),
-        (30, 10, "KggHHHHhhTthK"),
-        (31, 10, "KggHHHhhTttThK"),
-        (32, 10, "KggHHhhTtTTthK"),
-        (33, 11, "KggHhhTtTTuhK"),
-        (34, 12, "KggHhTtTTuhK"),
-        (35, 13, "KggHTtTuhK"),
-        (36, 14, "KgHTtuhK"),
-        (37, 15, "KHTuK"),
-    ]:
+# ============================================================================
+# RANGER 攻击三帧
+# ============================================================================
+def _pixel_line(c: Canvas, x0: int, y0: int, x1: int, y1: int, ch: str):
+    n = max(abs(x1 - x0), abs(y1 - y0), 1)
+    for i in range(n + 1):
+        x = int(round(x0 + (x1 - x0) * i / n))
+        y = int(round(y0 + (y1 - y0) * i / n))
+        c.px(x, y, ch)
+
+
+def _ranger_attack_cape(c, frame: int):
+    if frame == 2:
+        spans = [
+            (26, 17, "KggHHhK"), (27, 13, "KggHHHhhK"), (28, 11, "KgggHHHHhhK"),
+            (29, 9, "KgggHHHHhhhK"), (30, 9, "KggHHHHhhTthK"), (31, 9, "KggHHHhhTttThK"),
+            (32, 9, "KggHHhhTtTTthK"), (33, 10, "KggHhhTtTTuhK"), (34, 11, "KggHhTtTTuhK"),
+            (35, 12, "KggHTtTuhK"), (36, 13, "KgHTtuhK"), (37, 14, "KHTuK"),
+        ]
+    elif frame == 1:
+        spans = [
+            (27, 15, "KggHh"), (28, 13, "KgggHh"), (29, 12, "KggHHh"), (30, 11, "KggHHhT"),
+            (31, 11, "KggHHhTt"), (32, 11, "KggHhTtT"), (33, 11, "KggHhTtT"), (34, 12, "KggHhTt"),
+            (35, 12, "KggHTu"), (36, 13, "KgHtu"), (37, 14, "KHt"),
+        ]
+    else:
+        spans = [
+            (28, 15, "KggHh"), (29, 13, "KgggHh"), (30, 12, "KggHHh"), (31, 12, "KggHHhT"),
+            (32, 12, "KggHhTt"), (33, 12, "KggHhTtT"), (34, 13, "KggHhTt"), (35, 13, "KggHTu"),
+            (36, 14, "KgHtu"), (37, 15, "KHu"),
+        ]
+    for y, x, s in spans:
         c.put(y, x, s)
+
+
+def _ranger_attack_legs(c, frame: int):
+    if frame == 2:      # 放箭瞬间：箭步前压
+        rows = [
+            (35, 15, "KPPpK"), (35, 29, "KPPpK"), (36, 14, "KPPpK"), (36, 29, "KPPpK"),
+            (37, 14, "KBbbK"), (37, 29, "KBbbK"), (38, 14, "KBbbbK"), (38, 29, "KBbbbK"),
+            (39, 14, "KbbbbK"), (39, 29, "KbbbbK"), (40, 14, "KnnnnK"), (40, 29, "KnnnnK"),
+        ]
+    elif frame == 1:    # 拉弓：稳立弓步
+        rows = [
+            (35, 17, "KPPpK"), (35, 27, "KPPpK"), (36, 16, "KPPpK"), (36, 27, "KPPpK"),
+            (37, 16, "KBbbK"), (37, 27, "KBbbK"), (38, 16, "KBbbbK"), (38, 27, "KBbbbK"),
+            (39, 16, "KbbbbK"), (39, 27, "KbbbbK"), (40, 16, "KnnnnK"), (40, 27, "KnnnnK"),
+        ]
+    else:               # 收势：回收站距
+        rows = [
+            (35, 19, "KPPpK"), (35, 26, "KPPpK"), (36, 18, "KPPpK"), (36, 26, "KPPpK"),
+            (37, 18, "KBbbK"), (37, 26, "KBbbK"), (38, 18, "KBbbbK"), (38, 26, "KBbbbK"),
+            (39, 18, "KbbbbK"), (39, 26, "KbbbbK"), (40, 18, "KnnnnK"), (40, 26, "KnnnnK"),
+        ]
+    for y, x, s in rows:
+        c.put(y, x, s)
+
+
+def _ranger_bow_release(c):
+    """松弦后的弓：同轮廓，弓弦绷直。"""
+    limb = [
+        (34, 15), (34, 16), (35, 17), (35, 18), (36, 19), (36, 20), (36, 21),
+        (36, 22), (35, 23), (35, 24), (35, 25), (34, 26), (34, 27), (33, 28),
+        (33, 29), (33, 30), (33, 31), (32, 32), (32, 33), (31, 34), (31, 35),
+    ]
+    c.px(33, 14, "K"); c.px(34, 14, "w"); c.px(35, 15, "K")
+    c.px(30, 35, "K"); c.px(31, 36, "K"); c.px(30, 36, "K")
+    for i, (x, y) in enumerate(limb):
+        c.px(x, y, "w" if i < 6 else "o")
+        c.px(x + 1, y, "q")
+    for y, ch in [(27, "N"), (28, "M"), (29, "N")]:
+        c.px(33, y, ch)
+    _pixel_line(c, 34, 16, 31, 35, "Y")
+
+
+def _draw_wind_crescent(c, cx=26.5, cy=26.0, r_mid=13.5,
+                        a0=-46.0, a1=46.0, thick_max=3.2):
+    """身前浅绿箭风弧：整体位于角色右侧前方，不落到脚下。"""
+    steps = int(abs(a1 - a0) * 2.0) + 1
+    for k in range(steps):
+        t = k / (steps - 1)
+        a = math.radians(a0 + (a1 - a0) * t)
+        taper = math.sin(math.pi * t) ** 0.8
+        thick = 0.7 + (thick_max - 0.7) * taper
+        n = int(round(thick * 2)) + 1
+        for j in range(n + 1):
+            off = -thick / 2 + thick * j / n
+            r = r_mid + off
+            x = int(round(cx + math.cos(a) * r))
+            y = int(round(cy + math.sin(a) * r))
+            if not (0 <= x < FRAME and 0 <= y < FRAME):
+                continue
+            rel = off / max(thick / 2, 0.01)
+            if rel < -0.45:
+                ch = "W"
+            elif rel < 0.25:
+                ch = "Z" if thick > 1.6 else "W"
+            else:
+                ch = "V"
+            c.px(x, y, ch)
+
+
+def _draw_arrow_flying(c, x0, x1, y):
+    for x in range(x0, x1):
+        c.px(x, y, "A")
+        if y + 1 < FRAME:
+            c.px(x, y + 1, "a")
+    c.put(y - 2, x0, "KVv")
+    c.put(y - 1, x0 - 1, "KfVv")
+    c.put(y + 1, x0, "Kff")
+    c.put(y + 2, x0, "Kv")
+    c.px(x1 + 1, y - 1, "K")
+    c.put(y, x1, "NMMX")
+    c.put(y + 1, x1, "NK")
+    c.px(x1 - 1, y - 1, "M")
+    c.px(x1 - 1, y + 2, "K")
+
+
+def ranger_attack1_aim_right():
+    """第 1 帧：拉弓瞄准 — 满弦搭箭，箭尖微光。"""
+    c = Canvas()
+    _ranger_attack_cape(c, 1)
     ranger_quiver(c)
-    # ---------------- legs (wide archer stance) ----------------
-    c.put(35, 18, "KPPpK")
-    c.put(35, 27, "KPPpK")
-    c.put(36, 17, "KPPpK")
-    c.put(36, 27, "KPPpK")
-    c.put(37, 16, "KBbbK")
-    c.put(37, 27, "KBbbK")
-    c.put(38, 16, "KBbbbK")
-    c.put(38, 27, "KBbbbK")
-    c.put(39, 16, "KbbbbK")
-    c.put(39, 27, "KbbbbK")
-    c.put(40, 16, "KnnnnK")
-    c.put(40, 27, "KnnnnK")
+    _ranger_attack_legs(c, 1)
     ranger_torso(c)
     ranger_mantle(c)
-    # ---------------- hood + face ----------------
     ranger_head(c)
-    # ---------------- bow + string (drawn V) ----------------
     draw_ranger_bow_attack(c)
-    # ---------------- arms (sleeves / bracers) ----------------
-    # draw arm (pulling the string back across the chest)
+    # 拉弦手臂（袖子斜收至弦上）
     c.put(26, 21, "KcCl")
     c.put(27, 21, "KcLl")
     c.put(28, 21, "KlmK")
-    # front arm (extended right to the bow grip)
+    c.put(27, 25, "KcCK")
+    c.put(28, 24, "KcCCK")
+    # 前伸持弓手臂
     c.put(27, 29, "KcC")
     c.put(28, 28, "KcCCK")
     c.put(29, 30, "KLlK")
-    # ---------------- arrow (nocked, pointing right, over the sleeve) ----------------
-    c.put(27, 27, "AAAAAAAAAAAA")     # shaft x27..38 at y=27
-    c.put(25, 27, "KVv")              # fletching above the shaft
+    # 搭箭（箭羽 + 箭杆 + 钢箭簇）
+    c.put(25, 27, "KVv")
     c.put(26, 27, "fVv")
-    # arrowhead
+    c.put(27, 27, "AAAAAAAAAAAA")
     c.put(26, 39, "K")
     c.put(27, 39, "NMMX")
     c.put(28, 39, "NK")
-    # ---------------- gloves over string / grip ----------------
-    # draw hand
+    # 手套
     c.put(26, 25, "Klm")
     c.put(27, 25, "KBn")
     c.put(28, 25, "Knn")
-    # bow hand
     c.put(26, 32, "KLl")
     c.put(27, 32, "KBn")
     c.put(28, 32, "Knn")
+    # 蓄力微光（箭簇前端）
+    c.px(42, 26, "W"); c.px(43, 27, "W"); c.px(42, 28, "W")
+    c.px(41, 25, "Z"); c.px(41, 29, "Z")
     return c
+
+
+def ranger_attack2_release_right():
+    """第 2 帧：松弦放箭 — 弓弦绷直、箭矢离弦，身前箭风弧扫出。"""
+    c = Canvas()
+    _ranger_attack_cape(c, 2)
+    ranger_quiver(c)
+    _ranger_attack_legs(c, 2)
+    ranger_torso(c)
+    ranger_mantle(c)
+    ranger_head(c)
+    _ranger_bow_release(c)
+    # 前伸持弓手臂
+    c.put(27, 29, "KcC")
+    c.put(28, 28, "KcCCK")
+    c.put(29, 30, "KLlK")
+    c.put(26, 32, "KLl")
+    c.put(27, 32, "KBn")
+    c.put(28, 32, "Knn")
+    # 松弦后的回弹手臂（肘后收、手掌张开）
+    c.put(26, 20, "KcCl")
+    c.put(27, 19, "KcCLl")
+    c.put(28, 19, "KlmK")
+    c.put(25, 22, "KcCK")
+    c.put(26, 23, "KcmK")
+    c.put(24, 23, "KlmK")
+    c.put(23, 24, "KnK")
+    # 放弦火花 + 身前箭风
+    c.px(31, 25, "W"); c.px(32, 24, "W"); c.px(32, 30, "Z"); c.px(31, 31, "W")
+    _draw_wind_crescent(c)
+    # 离弦箭矢（箭在风弧前方）
+    _draw_arrow_flying(c, 37, 43, 25)
+    # 前方速度线
+    c.px(45, 22, "Z"); c.px(46, 22, "W")
+    c.px(44, 29, "V"); c.px(45, 29, "Z"); c.px(46, 29, "W")
+    return c
+
+
+def ranger_attack3_recover_right():
+    """第 3 帧：收弓余势 — 弓收回身侧，箭风残痕在身前消散。"""
+    c = Canvas()
+    _ranger_attack_cape(c, 3)
+    ranger_quiver(c)
+    _ranger_attack_legs(c, 3)
+    ranger_torso(c)
+    ranger_mantle(c)
+    ranger_head(c)
+    draw_ranger_bow_stand(c)
+    c.put(28, 27, "KcCK")
+    c.put(29, 28, "KcCCK")
+    c.put(30, 29, "KLllK")
+    c.put(31, 30, "KLllK")
+    c.put(31, 33, "KLl")
+    c.put(32, 33, "Klm")
+    c.put(33, 33, "Kmm")
+    c.put(27, 30, "KcCK")
+    c.put(28, 31, "KcCK")
+    c.put(29, 32, "Klm")
+    # 身前消散的箭风残痕（两条短风痕 + 余光）
+    c.px(40, 21, "V"); c.px(41, 21, "Z"); c.px(42, 21, "W"); c.px(43, 22, "Z")
+    c.px(39, 29, "V"); c.px(40, 29, "Z"); c.px(41, 30, "W")
+    c.px(45, 25, "W"); c.px(44, 26, "Z")
+    return c
+
+def ranger_attack_right() -> Canvas:
+    # 兼容旧调用：返回第 1 帧（拉弓瞄准）。
+    return ranger_attack1_aim_right()
 
 
 def draw_ranger_bow_attack(c: Canvas):
@@ -1292,60 +1452,206 @@ def draw_mage_staff_stand(c: Canvas):
         c.px(x, y, ch)
 
 
-def mage_attack_right() -> Canvas:
-    c = Canvas()
-    # ---------------- magic circle (behind staff and orb) ----------------
-    draw_magic_circle(c, 41.0, 25.0)
-    # ---------------- purple scarf tails (flying left) ----------------
-    for x, y, ch in [(20, 26, "p"), (19, 27, "P"), (18, 27, "p"), (17, 28, "P"), (16, 28, "p"),
-                     (15, 29, "P"), (14, 29, "p"), (13, 30, "P"),
-                     (18, 29, "q"), (17, 29, "p"), (16, 30, "q"), (15, 30, "p"),
-                     (14, 31, "q"), (13, 31, "p"), (18, 30, "Q")]:
-        c.px(x, y, ch)
-    draw_mage_star(c, 11, 29, big=True)
-    draw_mage_star(c, 12, 32, big=False)
-    # ---------------- flying robe back (behind, left) ----------------
-    for y, x, s in [
-        (28, 17, "Kbbm"),
-        (29, 15, "Kbbmm"),
-        (30, 13, "Kbbmmr"),
-        (31, 12, "KbbmmrR"),
-        (32, 11, "KbbmmrRr"),
-        (33, 10, "KbbmmrRR"),
-        (34, 10, "KbbmmrRr"),
-        (35, 10, "Kbbmmrr"),
-        (36, 11, "Kbbmrr"),
-        (37, 12, "KbbmK"),
-        (38, 13, "KrK"),
-    ]:
+# ============================================================================
+# MAGE 攻击三帧
+# ============================================================================
+def _mage_attack_legs(c, frame: int):
+    if frame == 2:      # 放法瞬间：扎马步
+        c.put(37, 17, "KnnK"); c.put(37, 27, "KnnK")
+        c.put(38, 17, "KnnnK"); c.put(38, 26, "KnnnK")
+        c.put(39, 16, "KoooK"); c.put(39, 27, "KoooK")
+    elif frame == 1:    # 聚能：略宽站姿
+        c.put(39, 20, "KnnnK"); c.put(39, 26, "KnnnK")
+        c.put(40, 20, "KoooK"); c.put(40, 26, "KoooK")
+    else:
+        mage_shoes(c, 0)
+
+
+def _mage_attack_robe_back(c, frame: int):
+    if frame == 2:
+        rows = [
+            (28, 17, "Kbbm"), (29, 15, "Kbbmm"), (30, 13, "Kbbmmr"), (31, 12, "KbbmmrR"),
+            (32, 11, "KbbmmrRr"), (33, 10, "KbbmmrRR"), (34, 10, "KbbmmrRr"),
+            (35, 10, "Kbbmmrr"), (36, 11, "Kbbmrr"), (37, 12, "KbbmK"), (38, 13, "KrK"),
+        ]
+    elif frame == 1:
+        rows = [
+            (31, 15, "Kbbm"), (32, 13, "Kbbmm"), (33, 12, "Kbbmmr"), (34, 12, "KbbmmrR"),
+            (35, 12, "KbbmmrRr"), (36, 13, "Kbbmmr"), (37, 14, "KbbmK"), (38, 15, "KrK"),
+        ]
+    else:
+        rows = [
+            (33, 16, "KrrR"), (34, 15, "KrRRr"), (35, 14, "KrRRr"),
+            (36, 13, "KRRrr"), (37, 13, "KrRrK"), (38, 14, "KRK"),
+        ]
+    for y, x, s in rows:
         c.put(y, x, s)
-    # ---------------- pants behind robe + shoes (wide stance) ----------------
-    c.put(37, 17, "KnnK")
-    c.put(37, 27, "KnnK")
-    c.put(38, 17, "KnnnK")
-    c.put(38, 26, "KnnnK")
-    c.put(39, 16, "KoooK")
-    c.put(39, 27, "KoooK")
-    # ---------------- robe ----------------
+
+
+def _mage_attack_scarf(c, frame: int):
+    if frame == 2:
+        pts = [(20, 26, "p"), (19, 27, "P"), (18, 27, "p"), (17, 28, "P"), (16, 28, "p"),
+               (15, 29, "P"), (14, 29, "p"), (13, 30, "P"),
+               (18, 29, "q"), (17, 29, "p"), (16, 30, "q"), (15, 30, "p"),
+               (14, 31, "q"), (13, 31, "p"), (18, 30, "Q")]
+        for x, y, ch in pts:
+            c.px(x, y, ch)
+        draw_mage_star(c, 11, 29, big=True)
+        draw_mage_star(c, 12, 32, big=False)
+    elif frame == 1:
+        pts = [(20, 27, "p"), (19, 28, "P"), (18, 28, "p"), (17, 29, "P"), (16, 29, "p"),
+               (15, 30, "P"), (14, 30, "p"), (13, 31, "p"),
+               (18, 30, "q"), (17, 30, "q"), (16, 31, "p"), (15, 31, "q"), (14, 31, "q"), (18, 31, "Q")]
+        for x, y, ch in pts:
+            c.px(x, y, ch)
+        draw_mage_star(c, 12, 31, big=True)
+    else:
+        mage_scarf_tails(c)
+
+
+def _draw_staff_raised(c, orb_x=40, orb_y=16):
+    """斜举过顶的法杖：杖尾在左下，金杖首+宝珠在右上。"""
+    pts = [(26, 38), (27, 37), (28, 36), (29, 34), (30, 33), (31, 31),
+           (32, 30), (33, 28), (34, 27), (35, 25), (36, 24)]
+    for i, (x, y) in enumerate(pts):
+        c.px(x - 1, y, "K")
+        c.px(x, y, "W" if i % 2 == 0 else "O")
+        c.px(x + 1, y, "X")
+    c.px(25, 38, "K"); c.px(26, 39, "K"); c.px(27, 39, "K")
+    head = [
+        (36, 23, "u"), (37, 23, "g"), (36, 22, "g"), (37, 22, "Y"), (38, 22, "g"),
+        (35, 22, "u"), (35, 21, "g"), (36, 21, "Y"), (37, 21, "G"), (38, 21, "g"),
+        (36, 20, "g"), (37, 20, "Y"), (38, 20, "g"), (39, 20, "u"),
+        (39, 21, "Y"), (40, 21, "G"), (39, 22, "g"), (38, 23, "u"),
+        (37, 24, "g"), (36, 24, "u"), (38, 19, "u"), (39, 19, "g"),
+    ]
+    for x, y, ch in head:
+        c.px(x, y, ch)
+    draw_orb(c, orb_x, orb_y, 2.5)
+    prongs = [(39, 11, "g"), (39, 12, "Y"), (40, 12, "G"), (42, 13, "Y"), (43, 14, "g"),
+              (42, 18, "g"), (41, 19, "Y"), (39, 19, "g"), (38, 15, "Y"), (38, 14, "g"),
+              (40, 10, "G"), (41, 11, "g"), (43, 16, "u"), (38, 17, "g")]
+    for x, y, ch in prongs:
+        c.px(x, y, ch)
+
+
+def _draw_charge_ring(c, cx, cy, r=4.6):
+    """聚能环：收束的金/紫光环 + 回聚星点。"""
+    steps = int(math.tau * r * 1.3) + 1
+    for k in range(steps):
+        a = math.tau * k / steps
+        if k % 9 in (0, 1, 2):
+            continue
+        x = int(round(cx + math.cos(a) * r))
+        y = int(round(cy + math.sin(a) * r))
+        if 0 <= x < FRAME and 0 <= y < FRAME and c.g[y][x] == ".":
+            c.px(x, y, "x" if k % 3 else "Y")
+    draw_mage_star(c, cx + 5, cy + 5, big=False)
+    draw_mage_star(c, cx - 4, cy + 6, big=False)
+    c.px(cx, cy - 6, "8"); c.px(cx - 6, cy, "8")
+
+
+def _draw_burst_arcs(c, cx=30.0, cy=26.0):
+    """身前奥术冲击弧：外层金弧 + 内层紫弧，位于角色右侧前方。"""
+    for r, col_a, col_b, a0, a1, thick in [
+        (14.0, "Y", "g", -50.0, 50.0, 2.6),
+        (11.4, "x", "p", -44.0, 44.0, 2.0),
+    ]:
+        steps = int(abs(a1 - a0) * 2.0) + 1
+        for k in range(steps):
+            t = k / (steps - 1)
+            a = math.radians(a0 + (a1 - a0) * t)
+            taper = math.sin(math.pi * t) ** 0.75
+            th = 0.6 + (thick - 0.6) * taper
+            n = int(round(th * 2)) + 1
+            for j in range(n + 1):
+                off = -th / 2 + th * j / n
+                r2 = r + off
+                x = int(round(cx + math.cos(a) * r2))
+                y = int(round(cy + math.sin(a) * r2))
+                if not (0 <= x < FRAME and 0 <= y < FRAME):
+                    continue
+                rel = off / max(th / 2, 0.01)
+                c.px(x, y, col_a if rel < 0.1 else col_b)
+
+
+def mage_attack1_charge_right():
+    """第 1 帧：举杖聚能 — 法杖斜举过顶，宝珠收束光环。"""
+    c = Canvas()
+    _mage_attack_scarf(c, 1)
+    _mage_attack_robe_back(c, 1)
+    _mage_attack_legs(c, 1)
     mage_robe(c)
-    # override hem for wider stance: keep shoes visible at x16..20 and 27..31
-    c.put(38, 17, "KnnnK")
-    c.put(38, 26, "KnnnK")
-    c.put(39, 16, "KoooK")
-    c.put(39, 27, "KoooK")
-    # ---------------- cowl + head ----------------
+    c.put(39, 20, "KnnnK"); c.put(39, 26, "KnnnK")
+    c.put(40, 20, "KoooK"); c.put(40, 26, "KoooK")
     mage_cowl(c)
     mage_head(c)
-    # ---------------- extended front arm + wide cuff ----------------
+    # 抬起的袖子：肩 -> 手腕
+    c.put(27, 28, "KcCK")
+    c.put(28, 27, "KcCCK")
+    c.put(29, 26, "KcCCK")
+    c.put(30, 27, "KpPYqK")
+    _draw_staff_raised(c, 40, 16)
+    c.put(28, 32, "KSS")
+    c.put(29, 32, "KSs")
+    c.put(29, 33, "KSs")
+    _draw_charge_ring(c, 40, 16, 4.6)
+    return c
+
+
+def mage_attack2_blast_right():
+    """第 2 帧：挥杖冲击 — 法杖前指，身前金紫奥术弧爆发。"""
+    c = Canvas()
+    _mage_attack_scarf(c, 2)
+    _mage_attack_robe_back(c, 2)
+    _mage_attack_legs(c, 2)
+    mage_robe(c)
+    c.put(37, 17, "KnnK"); c.put(37, 27, "KnnK")
+    c.put(38, 17, "KnnnK"); c.put(38, 26, "KnnnK")
+    c.put(39, 16, "KoooK"); c.put(39, 27, "KoooK")
+    mage_cowl(c)
+    mage_head(c)
+    # 前伸袖子
     c.put(27, 28, "KcCCK")
     c.put(28, 29, "KcCCCK")
     c.put(29, 30, "KpPPYK")
     c.put(30, 31, "KpqYqK")
-    # ---------------- staff (horizontal, pointing right) + orb ----------------
+    # 身前冲击弧
+    _draw_burst_arcs(c, 30.0, 26.0)
+    # 前指法杖 + 宝珠
     draw_mage_staff_attack(c)
+    draw_mage_star(c, 39, 19, big=True)
+    draw_mage_star(c, 40, 32, big=True)
+    draw_mage_star(c, 45, 17, big=False)
+    draw_mage_star(c, 45, 35, big=False)
+    c.px(43, 16, "8"); c.px(46, 18, "x"); c.px(46, 34, "x"); c.px(43, 36, "8")
     c.put(27, 34, "KSS")
     c.put(28, 34, "KSs")
     return c
+
+
+def mage_attack3_recover_right():
+    """第 3 帧：收势平杖 — 法杖收回身侧，残余光环在身前消散。"""
+    c = mage_stand_right()
+    for k in range(26):
+        a = math.radians(-72.0 + 96.0 * k / 25.0)
+        x = int(round(41 + math.cos(a) * 6.0))
+        y = int(round(22 + math.sin(a) * 6.0))
+        if not (0 <= x < FRAME and 0 <= y < FRAME):
+            continue
+        if k < 5 or k > 18:
+            continue
+        rel = k / 25.0
+        ch = "Y" if 0.28 < rel < 0.62 else "x"
+        if k in (6, 7, 15, 16, 22):
+            c.px(x, y, ch)
+    draw_mage_star(c, 45, 17, big=False)
+    c.px(46, 25, "x"); c.px(45, 28, "g")
+    return c
+
+def mage_attack_right() -> Canvas:
+    # 兼容旧调用：返回第 1 帧（举杖聚能）。
+    return mage_attack1_charge_right()
 
 
 def draw_mage_staff_attack(c: Canvas):
@@ -1413,8 +1719,8 @@ def zoom_on_bg(im: Image.Image, scale: int, bg=(92, 104, 88, 255), grid=False) -
 
 CLASSES = [
     ("warrior", "战士", warrior_stand_right, [warrior_attack_raise_right, warrior_attack_swing_right, warrior_attack_recover_right], warrior_walk_right, WARRIOR),
-    ("ranger", "游侠", ranger_stand_right, [ranger_attack_right], ranger_walk_right, RANGER),
-    ("mage", "法师", mage_stand_right, [mage_attack_right], mage_walk_right, MAGE),
+    ("ranger", "游侠", ranger_stand_right, [ranger_attack1_aim_right, ranger_attack2_release_right, ranger_attack3_recover_right], ranger_walk_right, RANGER),
+    ("mage", "法师", mage_stand_right, [mage_attack1_charge_right, mage_attack2_blast_right, mage_attack3_recover_right], mage_walk_right, MAGE),
 ]
 FRAME_ORDER = [
     "stand_right", "stand_left", "attack_right", "attack_left",

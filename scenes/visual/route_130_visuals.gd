@@ -3,6 +3,8 @@ extends Node2D
 # 130 失誓朝圣路视觉层。只改画面；出口/碰撞/任务/存档不动。
 
 const GROUND := preload("res://scenes/visual/assets/route_130/route_130_ground.png")
+const PILGRIM_WAYSTATION := preload("res://scenes/visual/assets/route_130/pilgrim_waystation.png")
+const PILGRIM_RELICS := preload("res://scenes/visual/assets/route_130/pilgrim_relics.png")
 const LIGHT_TEX := preload("res://graphics/camp/light_radial.png")
 const GLOW_TEX := preload("res://graphics/fx/glow_white.png")
 const FOG_TEX := preload("res://graphics/fx/fog_particle_light.png")
@@ -13,6 +15,7 @@ func _ready() -> void:
 	_add_ground()
 	_add_lights()
 	_add_atmosphere()
+	_add_pilgrim_setpieces()
 	_add_nameplates()
 	_add_player_shadow()
 
@@ -133,6 +136,61 @@ func _fade(color: Color) -> Gradient:
 		Color(color.r, color.g, color.b, 0.0),
 	])
 	return g
+
+
+func _add_pilgrim_setpieces() -> void:
+	# Mid-road pilgrim stops: a wayside pavilion on the west shoulder and a
+	# relic cairn with oath ribbons on the east shoulder.
+	_place_piece(PILGRIM_WAYSTATION, Vector2(380, 374), 3)
+	_place_piece(PILGRIM_RELICS, Vector2(552, 348), 3)
+	_light(Vector2(380, 330), Color(1.0, 0.70, 0.34), 0.42, 0.85)
+	_glow(Vector2(380, 330), Vector2(0.55, 0.55), Color(1.0, 0.72, 0.36, 0.22))
+	_glow(Vector2(556, 328), Vector2(0.26, 0.26), Color(1.0, 0.74, 0.40, 0.30))
+	_add_candle_embers(Vector2(556, 327))
+
+
+func _place_piece(texture: Texture2D, base: Vector2, z: int) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.texture = texture
+	sprite.centered = false
+	sprite.offset = Vector2(-texture.get_width() * 0.5, -texture.get_height())
+	sprite.position = base
+	sprite.z_index = z
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(sprite)
+	return sprite
+
+
+func _add_candle_embers(pos: Vector2) -> void:
+	var p := GPUParticles2D.new()
+	p.texture = GLOW_TEX
+	p.amount = 6
+	p.lifetime = 2.6
+	p.preprocess = 2.6
+	p.position = pos
+	p.local_coords = false
+	p.visibility_rect = Rect2(-800, -500, 1800, 1100)
+	p.z_index = 7
+	p.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	m.emission_box_extents = Vector3(2, 2, 1)
+	m.direction = Vector3(0, -1, 0)
+	m.spread = 22.0
+	m.initial_velocity_min = 1.5
+	m.initial_velocity_max = 4.0
+	m.gravity = Vector3(0, -0.4, 0)
+	m.scale_min = 0.015
+	m.scale_max = 0.032
+	m.color = Color(1.0, 0.72, 0.38, 0.55)
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = _fade(Color(1.0, 0.72, 0.38, 0.55))
+	m.color_ramp = ramp
+	p.process_material = m
+	var cm := CanvasItemMaterial.new()
+	cm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	p.material = cm
+	add_child(p)
 
 
 func _add_nameplates() -> void:
