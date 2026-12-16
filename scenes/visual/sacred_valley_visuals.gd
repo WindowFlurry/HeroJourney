@@ -47,6 +47,7 @@ var mist_nodes: Array[Sprite2D] = []
 var mist_bases: Array[Vector2] = []
 var elapsed := 0.0
 var rng := RandomNumberGenerator.new()
+var world: Node2D
 
 # 职业石碑选职业互动
 var selection_mode := false
@@ -68,6 +69,7 @@ var select_dim_color := Color(0, 0, 0, 0)
 
 func _ready() -> void:
 	rng.seed = 511
+	world = get_parent().get_node_or_null("World") as Node2D
 	_hide_legacy_profession_stone()
 	_add_ground()
 	_add_pool()
@@ -704,7 +706,7 @@ func _add_trees() -> void:
 		_place(PILLAR, p, Vector2(8, 48), 4, Color(0.8, 0.88, 0.96, 1.0))
 	for p in [Vector2(392, 470), Vector2(576, 480)]:
 		shadow(p + Vector2(2, 0), 8, 3, 44)
-		_place(BIRCH_A if p.x < 480 else BIRCH_C, p, Vector2(16, 56), 2, Color(0.8, 0.88, 0.96, 1.0))
+		_place_ysorted(BIRCH_A if p.x < 480 else BIRCH_C, p, Vector2(16, 56), Color(0.8, 0.88, 0.96, 1.0))
 
 
 func _add_decor() -> void:
@@ -856,10 +858,19 @@ func _place(texture: Texture2D, base: Vector2, anchor: Vector2, z: int, modulate
 	return s
 
 
+func _place_ysorted(texture: Texture2D, base: Vector2, anchor: Vector2, modulate := Color.WHITE, sprite_scale := 1.0) -> Sprite2D:
+	var s := _place(texture, base, anchor, 10, modulate, sprite_scale)
+	if world != null:
+		s.reparent(world, false)
+		s.z_index = 10
+		s.add_to_group("YsortedTrees")
+	return s
+
+
 func _fir(base: Vector2, modulate: Color) -> void:
 	var tex: Texture2D = [FIR_A, FIR_B, FIR_C][rng.randi_range(0, 2)]
 	shadow(base + Vector2(2, 0), 10, 3, 50)
-	_place(tex, base, Vector2(tex.get_width() * 0.5, tex.get_height() - 10.0), 2, modulate)
+	_place_ysorted(tex, base, Vector2(tex.get_width() * 0.5, tex.get_height() - 10.0), modulate)
 
 
 func _decor_cell(col: int, row: int) -> AtlasTexture:

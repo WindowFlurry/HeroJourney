@@ -13,7 +13,6 @@ const ITEM_NAMES := {
 	"herb": "草药",
 	"vine": "焦枯藤蔓",
 	"material": "建材",
-	"mask": "灰烬护符",
 	"potion": "初级生命药水",
 	"mana_potion": "初级法力药水",
 	"radar": "龙潮雷达",
@@ -34,6 +33,7 @@ const ITEM_CAPS := {
 	"potion": 5,
 	"mana_potion": 3,
 }
+const RESTOCK_ITEMS := ["potion", "mana_potion"]
 const HOTBAR_SIZE := 4
 const EQUIPMENT_SLOTS := ["helmet", "chest", "pants", "shoes"]
 const SKILL_SLOT_COUNT := 4
@@ -46,7 +46,6 @@ var inventory := {
 	"herb": 0,
 	"vine": 0,
 	"material": 0,
-	"mask": 0,
 	"potion": 0,
 	"mana_potion": 0,
 	"radar": 0,
@@ -75,8 +74,6 @@ var bridge_tracking_done := false
 var bridge_crate_west := false
 var bridge_crate_east := false
 var material_crafted := false
-var mask_crafted := false
-var mask_equipped := false
 var camp_gate_open := false
 var boss_defeated := false
 
@@ -402,6 +399,16 @@ func owned_item_count(id: String) -> int:
 	return total
 
 
+func restock_consumables() -> Dictionary:
+	var added := {}
+	for id in RESTOCK_ITEMS:
+		var deficit := maxi(item_cap(id) - owned_item_count(id), 0)
+		if deficit > 0:
+			add_item(id, deficit)
+		added[id] = deficit
+	return added
+
+
 func is_item_full(id: String) -> bool:
 	return owned_item_count(id) >= item_cap(id)
 
@@ -646,8 +653,6 @@ func apply_save_data(data: Dictionary) -> void:
 		elif bridge_repair_stage >= 3:
 			bridge_repaired = true
 		material_crafted = bool(flags.get("material_crafted", false))
-		mask_crafted = bool(flags.get("mask_crafted", false))
-		mask_equipped = bool(flags.get("mask_equipped", false))
 		camp_gate_open = bool(flags.get("camp_gate_open", false))
 		boss_defeated = bool(flags.get("boss_defeated", false))
 		prologue_started = bool(flags.get("prologue_started", false))
@@ -783,8 +788,6 @@ func reset_state() -> void:
 	bridge_crate_west = false
 	bridge_crate_east = false
 	material_crafted = false
-	mask_crafted = false
-	mask_equipped = false
 	camp_gate_open = false
 	boss_defeated = false
 	prologue_started = false

@@ -50,6 +50,7 @@ const COUNTER_POS := Vector2(280, 178)
 const BOARD_POS := Vector2(176, 76)
 const DAIS_POS := Vector2(272, 116)
 const TABLE_POS := Vector2(196, 218)
+const SUPPLY_POS := Vector2(440, 212)
 
 var fire_light: PointLight2D
 var fire_base := 0.9
@@ -69,9 +70,11 @@ func on_scene_ready() -> void:
 	fire_light = objects.get_node_or_null("FireLight") as PointLight2D
 	if fire_light != null:
 		fire_base = fire_light.energy
-	# 米拉挪进 Y 排序容器，才会被柜台正确挡住
-	var mira := get_node_or_null("MiraQuestNPC")
-	if mira != null:
+	# 兼容尚未烘焙的骨架场景：米拉不在 Objects 下时补移进去。
+	var mira := objects.get_node_or_null("MiraQuestNPC")
+	if mira == null:
+		mira = get_node_or_null("MiraQuestNPC")
+	if mira != null and mira.get_parent() != objects:
 		mira.reparent(objects, false)
 	# 门洞是一个 Area2D，形状可以在编辑器里拖；进圈后按交互键（默认 F）才离开。
 	var exit_area := get_node_or_null("ExitDoorArea") as Area2D
@@ -329,6 +332,12 @@ func on_scene_process(delta: float) -> void:
 				% lit)
 		return
 
+	if pos.distance_to(SUPPLY_POS) <= 30.0:
+		_show_prompt("%s 整理补给 · 补满药水" % key)
+		if Input.is_action_just_pressed("interact"):
+			_restock_from_supply_corner()
+		return
+
 	_clear_prompt()
 
 
@@ -341,6 +350,19 @@ func _clear_prompt() -> void:
 	if prompt_active:
 		hud.call("clear_interaction")
 		prompt_active = false
+
+
+func _restock_from_supply_corner() -> void:
+	var added := Global.restock_consumables()
+	if int(added.get("potion", 0)) + int(added.get("mana_potion", 0)) > 0:
+		hud.call("show_notice", "休整完毕：生命药水 ×%d、法力药水 ×%d" % [
+			Global.owned_item_count("potion"),
+			Global.owned_item_count("mana_potion"),
+		], 2.2)
+		Sfx.play("heal")
+		SaveGame.save_game("白鹿镇公会")
+	else:
+		hud.call("show_notice", "药水已满", 1.6)
 
 
 func _open_bounty_board() -> void:

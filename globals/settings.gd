@@ -18,11 +18,8 @@ const ACTIONS := [
 	{"action": "weapon_skill", "label": "武器特技"},
 	{"action": "interact", "label": "交互 / 拾取"},
 	{"action": "character_menu", "label": "技能配置"},
-	{"action": "use_herb", "label": "使用草药 / 生命药水"},
-	{"action": "use_mana_potion", "label": "使用法力药水"},
-	{"action": "consumable_prev", "label": "切换上一消耗品"},
-	{"action": "consumable_next", "label": "切换下一消耗品"},
-	{"action": "craft", "label": "打开制作"},
+	{"action": "slot_prev", "label": "切换上一物品"},
+	{"action": "slot_next", "label": "切换下一物品"},
 	{"action": "quest_log", "label": "任务日志"},
 	{"action": "skill_exchange", "label": "技能兑换"},
 	{"action": "weapon_1", "label": "武器 1"},
@@ -64,9 +61,8 @@ func _ensure_default_actions() -> void:
 	_ensure_key_action("character_menu", KEY_E)
 	_ensure_key_action("quest_log", KEY_J)
 	_ensure_key_action("skill_exchange", KEY_K)
-	_ensure_key_action("use_mana_potion", KEY_R)
-	_ensure_ctrl_key_action("consumable_prev", KEY_LEFT)
-	_ensure_ctrl_key_action("consumable_next", KEY_RIGHT)
+	_ensure_key_action("slot_prev", KEY_LEFT)
+	_ensure_key_action("slot_next", KEY_RIGHT)
 	_ensure_mouse_action("weapon_skill", MOUSE_BUTTON_RIGHT)
 
 
@@ -82,17 +78,6 @@ func _ensure_key_action(action: StringName, keycode: Key) -> void:
 		return
 	var ev := InputEventKey.new()
 	ev.physical_keycode = keycode
-	InputMap.action_add_event(action, ev)
-
-
-func _ensure_ctrl_key_action(action: StringName, keycode: Key) -> void:
-	if not InputMap.has_action(action):
-		InputMap.add_action(action)
-	if not InputMap.action_get_events(action).is_empty():
-		return
-	var ev := InputEventKey.new()
-	ev.physical_keycode = keycode
-	ev.ctrl_pressed = true
 	InputMap.action_add_event(action, ev)
 
 

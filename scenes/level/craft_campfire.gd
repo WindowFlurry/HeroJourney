@@ -43,6 +43,19 @@ func _process(delta: float) -> void:
 		hud = get_tree().get_first_node_in_group("HUD")
 	if hud == null:
 		return
-	hud.call("show_hint", "按 B 熔炼合成")
-	if Input.is_action_just_pressed("craft"):
-		hud.call("open_crafting")
+	hud.call("show_hint", "按 %s 休整补给" % Settings.binding_text("interact"))
+	if Input.is_action_just_pressed("interact"):
+		_restock()
+
+
+func _restock() -> void:
+	var added := Global.restock_consumables()
+	if int(added.get("potion", 0)) + int(added.get("mana_potion", 0)) > 0:
+		hud.call("show_notice", "休整完毕：生命药水 ×%d、法力药水 ×%d" % [
+			Global.owned_item_count("potion"),
+			Global.owned_item_count("mana_potion"),
+		], 2.2)
+		Sfx.play("heal")
+		SaveGame.save_game("营火休整")
+	else:
+		hud.call("show_notice", "药水已满", 1.6)

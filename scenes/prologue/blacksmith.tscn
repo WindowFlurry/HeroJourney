@@ -53,6 +53,7 @@ font_names = PackedStringArray("Microsoft YaHei", "KaiTi")
 script = ExtResource("1_xhnbx")
 
 [node name="Objects" type="Node2D" parent="." unique_id=2043687466]
+y_sort_enabled = true
 
 [node name="Player" type="CharacterBody2D" parent="Objects" unique_id=717950352 groups=["Player"] instance=ExtResource("2_l8xui")]
 z_index = 10
@@ -132,7 +133,7 @@ texture = ExtResource("10_fspju")
 
 [node name="@Sprite2D@540" type="Sprite2D" parent="Objects" unique_id=446244995]
 modulate = Color(0.92, 0.64, 0.34, 1)
-z_index = 3
+z_index = 10
 texture_filter = 1
 position = Vector2(180, 150)
 scale = Vector2(1.4, 1.4)

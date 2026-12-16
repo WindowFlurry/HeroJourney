@@ -55,6 +55,7 @@ const FOG_CLOUD := preload("res://scenes/visual/assets/fog_cloud.png")
 
 var elapsed := 0.0
 var rng := RandomNumberGenerator.new()
+var world: Node2D
 var fire_light: PointLight2D
 var forge_light: PointLight2D
 var mist_nodes: Array[Sprite2D] = []
@@ -66,7 +67,7 @@ const BIRCHES := [BIRCH_A, BIRCH_B, BIRCH_C, BIRCH_D, BIRCH_E]
 
 func _ready() -> void:
 	rng.seed = 20261205
-	var world := get_parent().get_node_or_null("World")
+	world = get_parent().get_node_or_null("World") as Node2D
 	if world == null:
 		return
 	_hide_npc_labels(world)
@@ -121,12 +122,20 @@ func _add_ground() -> void:
 # ---------------------------------------------------------------- trees
 func _place_fir(pos: Vector2, z: int) -> void:
 	var tex: Texture2D = FIRS[rng.randi_range(0, FIRS.size() - 1)]
-	_place_texture(tex, pos, Vector2(tex.get_width() * 0.5, tex.get_height() - 10.0), z)
+	var anchor := Vector2(tex.get_width() * 0.5, tex.get_height() - 10.0)
+	if z >= 20:
+		_place_texture(tex, pos, anchor, z)
+	else:
+		_place_ysorted_texture(tex, pos, anchor, "YsortedTrees")
 
 
 func _place_birch(pos: Vector2, z: int) -> void:
 	var tex: Texture2D = BIRCHES[rng.randi_range(0, BIRCHES.size() - 1)]
-	_place_texture(tex, pos, Vector2(tex.get_width() * 0.5, tex.get_height()), z)
+	var anchor := Vector2(tex.get_width() * 0.5, tex.get_height())
+	if z >= 20:
+		_place_texture(tex, pos, anchor, z)
+	else:
+		_place_ysorted_texture(tex, pos, anchor, "YsortedTrees")
 
 
 func _add_border() -> void:
@@ -177,7 +186,7 @@ func _add_interior_trees() -> void:
 		Vector2(880, 386), Vector2(268, 398),
 	]:
 		_place_fir(p, 2)
-	_place_texture(FIR_ELDER, Vector2(536, 448), Vector2(FIR_ELDER.get_width() * 0.5, FIR_ELDER.get_height() - 22.0), 2, 0.92)
+	_place_ysorted_texture(FIR_ELDER, Vector2(536, 448), Vector2(FIR_ELDER.get_width() * 0.5, FIR_ELDER.get_height() - 22.0), "YsortedTrees", 0.92)
 	for p in [
 		Vector2(498, 276), Vector2(676, 278), Vector2(262, 252), Vector2(820, 372),
 		Vector2(640, 452), Vector2(120, 406),
@@ -188,10 +197,10 @@ func _add_interior_trees() -> void:
 
 # ---------------------------------------------------------------- buildings
 func _add_houses() -> void:
-	_place_texture(HOUSE_PLAYER, Vector2(92, 196), Vector2(24, 14), 3)
-	_place_texture(HOUSE_GARETH, Vector2(300, 150), Vector2(24, 14), 3)
-	_place_texture(HOUSE_FORGE, Vector2(360, 374), Vector2(24, 14), 3)
-	_place_texture(HOUSE_SHOP, Vector2(650, 160), Vector2(24, 14), 3)
+	_place_ysorted_texture(HOUSE_PLAYER, Vector2(92, 196), Vector2(24, 14), "YsortedBuildings")
+	_place_ysorted_texture(HOUSE_GARETH, Vector2(300, 150), Vector2(24, 14), "YsortedBuildings")
+	_place_ysorted_texture(HOUSE_FORGE, Vector2(360, 374), Vector2(24, 14), "YsortedBuildings")
+	_place_ysorted_texture(HOUSE_SHOP, Vector2(650, 160), Vector2(24, 14), "YsortedBuildings")
 
 
 func _add_orchards() -> void:
@@ -199,11 +208,11 @@ func _add_orchards() -> void:
 	var ne := [Vector2(624, 122), Vector2(670, 112), Vector2(716, 123), Vector2(762, 113), Vector2(808, 121)]
 	var se := [Vector2(714, 430), Vector2(756, 447), Vector2(798, 429), Vector2(840, 446)]
 	for i in nw.size():
-		_place_texture([ORCHARD_A, ORCHARD_B, ORCHARD_C][i % 3], nw[i], Vector2(22, 58), 2)
+		_place_ysorted_texture([ORCHARD_A, ORCHARD_B, ORCHARD_C][i % 3], nw[i], Vector2(22, 58), "YsortedTrees")
 	for i in ne.size():
-		_place_texture([ORCHARD_B, ORCHARD_C, ORCHARD_A][i % 3], ne[i], Vector2(22, 58), 2)
+		_place_ysorted_texture([ORCHARD_B, ORCHARD_C, ORCHARD_A][i % 3], ne[i], Vector2(22, 58), "YsortedTrees")
 	for i in se.size():
-		_place_texture([ORCHARD_C, ORCHARD_A, ORCHARD_B][i % 3], se[i], Vector2(22, 58), 2)
+		_place_ysorted_texture([ORCHARD_C, ORCHARD_A, ORCHARD_B][i % 3], se[i], Vector2(22, 58), "YsortedTrees")
 
 
 # ---------------------------------------------------------------- props
@@ -568,6 +577,21 @@ func _place_texture(tex: Texture2D, base: Vector2, anchor: Vector2, z: int, spri
 	s.z_index = z
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(s)
+	return s
+
+
+func _place_ysorted_texture(
+	tex: Texture2D,
+	base: Vector2,
+	anchor: Vector2,
+	group_name: String,
+	sprite_scale: float = 1.0,
+) -> Sprite2D:
+	var s := _place_texture(tex, base, anchor, 10, sprite_scale)
+	if world != null:
+		s.reparent(world, false)
+		s.z_index = 10
+		s.add_to_group(group_name)
 	return s
 
 

@@ -11,6 +11,7 @@ const WEAPON_DATA := {
 	"sword": {"name": "剑", "damage": 6, "interval": 0.45, "reach": 28.0},
 }
 const ATTACK_UPGRADE_CAP := 8
+const SLOT_COUNT := 3
 const CAMPFIRE_HEAL_RATE := 10.0
 const PROLOGUE_PROJECTILE: PackedScene = preload("res://scenes/prologue/prologue_projectile.tscn")
 const OATH_FIRE_TRAIL_SCENE: PackedScene = preload("res://scenes/level/oath_fire_trail.tscn")
@@ -48,7 +49,7 @@ const PROFESSION_DATA := {
 	"warrior": {
 		"name": "战士",
 		"position": "近战、正面承伤与击退",
-		"max_health": 120,
+		"max_health": 12,
 		"defense": 3,
 		"weapon": "旧铁长剑",
 		"weapon_item": "warrior_weapon",
@@ -63,7 +64,7 @@ const PROFESSION_DATA := {
 	"ranger": {
 		"name": "游侠",
 		"position": "中距离、机动与持续输出",
-		"max_health": 95,
+		"max_health": 9,
 		"defense": 2,
 		"weapon": "猎弓",
 		"weapon_item": "ranger_weapon",
@@ -78,7 +79,7 @@ const PROFESSION_DATA := {
 	"mage": {
 		"name": "法师",
 		"position": "远程、爆发与位移",
-		"max_health": 85,
+		"max_health": 8,
 		"defense": 1,
 		"weapon": "见习法杖",
 		"weapon_item": "mage_weapon",
@@ -96,10 +97,10 @@ const PROFESSION_DATA := {
 @export var invulnerable_time := 0.5
 @export var pickup_radius := 40.0
 @export var herb_heal_amount := 20
-@export var herb_hold_time := 0.5
+@export var consumable_hold_time := 0.5
 @export var potion_cooldown_time := 3.0
+@export var mana_potion_cooldown_time := 3.0
 @export var mana_potion_ratio := 0.4
-@export var mana_hold_time := 0.5
 @export var dash_speed := 390.0
 @export var dash_duration := 0.16
 @export var dash_cooldown := 5.0
@@ -136,11 +137,12 @@ var has_axe := false
 var has_sword := false
 var current_weapon := "fist"
 var equipped_weapon_item := ""
-var herb_hold := 0.0
-var herb_hold_used := false
-var mana_hold := 0.0
-var mana_hold_used := false
+var selected_slot := 0
+var slot_action_armed := true
+var slot_hold_elapsed := 0.0
+var slot_hold_consumed := false
 var potion_cooldown_timer := 0.0
+var mana_potion_cooldown_timer := 0.0
 var knockback_timer := 0.0
 var knockback_dir := Vector2.ZERO
 var knockback_speed := 260.0
@@ -200,6 +202,7 @@ func _ready() -> void:
 	spawn_position = global_position
 	aim_direction = last_direction
 	mouse_direction = last_direction
+	_reset_slot_selection()
 	for node_name in ["AxeSound", "WalkSound"]:
 		var snd := get_node_or_null("Sounds/" + node_name) as AudioStreamPlayer
 		if snd != null:
@@ -218,6 +221,12 @@ func _ready() -> void:
 		Global.set_profession(profession, true)
 		skill_runtime.call("initialize", profession)
 	_apply_class_model()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		_cancel_slot_hold()
+		slot_action_armed = false
 
 
 func _process(delta: float) -> void:
@@ -256,19 +265,25 @@ func _physics_process(delta: float) -> void:
 		oath_shield_cd = maxf(0.0, oath_shield_cd - delta)
 	if potion_cooldown_timer > 0.0:
 		potion_cooldown_timer = maxf(0.0, potion_cooldown_timer - delta)
+	if mana_potion_cooldown_timer > 0.0:
+		mana_potion_cooldown_timer = maxf(0.0, mana_potion_cooldown_timer - delta)
 
 	if input_locked:
+		_cancel_slot_hold()
+		slot_action_armed = false
 		direction = Vector2.ZERO
 		velocity = Vector2.ZERO
 		animation()
 		return
 	if knockback_timer > 0.0:
+		_cancel_slot_hold()
 		knockback_timer -= delta
 		velocity = knockback_dir * knockback_speed
 		move_and_slide()
 		animation()
 		return
 	if mage_charge_timer > 0.0:
+		_cancel_slot_hold()
 		mage_charge_timer -= delta
 		direction = Vector2.ZERO
 		velocity = Vector2.ZERO
@@ -318,49 +333,27 @@ func _physics_process(delta: float) -> void:
 	if not profession.is_empty() and Input.is_action_just_pressed("weapon_skill"):
 		skill_runtime.call("use_weapon_skill")
 	if heavy_timer > 0.0:
+		_cancel_slot_hold()
 		_process_heavy(delta)
 		move_and_slide()
 		animation()
 		return
 	if combo_timer > 0.0:
+		_cancel_slot_hold()
 		_process_combo(delta)
 		move_and_slide()
 		animation()
 		return
 	if dash_timer > 0.0:
+		_cancel_slot_hold()
 		_process_dash(delta)
 		move_and_slide()
 		animation()
 		return
 
-	if Input.is_action_pressed("action") and attack_cooldown <= 0.0:
-		_attack()
 	if Input.is_action_just_pressed("interact"):
 		_pickup_nearby()
-
-	if Input.is_action_pressed("use_herb"):
-		herb_hold += delta
-		var hold_needed := herb_hold_time
-		if Global.has_oath("ska_survival"):
-			hold_needed *= 0.85
-		if herb_hold >= hold_needed and not herb_hold_used:
-			herb_hold_used = true
-			_use_herb()
-	else:
-		herb_hold = 0.0
-		herb_hold_used = false
-
-	if Input.is_action_pressed("use_mana_potion"):
-		mana_hold += delta
-		var mana_hold_needed := mana_hold_time
-		if Global.has_oath("ska_survival"):
-			mana_hold_needed *= 0.85
-		if mana_hold >= mana_hold_needed and not mana_hold_used:
-			mana_hold_used = true
-			_use_mana_potion()
-	else:
-		mana_hold = 0.0
-		mana_hold_used = false
+	_process_slot_action(delta)
 
 	if direction and not sailing_mode:
 		if not $Sounds/WalkSoundTimer.time_left:
@@ -452,6 +445,10 @@ func _attack_as_profession() -> void:
 	if sailing_mode:
 		return
 	var data: Dictionary = PROFESSION_DATA[profession]
+	if profession in ["ranger", "mage"] and not bool(skill_runtime.call("spend_mana", 1.0)):
+		attack_cooldown = maxf(float(data["attack_interval"]), 0.3)
+		_notice("法力不足")
+		return
 	var attack_damage := get_weapon_damage()
 	var interval := float(data["attack_interval"]) * float(skill_runtime.call("get_attack_interval_multiplier"))
 	if profession == "ranger" and Global.has_oath("ska_ranger") and oath_haste_timer > 0.0:
@@ -566,6 +563,70 @@ func _use_selected_quick_action() -> void:
 		var hud := get_tree().get_first_node_in_group("HUD")
 		if hud != null:
 			hud.call("show_notice", "%s不能直接使用" % str(Global.ITEM_NAMES.get(item_id, item_id)))
+
+
+func cycle_slot(step: int) -> void:
+	selected_slot = posmod(selected_slot + step, SLOT_COUNT)
+	_cancel_slot_hold()
+	if Input.is_action_pressed("action"):
+		slot_action_armed = false
+
+
+func _cancel_slot_hold() -> void:
+	slot_hold_elapsed = 0.0
+	slot_hold_consumed = false
+
+
+func _reset_slot_selection() -> void:
+	selected_slot = 0
+	_cancel_slot_hold()
+	slot_action_armed = not Input.is_action_pressed("action")
+
+
+func get_consumable_hold_time() -> float:
+	return consumable_hold_time * (0.85 if Global.has_oath("ska_survival") else 1.0)
+
+
+func _use_selected_consumable() -> void:
+	if selected_slot == 1:
+		_use_herb()
+	elif selected_slot == 2:
+		_use_mana_potion()
+
+
+func _slot_action_blocked() -> bool:
+	if get_tree().paused:
+		return true
+	var hud := get_tree().get_first_node_in_group("HUD")
+	if hud == null:
+		return false
+	for property_name in ["dialog_active", "select_active", "character_open", "diary_open", "crafting_open", "death_open"]:
+		if hud.get(property_name) == true:
+			return true
+	return false
+
+
+func _process_slot_action(delta: float) -> void:
+	if not Input.is_action_pressed("action"):
+		slot_action_armed = true
+		_cancel_slot_hold()
+		return
+	if _slot_action_blocked():
+		slot_action_armed = false
+		_cancel_slot_hold()
+		return
+	if not slot_action_armed:
+		return
+	if selected_slot == 0:
+		if attack_cooldown <= 0.0:
+			_attack()
+		return
+	if slot_hold_consumed:
+		return
+	slot_hold_elapsed += delta
+	if slot_hold_elapsed >= get_consumable_hold_time():
+		slot_hold_consumed = true
+		_use_selected_consumable()
 
 
 func _use_profession_weapon_skill() -> void:
@@ -1002,10 +1063,9 @@ func _die() -> void:
 	mage_charge_timer = 0.0
 	knockback_timer = 0.0
 	potion_cooldown_timer = 0.0
-	herb_hold = 0.0
-	herb_hold_used = false
-	mana_hold = 0.0
-	mana_hold_used = false
+	mana_potion_cooldown_timer = 0.0
+	_cancel_slot_hold()
+	slot_action_armed = false
 	oath_shield = 0
 	oath_shield_cd = 0.0
 	oath_counter_timer = 0.0
@@ -1123,6 +1183,7 @@ func setup_profession(id: String, apply_stats: bool = true) -> bool:
 		return false
 	profession = id
 	mage_charge_timer = 0.0
+	_reset_slot_selection()
 	Global.set_profession(id, true)
 	var data: Dictionary = PROFESSION_DATA[id]
 	if apply_stats:
@@ -1399,7 +1460,7 @@ func _use_potion(from_hotbar: bool = false) -> void:
 		_notice("生命已满")
 		return
 	if potion_cooldown_timer > 0.0:
-		_notice("药剂冷却中 %.1f 秒" % potion_cooldown_timer)
+		_notice("生命药水冷却中 %.1f 秒" % potion_cooldown_timer)
 		return
 	if from_hotbar:
 		if str(Global.hotbar[selected_quick_slot]) != "potion" or not Global.consume_hotbar_item(selected_quick_slot, 1):
@@ -1433,15 +1494,15 @@ func _use_mana_potion() -> void:
 	if float(skill_runtime.get("mana")) >= mana_max - 0.01:
 		_notice("法力已满")
 		return
-	if potion_cooldown_timer > 0.0:
-		_notice("药剂冷却中 %.1f 秒" % potion_cooldown_timer)
+	if mana_potion_cooldown_timer > 0.0:
+		_notice("法力药水冷却中 %.1f 秒" % mana_potion_cooldown_timer)
 		return
 	if not _consume_potion_item("mana_potion"):
 		_notice("没有初级法力药水")
 		return
 	var restore_amount := float(round(mana_max * mana_potion_ratio * (1.2 if Global.has_oath("ska_survival") else 1.0)))
 	var restored := float(skill_runtime.call("restore_mana", restore_amount))
-	potion_cooldown_timer = potion_cooldown_time
+	mana_potion_cooldown_timer = mana_potion_cooldown_time
 	Global.spawn_float_text(global_position + Vector2(0, -30), "+%d" % int(round(restored)), Color(0.45, 0.72, 1.0), 9, 16.0, 0.6)
 	Sfx.play("heal", 1.35)
 	_show_heal_effect(Color(0.35, 0.62, 1.0, 0.9), Color(0.6, 0.8, 1.0, 1.0))
@@ -1512,10 +1573,7 @@ func revive_at_camp() -> void:
 	mage_charge_timer = 0.0
 	knockback_timer = 0.0
 	potion_cooldown_timer = 0.0
-	herb_hold = 0.0
-	herb_hold_used = false
-	mana_hold = 0.0
-	mana_hold_used = false
+	mana_potion_cooldown_timer = 0.0
 	campfire_heal_stop()
 	last_hit_from_boss = false
 	global_position = spawn_position
@@ -1524,13 +1582,19 @@ func revive_at_camp() -> void:
 	dead = false
 	health_changed.emit(health, max_health)
 	skill_runtime.call("reset_combat_resources")
+	selected_slot = 0
+	_cancel_slot_hold()
+	slot_action_armed = true
 	if not prologue_mode:
+		Global.restock_consumables()
 		SaveGame.save_game("营地")
 
 
 func set_input_locked(locked: bool) -> void:
 	input_locked = locked
 	if locked:
+		_cancel_slot_hold()
+		slot_action_armed = false
 		direction = Vector2.ZERO
 		velocity = Vector2.ZERO
 
@@ -1594,6 +1658,7 @@ func apply_save_data(data: Dictionary) -> void:
 	if not has_weapon(current_weapon):
 		current_weapon = "fist"
 	_apply_weapon_animations()
+	_reset_slot_selection()
 	health_changed.emit(health, max_health)
 
 

@@ -4,14 +4,11 @@ signal closed
 
 const RECIPES := [
 	{"page": 0, "type": "vine_to_herb", "req": {"vine": 1}},
-	{"page": 0, "type": "potion_red", "req": {"herb": 2}},
-	{"page": 0, "type": "potion_blue", "req": {"herb": 1, "vine": 1}},
 	{"page": 0, "type": "attack", "req": {}},
 	{"page": 0, "type": "defense", "req": {}},
 	{"page": 1, "type": "axe", "req": {"slime": 2, "shell": 2, "gland": 6}},
 	{"page": 1, "type": "sword", "req": {"slime": 2, "shell": 1, "gland": 5}},
 	{"page": 1, "type": "armor", "req": {"shell": 3, "gland": 3}},
-	{"page": 0, "type": "mask", "req": {"gland": 2, "shell": 2, "slime": 2}},
 ]
 
 const ITEM_ICONS := {
@@ -20,9 +17,6 @@ const ITEM_ICONS := {
 	"gland": preload("res://graphics/items/gland.png"),
 	"shell": preload("res://graphics/items/shell.png"),
 	"slime": preload("res://graphics/items/slime.png"),
-	"mask": preload("res://graphics/items/mask.png"),
-	"potion_red": preload("res://graphics/items/potion_red.png"),
-	"potion_blue": preload("res://graphics/items/potion_blue.png"),
 }
 const ITEM_NAMES := {
 	"herb": "草药",
@@ -30,9 +24,6 @@ const ITEM_NAMES := {
 	"gland": "鳞片",
 	"shell": "岩甲",
 	"slime": "灰烬",
-	"mask": "护符",
-	"potion_red": "生命药水",
-	"potion_blue": "法力药水",
 }
 const ICON_FIST := preload("res://graphics/ui/weapon_fist.png")
 const ICON_AXE := preload("res://graphics/ui/weapon_axe.png")
@@ -113,29 +104,21 @@ func _recipe_cost(recipe: Dictionary) -> Dictionary:
 	return recipe["req"]
 
 
-func _recipe_title(recipe: Dictionary, locked: bool) -> String:
+func _recipe_title(recipe: Dictionary, _locked: bool) -> String:
 	var title := ""
 	match recipe["type"]:
 		"vine_to_herb": title = "草药"
-		"potion_red": title = "初级生命药水"
-		"potion_blue": title = "初级法力药水"
 		"attack": title = "攻击 +10%"
 		"defense": title = "防御 +1"
 		"axe": title = "斧头 · 重击"
 		"sword": title = "剑 · 轻击"
 		"armor": title = "护甲 II"
-		"mask": title = "灰烬护符"
-	if locked:
-		match recipe["type"]:
-			"mask": title += " · 需修桥"
 	return title
 
 
 func _recipe_icon(recipe: Dictionary) -> Texture2D:
 	match recipe["type"]:
 		"vine_to_herb": return ITEM_ICONS["herb"]
-		"potion_red": return ITEM_ICONS["potion_red"]
-		"potion_blue": return ITEM_ICONS["potion_blue"]
 		"attack":
 			match str(player.current_weapon):
 				"axe": return ICON_AXE
@@ -145,7 +128,6 @@ func _recipe_icon(recipe: Dictionary) -> Texture2D:
 		"axe": return ICON_AXE
 		"sword": return ICON_SWORD
 		"armor": return ICON_ARMOR
-		"mask": return ITEM_ICONS["mask"]
 	return null
 
 
@@ -179,9 +161,8 @@ func _refresh() -> void:
 		if int(recipe["page"]) != page:
 			continue
 		var maxed := _is_maxed(recipe["type"])
-		var locked := _is_locked(recipe["type"])
 		var cost := _recipe_cost(recipe)
-		recipes_box.add_child(_build_recipe_row(recipe, cost, maxed, locked))
+		recipes_box.add_child(_build_recipe_row(recipe, cost, maxed, false))
 
 
 func _build_recipe_row(recipe: Dictionary, cost: Dictionary, maxed: bool, locked: bool) -> Control:
@@ -248,7 +229,7 @@ func _build_recipe_row(recipe: Dictionary, cost: Dictionary, maxed: bool, locked
 
 	var btn := Button.new()
 	if maxed:
-		btn.text = "已拥有" if recipe["type"] in ["axe", "sword", "mask"] else "已满"
+		btn.text = "已拥有" if recipe["type"] in ["axe", "sword"] else "已满"
 	else:
 		btn.text = "锁定" if locked else "合成"
 	btn.custom_minimum_size = Vector2(36, 16)
@@ -272,10 +253,6 @@ func _is_maxed(type: String) -> bool:
 	match type:
 		"vine_to_herb":
 			return Global.is_item_full("herb")
-		"potion_red":
-			return Global.is_item_full("potion")
-		"potion_blue":
-			return Global.is_item_full("mana_potion")
 		"attack":
 			return player.attack_upgrades >= player.get_attack_upgrade_cap()
 		"defense":
@@ -286,22 +263,11 @@ func _is_maxed(type: String) -> bool:
 			return player.has_sword
 		"armor":
 			return player.armor_tier >= 2
-		"mask":
-			return Global.mask_crafted
-	return false
-
-
-func _is_locked(type: String) -> bool:
-	if player == null:
-		return false
-	match type:
-		"mask":
-			return not Global.bridge_repaired
 	return false
 
 
 func _craft(recipe: Dictionary) -> void:
-	if _is_maxed(recipe["type"]) or _is_locked(recipe["type"]):
+	if _is_maxed(recipe["type"]):
 		return
 	var cost := _recipe_cost(recipe)
 	if not Global.has_items(cost):
@@ -313,12 +279,6 @@ func _craft(recipe: Dictionary) -> void:
 		"vine_to_herb":
 			Global.add_item("herb", 1)
 			_notice("草药 +1")
-		"potion_red":
-			Global.add_item("potion", 1)
-			_notice("初级生命药水 +1")
-		"potion_blue":
-			Global.add_item("mana_potion", 1)
-			_notice("初级法力药水 +1")
 		"attack":
 			var before := int(player.get_weapon_damage())
 			player.call("upgrade_attack")
@@ -336,10 +296,6 @@ func _craft(recipe: Dictionary) -> void:
 		"armor":
 			player.call("equip_tier2_armor")
 			_notice("获得二级护甲：防御力 → %d" % player.defense)
-		"mask":
-			Global.add_item("mask", 1)
-			Global.mask_crafted = true
-			_notice("获得灰烬护符")
 	Sfx.play("craft")
 	_flash_stats()
 	SaveGame.save_game("营地")

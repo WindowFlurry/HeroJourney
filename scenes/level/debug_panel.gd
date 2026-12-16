@@ -2,7 +2,7 @@ extends Control
 
 # 临时测试面板：Tab 打开，可增减道具、调整血量、直接获得技能。后续删除。
 
-const ITEM_ORDER := ["gland", "shell", "slime", "herb", "vine", "material", "mask"]
+const ITEM_ORDER := ["gland", "shell", "slime", "herb", "vine", "material"]
 
 var player
 var hud
@@ -310,7 +310,7 @@ func _change_item(id: String, delta: int) -> void:
 	var target := current + delta
 	if target < 0:
 		return
-	if id == "mask" or id == "material":
+	if id == "material":
 		target = mini(target, 1)
 	target = mini(target, Global.item_cap(id))
 	if target == current:

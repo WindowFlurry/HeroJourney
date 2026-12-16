@@ -415,7 +415,10 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 					_show_dialog(
 						hud,
 						"补给箱",
-						"获得职业武器与补给。\n左键攻击，Z/X/C/V 使用技能；右键仅在高阶武器提供武器技能时可用，[%s] 使用草药。" % Settings.binding_text("use_herb"),
+						"获得职业武器与补给。\n用 [%s] / [%s] 切换右下角物品；选中武器时左键攻击，选中消耗品时按住左键使用；Z/X/C/V 使用技能；右键仅在高阶武器提供武器技能时可用。" % [
+							Settings.binding_text("slot_prev"),
+							Settings.binding_text("slot_next"),
+						],
 					)
 			else:
 				_show_dialog(hud, "补给箱", "补给已经领取。沿村庄道路前往东门。")

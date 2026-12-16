@@ -5,7 +5,6 @@ extends Node2D
 @onready var blocker: CollisionShape2D = $Blocker/CollisionShape2D
 @onready var fog_blocker: CollisionShape2D = $FogBlocker/CollisionShape2D
 @onready var repair_area: Area2D = $RepairArea
-@onready var fog_area: Area2D = $FogArea
 
 const ENEMY_SCENE: PackedScene = preload("res://scenes/enemy/enemy.tscn")
 const STAGE_TIME := 4.5
@@ -27,7 +26,6 @@ const EVENT_SPAWN_POINTS := [
 var player
 var hud
 var near_repair := false
-var near_fog := false
 var repaired := false
 var repair_stage := 0
 var channeling := false
@@ -48,8 +46,6 @@ func _ready() -> void:
 	hud = get_tree().get_first_node_in_group("HUD")
 	repair_area.body_entered.connect(_on_repair_entered)
 	repair_area.body_exited.connect(_on_repair_exited)
-	fog_area.body_entered.connect(_on_fog_entered)
-	fog_area.body_exited.connect(_on_fog_exited)
 	if player != null and player.has_signal("died"):
 		player.died.connect(_on_player_died)
 	repair_stage = clampi(int(Global.bridge_repair_stage), 0, REQUIRED_STAGES)
@@ -65,7 +61,7 @@ func _apply_state() -> void:
 	repaired_sprite.visible = repaired
 	broken_sprite.modulate = Color.WHITE.lerp(Color(1.0, 0.82, 0.55), float(repair_stage) / float(REQUIRED_STAGES))
 	blocker.disabled = repaired
-	fog_blocker.disabled = Global.mask_equipped
+	fog_blocker.disabled = repaired
 
 
 func _on_repair_entered(body: Node2D) -> void:
@@ -83,18 +79,6 @@ func _on_repair_exited(body: Node2D) -> void:
 			hud.call("hide_channel")
 
 
-func _on_fog_entered(body: Node2D) -> void:
-	if body.is_in_group("Player"):
-		near_fog = true
-
-
-func _on_fog_exited(body: Node2D) -> void:
-	if body.is_in_group("Player"):
-		near_fog = false
-		if hud != null:
-			hud.call("hide_hint")
-
-
 func _on_player_died() -> void:
 	if channeling:
 		_cancel_channel("")
@@ -104,8 +88,6 @@ func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
 	start_cooldown = maxf(0.0, start_cooldown - delta)
-	if Global.mask_equipped:
-		fog_blocker.disabled = true
 
 	var materials := int(Global.inventory.get("material", 0))
 	var in_range: bool = player != null and is_instance_valid(player) and player.global_position.distance_to(global_position) <= EVENT_RANGE
@@ -133,17 +115,6 @@ func _process(delta: float) -> void:
 			_update_channel(delta)
 		return
 
-	if near_fog and repaired and not Global.mask_equipped:
-		if int(Global.inventory.get("mask", 0)) > 0:
-			if hud != null:
-				hud.call("show_hint", "按 %s 带上灰烬护符" % Settings.binding_text("interact"))
-			if Input.is_action_just_pressed("interact"):
-				_equip_mask()
-		else:
-			if hud != null:
-				hud.call("show_hint", "你需要灰烬护符……")
-		return
-
 	if near_repair and not repaired:
 		if materials > 0:
 			if hud != null:
@@ -159,7 +130,7 @@ func _process(delta: float) -> void:
 				hud.call("show_hint", "需要建材 %d/%d：寻找伐木队补给" % [repair_stage, REQUIRED_STAGES])
 		return
 
-	if near_repair or near_fog:
+	if near_repair:
 		if hud != null:
 			hud.call("hide_hint")
 
@@ -217,7 +188,7 @@ func _complete_stage() -> void:
 		_apply_state()
 		SaveGame.save_game("前哨木桥")
 		if hud != null:
-			hud.call("show_banner", "前哨木桥修复完成", "灰烬护符可以抵挡龙焰烟尘", 2.6)
+			hud.call("show_banner", "前哨木桥修复完成", "通往守林人领域的道路已经打开", 2.6)
 			hud.call("show_notice", "木桥已修复")
 	else:
 		_apply_state()
@@ -378,16 +349,3 @@ func _spawn_enemy(type: int, spawn_pos: Vector2) -> void:
 	enemy.global_position = pos
 	enemy.set("aggro_timer", 999.0)
 	enemy.add_to_group(EVENT_ENEMY_GROUP)
-
-
-func _equip_mask() -> void:
-	if Global.mask_equipped:
-		return
-	if int(Global.inventory.get("mask", 0)) <= 0:
-		return
-	Global.mask_equipped = true
-	fog_blocker.disabled = true
-	Sfx.play("pickup")
-	if hud != null:
-		hud.call("hide_hint")
-		hud.call("show_notice", "已带上灰烬护符")

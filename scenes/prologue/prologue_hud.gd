@@ -10,21 +10,21 @@ const PROFESSION_CARDS := [
 		"name": "战士",
 		"tag": "推荐新手",
 		"color": Color(0.96, 0.62, 0.3),
-		"body": "近战 / 承伤 / 击退\n生命 120  法力 60\nZ 破阵冲锋  X 横斩\n新手武器：无武器技能",
+		"body": "近战 / 承伤 / 击退\n生命 12  法力 60\nZ 破阵冲锋  X 横斩\n新手武器：无武器技能",
 	},
 	{
 		"id": "ranger",
 		"name": "游侠",
 		"tag": "机动",
 		"color": Color(0.56, 0.88, 0.44),
-		"body": "中距 / 机动 / 持续输出\n生命 95  法力 90\nZ 战术翻滚  X 三连射\n新手武器：无武器技能",
+		"body": "中距 / 机动 / 持续输出\n生命 9  法力 90\nZ 战术翻滚  X 三连射\n新手武器：无武器技能",
 	},
 	{
 		"id": "mage",
 		"name": "法师",
 		"tag": "爆发",
 		"color": Color(0.55, 0.72, 1.0),
-		"body": "远程 / 爆发 / 位移\n生命 85  法力 130\nZ 闪现  X 蓄力法球\n新手武器：无武器技能",
+		"body": "远程 / 爆发 / 位移\n生命 8  法力 130\nZ 闪现  X 蓄力法球\n新手武器：无武器技能",
 	},
 ]
 const CHARACTER_UI_SCENE: PackedScene = preload("res://scenes/prologue/character_ui.tscn")

@@ -33,6 +33,8 @@ func _ready() -> void:
 
 func _create_runtime() -> void:
 	player = get_node_or_null("Player")
+	if player == null:
+		player = get_node_or_null("World/Player")
 	objects = get_node_or_null("Objects") as Node2D
 	if player == null:
 		if objects == null:

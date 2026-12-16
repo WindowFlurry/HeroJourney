@@ -845,6 +845,7 @@ nodes/ToolStateMachine/position = Vector2(280, 368)
 node_connections = [&"output", 0, &"OneShot", &"OneShot", 0, &"MoveStateMachine", &"OneShot", 1, &"ToolStateMachine"]
 
 [node name="Enemy" type="CharacterBody2D" unique_id=717950352 groups=["Enemies"]]
+z_index = 10
 collision_layer = 4
 collision_mask = 11
 script = ExtResource("1_cwlon")

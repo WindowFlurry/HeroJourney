@@ -9,7 +9,7 @@ var map: Node
 
 func _ready() -> void:
 	_backup_save()
-	Global.mask_equipped = false
+	Global.bridge_repaired = false
 	Global.boss_defeated = false
 	map = MAP.instantiate()
 	add_child(map)
@@ -25,11 +25,11 @@ func _ready() -> void:
 	var fog := map.get_node_or_null("BossFog")
 	if fog != null and fog.has_method("show_fog"):
 		fog.call("show_fog")
-	print("FOG ", fog, " visible=", fog.visible if fog else "n/a", " mask=", Global.mask_equipped)
+	print("FOG ", fog, " visible=", fog.visible if fog else "n/a", " bridge=", Global.bridge_repaired)
 	_hide_game_ui()
 	await _shot("boss_fog_before")
 
-	Global.mask_equipped = true
+	Global.bridge_repaired = true
 	await get_tree().create_timer(3.5).timeout
 	await _shot("boss_fog_after")
 
