@@ -18,7 +18,7 @@ const MAPS := [
 	{"id": "monastery", "label": "失誓修道院", "scene": "res://scenes/maps/oathbreak_abbey_overworld.tscn", "pos": Vector2(888, 1270)},
 	{"id": "coast", "label": "赤烬海岸", "scene": "res://scenes/maps/red_ash_coast_overworld.tscn", "pos": Vector2(240, 1500)},
 	{"id": "village", "label": "灰杉村", "scene": "res://scenes/level/game.tscn", "pos": Vector2(168, 330)},
-	{"id": "ember", "label": "烬冠岛", "scene": "res://scenes/coast/final_island.tscn", "pos": Vector2(520, 1250)},
+	{"id": "ember", "label": "烬冠岛", "scene": "res://scenes/coast/final_island.tscn", "pos": Vector2(520, 1235)},
 ]
 const BOSS_JUMPS := [
 	{"id": "boss_birch", "label": "小Boss · 莫尔", "scene": "res://scenes/maps/birch_woodland_overworld.tscn",

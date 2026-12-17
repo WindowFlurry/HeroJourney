@@ -16,4 +16,4 @@ z_index = -20
 [node name="Layers" type="Node2D" parent="."]
 
 [node name="Boss" parent="Layers" instance=ExtResource("4_boss")]
-position = Vector2(520, 1400)
+position = Vector2(520, 1340)
