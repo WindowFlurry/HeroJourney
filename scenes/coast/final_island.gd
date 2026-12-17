@@ -1,25 +1,36 @@
 extends "res://scenes/prologue/prologue_scene_base.gd"
 
-const SPAWN := Vector2(520, 1500)
+const MAP_SCALE := 0.7
+const SPAWN := Vector2(520, 1410)
 const ISLAND_CENTER := Vector2(520, 1200)
-const ISLAND_RX := 700.0
-const ISLAND_RY := 400.0
+const ISLAND_RX := 490.0
+const ISLAND_RY := 280.0
 const FINAL_BOSS_NAME := "赤冠之龙 · 瓦洛斯"
 
-const GROUND: Texture2D = preload("res://graphics/boss/final_island_ground.png")
-const PILLAR: Texture2D = preload("res://graphics/boss/obsidian_pillar.png")
-const SHARD: Texture2D = preload("res://graphics/boss/obsidian_shard.png")
-const DRAGON_SKULL: Texture2D = preload("res://graphics/coast/dragon_skull.png")
-const RIBCAGE: Texture2D = preload("res://graphics/coast/ribcage.png")
-const LAVA_VENT: Texture2D = preload("res://graphics/coast/lava_vent.png")
-const BRAZIER: Texture2D = preload("res://graphics/coast/brazier.png")
+const GROUND: Texture2D = preload("res://scenes/visual/assets/final_island/ground_refined.png")
+const PILLAR: Texture2D = preload("res://scenes/visual/assets/final_island/obsidian_pillar_refined.png")
+const SHARD: Texture2D = preload("res://scenes/visual/assets/final_island/obsidian_shard_refined.png")
+const DRAGON_SKULL: Texture2D = preload("res://scenes/visual/assets/final_island/dragon_skull_refined.png")
+const RIBCAGE: Texture2D = preload("res://scenes/visual/assets/final_island/ribcage_refined.png")
+const LAVA_VENT: Texture2D = preload("res://scenes/visual/assets/final_island/lava_vent_refined.png")
+const BRAZIER: Texture2D = preload("res://scenes/visual/assets/final_island/brazier_refined.png")
 const DRAGONBONE: Texture2D = preload("res://graphics/coast/dragonbone.png")
 const BONE_PILE: Texture2D = preload("res://graphics/coast/bone_pile.png")
 const DEAD_TREE: Texture2D = preload("res://graphics/monastery/dead_tree.png")
 const RUBBLE: Texture2D = preload("res://graphics/monastery/rubble.png")
 const GLOW: Texture2D = preload("res://graphics/fx/glow_white.png")
+const LIGHT_RADIAL: Texture2D = preload("res://graphics/camp/light_radial.png")
+const FOG_PARTICLE: Texture2D = preload("res://graphics/fx/fog_particle_light.png")
 
 var nest_notified := false
+var lava_light: PointLight2D
+var center_glow: Sprite2D
+var embers_particle: GPUParticles2D
+var phase2_visual := false
+
+
+func _s(pos: Vector2) -> Vector2:
+	return ISLAND_CENTER + (pos - ISLAND_CENTER) * MAP_SCALE
 
 
 func on_scene_ready() -> void:
@@ -35,9 +46,31 @@ func on_scene_ready() -> void:
 
 
 func on_scene_process(_delta: float) -> void:
-	if not nest_notified and player != null and player.global_position.y >= 1300.0:
+	if not nest_notified and player != null and player.global_position.y >= 1270.0:
 		nest_notified = true
 		QuestSystem.notify_area_entered("dragon_nest")
+	_update_phase_visuals()
+
+
+func _update_phase_visuals() -> void:
+	if phase2_visual:
+		return
+	var layers := get_node_or_null("Layers")
+	if layers == null:
+		return
+	var boss := layers.get_node_or_null("Boss")
+	if boss == null:
+		return
+	if int(boss.get("quest_phase")) >= 2:
+		phase2_visual = true
+		if lava_light != null:
+			lava_light.energy = minf(lava_light.energy * 1.35, 1.6)
+			lava_light.color = Color(1.0, 0.46, 0.16)
+		if center_glow != null:
+			center_glow.modulate = Color(1.0, 0.22, 0.06, 0.34)
+			center_glow.scale = Vector2(9.5, 5.8)
+		if embers_particle != null:
+			embers_particle.amount = 65
 
 
 func on_after_revive() -> void:
@@ -48,6 +81,9 @@ func _build_island() -> void:
 	var layers := get_node_or_null("Layers")
 	if layers == null:
 		layers = self
+	var modulate_node := CanvasModulate.new()
+	modulate_node.color = Color(0.88, 0.80, 0.85)
+	add_child(modulate_node)
 	var ground := Sprite2D.new()
 	ground.texture = GROUND
 	ground.position = ISLAND_CENTER
@@ -57,14 +93,15 @@ func _build_island() -> void:
 	_build_outline_walls(layers)
 	_build_cover(layers)
 	_build_props(layers)
+	_build_lighting_and_atmosphere(layers)
 
 
 func _island_points(count: int = 72) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for i in count:
 		var a := TAU * float(i) / float(count)
-		var rx := ISLAND_RX + sin(a * 5.0) * 38.0
-		var ry := ISLAND_RY + cos(a * 3.0) * 28.0
+		var rx := ISLAND_RX + sin(a * 5.0) * 26.6
+		var ry := ISLAND_RY + cos(a * 3.0) * 19.6
 		points.append(ISLAND_CENTER + Vector2(cos(a) * rx, sin(a) * ry))
 	return points
 
@@ -88,31 +125,36 @@ func _build_outline_walls(parent: Node) -> void:
 
 
 func _build_cover(parent: Node) -> void:
+	# 掩体坐标与战斗碰撞尺寸保持原值；重绘贴图按相近的可见尺寸显示。
 	for data in [
-		[Vector2(255, 1360), PILLAR, 1.5],
-		[Vector2(785, 1340), PILLAR, 1.45],
-		[Vector2(330, 1040), PILLAR, 1.35],
-		[Vector2(720, 1010), PILLAR, 1.4],
-		[Vector2(185, 1190), SHARD, 1.4],
-		[Vector2(855, 1210), SHARD, 1.5],
-		[Vector2(405, 1470), SHARD, 1.2],
-		[Vector2(640, 1450), SHARD, 1.25],
+		[_s(Vector2(255, 1360)), PILLAR, 1.125, Vector2(64.8, 72.9)],
+		[_s(Vector2(785, 1340)), PILLAR, 1.09, Vector2(62.64, 70.47)],
+		[_s(Vector2(330, 1040)), PILLAR, 1.01, Vector2(58.32, 65.61)],
+		[_s(Vector2(720, 1010)), PILLAR, 1.05, Vector2(60.48, 68.04)],
+		[_s(Vector2(185, 1190)), SHARD, 1.08, Vector2(50.4, 31.75)],
+		[_s(Vector2(855, 1210)), SHARD, 1.15, Vector2(54.0, 34.02)],
+		[_s(Vector2(405, 1470)), SHARD, 0.92, Vector2(43.2, 27.22)],
+		[_s(Vector2(640, 1450)), SHARD, 0.96, Vector2(45.0, 28.35)],
 	]:
-		_add_cover(parent, data[0], data[1], data[2])
+		_add_cover(parent, data[0], data[1], data[2], data[3])
 
 
-func _add_cover(parent: Node, pos: Vector2, texture: Texture2D, sprite_scale: float) -> void:
-	var size: Vector2 = texture.get_size() * sprite_scale * 0.9
+func _add_cover(parent: Node, pos: Vector2, texture: Texture2D, sprite_scale: float, collision_size: Vector2) -> void:
 	var body := StaticBody2D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
-	rect.size = Vector2(size.x, maxf(size.y * 0.45, 26.0))
+	rect.size = collision_size
 	shape.shape = rect
 	body.add_child(shape)
 	body.position = pos
 	parent.add_child(body)
+	var away: Vector2 = pos - ISLAND_CENTER
+	if away.length() < 1.0:
+		away = Vector2(0, 1)
+	away = away.normalized()
+	_soft_shadow(parent, pos + away * 14.0 + Vector2(2, 5), collision_size * 0.024, 0.46)
 	var sprite := Sprite2D.new()
 	sprite.texture = texture
 	sprite.scale = Vector2(sprite_scale, sprite_scale)
@@ -122,27 +164,38 @@ func _add_cover(parent: Node, pos: Vector2, texture: Texture2D, sprite_scale: fl
 	parent.add_child(sprite)
 
 
+func _soft_shadow(parent: Node, pos: Vector2, size: Vector2, alpha: float = 0.42) -> void:
+	var s := Sprite2D.new()
+	s.texture = GLOW
+	s.position = pos
+	s.scale = size
+	s.modulate = Color(0.02, 0.02, 0.03, alpha)
+	s.z_index = 1
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	parent.add_child(s)
+
+
 func _build_props(parent: Node) -> void:
-	_prop(parent, DRAGON_SKULL, Vector2(690, 1280), 1.25, false, Color(0.55, 0.42, 0.62))
-	_prop(parent, RIBCAGE, Vector2(300, 1260), 1.2, true, Color(0.48, 0.38, 0.56))
-	_prop(parent, DEAD_TREE, Vector2(155, 1050), 1.5, false, Color(0.55, 0.35, 0.55))
-	_prop(parent, DEAD_TREE, Vector2(910, 1080), 1.3, true, Color(0.55, 0.35, 0.55))
-	_prop(parent, BRAZIER, Vector2(395, 1050), 1.1, false, Color(1.0, 0.55, 0.3))
-	_prop(parent, BRAZIER, Vector2(650, 1035), 1.1, true, Color(1.0, 0.55, 0.3))
-	_prop(parent, LAVA_VENT, Vector2(255, 1500), 1.3, false, Color(0.8, 0.35, 0.3))
-	_prop(parent, LAVA_VENT, Vector2(785, 1510), 1.2, true, Color(0.8, 0.35, 0.3))
-	_prop(parent, DRAGONBONE, Vector2(610, 1530), 1.2, false, Color(0.5, 0.4, 0.55))
-	_prop(parent, BONE_PILE, Vector2(430, 1540), 1.0, true, Color(0.5, 0.4, 0.55))
-	_prop(parent, RUBBLE, Vector2(850, 1260), 1.1, false, Color(0.4, 0.32, 0.45))
-	_prop(parent, DRAGONBONE, Vector2(700, 1460), 1.0, true, Color(0.5, 0.4, 0.55))
-	_prop(parent, BONE_PILE, Vector2(300, 1510), 0.9, false, Color(0.5, 0.4, 0.55))
-	_prop(parent, DEAD_TREE, Vector2(145, 1460), 1.1, true, Color(0.55, 0.35, 0.55))
-	_prop(parent, RUBBLE, Vector2(900, 1450), 1.0, true, Color(0.4, 0.32, 0.45))
-	_prop(parent, BRAZIER, Vector2(385, 1530), 1.0, false, Color(1.0, 0.55, 0.3))
-	_prop(parent, BRAZIER, Vector2(655, 1530), 1.0, true, Color(1.0, 0.55, 0.3))
-	var center_glow := Sprite2D.new()
+	_prop(parent, DRAGON_SKULL, _s(Vector2(690, 1280)), 1.25, false, Color(0.98, 0.92, 0.88))
+	_soft_shadow(parent, _s(Vector2(700, 1296)), Vector2(2.6, 0.85), 0.42)
+	_prop(parent, RIBCAGE, _s(Vector2(300, 1260)), 1.2, true, Color(0.98, 0.92, 0.88))
+	_soft_shadow(parent, _s(Vector2(296, 1274)), Vector2(2.6, 0.78), 0.40)
+	_prop(parent, DEAD_TREE, _s(Vector2(155, 1050)), 1.5, false, Color(0.64, 0.56, 0.60))
+	_prop(parent, DEAD_TREE, _s(Vector2(910, 1080)), 1.3, true, Color(0.64, 0.56, 0.60))
+	_prop(parent, BRAZIER, _s(Vector2(395, 1050)), 0.95, false, Color.WHITE)
+	_prop(parent, BRAZIER, _s(Vector2(650, 1035)), 0.95, true, Color.WHITE)
+	_prop(parent, LAVA_VENT, _s(Vector2(255, 1500)), 0.85, false, Color.WHITE)
+	_prop(parent, LAVA_VENT, _s(Vector2(785, 1510)), 0.80, true, Color.WHITE)
+	_prop(parent, BONE_PILE, _s(Vector2(430, 1540)), 1.0, true, Color(0.82, 0.74, 0.68))
+	_prop(parent, RUBBLE, _s(Vector2(850, 1260)), 1.1, false, Color(0.78, 0.70, 0.68))
+	_prop(parent, BONE_PILE, _s(Vector2(300, 1510)), 0.9, false, Color(0.82, 0.74, 0.68))
+	_prop(parent, DEAD_TREE, _s(Vector2(145, 1460)), 1.1, true, Color(0.64, 0.56, 0.60))
+	_prop(parent, RUBBLE, _s(Vector2(900, 1450)), 1.0, true, Color(0.78, 0.70, 0.68))
+	_prop(parent, BRAZIER, _s(Vector2(385, 1530)), 0.95, false, Color.WHITE)
+	_prop(parent, BRAZIER, _s(Vector2(655, 1530)), 0.95, true, Color.WHITE)
+	center_glow = Sprite2D.new()
 	center_glow.texture = GLOW
-	center_glow.modulate = Color(1.0, 0.18, 0.05, 0.22)
+	center_glow.modulate = Color(1.0, 0.18, 0.05, 0.28)
 	center_glow.scale = Vector2(8.0, 5.0)
 	center_glow.position = Vector2(520, 1200)
 	center_glow.z_index = 1
@@ -151,8 +204,8 @@ func _build_props(parent: Node) -> void:
 		var glow := Sprite2D.new()
 		glow.texture = GLOW
 		glow.modulate = Color(1.0, 0.28, 0.1, 0.28)
-		glow.scale = Vector2(2.0, 2.0)
-		glow.position = pos + Vector2(0, -12)
+		glow.scale = Vector2(1.6, 1.6)
+		glow.position = _s(pos) + Vector2(0, -10)
 		glow.z_index = 1
 		parent.add_child(glow)
 
@@ -167,3 +220,64 @@ func _prop(parent: Node, texture: Texture2D, pos: Vector2, sprite_scale: float, 
 	sprite.z_index = 2
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	parent.add_child(sprite)
+
+
+func _build_lighting_and_atmosphere(parent: Node) -> void:
+	lava_light = _add_point_light(parent, Vector2(520, 1200), Color(1.0, 0.42, 0.14), 0.85, 7.5)
+	for pos in [Vector2(395, 1050), Vector2(650, 1035), Vector2(385, 1530), Vector2(655, 1530)]:
+		_add_point_light(parent, _s(pos) + Vector2(0, -14), Color(1.0, 0.56, 0.22), 0.50, 2.2)
+	_add_point_light(parent, _s(Vector2(520, 860)), Color(0.48, 0.42, 0.85), 0.34, 7.0)
+	embers_particle = _add_particles(parent, GLOW, 45, 3.8, Vector2(520, 1200), Vector2(84, 49),
+		Vector3(0, -1, 0), 150.0, 4.0, 11.0, Vector3(0, 1.2, 0), 0.04, 0.09, Color(1.0, 0.56, 0.22, 0.75), true, 8)
+	_add_particles(parent, FOG_PARTICLE, 18, 9.0, _s(Vector2(520, 1240)), Vector2(301, 105),
+		Vector3(1, 0, 0), 180.0, 0.2, 0.8, Vector3.ZERO, 0.08, 0.22, Color(0.62, 0.60, 0.72, 0.11), false, 7)
+	_add_particles(parent, GLOW, 42, 8.0, Vector2(520, 1200), Vector2(266, 126),
+		Vector3(1, 0.15, 0), 40.0, 0.3, 1.0, Vector3(0, 0.2, 0), 0.025, 0.05, Color(0.85, 0.78, 0.70, 0.32), false, 7)
+
+
+func _add_point_light(parent: Node, pos: Vector2, color: Color, energy: float, light_scale: float) -> PointLight2D:
+	var light := PointLight2D.new()
+	light.texture = LIGHT_RADIAL
+	light.position = pos
+	light.color = color
+	light.energy = energy
+	light.texture_scale = light_scale
+	light.shadow_enabled = false
+	light.z_index = 5
+	parent.add_child(light)
+	return light
+
+
+func _add_particles(
+	parent: Node, tex: Texture2D, amount: int, life: float, pos: Vector2, box: Vector2,
+	direction: Vector3, spread: float, vmin: float, vmax: float, gravity: Vector3,
+	smin: float, smax: float, color: Color, additive: bool, z: int
+) -> GPUParticles2D:
+	var p := GPUParticles2D.new()
+	p.texture = tex
+	p.amount = amount
+	p.lifetime = life
+	p.preprocess = life
+	p.position = pos
+	p.local_coords = false
+	p.visibility_rect = Rect2(-400, -300, 1900, 1400)
+	p.z_index = z
+	p.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	m.emission_box_extents = Vector3(box.x, box.y, 1.0)
+	m.direction = direction
+	m.spread = spread
+	m.initial_velocity_min = vmin
+	m.initial_velocity_max = vmax
+	m.gravity = gravity
+	m.scale_min = smin
+	m.scale_max = smax
+	m.color = color
+	p.process_material = m
+	if additive:
+		var cm := CanvasItemMaterial.new()
+		cm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		p.material = cm
+	parent.add_child(p)
+	return p

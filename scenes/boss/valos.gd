@@ -12,7 +12,7 @@ func _ready() -> void:
 	arena_curtain = get_parent().get_node_or_null("ArenaCurtain")
 	health = max_health
 	reset_on_leave = false
-	move_bounds = Rect2(180, 980, 700, 520)
+	move_bounds = Rect2(282, 1046, 490, 364)
 	_build_ui()
 	_hide_glows()
 	_set_frame(F_IDLE_A)
@@ -28,7 +28,7 @@ func _player_on_island() -> bool:
 	if player == null:
 		return false
 	var p: Vector2 = player.global_position
-	return p.x > 90.0 and p.x < 950.0 and p.y > 880.0 and p.y < 1570.0
+	return p.x > 219.0 and p.x < 821.0 and p.y > 976.0 and p.y < 1459.0
 
 
 func _activate() -> void:
