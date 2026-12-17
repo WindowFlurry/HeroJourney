@@ -3,6 +3,12 @@ extends Node2D
 # 140 赤烬驿道视觉层。只改画面；熔岩裂隙碰撞由场景节点负责。
 
 const GROUND := preload("res://scenes/visual/assets/route_140/route_140_ground.png")
+const CHARRED_SIGNPOST := preload("res://scenes/visual/assets/route_140/charred_signpost.png")
+const EMBER_CAIRN := preload("res://scenes/visual/assets/route_140/ember_cairn.png")
+const SCORCHED_CARGO := preload("res://scenes/visual/assets/route_140/scorched_cargo_debris.png")
+const CHARRED_STUMP := preload("res://scenes/visual/assets/route_140/charred_stump.png")
+const DEAD_BRAMBLE := preload("res://scenes/visual/assets/route_140/dead_bramble.png")
+const RUNE_WAYSTONE := preload("res://scenes/visual/assets/route_140/rune_waystone.png")
 const LIGHT_TEX := preload("res://graphics/camp/light_radial.png")
 const GLOW_TEX := preload("res://graphics/fx/glow_white.png")
 const FOG_TEX := preload("res://graphics/fx/fog_particle_light.png")
@@ -12,6 +18,7 @@ func _ready() -> void:
 	_hide_legacy()
 	_add_ground()
 	_add_lights()
+	_add_roadside_details()
 	_add_atmosphere()
 	_add_nameplates()
 	_add_player_shadow()
@@ -162,6 +169,37 @@ func _fade(color: Color) -> Gradient:
 		Color(color.r, color.g, color.b, 0.0),
 	])
 	return g
+
+
+func _add_roadside_details() -> void:
+	# 沿驿道两侧稀疏布置，避开原有驿站、残车与熔岩裂隙；不改碰撞。
+	# 路北侧路肩。
+	_place_detail(CHARRED_STUMP, Vector2(155, 248), 2)
+	_place_detail(CHARRED_STUMP, Vector2(335, 248), 2)
+	_place_detail(RUNE_WAYSTONE, Vector2(452, 250), 2)
+	_place_detail(SCORCHED_CARGO, Vector2(700, 252), 2)
+	_place_detail(DEAD_BRAMBLE, Vector2(860, 246), 2)
+	# 路南侧路肩。
+	_place_detail(DEAD_BRAMBLE, Vector2(230, 345), 2)
+	_place_detail(CHARRED_SIGNPOST, Vector2(505, 345), 2)
+	_place_detail(EMBER_CAIRN, Vector2(585, 372), 2)
+	_place_detail(CHARRED_STUMP, Vector2(795, 343), 2)
+	# 余烬与符文的小范围暖光（仅叠加发光贴图，不增加 PointLight2D）。
+	_glow(Vector2(585, 363), Vector2(0.50, 0.32), Color(1.0, 0.48, 0.18, 0.16))
+	_glow(Vector2(452, 230), Vector2(0.35, 0.55), Color(1.0, 0.55, 0.24, 0.14))
+	_add_embers(Vector2(585, 360), 6)
+
+
+func _place_detail(texture: Texture2D, base: Vector2, z: int) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.texture = texture
+	sprite.centered = false
+	sprite.offset = Vector2(-texture.get_width() * 0.5, -texture.get_height())
+	sprite.position = base
+	sprite.z_index = z
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(sprite)
+	return sprite
 
 
 func _add_nameplates() -> void:

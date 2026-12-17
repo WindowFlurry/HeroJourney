@@ -3,6 +3,13 @@ extends Node2D
 # 120 白桦径视觉层。只改画面；河流碰撞由场景节点负责，任务/出口/存档不动。
 
 const GROUND := preload("res://scenes/visual/assets/route_120/route_120_ground.png")
+const FALLEN_LOG := preload("res://scenes/visual/assets/route_120/fallen_birch_log.png")
+const MUSHROOM := preload("res://scenes/visual/assets/route_120/mushroom_cluster.png")
+const REEDS_A := preload("res://scenes/visual/assets/route_120/river_reeds_a.png")
+const REEDS_B := preload("res://scenes/visual/assets/route_120/river_reeds_b.png")
+const MOSSY_ROCK := preload("res://scenes/visual/assets/route_120/mossy_roadside_rock.png")
+const WILDFLOWER := preload("res://scenes/visual/assets/route_120/wildflower_patch.png")
+const CARVED_STUMP := preload("res://scenes/visual/assets/route_120/birch_stump_carved.png")
 const LIGHT_TEX := preload("res://graphics/camp/light_radial.png")
 const GLOW_TEX := preload("res://graphics/fx/glow_white.png")
 const FOG_TEX := preload("res://graphics/fx/fog_particle_light.png")
@@ -12,6 +19,7 @@ func _ready() -> void:
 	_hide_legacy()
 	_add_ground()
 	_add_lights()
+	_add_roadside_details()
 	_add_atmosphere()
 	_add_nameplates()
 	_add_player_shadow()
@@ -130,6 +138,36 @@ func _fade(color: Color) -> Gradient:
 		Color(color.r, color.g, color.b, 0.0),
 	])
 	return g
+
+
+func _add_roadside_details() -> void:
+	# 稀疏分布在道路两侧与溪岸，不改碰撞；玩家 z_index 更高，可正常走过。
+	# 溪岸香蒲：沿河岸高低交替、拉开间距。
+	_place_detail(REEDS_A, Vector2(236, 130), 2)
+	_place_detail(REEDS_B, Vector2(238, 230), 2)
+	_place_detail(REEDS_A, Vector2(235, 335), 2)
+	_place_detail(REEDS_B, Vector2(237, 430), 2)
+	# 路西侧：倒木 + 蘑菇 + 刻痕树桩小景，以及分散的野花与苔石。
+	_place_detail(CARVED_STUMP, Vector2(302, 345), 2)
+	_place_detail(FALLEN_LOG, Vector2(382, 335), 2)
+	_place_detail(MUSHROOM, Vector2(426, 345), 2)
+	_place_detail(WILDFLOWER, Vector2(402, 140), 2)
+	_place_detail(MOSSY_ROCK, Vector2(392, 205), 2)
+	# 路东侧：苔石作停顿，野花零星点缀。
+	_place_detail(MOSSY_ROCK, Vector2(522, 310), 2)
+	_place_detail(WILDFLOWER, Vector2(548, 170), 2)
+
+
+func _place_detail(texture: Texture2D, base: Vector2, z: int) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.texture = texture
+	sprite.centered = false
+	sprite.offset = Vector2(-texture.get_width() * 0.5, -texture.get_height())
+	sprite.position = base
+	sprite.z_index = z
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(sprite)
+	return sprite
 
 
 func _add_nameplates() -> void:

@@ -49,6 +49,8 @@ func build_room() -> void:
 	_wall(Rect2(100, 380, 200, 20))
 	_wall(Rect2(340, 380, 200, 20))
 	_floor(Rect2(300, 380, 40, 20), STONE, 1302)
+	# 门口下方是画外暗底：加一道不可见阻挡，玩家只能停在门口交互，不能走到地图外。
+	add_blocker(Rect2(300, 400, 40, 20))
 
 
 func _floor(rect: Rect2, tex: Texture2D, seed: int) -> void:
