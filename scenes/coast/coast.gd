@@ -11,10 +11,10 @@ const WET_SAND: Texture2D = preload("res://graphics/coast/wet_sand.png")
 const CHARRED: Texture2D = preload("res://graphics/coast/charred.png")
 const SEAWEED_GROUND: Texture2D = preload("res://graphics/coast/seaweed_ground.png")
 const STONE_PATH: Texture2D = preload("res://graphics/coast/stone_path.png")
-const CLIFF_WALL: Texture2D = preload("res://graphics/coast/cliff_wall.png")
+const CLIFF_WALL: Texture2D = preload("res://scenes/visual/assets/coast/cliff_wall_refined.png")
 const SHIP_WALL: Texture2D = preload("res://graphics/coast/ship_wall.png")
 const SHIPWRECK: Texture2D = preload("res://graphics/coast/shipwreck.png")
-const SHIPWRECK_MAIN: Texture2D = preload("res://graphics/coast/shipwreck_main.png")
+const SHIPWRECK_MAIN: Texture2D = preload("res://scenes/visual/assets/coast/shipwreck_refined.png")
 const SHIPWRECK_SMALL: Texture2D = preload("res://graphics/coast/shipwreck_small.png")
 const BROKEN_MAST: Texture2D = preload("res://graphics/coast/broken_mast.png")
 const TORN_SAIL: Texture2D = preload("res://graphics/coast/torn_sail.png")
@@ -29,13 +29,13 @@ const PLANKS: Texture2D = preload("res://graphics/coast/planks.png")
 const SEAWEED: Texture2D = preload("res://graphics/coast/seaweed.png")
 const TIDE_POOL: Texture2D = preload("res://graphics/coast/tide_pool.png")
 const BASALT_COLUMN: Texture2D = preload("res://graphics/coast/basalt_column.png")
-const CAVE_MOUTH: Texture2D = preload("res://graphics/coast/cave_mouth.png")
+const CAVE_MOUTH: Texture2D = preload("res://scenes/visual/assets/coast/cave_mouth_refined.png")
 const CRYSTAL: Texture2D = preload("res://graphics/coast/crystal.png")
 const DRAGON_SKULL: Texture2D = preload("res://graphics/coast/dragon_skull.png")
 const RIBCAGE: Texture2D = preload("res://graphics/coast/ribcage.png")
 const BRAZIER: Texture2D = preload("res://graphics/coast/brazier.png")
 const LANTERN_POST: Texture2D = preload("res://graphics/coast/lantern_post.png")
-const KEEPER_HUT: Texture2D = preload("res://graphics/coast/keeper_hut.png")
+const KEEPER_HUT: Texture2D = preload("res://scenes/visual/assets/coast/keeper_hut_refined.png")
 const WHALE_BONES: Texture2D = preload("res://graphics/coast/whale_bones.png")
 const GULL: Texture2D = preload("res://graphics/coast/gull.png")
 const CRAB: Texture2D = preload("res://graphics/coast/crab.png")
@@ -43,7 +43,7 @@ const SHELLS: Texture2D = preload("res://graphics/coast/shells.png")
 const ANCHOR: Texture2D = preload("res://graphics/coast/anchor.png")
 const PILGRIM: Texture2D = preload("res://graphics/coast/pilgrim.png")
 const LIGHTHOUSE: Texture2D = preload("res://graphics/coast/lighthouse.png")
-const LIGHTHOUSE_SHORT: Texture2D = preload("res://graphics/coast/lighthouse_short.png")
+const LIGHTHOUSE_SHORT: Texture2D = preload("res://scenes/visual/assets/coast/lighthouse_refined.png")
 const DOOR: Texture2D = preload("res://graphics/coast/door_wood.png")
 const TIDE_KEY: Texture2D = preload("res://graphics/coast/tide_key.png")
 const TIDE_GATE: Texture2D = preload("res://graphics/coast/tide_gate.png")
@@ -59,6 +59,19 @@ const RUBBLE: Texture2D = preload("res://graphics/monastery/rubble.png")
 const CANDLE: Texture2D = preload("res://graphics/monastery/candle.png")
 const GRAVESTONE: Texture2D = preload("res://graphics/monastery/gravestone.png")
 const GLOW: Texture2D = preload("res://graphics/fx/glow_white.png")
+const COAST_GROUND: Texture2D = preload("res://scenes/visual/assets/coast/ground_refined.png")
+const LIGHT_RADIAL: Texture2D = preload("res://graphics/camp/light_radial.png")
+const FOG_PARTICLE: Texture2D = preload("res://graphics/fx/fog_particle_light.png")
+const DECOR_BONE_POST: Texture2D = preload("res://scenes/visual/assets/coast/decor_bone_waypost.png")
+const DECOR_ROPE_POST: Texture2D = preload("res://scenes/visual/assets/coast/decor_rope_post.png")
+const DECOR_RIB_BONES: Texture2D = preload("res://scenes/visual/assets/coast/decor_rib_bones.png")
+const DECOR_ASH_DRIFT: Texture2D = preload("res://scenes/visual/assets/coast/decor_ash_drift.png")
+const DECOR_SALT_PATCH: Texture2D = preload("res://scenes/visual/assets/coast/decor_salt_patch.png")
+const DECOR_FOAM_A: Texture2D = preload("res://scenes/visual/assets/coast/decor_foam_strip_a.png")
+const DECOR_FOAM_B: Texture2D = preload("res://scenes/visual/assets/coast/decor_foam_strip_b.png")
+const DECOR_OBSIDIAN: Texture2D = preload("res://scenes/visual/assets/coast/decor_obsidian_shard.png")
+const DECOR_RUNE_SLAB: Texture2D = preload("res://scenes/visual/assets/coast/decor_rune_slab.png")
+const DECOR_DEAD_BUSH: Texture2D = preload("res://scenes/visual/assets/coast/decor_dead_salt_bush.png")
 
 const ENEMY_SCENE: PackedScene = preload("res://scenes/coast/coast_enemy.tscn")
 const BOSS_SCENE: PackedScene = preload("res://scenes/coast/ska.tscn")
@@ -203,6 +216,38 @@ class ArenaPylons extends Node2D:
 				draw_rect(Rect2(p - Vector2(2, 27), Vector2(4, 5)), Color(0.72, 0.18, 0.09))
 				draw_circle(p - Vector2(0, 25), 4.0, Color(0.82, 0.22, 0.10, 0.55))
 
+# 海蚀洞红潮水幕：涨潮/回落时显示在洞口，和隐形阻挡同步出现/消失。
+class CaveTideCurtain extends Node2D:
+	var phase := 0.0
+
+	func _process(delta: float) -> void:
+		if visible:
+			phase += delta
+			queue_redraw()
+
+	func _draw() -> void:
+		var w := 40.0
+		var h := 62.0
+		draw_rect(Rect2(0, 0, w, h), Color(0.26, 0.075, 0.065, 0.88))
+		for i in range(9):
+			var y := 4.0 + i * 6.4
+			var pts := PackedVector2Array()
+			for j in range(9):
+				var x := j * 5.0
+				pts.append(Vector2(x, y + sin(x * 0.22 + phase * 2.2 + i * 0.7) * 1.8))
+			draw_polyline(pts, Color(0.72 + 0.10 * sin(i * 0.8), 0.24, 0.16, 0.82), 1.6, false)
+			if i % 2 == 0:
+				var fpts := PackedVector2Array()
+				for j in range(9):
+					var x := j * 5.0
+					fpts.append(Vector2(x, y + 1.0 + sin(x * 0.3 + phase * 2.8 + i) * 1.6))
+				draw_polyline(fpts, Color(0.96, 0.72, 0.52, 0.70), 1.0, false)
+		for k in range(6):
+			var bx := fmod(float(k) * 8.3 + phase * 3.0, w - 4.0) + 2.0
+			var by := h - 6.0 - fmod(phase * 12.0 + float(k) * 9.0, h - 10.0)
+			draw_rect(Rect2(bx, by, 2, 2), Color(1.0, 0.82, 0.62, 0.55))
+
+
 const TIDE_LOW_TIME := 24.0
 const TIDE_RISE_TIME := 6.0
 const TIDE_HIGH_TIME := 14.0
@@ -328,6 +373,11 @@ var mirrors := {}
 var mirror_markers := {}
 var mirror_alarm_ready := {}
 var cave_tide_blocker: CollisionShape2D
+var cave_curtain: CaveTideCurtain
+var foam_nodes_a: Array[Sprite2D] = []
+var foam_nodes_b: Array[Sprite2D] = []
+var foam_anim_timer := 0.0
+var foam_show_b := false
 
 
 func on_scene_ready() -> void:
@@ -401,8 +451,9 @@ func _draw() -> void:
 
 func build_coast() -> void:
 	var modulate_node := CanvasModulate.new()
-	modulate_node.color = Color(0.92, 0.8, 0.7)
+	modulate_node.color = Color(0.95, 0.86, 0.80)
 	add_child(modulate_node)
+	_add_refined_ground()
 
 	# 高台与低滩
 	_floor(Rect2(64, 48, 2272, 1132), BASALT, 801)
@@ -487,6 +538,7 @@ func build_coast() -> void:
 	_build_tide_overlays()
 	_build_boss_tide_overlays()
 	_build_props()
+	_add_reworked_details()
 
 
 func _build_arena_visuals() -> void:
@@ -510,13 +562,13 @@ func _build_arena_visuals() -> void:
 		_glow(pos, Color(1.0, 0.50, 0.20, 0.30), 1.2)
 
 
-func _floor(rect: Rect2, tex: Texture2D, seed: int) -> void:
-	add_tile_area(rect, tex, TILE_CHOICES, 2, seed)
+func _floor(_rect: Rect2, _tex: Texture2D, _seed: int) -> void:
+	# 地表已改为整张烘焙 ground_refined.png，不再生成 16px 随机拼贴层。
+	pass
 
 
-func _floor_z(rect: Rect2, tex: Texture2D, seed: int, z: int) -> void:
-	var layer := add_tile_area(rect, tex, TILE_CHOICES, 2, seed)
-	layer.z_index = z
+func _floor_z(_rect: Rect2, _tex: Texture2D, _seed: int, _z: int) -> void:
+	pass
 
 
 func _wall(rect: Rect2) -> void:
@@ -541,6 +593,149 @@ func _prop_z(tex: Texture2D, pos: Vector2, prop_scale: float, z: int, flip: bool
 	var sprite := _prop(tex, pos, prop_scale, flip)
 	sprite.z_index = z
 	return sprite
+
+
+func _add_refined_ground() -> void:
+	var ground := Sprite2D.new()
+	ground.name = "CoastGroundRefined"
+	ground.texture = COAST_GROUND
+	ground.centered = false
+	ground.position = Vector2(48, 32)
+	ground.z_index = 0
+	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	objects.add_child(ground)
+
+
+func _soft_shadow(pos: Vector2, size: Vector2, alpha: float = 0.42) -> void:
+	var s := add_sprite(GLOW, pos, 1.0)
+	s.scale = size
+	s.modulate = Color(0.02, 0.02, 0.03, alpha)
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	s.z_index = 0
+
+
+func _add_polygon_blocker(points: PackedVector2Array) -> StaticBody2D:
+	var body := StaticBody2D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var poly := CollisionPolygon2D.new()
+	poly.polygon = points
+	body.add_child(poly)
+	objects.add_child(body)
+	return body
+
+
+func _decor(tex: Texture2D, pos: Vector2, z: int = 2) -> Sprite2D:
+	var sprite := add_sprite(tex, pos, 1.0)
+	sprite.position = pos + Vector2(0, 2.0 - tex.get_height() * 0.5)
+	sprite.z_index = z
+	return sprite
+
+
+func _add_point_light(pos: Vector2, color: Color, energy: float, light_scale: float) -> PointLight2D:
+	var light := PointLight2D.new()
+	light.texture = LIGHT_RADIAL
+	light.position = pos
+	light.color = color
+	light.energy = energy
+	light.texture_scale = light_scale
+	light.shadow_enabled = false
+	light.z_index = 5
+	objects.add_child(light)
+	return light
+
+
+func _add_particles(
+	tex: Texture2D, amount: int, life: float, pos: Vector2, box: Vector2,
+	direction: Vector3, spread: float, vel_min: float, vel_max: float,
+	gravity: Vector3, smin: float, smax: float, color: Color, additive: bool, z: int
+) -> void:
+	var p := GPUParticles2D.new()
+	p.texture = tex
+	p.amount = amount
+	p.lifetime = life
+	p.preprocess = life
+	p.position = pos
+	p.local_coords = false
+	p.visibility_rect = Rect2(-900, -700, 4600, 3200)
+	p.z_index = z
+	p.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	m.emission_box_extents = Vector3(box.x, box.y, 1.0)
+	m.direction = direction
+	m.spread = spread
+	m.initial_velocity_min = vel_min
+	m.initial_velocity_max = vel_max
+	m.gravity = gravity
+	m.scale_min = smin
+	m.scale_max = smax
+	m.color = color
+	p.process_material = m
+	if additive:
+		var cm := CanvasItemMaterial.new()
+		cm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		p.material = cm
+	objects.add_child(p)
+
+
+func _add_reworked_details() -> void:
+	# 岸线白浪：2 帧交替，沿岸线连续铺设。
+	for x in range(64, 2336, 64):
+		var a := add_sprite(DECOR_FOAM_A, Vector2(x + 32, 1584), 1.0, Color(0.94, 0.96, 0.94))
+		a.z_index = 3
+		var b := add_sprite(DECOR_FOAM_B, Vector2(x + 32, 1584), 1.0, Color(0.94, 0.96, 0.94))
+		b.z_index = 3
+		b.visible = false
+		foam_nodes_a.append(a)
+		foam_nodes_b.append(b)
+	# 崖壁两处斜坡口：骨桩 + 绳桩标记（不新增碰撞）。
+	_decor(DECOR_BONE_POST, Vector2(296, 1172))
+	_decor(DECOR_ROPE_POST, Vector2(374, 1172))
+	_decor(DECOR_BONE_POST, Vector2(1516, 1172))
+	_decor(DECOR_ROPE_POST, Vector2(1594, 1172))
+	# 沉船湾 / 步道入口小件（稀疏）。
+	_decor(DECOR_BONE_POST, Vector2(742, 1510))
+	_decor(DECOR_ROPE_POST, Vector2(1010, 1502))
+	# 沙滩：盐霜、鲸肋、盐枯灌木，稀疏散布。
+	_decor(DECOR_RIB_BONES, Vector2(448, 1542))
+	_decor(DECOR_RIB_BONES, Vector2(1340, 1548))
+	_decor(DECOR_SALT_PATCH, Vector2(600, 1556))
+	_decor(DECOR_SALT_PATCH, Vector2(1600, 1556))
+	_decor(DECOR_SALT_PATCH, Vector2(2150, 1556))
+	_decor(DECOR_DEAD_BUSH, Vector2(476, 1320))
+	_decor(DECOR_DEAD_BUSH, Vector2(1042, 1304))
+	_decor(DECOR_DEAD_BUSH, Vector2(1902, 1340))
+	# 高台 / 灰烬崖 / 石板路 / 祭坛外圈。
+	_decor(DECOR_ASH_DRIFT, Vector2(964, 636))
+	_decor(DECOR_ASH_DRIFT, Vector2(1372, 572))
+	_decor(DECOR_ASH_DRIFT, Vector2(836, 896))
+	_decor(DECOR_ASH_DRIFT, Vector2(1652, 906))
+	_decor(DECOR_ASH_DRIFT, Vector2(1272, 438))
+	_decor(DECOR_RUNE_SLAB, Vector2(1004, 708))
+	_decor(DECOR_RUNE_SLAB, Vector2(1452, 824))
+	_decor(DECOR_RUNE_SLAB, Vector2(1648, 640))
+	_decor(DECOR_OBSIDIAN, Vector2(1148, 214))
+	_decor(DECOR_OBSIDIAN, Vector2(1740, 1036))
+	_decor(DECOR_OBSIDIAN, Vector2(2120, 1060))
+	# 光影：共 8 个 PointLight2D（同屏 ≤ 8）。
+	_add_point_light(Vector2(260, 1466), Color(1.0, 0.50, 0.18), 0.50, 2.4)
+	_add_point_light(Vector2(700, 714), Color(1.0, 0.74, 0.36), 0.55, 2.6)
+	_add_point_light(Vector2(780, 850), Color(1.0, 0.62, 0.26), 0.42, 2.2)
+	_add_point_light(Vector2(845, 1348), Color(1.0, 0.58, 0.24), 0.55, 2.4)
+	_add_point_light(Vector2(390, 660), Color(0.42, 0.88, 0.82), 0.32, 2.0)
+	_add_point_light(Vector2(820, 300), Color(1.0, 0.44, 0.16), 0.30, 2.0)
+	_add_point_light(Vector2(2040, 540), Color(1.0, 0.58, 0.24), 0.45, 2.4)
+	_add_point_light(Vector2(2030, 700), Color(1.0, 0.50, 0.20), 0.24, 3.0)
+	# 氛围粒子：海雾 / 船舱浮尘 / 灰烬崖漂浮 / 祭坛火星，合计 86 ≤ 300。
+	_add_particles(FOG_PARTICLE, 26, 8.0, Vector2(1200, 1545), Vector2(1050, 18),
+		Vector3(0, -1, 0), 180.0, 0.3, 1.0, Vector3.ZERO, 0.08, 0.20, Color(0.70, 0.82, 0.82, 0.15), false, 7)
+	_add_particles(FOG_PARTICLE, 14, 7.0, Vector2(950, 1390), Vector2(150, 50),
+		Vector3(1, -0.2, 0), 40.0, 0.2, 0.6, Vector3.ZERO, 0.10, 0.24, Color(0.80, 0.78, 0.70, 0.11), false, 7)
+	_add_particles(GLOW, 20, 6.0, Vector2(1000, 300), Vector2(520, 110),
+		Vector3(1, 0.2, 0), 30.0, 0.4, 1.2, Vector3(0, 0.3, 0), 0.03, 0.06, Color(0.86, 0.78, 0.64, 0.34), false, 8)
+	_add_particles(GLOW, 26, 4.0, Vector2(2030, 700), Vector2(230, 240),
+		Vector3(0, -1, 0), 160.0, 3.0, 8.0, Vector3(0, 1.4, 0), 0.04, 0.09, Color(1.0, 0.52, 0.20, 0.68), true, 8)
 
 
 func _glow(pos: Vector2, color: Color, glow_scale: float = 2.0) -> void:
@@ -610,10 +805,10 @@ func _build_props() -> void:
 	for pos in [Vector2(420, 1300), Vector2(1850, 1320)]:
 		_prop(GULL, pos, 1.0)
 
-	# 沉船湾：大型沉船、断桅、破帆、货物
+	# 沉船湾：重绘后的精修沉船（旧粗贴图/旧桅杆/旧破帆已移除）
+	_soft_shadow(Vector2(962, 1418), Vector2(2.4, 0.95), 0.50)
+	_soft_shadow(Vector2(848, 1444), Vector2(1.0, 0.42), 0.34)
 	_prop(SHIPWRECK_MAIN, Vector2(950, 1430), 1.0)
-	_prop(BROKEN_MAST, Vector2(1035, 1285), 1.0)
-	_prop(TORN_SAIL, Vector2(1040, 1225), 1.0)
 	_prop(CARGO, Vector2(820, 1450), 1.0)
 	add_blocker(Rect2(796, 1436, 48, 16))
 	_prop(BARREL, Vector2(865, 1470), 1.0)
@@ -628,15 +823,22 @@ func _build_props() -> void:
 	_prop(WHALE_BONES, Vector2(1180, 1410), 1.0)
 	add_blocker(Rect2(1116, 1400, 128, 12))
 	add_world_label("沉船湾", Vector2(895, 1462), 8, Color(1.0, 0.76, 0.46))
-	# 船体是实体，只能从南侧舱门进入内部场景
-	add_blocker(Rect2(790, 1254, 320, 176))
+	# 船体碰撞沿可见船壳轮廓（不再使用 320×176 大矩形，透明边角可通行）
+	_add_polygon_blocker(PackedVector2Array([
+		Vector2(798, 1368), Vector2(808, 1346), Vector2(834, 1326), Vector2(878, 1310),
+		Vector2(936, 1302), Vector2(998, 1304), Vector2(1050, 1318), Vector2(1086, 1338),
+		Vector2(1102, 1362), Vector2(1096, 1386), Vector2(1070, 1408), Vector2(1022, 1424),
+		Vector2(956, 1432), Vector2(888, 1428), Vector2(838, 1414), Vector2(808, 1394),
+	]))
 	var wreck_door := _prop(DOOR, Vector2(950, 1436), 1.2)
 	wreck_door.z_index = 4
 	add_world_label("沉船入口", Vector2(895, 1398), 7, Color(1.0, 0.84, 0.5))
 
-	# 灯塔、守塔人小屋、石板路和灯柱
+	# 灯塔、守塔人小屋、石板路和灯柱（重绘资产，碰撞按可见底脚）
+	_soft_shadow(Vector2(708, 800), Vector2(1.1, 0.42), 0.42)
+	_soft_shadow(Vector2(610, 800), Vector2(1.3, 0.40), 0.42)
 	_prop(LIGHTHOUSE_SHORT, LIGHTHOUSE_POS, 1.0)
-	add_blocker(Rect2(675, 782, 50, 20))
+	add_blocker(Rect2(670, 776, 62, 26))
 	var lighthouse_door := _prop(DOOR, Vector2(700, 802), 1.1)
 	lighthouse_door.z_index = 4
 	lighthouse_glow = add_sprite(GLOW, Vector2(700, 712), 2.2)
@@ -645,7 +847,7 @@ func _build_props() -> void:
 	lighthouse_glow.z_index = 2
 	add_world_label("灯塔", Vector2(645, 720), 8, Color(1.0, 0.84, 0.55))
 	_prop(KEEPER_HUT, Vector2(600, 800), 1.0)
-	add_blocker(Rect2(575, 782, 50, 18))
+	add_blocker(Rect2(552, 784, 96, 18))
 	add_world_label("守塔人小屋", Vector2(600, 760), 7, Color(0.86, 0.8, 0.68))
 	for pos in [Vector2(520, 1080), Vector2(700, 1030), Vector2(540, 930), Vector2(860, 900)]:
 		_prop(LANTERN_POST, pos, 1.0)
@@ -674,10 +876,18 @@ func _build_props() -> void:
 	objects.add_child(beam_core)
 	beam.set_meta("core", beam_core)
 
-	# 海蚀洞：洞口、晶石、水洼、骨堆
+	# 海蚀洞：重绘洞口（可视开口 x370..410），碰撞贴住岩体/拱顶；潮汐门用水幕可视化
+	_soft_shadow(Vector2(390, 698), Vector2(1.35, 0.42), 0.40)
 	_prop(CAVE_MOUTH, Vector2(390, 700), 1.0)
-	add_blocker(Rect2(326, 660, 44, 40))
-	add_blocker(Rect2(410, 660, 44, 40))
+	add_blocker(Rect2(320, 598, 50, 104))
+	add_blocker(Rect2(410, 598, 50, 104))
+	add_blocker(Rect2(370, 598, 40, 42))
+	cave_curtain = CaveTideCurtain.new()
+	cave_curtain.name = "CaveTideCurtain"
+	cave_curtain.position = Vector2(370, 640)
+	cave_curtain.z_index = 4
+	cave_curtain.visible = false
+	objects.add_child(cave_curtain)
 	_prop(CRYSTAL, Vector2(270, 430), 1.2)
 	_glow(Vector2(270, 418), Color(0.4, 0.9, 0.85, 0.25), 1.6)
 	_prop(CRYSTAL, Vector2(520, 600), 1.0)
@@ -1171,7 +1381,11 @@ func _refresh_beam_visual() -> void:
 func _refresh_tide_passages() -> void:
 	if cave_tide_blocker == null:
 		return
-	cave_tide_blocker.set_deferred("disabled", tide_state == "low")
+	var low := tide_state == "low"
+	cave_tide_blocker.set_deferred("disabled", low)
+	if cave_curtain != null:
+		cave_curtain.visible = not low
+		cave_curtain.set_process(not low)
 
 
 func _build_boss() -> void:
@@ -1543,6 +1757,14 @@ func _in_arena_circle(pos: Vector2) -> bool:
 func on_scene_process(delta: float) -> void:
 	if player == null:
 		return
+	foam_anim_timer += delta
+	if foam_anim_timer >= 0.45:
+		foam_anim_timer = 0.0
+		foam_show_b = not foam_show_b
+		for s in foam_nodes_a:
+			s.visible = not foam_show_b
+		for s in foam_nodes_b:
+			s.visible = foam_show_b
 	_update_tide(delta)
 	_update_boss_tide(delta)
 	_update_quest_ui()
