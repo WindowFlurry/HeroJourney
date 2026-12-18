@@ -171,7 +171,6 @@ func _place_detail(texture: Texture2D, base: Vector2, z: int) -> Sprite2D:
 
 
 func _add_nameplates() -> void:
-	_nameplate("120 · 白桦径", Vector2(480, 42), 150, 14)
 	_nameplate("↑ 白鹿镇", Vector2(470, 88), 80, 9)
 	_nameplate("↓ 白桦林地", Vector2(470, 460), 86, 9)
 	_nameplate("120", Vector2(470, 360), 48, 8)

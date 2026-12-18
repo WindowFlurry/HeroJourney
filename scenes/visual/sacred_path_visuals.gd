@@ -135,10 +135,7 @@ func _add_decor() -> void:
 
 
 func _add_nameplates() -> void:
-	_nameplate("101 · 神谕山径", Vector2(480, 400), 96, 9)
 	_text_label("101", Vector2(558, 252), 9, Color(0.86, 0.9, 0.9))
-	_text_label("↓ 灰杉村", Vector2(480, 520), 9, Color(0.82, 0.88, 0.92))
-	_text_label("↑ 神谕山谷", Vector2(480, 50), 9, Color(0.82, 0.88, 0.92))
 
 
 func _add_lights() -> void:

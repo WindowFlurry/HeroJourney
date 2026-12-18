@@ -203,7 +203,6 @@ func _place_detail(texture: Texture2D, base: Vector2, z: int) -> Sprite2D:
 
 
 func _add_nameplates() -> void:
-	_nameplate("140 · 赤烬驿道", Vector2(480, 42), 160, 14)
 	_nameplate("← 白鹿镇", Vector2(76, 250), 80, 9)
 	_nameplate("赤烬海岸 →", Vector2(884, 250), 86, 9)
 

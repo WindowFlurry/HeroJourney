@@ -40,7 +40,7 @@ size = Vector2(170, 58)
 size = Vector2(180, 58)
 
 [sub_resource type="RectangleShape2D" id="guild_door_zone"]
-size = Vector2(40, 30)
+size = Vector2(46, 30)
 
 [node name="WhiteDeerTownOverworld" type="Node2D"]
 script = ExtResource("1_script")
@@ -129,7 +129,7 @@ layer = 30
 script = ExtResource("7_pause_script")
 
 [node name="GuildDoorArea" type="Area2D" parent="."]
-position = Vector2(720, 163)
+position = Vector2(725, 163)
 collision_layer = 0
 collision_mask = 2
 

@@ -63,6 +63,12 @@ func _ready() -> void:
 	objects = get_node_or_null("Objects")
 	if objects == null:
 		return
+	var hud := get_tree().get_first_node_in_group("HUD")
+	if hud != null:
+		if hud.has_method("show_map_title"):
+			hud.call("show_map_title", "白桦林地", 2.4)
+		elif hud.has_method("show_banner"):
+			hud.call("show_banner", "白桦林地", "", 2.4)
 	# 从白鹿镇道路进入时固定落在白桦林地的南侧入口；读档时保留存档位置。
 	if Global.prologue_travel:
 		var player := get_node_or_null("Objects/Player") as Node2D
@@ -76,7 +82,6 @@ func _ready() -> void:
 	if not is_inside_tree():
 		return
 	_build_level_quests()
-	var hud := get_tree().get_first_node_in_group("HUD")
 	if hud != null and not Global.birch_intro_seen:
 		Global.birch_intro_seen = true
 		hud.call("show_dialog", "旁白", "修桥需要三份建材。戴上烬符才能穿过浓雾；雾散之后，灰袍守林人会出现。")
@@ -156,7 +161,6 @@ func _add_east_sign() -> void:
 	sign_sprite.z_index = 1
 	objects.add_child(sign_sprite)
 	_add_cache_label("东侧林地", pos + Vector2(-55, -52))
-	_add_cache_label("伐木队营地", Vector2(1180, 1030))
 
 func _spawn_east_enemy(entry: Dictionary) -> void:
 	var enemy := ENEMY_SCENE.instantiate() as Node2D

@@ -4,6 +4,9 @@ const ROUTE_110 := "res://scenes/maps/route_110_overworld.tscn"
 const ROUTE_101 := "res://scenes/maps/route_101_overworld.tscn"
 const EAST_GATE_SCENE := "res://scenes/prologue/east_gate.tscn"
 const DEFAULT_SPAWN := Vector2(168, 330)
+# 与 grayfir_visuals 里 NORTH_GATE / EAST_GATE 贴图的门洞开口对齐。
+const NORTH_GATE_ZONE := Rect2(279.0, 4.0, 43.0, 64.0)
+const EAST_GATE_ZONE := Rect2(888.0, 304.0, 50.0, 25.0)
 const INTRO_LINES := [
 	"灰杉村，丰收祭的前夕。你在这里长大，如今到了选定职业的年纪。",
 	"按照村子的习俗，祭典前你必须前往神谕山谷，触摸职业石碑，决定今后的道路。",
@@ -15,6 +18,7 @@ var intro_active := false
 
 
 func on_scene_ready() -> void:
+	show_map_title("灰杉村")
 	QuestSystem.notify_area_entered("grayfir_village")
 	resolve_spawn(DEFAULT_SPAWN, {
 		"route_west": Vector2(860, 320),
@@ -36,22 +40,22 @@ func on_scene_process(delta: float) -> void:
 		hud.call("clear_interaction")
 		return
 	gate_notice_cooldown = maxf(gate_notice_cooldown - delta, 0.0)
-	if player.global_position.x >= 905.0:
+	if player_in_zone(EAST_GATE_ZONE):
 		if QuestSystem.quest_state("C1-MQ03") == "completed":
 			if Global.east_gate_cleared:
 				travel_to(ROUTE_110, "grayfir")
 			else:
 				travel_to(EAST_GATE_SCENE)
 		else:
-			player.global_position.x = 896.0
+			player.global_position.x = 884.0
 			if gate_notice_cooldown <= 0.0:
 				gate_notice_cooldown = 1.5
 				hud.call("show_notice", "先完成职业选择、训练与补给，再前往东门")
-	elif player.global_position.y <= 30.0:
+	elif player_in_zone(NORTH_GATE_ZONE):
 		if Global.gareth_talked:
 			travel_to(ROUTE_101, "south")
 		else:
-			player.global_position.y = 38.0
+			player.global_position.y = 76.0
 			if gate_notice_cooldown <= 0.0:
 				gate_notice_cooldown = 1.5
 				hud.call("show_notice", "先与加雷斯交谈，取得离开村庄的许可")

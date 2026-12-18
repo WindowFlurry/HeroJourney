@@ -3,6 +3,8 @@ extends Node2D
 # 白鹿镇码头：三碑完成并拿到雷达后，从这里手动开船前往最终岛。
 
 const SEA_ROUTE_SCENE := "res://scenes/coast/sea_route.tscn"
+# 与 _draw() 中栈桥和小舟的实际显示范围一致。
+const BOARD_ZONE := Rect2(-38.0, -62.0, 72.0, 84.0)
 
 var player: Node2D
 var hud: Node
@@ -69,7 +71,7 @@ func _process(_delta: float) -> void:
 			hud.call("clear_interaction")
 			was_near = false
 		return
-	if player.global_position.distance_to(global_position) <= 52.0:
+	if BOARD_ZONE.has_point(to_local(player.global_position)):
 		was_near = true
 		if not notified:
 			notified = true

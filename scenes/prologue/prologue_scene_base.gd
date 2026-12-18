@@ -9,6 +9,8 @@ const WOOD_FLOOR: Texture2D = preload("res://graphics/camp/camp_floor.png")
 const TREE: Texture2D = preload("res://graphics/tilesets/trees.png")
 const PLAYER_SHEET: Texture2D = preload("res://graphics/characters/player_animations.png")
 const MOUNTAIN: Texture2D = preload("res://graphics/tilesets/mountain.png")
+const PLAYER_BODY_RADIUS := 5.0
+const MAP_TITLE_DURATION := 2.4
 
 var objects: Node2D
 var player
@@ -79,6 +81,22 @@ func _process(delta: float) -> void:
 
 func on_scene_process(_delta: float) -> void:
 	pass
+
+
+func player_in_zone(zone: Rect2, body_radius: float = 0.0) -> bool:
+	if player == null:
+		return false
+	var check_zone := zone.grow(body_radius) if body_radius > 0.0 else zone
+	return check_zone.has_point(player.global_position)
+
+
+func show_map_title(map_name: String) -> void:
+	if hud == null:
+		return
+	if hud.has_method("show_map_title"):
+		hud.call("show_map_title", map_name, MAP_TITLE_DURATION)
+	elif hud.has_method("show_banner"):
+		hud.call("show_banner", map_name, "", MAP_TITLE_DURATION)
 
 
 func resolve_spawn(default_position: Vector2, entries: Dictionary = {}) -> void:

@@ -60,6 +60,12 @@ func _ready() -> void:
 	objects = get_node_or_null("Objects")
 	if objects == null:
 		return
+	var hud := get_tree().get_first_node_in_group("HUD")
+	if hud != null:
+		if hud.has_method("show_map_title"):
+			hud.call("show_map_title", "烬冠岛", 2.4)
+		elif hud.has_method("show_banner"):
+			hud.call("show_banner", "烬冠岛", "", 2.4)
 	_build_return_gate()
 	_build_east_extension()
 	await _build_white_birch_forest()
@@ -133,7 +139,6 @@ func _add_east_sign() -> void:
 	sign_sprite.z_index = 1
 	objects.add_child(sign_sprite)
 	_add_cache_label("东侧林地", pos + Vector2(-55, -52))
-	_add_cache_label("伐木队营地", Vector2(1180, 1030))
 
 func _spawn_east_enemy(entry: Dictionary) -> void:
 	var enemy := ENEMY_SCENE.instantiate() as Node2D

@@ -6,6 +6,9 @@ const TOWN_SCENE := "res://scenes/maps/route_110_overworld.tscn"
 
 var gate_position := Vector2(735, 180)
 var return_position := Vector2(55, 180)
+# 与 east_gate_visuals 里返回门贴图的实际可见范围、城门的通行通道对齐。
+const RETURN_GATE_ZONE := Rect2(23.0, 129.0, 67.0, 57.0)
+const EAST_PASSAGE_ZONE := Rect2(748.0, 80.0, 40.0, 210.0)
 var generation := 0
 var current_wave := ""
 var wave_remaining := 0
@@ -14,6 +17,7 @@ var gate_body: StaticBody2D
 
 
 func on_scene_ready() -> void:
+	show_map_title("灰杉村东门")
 	for node in find_children("*", "StaticBody2D", true, false):
 		var body := node as StaticBody2D
 		if absf(body.position.x - 735.0) < 2.0 and body.position.y > 80.0 and body.position.y < 290.0:
@@ -193,14 +197,14 @@ func _on_dialog_finished() -> void:
 
 
 func on_scene_process(_delta: float) -> void:
-	if Global.east_gate_cleared and player.global_position.x >= 755.0:
+	if Global.east_gate_cleared and player_in_zone(EAST_PASSAGE_ZONE):
 		travel_to(TOWN_SCENE)
 		return
 	if can_start_assault() and not Global.village_attack_started and player.global_position.x >= 340.0:
 		start_assault()
 		return
 	var can_return := not Global.village_attack_started or Global.east_gate_cleared
-	if can_return and player.global_position.distance_to(return_position) <= 42.0:
+	if can_return and player_in_zone(RETURN_GATE_ZONE):
 		hud.call("show_interaction", "[%s] 返回灰杉村" % Settings.binding_text("interact"))
 		if Input.is_action_just_pressed("interact"):
 			travel_to(VILLAGE_SCENE, "east_gate")

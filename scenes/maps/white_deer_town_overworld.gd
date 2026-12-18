@@ -10,6 +10,11 @@ const FROM_MONASTERY := Vector2(550, 60)
 const FROM_COAST := Vector2(870, 300)
 const TOWN_DOCK_SCRIPT: Script = preload("res://scenes/maps/town_dock.gd")
 const GUILD_INTERIOR := "res://scenes/town/guild_interior.tscn"
+# 四向出口与地图上的道路/拱门开口对齐，避免沿整条边缘或提前触发。
+const WEST_EXIT_ZONE := Rect2(0.0, 260.0, 25.0, 85.0)
+const NORTH_EXIT_ZONE := Rect2(429.0, 0.0, 84.0, 35.0)
+const SOUTH_EXIT_ZONE := Rect2(429.0, 506.0, 84.0, 34.0)
+const EAST_EXIT_ZONE := Rect2(936.0, 259.0, 24.0, 84.0)
 
 var exit_prompt_active := false
 var exit_zone_name := ""
@@ -36,7 +41,6 @@ func on_scene_ready() -> void:
 	if guild_area != null:
 		guild_area.body_entered.connect(_on_guild_door_entered)
 		guild_area.body_exited.connect(_on_guild_door_exited)
-	_build_road_labels()
 	_build_town_dock()
 	if Global.guild_registered and QuestSystem.chapter_states.get("chapter_2", "locked") == "active":
 		if QuestSystem.guardian_completed_count() < 3:
@@ -51,7 +55,7 @@ func on_scene_ready() -> void:
 	else:
 		set_objective("前往冒险者公会，与米拉交谈")
 		set_tutorial("")
-	hud.call("show_banner", "白鹿镇", "序章 · 灰杉村的黎明 已完成", 3.0)
+	show_map_title("白鹿镇")
 	if not Global.guild_registered and not Global.white_deer_intro_seen:
 		Global.white_deer_intro_seen = true
 		hud.call("show_dialog", "旁白", "白鹿镇是白鹿地区的冒险者枢纽。先去镇中的公会找米拉登记，再选择三处誓火。")
@@ -69,37 +73,10 @@ func _build_town_dock() -> void:
 	parent.add_child(dock)
 
 
-func _build_road_labels() -> void:
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
-	var entries := [
-		{"text": "↑ 失誓修道院", "pos": Vector2(430, 34)},
-		{"text": "↓ 白桦林地", "pos": Vector2(430, 492)},
-		{"text": "赤烬海岸 →", "pos": Vector2(838, 286)},
-	]
-	var parent: Node = get_node_or_null("World")
-	if parent == null:
-		parent = self
-	for entry in entries:
-		var label := Label.new()
-		label.text = str(entry["text"])
-		label.position = entry["pos"]
-		label.size = Vector2(120, 16)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_font_override("font", font)
-		label.add_theme_font_size_override("font_size", 8)
-		label.add_theme_color_override("font_color", Color(0.95, 0.78, 0.43))
-		label.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.015, 0.95))
-		label.add_theme_constant_override("outline_size", 3)
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.z_index = 20
-		parent.add_child(label)
-
-
 func on_scene_process(_delta: float) -> void:
 	# 110 is still a direct return road; the three oath stages require a
 	# deliberate F confirmation (and Mira must have registered the guild first).
-	if player.global_position.x <= 22.0:
+	if player_in_zone(WEST_EXIT_ZONE):
 		_clear_exit_prompt()
 		travel_to(ROUTE_110, "white_deer")
 		return
@@ -153,12 +130,11 @@ func _on_guild_door_exited(body: Node2D) -> void:
 
 
 func _stage_exit_zone() -> String:
-	var p: Vector2 = player.global_position
-	if p.y <= 54.0 and absf(p.x - 470.0) <= 70.0:
+	if player_in_zone(NORTH_EXIT_ZONE):
 		return "monastery"
-	if p.y >= 486.0 and absf(p.x - 470.0) <= 70.0:
+	if player_in_zone(SOUTH_EXIT_ZONE):
 		return "birch"
-	if p.x >= 900.0 and absf(p.y - 300.0) <= 52.0:
+	if player_in_zone(EAST_EXIT_ZONE):
 		return "coast"
 	return ""
 

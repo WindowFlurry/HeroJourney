@@ -6,15 +6,22 @@ const PLAZA_SCENE := "res://scenes/prologue/plaza.tscn"
 const BLACKSMITH_SCENE := "res://scenes/prologue/blacksmith.tscn"
 const EAST_GATE_SCENE := "res://scenes/prologue/east_gate.tscn"
 
+# 与场景里 5 个门贴图（gate_closed 48x24，按各自缩放）的实际显示范围一致。
+const ENTRY_ZONES := {
+	"player_house": Rect2(91.4, 201.2, 67.2, 33.6),
+	"gareth_house": Rect2(552.4, 201.2, 67.2, 33.6),
+	"plaza": Rect2(320.4, 75.2, 67.2, 33.6),
+	"blacksmith": Rect2(94.4, 375.2, 67.2, 33.6),
+	"east_gate": Rect2(626.6, 310.8, 76.8, 38.4),
+}
+
 var entries := {}
 var entry_prompts := {}
 
 
 func on_scene_ready() -> void:
-	for entry_id in ["player_house", "gareth_house", "plaza", "blacksmith", "east_gate"]:
-		var marker := get_node_or_null("World/Entrances/" + _entry_node_name(entry_id)) as Marker2D
-		if marker != null:
-			entries[entry_id] = marker.global_position
+	show_map_title("灰杉村")
+	entries = ENTRY_ZONES.duplicate()
 	entry_prompts = {
 		"player_house": "进入玩家住宅",
 		"gareth_house": "进入加雷斯的屋子",
@@ -31,14 +38,6 @@ func on_scene_ready() -> void:
 	})
 	player.set_spawn_position(Vector2(305, 255))
 	refresh_objective()
-func _entry_node_name(entry_id: String) -> String:
-	return {
-		"player_house": "PlayerHouse",
-		"gareth_house": "GarethHouse",
-		"plaza": "Plaza",
-		"blacksmith": "Blacksmith",
-		"east_gate": "EastGate",
-	}.get(entry_id, "")
 
 
 func refresh_objective() -> void:
@@ -63,8 +62,11 @@ func on_scene_process(_delta: float) -> void:
 	var nearest := ""
 	var nearest_distance := INF
 	for entry_id in entries:
-		var distance: float = player.global_position.distance_to(entries[entry_id])
-		if distance <= 40.0 and distance < nearest_distance:
+		var zone: Rect2 = entries[entry_id]
+		if not player_in_zone(zone, PLAYER_BODY_RADIUS):
+			continue
+		var distance: float = player.global_position.distance_to(zone.get_center())
+		if distance < nearest_distance:
 			nearest = entry_id
 			nearest_distance = distance
 	if nearest.is_empty():

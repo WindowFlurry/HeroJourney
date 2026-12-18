@@ -77,6 +77,10 @@ var crafting_ui: Control
 var death_overlay: Control
 var banner_label: Label
 var banner_subtitle: Label
+var _banner_tween: Tween
+var _map_title_active := false
+var _map_title_token := 0
+var _queued_banner := {}
 var dialog_active := false
 var dialog_pages: Array[String] = []
 var dialog_page := 0
@@ -853,26 +857,65 @@ func show_notice(text: String, duration: float = 2.4) -> void:
 	)
 
 
+func show_map_title(title: String, duration: float = 2.4) -> void:
+	_map_title_active = true
+	_map_title_token += 1
+	var token := _map_title_token
+	_queued_banner = {}
+	_start_banner(title, "", duration)
+	get_tree().create_timer(duration + 0.65).timeout.connect(func() -> void:
+		if token != _map_title_token:
+			return
+		_map_title_active = false
+		if not _queued_banner.is_empty():
+			var queued: Dictionary = _queued_banner
+			_queued_banner = {}
+			_start_banner(str(queued.get("title", "")), str(queued.get("subtitle", "")), float(queued.get("duration", 2.4)))
+	)
+
+
 func show_banner(title: String, subtitle: String = "", duration: float = 2.4) -> void:
+	if _map_title_active:
+		_queued_banner = {"title": title, "subtitle": subtitle, "duration": duration}
+		return
+	_start_banner(title, subtitle, duration)
+
+
+func _start_banner(title: String, subtitle: String, duration: float) -> void:
+	if banner_label == null:
+		return
 	if banner_label.visible and banner_label.text == title and banner_subtitle.text == subtitle:
 		return
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
+	# 旧横幅先淡出，再换文字淡入，快速来回切换时不会让两段动画抢同一组文字。
+	_banner_tween = create_tween()
+	if banner_label.visible and banner_label.modulate.a > 0.01:
+		_banner_tween.tween_property(banner_label, "modulate:a", 0.0, 0.12)
+		_banner_tween.parallel().tween_property(banner_subtitle, "modulate:a", 0.0, 0.12)
+		_banner_tween.tween_callback(func() -> void:
+			_apply_banner_text(title, subtitle)
+		)
+	else:
+		_apply_banner_text(title, subtitle)
+	_banner_tween.tween_property(banner_label, "modulate:a", 1.0, 0.25)
+	_banner_tween.parallel().tween_property(banner_subtitle, "modulate:a", 1.0, 0.25)
+	_banner_tween.tween_interval(duration)
+	_banner_tween.tween_property(banner_label, "modulate:a", 0.0, 0.35)
+	_banner_tween.parallel().tween_property(banner_subtitle, "modulate:a", 0.0, 0.35)
+	_banner_tween.tween_callback(func() -> void:
+		banner_label.visible = false
+		banner_subtitle.visible = false
+	)
+
+
+func _apply_banner_text(title: String, subtitle: String) -> void:
 	banner_label.text = title
 	banner_subtitle.text = subtitle
 	banner_label.visible = true
 	banner_subtitle.visible = not subtitle.is_empty()
 	banner_label.modulate.a = 0.0
 	banner_subtitle.modulate.a = 0.0
-	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(banner_label, "modulate:a", 1.0, 0.35)
-	tween.tween_property(banner_subtitle, "modulate:a", 1.0, 0.35)
-	tween.chain().tween_interval(duration)
-	tween.chain().tween_property(banner_label, "modulate:a", 0.0, 0.45)
-	tween.parallel().tween_property(banner_subtitle, "modulate:a", 0.0, 0.45)
-	tween.chain().tween_callback(func() -> void:
-		banner_label.visible = false
-		banner_subtitle.visible = false
-	)
 
 
 func show_dialog(speaker: String, text: String) -> void:
