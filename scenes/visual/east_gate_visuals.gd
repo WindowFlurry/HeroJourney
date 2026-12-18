@@ -296,7 +296,6 @@ func _fade_gradient(color: Color) -> Gradient:
 
 # ---------------------------------------------------------------- nameplates
 func _add_nameplates() -> void:
-	_nameplate("灰杉村东门", Vector2(735, 104), 104, 11)
 	_nameplate("← 灰杉村", Vector2(55, 140), 78, 9)
 	_nameplate("白鹿镇 →", Vector2(770, 300), 78, 9)
 

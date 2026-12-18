@@ -79,7 +79,6 @@ func _ready() -> void:
 	_add_waterfall()
 	_add_trees()
 	_add_decor()
-	_add_nameplates()
 	_add_lights()
 	_add_atmosphere()
 
@@ -721,11 +720,6 @@ func _add_decor() -> void:
 		_place(FERN, p, Vector2(8, 14), 3, Color(0.75, 0.86, 0.86, 0.9))
 	for p in [Vector2(440, 250), Vector2(800, 320), Vector2(540, 440)]:
 		_place(FLOWER, p, Vector2(6, 6), 3, Color(0.8, 0.86, 0.9, 0.9))
-
-
-func _add_nameplates() -> void:
-	_text_label("神谕山谷", Vector2(480, 60), 11, Color(0.86, 0.9, 0.9))
-	_text_label("↓ 101 神谕山径", Vector2(480, 520), 9, Color(0.82, 0.88, 0.94))
 
 
 func _add_lights() -> void:

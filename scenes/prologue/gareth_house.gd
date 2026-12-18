@@ -3,11 +3,14 @@ extends "res://scenes/prologue/prologue_scene_base.gd"
 const VILLAGE_SCENE := "res://scenes/prologue/grayfir_village.tscn"
 
 var door_position := Vector2(330, 318)
+# 与场景里 gate_closed 门贴图（48x24，缩放 1.7）的实际显示范围一致。
+const DOOR_ZONE := Rect2(289.2, 297.6, 81.6, 40.8)
 var gareth_position := Vector2(238, 155)
 var dialog_context := ""
 
 
 func on_scene_ready() -> void:
+	show_map_title("加雷斯的屋子")
 	resolve_spawn(door_position + Vector2(0, -42))
 	player.set_spawn_position(door_position + Vector2(0, -42))
 	hud.dialog_finished.connect(_on_dialog_finished)
@@ -25,7 +28,7 @@ func refresh_objective() -> void:
 
 func on_scene_process(_delta: float) -> void:
 	var near_gareth: bool = player.global_position.distance_to(gareth_position) <= 38.0
-	var near_door: bool = player.global_position.distance_to(door_position) <= 34.0
+	var near_door: bool = player_in_zone(DOOR_ZONE, PLAYER_BODY_RADIUS)
 	if near_gareth:
 		hud.call("show_interaction", "[%s] 与加雷斯交谈" % Settings.binding_text("interact"))
 		if Input.is_action_just_pressed("interact"):

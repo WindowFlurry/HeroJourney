@@ -91,6 +91,9 @@ const NAV_MAX := Vector2(2336, 1776)
 
 const ENTRANCE := Vector2(240, 1500)
 const RETURN_POS := Vector2(130, 1500)
+const RETURN_ZONE := Rect2(98.0, 1456.0, 64.0, 46.0)
+const WRECK_DOOR_ZONE := Rect2(935.6, 1385.2, 28.8, 52.8)
+const LIGHTHOUSE_DOOR_ZONE := Rect2(686.8, 755.6, 26.4, 48.4)
 const CHECKPOINT := Vector2(780, 860)
 const PILGRIM_POS := Vector2(300, 1450)
 const WATCH_LOG_POS := Vector2(1200, 340)
@@ -395,7 +398,7 @@ func on_scene_ready() -> void:
 	_refresh_tide_passages()
 	_apply_progress_visuals()
 	_build_return_gate()
-	hud.call("show_banner", "赤烬海岸", "赤潮与灰烬的边境", 2.8)
+	show_map_title("赤烬海岸")
 	if not Global.coast_intro_seen:
 		Global.coast_intro_seen = true
 		hud.call("show_dialog", "旁白", "先找回灯塔透镜，再校准崖顶、海蚀洞、沉船三面铜镜。低潮时可以进入沉船。")
@@ -759,7 +762,6 @@ func _build_gate() -> void:
 	gate_visual = _prop(TIDE_GATE, Vector2(1740, 750), 1.4)
 	gate_visual.z_index = 3
 	gate_visual.set_meta("home", gate_visual.position)
-	add_world_label("龙骨祭坛", Vector2(1945, 1030), 8, Color(1.0, 0.78, 0.48))
 	add_world_label("潮门", Vector2(1820, 636), 7, Color(0.9, 0.72, 0.48))
 
 
@@ -792,7 +794,6 @@ func _build_props() -> void:
 	_glow(Vector2(260, 1472), Color(1.0, 0.55, 0.2, 0.3), 1.6)
 	_prop(SIGNPOST, Vector2(378, 1520), 1.0)
 	_prop(PILGRIM, PILGRIM_POS, 1.0)
-	add_world_label("海滩营地", Vector2(140, 1415), 8, Color(1.0, 0.84, 0.5))
 	add_world_label("迷途的朝圣者", Vector2(250, 1395), 7, Color(0.9, 0.84, 0.68))
 	add_world_label("沉船湾 →", Vector2(330, 1486), 7, Color(1.0, 0.76, 0.46))
 	add_world_label("灯塔 ↑", Vector2(330, 1468), 7, Color(0.74, 0.86, 0.9))
@@ -822,7 +823,6 @@ func _build_props() -> void:
 	_prop(SEAWEED, Vector2(1120, 1430), 1.0)
 	_prop(WHALE_BONES, Vector2(1180, 1410), 1.0)
 	add_blocker(Rect2(1116, 1400, 128, 12))
-	add_world_label("沉船湾", Vector2(895, 1462), 8, Color(1.0, 0.76, 0.46))
 	# 船体碰撞沿可见船壳轮廓（不再使用 320×176 大矩形，透明边角可通行）
 	_add_polygon_blocker(PackedVector2Array([
 		Vector2(798, 1368), Vector2(808, 1346), Vector2(834, 1326), Vector2(878, 1310),
@@ -896,7 +896,7 @@ func _build_props() -> void:
 	_prop(BONE_PILE, Vector2(300, 620), 1.0)
 	_prop(WHALE_BONES, Vector2(400, 430), 0.8)
 	add_blocker(Rect2(336, 420, 128, 12))
-	add_world_label("海蚀洞 · 低潮可进入", Vector2(255, 715), 7, Color(0.84, 0.8, 0.68))
+	add_world_label("海蚀洞", Vector2(255, 715), 7, Color(0.84, 0.8, 0.68))
 	cave_chest_sprite = _prop(CHEST, CAVE_CHEST_POS, 1.6)
 	cave_chest_label = add_world_label("海蚀洞宝箱", CAVE_CHEST_POS + Vector2(-55, -40), 7, Color(0.92, 0.82, 0.56))
 	_glow(Vector2(370, 640), Color(1.0, 0.55, 0.2, 0.16), 2.0)
@@ -913,7 +913,6 @@ func _build_props() -> void:
 	_prop(SEAWEED, Vector2(1520, 1450), 1.0)
 	vault_chest_sprite = _prop_z(CHEST, VAULT_CHEST_POS, 1.5, 4)
 	vault_chest_label = add_world_label("沉船宝箱", VAULT_CHEST_POS + Vector2(-55, -40), 7, Color(0.92, 0.82, 0.56))
-	add_world_label("沉船宝库", Vector2(1530, 1238), 7, Color(1.0, 0.76, 0.46))
 
 	# 龙骨祭坛：只保留北侧祭坛与装饰；中央龙骷髅和中央肋骨已移除。
 	_prop(ALTAR, Vector2(2040, 540), 1.5)
@@ -971,8 +970,6 @@ func _build_props() -> void:
 	_prop(BONE_PILE, Vector2(1040, 980), 1.0)
 	_prop(WHALE_BONES, Vector2(1200, 1050), 0.9)
 	add_blocker(Rect2(1136, 1040, 128, 12))
-	add_world_label("鲸骨地", Vector2(795, 920), 8, Color(0.84, 0.82, 0.72))
-	add_world_label("玄武岩高台", Vector2(1050, 1120), 8, Color(0.86, 0.84, 0.8))
 	for pos in [Vector2(420, 900), Vector2(980, 980), Vector2(1350, 760), Vector2(1600, 940)]:
 		_prop(SEA_ROCK, pos, 1.3, pos.x > 900.0)
 		add_blocker(Rect2(pos.x - 12, pos.y - 14, 24, 14))
@@ -1023,7 +1020,6 @@ func _build_props() -> void:
 	for pos in [Vector2(820, 300), Vector2(1460, 280)]:
 		_prop(LAVA_VENT, pos, 1.2)
 		_glow(pos, Color(1.0, 0.36, 0.12, 0.25), 1.5)
-	add_world_label("灰烬崖", Vector2(945, 150), 8, Color(0.84, 0.8, 0.74))
 	add_world_label("守夜人残记", WATCH_LOG_POS + Vector2(-55, -42), 7, Color(0.9, 0.84, 0.68))
 
 	# 赤潮浅滩上的残骸
@@ -1036,7 +1032,6 @@ func _build_props() -> void:
 		_glow(pos, Color(1.0, 0.36, 0.12, 0.25), 1.5)
 	for pos in [Vector2(520, 1450), Vector2(1220, 1470), Vector2(1420, 1540)]:
 		_prop(SEAWEED, pos, 1.0)
-	add_world_label("赤潮浅滩", Vector2(1145, 1206), 8, Color(1.0, 0.68, 0.4))
 
 
 func _build_tide_ui() -> void:
@@ -1775,7 +1770,7 @@ func on_scene_process(delta: float) -> void:
 
 	var interact_text := "[%s]" % Settings.binding_text("interact")
 
-	if player.global_position.distance_to(RETURN_POS) <= 40.0:
+	if player_in_zone(RETURN_ZONE):
 		hud.call("show_interaction", "%s 返回白鹿镇 · 140赤烬驿道" % interact_text)
 		if Input.is_action_just_pressed("interact"):
 			Global.return_to_white_deer_town()
@@ -1810,7 +1805,7 @@ func on_scene_process(delta: float) -> void:
 			_rotate_mirror(id)
 		return
 
-	if player.global_position.distance_to(WRECK_DOOR_POS) <= 44.0:
+	if player_in_zone(WRECK_DOOR_ZONE, PLAYER_BODY_RADIUS):
 		if tide_state != "low":
 			hud.call("show_interaction", "赤潮太高，沉船入口被淹 · 等退潮再来")
 			return
@@ -1819,7 +1814,7 @@ func on_scene_process(delta: float) -> void:
 			travel_to("res://scenes/coast/wreck_interior.tscn", "entrance")
 		return
 
-	if player.global_position.distance_to(LIGHTHOUSE_INTERACT) <= 48.0:
+	if player_in_zone(LIGHTHOUSE_DOOR_ZONE, PLAYER_BODY_RADIUS):
 		hud.call("show_interaction", "%s 进入灯塔" % interact_text)
 		if Input.is_action_just_pressed("interact"):
 			travel_to("res://scenes/coast/lighthouse_interior.tscn", "entrance")

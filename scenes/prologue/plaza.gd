@@ -3,6 +3,8 @@ extends "res://scenes/prologue/prologue_scene_base.gd"
 const VILLAGE_SCENE := "res://scenes/prologue/grayfir_village.tscn"
 
 var door_position := Vector2(300, 330)
+# 与场景里 gate_closed 门贴图（48x24，缩放 1.6）的实际显示范围一致。
+const DOOR_ZONE := Rect2(261.6, 310.8, 76.8, 38.4)
 var training_center := Vector2(300, 205)
 var stone_positions := {
 	"warrior": Vector2(185, 125),
@@ -13,6 +15,7 @@ var attack_hits := 0
 
 
 func on_scene_ready() -> void:
+	show_map_title("中央广场")
 	resolve_spawn(door_position + Vector2(0, -38))
 	player.set_spawn_position(training_center)
 	hud.profession_selected.connect(_on_profession_selected)
@@ -55,7 +58,7 @@ func on_scene_process(_delta: float) -> void:
 				hud.call("show_notice", "离开广场前只能重新选择一次职业")
 			else:
 				hud.call("open_profession_select", nearest_stone, not Global.profession.is_empty())
-	elif player.global_position.distance_to(door_position) <= 34.0:
+	elif player_in_zone(DOOR_ZONE, PLAYER_BODY_RADIUS):
 		hud.call("show_interaction", "[%s] 返回灰杉村" % Settings.binding_text("interact"))
 		if Input.is_action_just_pressed("interact"):
 			travel_to(VILLAGE_SCENE, "plaza")

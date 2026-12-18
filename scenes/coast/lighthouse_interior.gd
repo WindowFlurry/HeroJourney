@@ -13,9 +13,11 @@ const GLOW: Texture2D = preload("res://graphics/fx/glow_white.png")
 const FENCE_GATE_SCENE: PackedScene = preload("res://scenes/coast/fence_gate.tscn")
 const ENEMY_SCENE: PackedScene = preload("res://scenes/coast/coast_enemy.tscn")
 
-const ENTRANCE := Vector2(320, 340)
+const ENTRANCE := Vector2(320, 322)
 const PEDESTAL_POS := Vector2(320, 150)
 const EXIT_POS := Vector2(320, 386)
+# 与 _prop(DOOR, EXIT_POS, 1.2) 绘制出的门贴图范围一致。
+const EXIT_ZONE := Rect2(305.6, 335.2, 28.8, 52.8)
 
 var beam: Line2D
 var pedestal_glow: Sprite2D
@@ -28,7 +30,7 @@ func on_scene_ready() -> void:
 	build_room()
 	resolve_spawn(ENTRANCE, {"entrance": ENTRANCE})
 	player.set_spawn_position(player.global_position)
-	hud.call("show_banner", "灯塔灯室", "守塔人的最后一道光", 2.2)
+	show_map_title("灯塔灯室")
 	_build_props()
 	_build_guards()
 	_refresh_objective()
@@ -178,7 +180,7 @@ func on_scene_process(_delta: float) -> void:
 	if player == null:
 		return
 	var interact_text := "[%s]" % Settings.binding_text("interact")
-	if player.global_position.distance_to(EXIT_POS) <= 40.0:
+	if player_in_zone(EXIT_ZONE):
 		hud.call("show_interaction", "%s 离开灯塔" % interact_text)
 		if Input.is_action_just_pressed("interact"):
 			travel_to("res://scenes/maps/red_ash_coast_overworld.tscn", "lighthouse_exit")

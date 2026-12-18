@@ -39,6 +39,7 @@ const NAV_MAX := Vector2(2400, 1400)
 
 const ENTRANCE := Vector2(888, 1270)
 const RETURN_POS := Vector2(630, 1240)
+const RETURN_ZONE := Rect2(598.0, 1196.0, 64.0, 46.0)
 const CHAPEL_TARGET := Vector2(888, 368)
 const BOSS_TARGET := Vector2(888, 230)
 const STELE_POS := Vector2(888, 110)
@@ -138,7 +139,7 @@ func on_scene_ready() -> void:
 	bell_progress = BELL_ORDER.size() if bell_puzzle_solved else 0
 	bell_defense_timer = BELL_DEFENSE_TIME
 	_build_bell_event()
-	hud.call("show_banner", "失誓修道院", "雾中的墓园与失誓者", 2.8)
+	show_map_title("失誓修道院")
 	refresh_objective()
 	SaveGame.save_game("失誓修道院")
 	if Global.second_stele_lit:
@@ -511,8 +512,6 @@ func _build_props() -> void:
 	for pos in [Vector2(400, 600), Vector2(1580, 600)]:
 		_prop(CANDLE, pos, 2.0)
 		_glow(pos, Color(1.0, 0.55, 0.2, 0.35), 1.8)
-	add_world_label("圣物室", Vector2(190, 500), 8, Color(0.82, 0.78, 0.66))
-	add_world_label("钟楼", Vector2(1450, 500), 8, Color(0.82, 0.86, 1.0))
 	add_world_label("← 圣物室", Vector2(510, 584), 7, Color(0.82, 0.78, 0.66))
 	add_world_label("钟楼 →", Vector2(1168, 584), 7, Color(0.82, 0.86, 1.0))
 
@@ -535,7 +534,6 @@ func _build_props() -> void:
 	for pos in [Vector2(500, 320), Vector2(1276, 320), Vector2(700, 300), Vector2(1076, 300)]:
 		_prop(CANDLE, pos, 2.0)
 		_glow(pos, Color(1.0, 0.55, 0.2, 0.35), 1.8)
-	add_world_label("礼拜堂", Vector2(833, 300), 8, Color(1.0, 0.84, 0.55))
 
 	_build_candles()
 	_build_expansion_props()
@@ -572,7 +570,6 @@ func _build_expansion_props() -> void:
 		_prop(FLOWER, pos, 1.4)
 	for pos in [Vector2(-190, 880), Vector2(-130, 880), Vector2(-190, 940), Vector2(-130, 940)]:
 		_prop(FLOWER, pos, 1.1)
-	add_world_label("回廊花园", Vector2(-170, 430), 9, Color(0.78, 0.86, 0.74))
 
 	# 东侧钟楼庭院与扩大后的钟楼。
 	for x in [1840, 2320]:
@@ -596,7 +593,6 @@ func _build_expansion_props() -> void:
 	for pos in [Vector2(2000, 900), Vector2(2200, 900)]:
 		_prop(GRAVESTONE, pos, 1.8)
 	_prop(BANNER, Vector2(2100, 720), 1.6)
-	add_world_label("钟楼庭院", Vector2(2100, 420), 9, Color(0.78, 0.84, 1.0))
 
 	# 钟楼内部补充装饰，保持钟位和三钟逻辑不动。
 	for x in [1340, 1740]:
@@ -1167,7 +1163,7 @@ func on_scene_process(delta: float) -> void:
 			hud.call("show_dialog", "老骑士手记", "罗兰曾是最忠诚的银誓骑士。封印碎裂后，他仍守在礼拜堂，拒绝承认誓约已经背弃。别让他的剑再替龙焰守门。")
 		return
 
-	if player.global_position.distance_to(RETURN_POS) <= 40.0:
+	if player_in_zone(RETURN_ZONE):
 		hud.call("show_interaction", "%s 返回白鹿镇 · 130失誓朝圣路" % interact_text)
 		if Input.is_action_just_pressed("interact"):
 			Global.return_to_white_deer_town()

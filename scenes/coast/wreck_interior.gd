@@ -14,9 +14,11 @@ const GLOW: Texture2D = preload("res://graphics/fx/glow_white.png")
 const ENEMY_SCENE: PackedScene = preload("res://scenes/coast/coast_enemy.tscn")
 const FENCE_GATE_SCENE: PackedScene = preload("res://scenes/coast/fence_gate.tscn")
 
-const ENTRANCE := Vector2(320, 330)
+const ENTRANCE := Vector2(320, 322)
 const LENS_POS := Vector2(320, 140)
 const EXIT_POS := Vector2(320, 386)
+# 与 _prop(DOOR, Vector2(320, 386), 1.2) 绘制出的门贴图范围一致。
+const EXIT_ZONE := Rect2(305.6, 335.2, 28.8, 52.8)
 
 var lens_sprite: Sprite2D
 var lens_glow: Sprite2D
@@ -28,7 +30,7 @@ func on_scene_ready() -> void:
 	build_room()
 	resolve_spawn(ENTRANCE, {"entrance": ENTRANCE})
 	player.set_spawn_position(player.global_position)
-	hud.call("show_banner", "沉船内部", "搁浅的旧帆船", 2.2)
+	show_map_title("沉船内部")
 	_build_props()
 	_build_falcon()
 	_refresh_objective()
@@ -150,7 +152,7 @@ func on_scene_process(_delta: float) -> void:
 		if Input.is_action_just_pressed("interact"):
 			_pick_lens()
 		return
-	if player.global_position.distance_to(EXIT_POS) <= 40.0:
+	if player_in_zone(EXIT_ZONE):
 		hud.call("show_interaction", "%s 离开沉船" % interact_text)
 		if Input.is_action_just_pressed("interact"):
 			travel_to("res://scenes/maps/red_ash_coast_overworld.tscn", "wreck_exit")

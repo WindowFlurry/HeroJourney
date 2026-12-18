@@ -37,8 +37,8 @@
 [ext_resource type="Texture2D" uid="uid://chafvydq4l4l7" path="res://graphics/camp/light_radial.png" id="33_01q1w"]
 [ext_resource type="Texture2D" uid="uid://bth80tqc1rmo4" path="res://graphics/fx/glow_white.png" id="34_rbdoe"]
 
-[sub_resource type="CircleShape2D" id="exit_zone"]
-radius = 26.0
+[sub_resource type="RectangleShape2D" id="exit_zone"]
+size = Vector2(32, 48)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_dhcou"]
 texture = ExtResource("3_uff7l")

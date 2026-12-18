@@ -2,6 +2,8 @@ extends "res://scenes/prologue/prologue_scene_base.gd"
 
 const START := Vector2(300, 1500)
 const END := Vector2(6600, 2450)
+const FINAL_ISLAND_RADIUS := 250.0
+const FINAL_ISLAND_FLATTEN := 0.62
 const SEA_SIZE := Vector2(7800, 3000)
 const BOAT_SPEED := 230.0
 const FINAL_SCENE := "res://scenes/coast/final_island.tscn"
@@ -55,7 +57,7 @@ func on_scene_ready() -> void:
 	_build_radar_ui()
 	set_objective("驾驶小船前往最终岛")
 	set_tutorial("WASD 操舵 · F 开启龙潮雷达（船会停下）")
-	hud.call("show_banner", "外海", "赤潮之外，龙巢在风暴尽头", 3.0)
+	show_map_title("外海")
 	if not Global.sea_route_intro_seen:
 		Global.sea_route_intro_seen = true
 		hud.call("show_dialog", "船夫", "雷达会把主岛和龙巢连成一条线。WASD 操舵，按 F 打开龙潮雷达，船会停下；遇到黑礁就绕开。")
@@ -90,8 +92,17 @@ func on_scene_process(delta: float) -> void:
 		if Input.is_action_just_pressed("interact"):
 			_open_radar()
 			return
-	if player.global_position.distance_to(END) <= 290.0:
+	if _on_final_island(player.global_position):
 		_arrive()
+
+
+func _on_final_island(pos: Vector2) -> bool:
+	# 与 _add_island(END, FINAL_ISLAND_RADIUS, ...) 的绘制轮廓完全一致。
+	var rel := pos - END
+	var flat := Vector2(rel.x, rel.y / FINAL_ISLAND_FLATTEN)
+	var angle := flat.angle()
+	var edge := FINAL_ISLAND_RADIUS + sin(angle * 3.0) * FINAL_ISLAND_RADIUS * 0.12
+	return flat.length() <= edge
 
 
 func on_after_revive() -> void:
@@ -192,7 +203,7 @@ func _build_sea() -> void:
 		var wreck_pos: Vector2 = wreck["pos"]
 		_add_wreck(wreck_pos, float(wreck["rotation"]), float(wreck["scale"]))
 	_add_island(START, 190.0, Color(0.24, 0.28, 0.2, 1.0), "主岛")
-	_add_island(END, 250.0, Color(0.16, 0.08, 0.07, 1.0), "最终岛")
+	_add_island(END, FINAL_ISLAND_RADIUS, Color(0.16, 0.08, 0.07, 1.0), "最终岛")
 
 
 func _add_reef(pos: Vector2, radius: float, sprite_scale: float) -> void:
@@ -254,7 +265,7 @@ func _add_island(pos: Vector2, radius: float, color: Color, island_name: String)
 	for i in 25:
 		var a := TAU * float(i) / 24.0
 		var r := radius + sin(a * 3.0) * radius * 0.12
-		points.append(Vector2(cos(a) * r, sin(a) * r * 0.62))
+		points.append(Vector2(cos(a) * r, sin(a) * r * FINAL_ISLAND_FLATTEN))
 	island.polygon = points
 	island.color = color
 	island.position = pos

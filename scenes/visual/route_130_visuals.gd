@@ -194,7 +194,6 @@ func _add_candle_embers(pos: Vector2) -> void:
 
 
 func _add_nameplates() -> void:
-	_nameplate("130 · 失誓朝圣路", Vector2(480, 42), 170, 14)
 	_nameplate("↓ 白鹿镇", Vector2(470, 460), 80, 9)
 	_nameplate("↑ 失誓修道院", Vector2(470, 210), 92, 9)
 

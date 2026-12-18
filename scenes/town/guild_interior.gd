@@ -88,7 +88,7 @@ func on_scene_ready() -> void:
 	player.z_index = 0   # 和家具同层，交给 Y 排序决定前后
 	_player_at_exit = false
 	_fix_camera()
-	hud.call("show_banner", "冒险者公会", "白鹿镇 · 主厅", 2.2)
+	show_map_title("冒险者公会")
 
 
 func _draw() -> void:

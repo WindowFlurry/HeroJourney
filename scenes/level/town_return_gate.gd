@@ -6,6 +6,9 @@ extends Node2D
 @export var label_text := "返回白鹿镇"
 @export var interactive := true
 
+# 与 _draw() 里木板、立柱和底座的实际占地区域一致。
+const INTERACT_ZONE := Rect2(-32.0, -44.0, 64.0, 46.0)
+
 var player: Node2D
 var hud: Node
 var was_near := false
@@ -60,7 +63,7 @@ func _process(_delta: float) -> void:
 			hud.call("hide_hint")
 			was_near = false
 		return
-	if player.global_position.distance_to(global_position) <= 44.0:
+	if INTERACT_ZONE.has_point(to_local(player.global_position)):
 		was_near = true
 		hud.call("show_hint", "[%s] %s" % [Settings.binding_text("interact"), label_text])
 		if Input.is_action_just_pressed("interact"):
