@@ -3,11 +3,13 @@ extends SceneTree
 # 战斗音效契约检查：
 # - 所有新增/保留 id 都在 Sfx.STREAMS 里且能加载；
 # - 代码里所有字面量 Sfx.play("id") 都能解析，不会静默 miss；
-# - 普通 SFX 时长 <= 0.61s（danger 作为长 stinger 允许 <= 1.25s）。
+# - 普通 SFX 时长 <= 0.61s（danger 作为长 stinger 允许 <= 1.25s；
+#   死亡音效按怪物/Boss 音频素材允许 <= 1.30s，boss_warn final 允许 <= 0.65s）。
 
 const REQUIRED := [
 	"hit", "hurt", "pickup", "craft", "door", "warn", "dash", "sword", "punch",
-	"charge", "heal", "enemy_strike", "enemy_death", "crow", "danger",
+	"charge", "heal", "enemy_strike", "enemy_death", "enemy_death_scream",
+	"boss_death", "boss_warn", "crow", "danger",
 	"swing_sword", "swing_axe", "swing_fist", "bow_release", "staff_cast",
 	"hit_blade", "hit_blunt", "hit_fist", "hit_arrow", "hit_magic",
 	"enemy_cast", "hurt_shield",
@@ -36,7 +38,9 @@ func _run() -> void:
 			_fail("null stream: " + id)
 			continue
 		var duration := stream.get_length()
-		var cap := 1.25 if id == "danger" else (0.65 if id == "warn" else 0.61)
+		var cap := 1.25 if id == "danger" else (0.65 if id in ["warn", "boss_warn"] else 0.61)
+		if id in ["enemy_death", "enemy_death_scream", "boss_death"]:
+			cap = 1.30
 		if duration > cap:
 			_fail("%s too long: %.3fs > %.2fs" % [id, duration, cap])
 

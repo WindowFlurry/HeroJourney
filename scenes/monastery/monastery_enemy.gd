@@ -48,6 +48,8 @@ const STATS := {
 	},
 }
 
+const SCREAM_DEATH_KINDS := ["mourner", "ember_crown"]  # 哀嚎/尖啸类使用 monster_death_05
+
 @export var enemy_kind := "mourner"
 
 var max_health := 26
@@ -186,7 +188,7 @@ func _physics_process(delta: float) -> void:
 	if not awake:
 		if distance <= aggro_range and has_los:
 			awake = true
-			Sfx.play("warn", 1.35, -18.0)
+			Sfx.play_enemy_alert("warn", 1.35, -18.0)
 		else:
 			_idle_wander(delta)
 			move_and_slide()
@@ -395,7 +397,10 @@ func _die() -> void:
 	ENEMY_DROPS.spawn(get_parent(), global_position, 1, enemy_kind == "ember_crown")
 	Global.enemy_killed.emit()
 	died.emit()
-	Sfx.play("enemy_death", 0.95, -8.0)
+	if enemy_kind in SCREAM_DEATH_KINDS:
+		Sfx.play("enemy_death_scream", 0.95, -8.0)
+	else:
+		Sfx.play("enemy_death", 0.95, -8.0)
 	var tween := create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(self, "modulate:a", 0.0, 0.35)

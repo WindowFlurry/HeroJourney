@@ -304,7 +304,7 @@ func _start_charge() -> void:
 	charge_target = player.global_position
 	_spawn_charge_line(global_position, charge_target)
 	_update_frame(2)
-	Sfx.play("warn", 0.9, -3.0)
+	Sfx.play("boss_warn", 1.0, -8.0)
 
 
 func _execute_skill() -> void:
@@ -474,7 +474,7 @@ func _die() -> void:
 	if ui_panel != null:
 		ui_panel.visible = false
 	died.emit()
-	Sfx.play("enemy_death", 0.62, 0.0)
+	Sfx.play("boss_death", 1.0, 0.0)
 	Music.end_boss()
 	var tween := create_tween()
 	tween.set_parallel(true)
