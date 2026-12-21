@@ -9,7 +9,6 @@ const ENTRANCE := Vector2(62, 154)
 func _ready() -> void:
 	Global.prologue_completed = true
 	player.prologue_mode = true
-	player.speed = 78.0
 	if not Global.profession.is_empty():
 		player.call("setup_profession", Global.profession, false)
 	player.global_position = ENTRANCE

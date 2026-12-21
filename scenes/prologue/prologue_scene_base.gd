@@ -25,7 +25,7 @@ func _ready() -> void:
 	loaded_from_save = not SaveGame.pending_player_data.is_empty()
 	_create_runtime()
 	player.prologue_mode = true
-	player.speed = 78.0
+	# 行走/奔跑速度由 player.gd 的 BASE_MOVE_SPEED / RUN_SPEED_MULTIPLIER 统一提供。
 	if not Global.profession.is_empty():
 		player.call("setup_profession", Global.profession, false)
 	hud.revive_requested.connect(_on_revive_requested)

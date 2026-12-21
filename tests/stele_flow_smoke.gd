@@ -1,6 +1,7 @@
 extends Node
 
-# Headless check that the oath offer is triggered by the stele, not boss death.
+# Headless check that lighting the stele finishes the contract and returns flow,
+# and that the post-boss three-choice oath UI is hidden.
 
 const SAVE_PATH := "user://savegame.json"
 const SAVE_BACKUP := "user://stele_flow_smoke_save_backup.json"
@@ -37,18 +38,23 @@ func _run() -> void:
 	add_child(stele)
 	await get_tree().process_frame
 	stele.set("oath_boss_id", "moir")
-	# 阻止测试中的回城传送，走完完整的点碑 -> 延迟弹卡 -> 选择 -> 回城前置流程。
+	# 阻止测试中的回城传送，走完完整的点碑 -> 契约动画 -> 跳过三选一 -> 回城前置流程。
 	Global.town_return_pending = true
 	stele.call("_light")
 	await get_tree().create_timer(2.4).timeout
-	_check(OathChoice.visible, "stele opens oath offer after contract")
-	_check(not bool(stele.get("contract_active")), "contract animation finishes before oath offer")
-	OathChoice.call("_choose", 0)
-	await get_tree().create_timer(0.8).timeout
-	_check(Global.has_oath("moir_warrior"), "stele offer grants chosen card")
-	_check(Global.first_stele_lit, "stele stays lit after choosing")
-	_check(not bool(stele.get("contract_active")), "contract animation stays finished")
-	_check(not bool(player.get("input_locked")), "player input unlocks after choosing")
+	_check(not OathChoice.visible, "post-boss oath choice UI stays hidden after contract")
+	_check(not get_tree().paused, "hidden oath choice does not pause the game")
+	_check(not bool(stele.get("contract_active")), "contract animation finishes")
+	_check(Global.first_stele_lit, "stele stays lit after lighting")
+	_check(Global.pending_oath_boss.is_empty(), "no pending oath offer is queued")
+	_check(not bool(player.get("input_locked")), "player input unlocks after contract")
+	# 旧存档遗留的待选状态也应被静默清理，不弹出隐藏的三选一 UI。
+	Global.pending_oath_boss = "moir"
+	Global.pending_oath_cards.assign(["moir_warrior"])
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(not OathChoice.visible, "legacy pending oath offer stays hidden")
+	_check(Global.pending_oath_boss.is_empty(), "legacy pending oath offer is cleared silently")
 	Global.town_return_pending = false
 	if failures.is_empty():
 		print("STELE_FLOW_OK")

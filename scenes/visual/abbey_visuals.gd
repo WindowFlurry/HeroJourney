@@ -118,7 +118,7 @@ func _add_lights() -> void:
 		Vector2(790, 1258), Vector2(986, 1258),
 		Vector2(560, 592), Vector2(1216, 592),
 		Vector2(400, 582), Vector2(1580, 582),
-		Vector2(1320, 690), Vector2(1760, 690),
+		Vector2(1320, 690), Vector2(1696, 690),
 	]
 	for i in warm_candles.size():
 		var glow := KIT.make_glow(self, warm_candles[i], Color(1.0, 0.58, 0.24, 0.20), Vector2(1.3, 1.05), 3, true)
@@ -162,7 +162,7 @@ func _add_decor() -> void:
 	_scatter_zone(decor, rng, Rect2(310, 940, 1160, 220), 20, 8, 5, 0, dry, dry_dark, [])
 	_scatter_zone(decor, rng, Rect2(620, 1228, 530, 86), 8, 4, 0, 0, dry, dry_dark, [])
 	_scatter_zone(decor, rng, Rect2(-282, 400, 310, 912), 18, 5, 6, 5, garden_green, dry_dark, [])
-	_scatter_zone(decor, rng, Rect2(1812, 405, 556, 760), 12, 6, 0, 0, dry, dry_dark, [])
+	_scatter_zone(decor, rng, Rect2(1812, 522, 564, 364), 8, 4, 0, 0, dry, dry_dark, [])
 	_scatter_zone(decor, rng, Rect2(510, 100, 756, 780), 0, 8, 0, 0, dust, dust, [Rect2(864, 96, 48, 800)])
 	# 池塘岸边：芦苇与石头（不放进水面）。
 	for i in 10:
@@ -185,7 +185,7 @@ func _add_decor() -> void:
 
 const CANDLE_WAX_SPOTS := [
 	Vector2(790, 1258), Vector2(986, 1258), Vector2(560, 592), Vector2(1216, 592),
-	Vector2(400, 582), Vector2(1580, 582), Vector2(1320, 682), Vector2(1760, 682),
+	Vector2(400, 582), Vector2(1580, 582), Vector2(1320, 682), Vector2(1696, 682),
 ]
 
 

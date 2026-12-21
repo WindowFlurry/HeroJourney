@@ -126,18 +126,22 @@ func _light() -> void:
 		hud.call("hide_hint")
 		hud.call("show_notice", lit_notice)
 	Sfx.play("craft", 1.0, 2.0)
-	# 先完成石碑与玩家的契约动画，再弹出三选一誓约卡。
+	# 先完成石碑与玩家的契约动画。战后三选一 UI 当前已隐藏：
+	# 不再生成待选卡组或等待选择，契约动画结束后直接继续回城流程。
 	await _play_contract_animation()
 	if not is_inside_tree():
 		return
-	await _offer_oath(0.0)
+	if OathChoice.ENABLED:
+		await _offer_oath(0.0)
+	else:
+		_clear_pending_oath_offer()
 	if not is_inside_tree():
 		return
-	# 给玩家一点时间看到选卡结果，再回白鹿镇。
+	# 给玩家一点时间看到契约完成，再回白鹿镇。
 	await get_tree().create_timer(0.4).timeout
 	if not is_inside_tree():
 		return
-	# 点亮石碑并完成誓约选择后，沿原路回到白鹿镇对应方向的入口。
+	# 点亮石碑并完成契约后，沿原路回到白鹿镇对应方向的入口。
 	Global.return_to_white_deer_town()
 
 
@@ -153,7 +157,15 @@ func _oath_boss_id() -> String:
 			return "moir"
 
 
+func _clear_pending_oath_offer() -> void:
+	Global.pending_oath_boss = ""
+	Global.pending_oath_cards.clear()
+
+
 func _offer_oath(delay: float = 0.0) -> void:
+	if not OathChoice.ENABLED:
+		_clear_pending_oath_offer()
+		return
 	var boss_id := _oath_boss_id()
 	if boss_id.is_empty() or Global.oath_count_for_boss(boss_id) > 0:
 		if delay > 0.0:

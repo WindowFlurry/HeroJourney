@@ -4,6 +4,9 @@ signal choice_made(card_id: String)
 
 # 点燃誓火石碑后的三选一。手工固定卡组，选择后立即存档，不能重选。
 # 作为 autoload 常驻；有待选卡组时会在玩家进入场景后自动弹出。
+# 2026-12-21：战后三选一 UI 暂时隐藏（后续大概率不再使用）。
+# 设为 true 可重新启用正式流程中的三选一；直接调用 offer() 仍可用于演示/测试。
+const ENABLED := false
 
 var root: Control
 var panel: Panel
@@ -24,6 +27,12 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if not ENABLED:
+		# 隐藏期间清理旧存档遗留的待选状态，避免读档时弹出或等待选择。
+		if not Global.pending_oath_boss.is_empty():
+			Global.pending_oath_boss = ""
+			Global.pending_oath_cards.clear()
+		return
 	if visible or choosing:
 		return
 	if Global.pending_oath_boss.is_empty():
@@ -36,6 +45,8 @@ func _process(_delta: float) -> void:
 
 
 func queue_offer(boss_id: String, profession: String, delay: float = 2.0) -> void:
+	if not ENABLED:
+		return
 	if visible or choosing:
 		return
 	if not Global.pending_oath_boss.is_empty():
@@ -52,6 +63,7 @@ func queue_offer(boss_id: String, profession: String, delay: float = 2.0) -> voi
 
 
 func offer(boss_id: String, profession: String) -> void:
+	# 手动打开三选一界面（仅演示/测试使用；正式战后流程不再调用）。
 	if visible or choosing:
 		return
 	if Global.pending_oath_boss.is_empty():

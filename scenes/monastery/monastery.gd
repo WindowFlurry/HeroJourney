@@ -64,6 +64,11 @@ const BELL_CENTER := Vector2(1440, 650)
 const BELL_ROOM_RECT := Rect2(1304, 440, 488, 420)
 const BELL_DEFENSE_TIME := 35.0
 const BELL_LEAVE_LIMIT := 3.0
+# 东侧钟楼庭院缩小至原来约一半面积（原 608×800 → 608×384）。
+const COURTYARD_RECT := Rect2(1792, 512, 608, 384)
+const COURTYARD_GATE_RECT := Rect2(1760, 600, 32, 140)
+const COURTYARD_GATE_CENTER := Vector2(1776, 670)
+const COURTYARD_GATE_OPEN_TIME := 1.0
 const ESCORT_START := Vector2(-220, 680)
 const ESCORT_END := Vector2(2100, 720)
 const ESCORT_WAYPOINTS: Array[Vector2] = [
@@ -73,7 +78,7 @@ const ESCORT_WAYPOINTS: Array[Vector2] = [
 ]
 const AMBIENT_SPAWNS: Array[Vector2] = [
 	Vector2(-200, 650), Vector2(-80, 950), Vector2(-200, 1150),
-	Vector2(1950, 600), Vector2(2200, 1000), Vector2(2050, 800),
+	Vector2(1950, 600), Vector2(2190, 780), Vector2(2050, 800),
 	Vector2(650, 600), Vector2(1150, 600), Vector2(650, 1000), Vector2(1150, 1000),
 ]
 const BELL_DOOR_SPAWN := Vector2(1284, 640)
@@ -82,6 +87,47 @@ const BELL_WINDOW_LAND := Vector2(1552, 640)
 const BELL_INNER_SPAWNS: Array[Vector2] = [
 	Vector2(1350, 700), Vector2(1530, 700), Vector2(1440, 740),
 ]
+
+
+class CourtyardGateVisual extends Node2D:
+	var open_progress := 0.0:
+		set(value):
+			open_progress = clampf(value, 0.0, 1.0)
+			queue_redraw()
+
+	func _draw() -> void:
+		if open_progress >= 0.999:
+			return
+		var fade := clampf(1.0 - open_progress, 0.0, 1.0)
+		var slide := open_progress * 58.0
+		# 门框底衬
+		draw_rect(Rect2(-16, -70, 32, 140), Color(0.06, 0.05, 0.07, 0.92 * fade))
+		_draw_leaf(Vector2(0, -slide), -1.0, fade)
+		_draw_leaf(Vector2(0, slide), 1.0, fade)
+		if open_progress < 0.8:
+			var lock_alpha := clampf(1.0 - open_progress / 0.8, 0.0, 1.0)
+			draw_rect(Rect2(-10, -9, 20, 18), Color(0.12, 0.08, 0.04, 0.95 * lock_alpha))
+			draw_rect(Rect2(-8, -7, 16, 14), Color(0.96, 0.74, 0.28, lock_alpha))
+			draw_rect(Rect2(-7, -6, 14, 4), Color(1.0, 0.86, 0.45, lock_alpha))
+			draw_rect(Rect2(-2, -2, 4, 5), Color(0.22, 0.12, 0.04, lock_alpha))
+
+	func _draw_leaf(offset: Vector2, dir: float, fade: float) -> void:
+		draw_set_transform(offset, 0.0, Vector2.ONE)
+		var y0 := -68.0 if dir < 0.0 else 2.0
+		var leaf_h := 66.0
+		draw_rect(Rect2(-14, y0, 28, leaf_h), Color(0.10, 0.09, 0.11, 0.95 * fade))
+		draw_rect(Rect2(-12, y0 + 2, 4, leaf_h - 4), Color(0.52, 0.56, 0.68, fade))
+		draw_rect(Rect2(8, y0 + 2, 4, leaf_h - 4), Color(0.52, 0.56, 0.68, fade))
+		draw_rect(Rect2(-12, y0 + 2, 2, leaf_h - 4), Color(0.78, 0.82, 0.94, 0.8 * fade))
+		draw_rect(Rect2(8, y0 + 2, 2, leaf_h - 4), Color(0.78, 0.82, 0.94, 0.8 * fade))
+		for i in 3:
+			var by := y0 + 8.0 + float(i) * 20.0
+			draw_rect(Rect2(-13, by, 26, 5), Color(0.40, 0.44, 0.56, fade))
+			draw_rect(Rect2(-13, by, 26, 2), Color(0.74, 0.78, 0.9, 0.85 * fade))
+		var edge_y := y0 + leaf_h - 4.0 if dir < 0.0 else y0
+		draw_rect(Rect2(-13, edge_y, 26, 4), Color(0.82, 0.62, 0.28, fade))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 
 var boss
 var boss_started := false
@@ -99,8 +145,6 @@ var nav_astar: AStarGrid2D
 var nav_panel: Panel
 var nav_label: Label
 var nav_beacon: Sprite2D
-var bell_panel: Panel
-var bell_label: Label
 var bell_progress := 0
 var bell_puzzle_solved := false
 var bell_defense_active := false
@@ -112,6 +156,14 @@ var bell_spawn_batch := 0
 var bell_nodes: Array = []
 var bell_ring: Line2D
 var bell_clue_seen := false
+var bell_shown_second := -1
+var bell_shown_leaving := false
+var courtyard_gate: StaticBody2D
+var courtyard_gate_root: Node2D
+var courtyard_gate_visual: Node2D
+var courtyard_gate_latch: Sprite2D
+var courtyard_gate_open := false
+var courtyard_gate_opening := false
 var escort_npc: Node2D
 var escort_sprite: Sprite2D
 var escort_label: Label
@@ -187,8 +239,9 @@ func refresh_objective() -> void:
 			set_objective("按彩窗顺序敲响三座铜钟")
 			set_tutorial("钟楼彩窗：中 → 左 → 右")
 		elif bell_defense_active:
-			set_objective("守住钟楼 35 秒")
-			set_tutorial("留在钟楼房间内，离开 3 秒会失败")
+			bell_shown_second = -1
+			bell_shown_leaving = false
+			_sync_bell_task_bar(true)
 		else:
 			set_objective("回到钟楼重新守钟")
 			set_tutorial("在钟楼中央按交互键重新开始")
@@ -231,36 +284,6 @@ func _build_nav_ui() -> void:
 	nav_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	nav_panel.add_child(nav_label)
 	nav_panel.visible = false
-
-	bell_panel = Panel.new()
-	bell_panel.anchor_left = 0.0
-	bell_panel.anchor_right = 0.0
-	bell_panel.anchor_top = 0.0
-	bell_panel.anchor_bottom = 0.0
-	bell_panel.offset_left = 8.0
-	bell_panel.offset_right = 152.0
-	bell_panel.offset_top = 34.0
-	bell_panel.offset_bottom = 62.0
-	bell_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bell_style := StyleBoxFlat.new()
-	bell_style.bg_color = Color(0.05, 0.04, 0.03, 0.9)
-	bell_style.border_color = Color(0.92, 0.68, 0.25, 0.8)
-	bell_style.set_border_width_all(1)
-	bell_style.set_corner_radius_all(3)
-	bell_panel.add_theme_stylebox_override("panel", bell_style)
-	root.add_child(bell_panel)
-	bell_label = Label.new()
-	bell_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bell_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bell_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	bell_label.add_theme_font_override("font", hud.ui_font)
-	bell_label.add_theme_font_size_override("font_size", 8)
-	bell_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.55))
-	bell_label.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.01, 0.95))
-	bell_label.add_theme_constant_override("outline_size", 2)
-	bell_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bell_panel.add_child(bell_label)
-	bell_panel.visible = false
 
 	nav_beacon = Sprite2D.new()
 	nav_beacon.texture = GLOW
@@ -364,7 +387,7 @@ func build_monastery() -> void:
 	_floor(Rect2(1272, 608, 32, 64), FLOOR, 710)
 	# 扩展区域：西侧回廊花园、东侧钟楼庭院
 	_floor(Rect2(-300, 384, 348, 960), GRAVEYARD, 720)
-	_floor(Rect2(1792, 384, 608, 800), FLOOR, 722)
+	_floor(COURTYARD_RECT, FLOOR, 722)
 	_floor(Rect2(1272, 440, 520, 420), FLOOR, 723)
 	_floor(Rect2(48, 600, 136, 140), FLOOR, 724)
 	# 中央红毯
@@ -419,20 +442,20 @@ func build_monastery() -> void:
 	_wall(Rect2(48, 740, 136, 16))
 	# 删除南侧外墓园，只保留西侧花园与东侧庭院
 	_wall(Rect2(-300, 1344, 2700, 16))
-	# 东侧钟楼与庭院
+	# 东侧钟楼与缩小后的钟楼庭院（仅保留约一半面积，入口由钟楼东门闸栏封锁）
 	_wall(Rect2(1272, 408, 520, 32))
 	_wall(Rect2(1272, 860, 520, 32))
 	_wall(Rect2(1760, 440, 32, 160))
-	_wall(Rect2(1760, 740, 32, 120))
-	_wall(Rect2(1792, 384, 608, 16))
-	_wall(Rect2(2384, 384, 16, 800))
-	_wall(Rect2(1792, 1184, 608, 16))
+	_wall(Rect2(1760, 740, 32, 156))
+	_wall(Rect2(1792, 496, 608, 16))
+	_wall(Rect2(1792, 896, 608, 16))
 	# 地图外圈
 	_wall(Rect2(-300, 0, 2700, 16))
 	_wall(Rect2(-300, 0, 16, 1400))
 	_wall(Rect2(2384, 0, 16, 1400))
 
 	_build_chapel_door()
+	_build_courtyard_gate()
 	_build_props()
 	_build_visuals()
 
@@ -597,28 +620,22 @@ func _build_expansion_props() -> void:
 	for pos in [Vector2(-190, 880), Vector2(-130, 880), Vector2(-190, 940), Vector2(-130, 940)]:
 		_prop(FLOWER, pos, 1.1)
 
-	# 东侧钟楼庭院与扩大后的钟楼。
-	for x in [1840, 2320]:
-		for y in [460, 700, 940, 1140]:
-			_prop(PILLAR, Vector2(x, y), 1.5)
-	for pos in [Vector2(1900, 500), Vector2(2260, 500), Vector2(1900, 1100), Vector2(2260, 1100)]:
+	# 东侧钟楼庭院（已缩小约一半，仅保留庭院边缘装饰，中央留给护送终点）。
+	for x in [1856, 2336]:
+		for y in [572, 836]:
+			_prop(PILLAR, Vector2(x, y), 1.4)
+	for pos in [Vector2(1940, 560), Vector2(2260, 560)]:
 		_prop(BANNER, pos, 1.8)
-	for pos in [Vector2(1900, 1080), Vector2(2260, 1080)]:
+	for pos in [Vector2(1920, 828), Vector2(2280, 828)]:
 		_prop(CANDLE, pos, 2.0)
 		_glow(pos, Color(1.0, 0.56, 0.24, 0.30), 1.7)
-	for pos in [Vector2(1880, 760), Vector2(2280, 860)]:
+	for pos in [Vector2(1880, 790), Vector2(2310, 760)]:
 		_prop(RUBBLE, pos, 1.7)
-	for pos in [Vector2(1980, 620), Vector2(2160, 620), Vector2(1980, 980), Vector2(2160, 980)]:
+	for pos in [Vector2(2010, 580), Vector2(2160, 580), Vector2(2010, 826), Vector2(2160, 826)]:
 		_prop(GRAVESTONE, pos, 1.8)
-	for pos in [Vector2(2040, 460), Vector2(2260, 460)]:
+	for pos in [Vector2(2090, 560), Vector2(2240, 548)]:
 		_prop(DEAD_TREE, pos, 1.8)
-	for pos in [Vector2(2000, 780), Vector2(2200, 780)]:
-		_prop(PILLAR, pos, 1.4)
-		_prop(CANDLE, pos + Vector2(18, 8), 1.6)
-		_glow(pos + Vector2(18, 8), Color(1.0, 0.56, 0.24, 0.28), 1.5)
-	for pos in [Vector2(2000, 900), Vector2(2200, 900)]:
-		_prop(GRAVESTONE, pos, 1.8)
-	_prop(BANNER, Vector2(2100, 720), 1.6)
+	_prop(BANNER, Vector2(2100, 594), 1.6)
 
 	# 钟楼内部补充装饰，保持钟位和三钟逻辑不动。
 	for x in [1340, 1740]:
@@ -626,7 +643,7 @@ func _build_expansion_props() -> void:
 			_prop(PILLAR, Vector2(x, y), 1.3)
 	for pos in [Vector2(1380, 500), Vector2(1700, 500), Vector2(1380, 820), Vector2(1700, 820)]:
 		_prop(BANNER, pos, 1.5)
-	for pos in [Vector2(1320, 700), Vector2(1760, 700)]:
+	for pos in [Vector2(1320, 700), Vector2(1696, 700)]:
 		_prop(CANDLE, pos, 1.8)
 		_glow(pos, Color(1.0, 0.56, 0.24, 0.28), 1.5)
 	for pos in [Vector2(1400, 840), Vector2(1660, 840)]:
@@ -746,18 +763,26 @@ func _refresh_bell_visuals() -> void:
 		bell_ring.visible = bell_defense_active
 
 
-func _update_bell_ui(override_text: String = "") -> void:
-	if bell_panel == null:
+func _bell_countdown_seconds() -> int:
+	return int(ceil(maxf(bell_defense_timer, 0.0)))
+
+
+func _sync_bell_task_bar(force: bool = false) -> void:
+	# 守钟倒计时统一显示在游戏正上方的任务栏里，不再单独叠加左上角面板。
+	if not bell_defense_active or hud == null:
 		return
-	bell_panel.visible = bell_defense_active
-	if not bell_defense_active:
+	var seconds := _bell_countdown_seconds()
+	var leaving := bell_leave_timer > 0.0
+	if not force and seconds == bell_shown_second and leaving == bell_shown_leaving:
 		return
-	if not override_text.is_empty():
-		bell_label.text = override_text
-		bell_label.add_theme_color_override("font_color", Color(1.0, 0.48, 0.32))
+	bell_shown_second = seconds
+	bell_shown_leaving = leaving
+	if leaving:
+		set_objective("回到钟楼房间内！")
+		set_tutorial("守钟暂停 · 剩余 %d 秒 · 离开超过 3 秒会失败" % seconds)
 	else:
-		bell_label.text = "守钟 %02d 秒" % int(ceil(maxf(bell_defense_timer, 0.0)))
-		bell_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.55))
+		set_objective("守住钟楼 · 剩余 %d 秒" % seconds)
+		set_tutorial("留在钟楼房间内，离开超过 3 秒会失败")
 
 
 func _ring_bell(index: int) -> void:
@@ -804,9 +829,12 @@ func _start_bell_defense() -> void:
 	bell_spawn_clock = 0.8
 	bell_spawn_pause = 0.0
 	bell_spawn_batch = 0
-	_update_bell_ui()
+	bell_shown_second = -1
+	bell_shown_leaving = false
 	_refresh_bell_visuals()
-	hud.call("show_banner", "钟声齐鸣", "留在钟楼房间内，守住 35 秒", 2.4)
+	hud.call("clear_interaction")
+	# 三钟敲对后，先在屏幕中央给出守钟玩法说明；倒计时随后显示在顶部任务栏。
+	hud.call("show_banner", "钟声齐鸣 · 守住钟楼", "留在钟楼房间内 35 秒；离开超过 3 秒会失败", 2.8)
 	refresh_objective()
 
 
@@ -816,7 +844,7 @@ func _update_bell_defense(delta: float) -> void:
 		return
 	if not BELL_ROOM_RECT.has_point(player.global_position):
 		bell_leave_timer += delta
-		_update_bell_ui("回到钟楼房间内！")
+		_sync_bell_task_bar()
 		if bell_leave_timer >= BELL_LEAVE_LIMIT:
 			_fail_bell_defense()
 		return
@@ -824,7 +852,7 @@ func _update_bell_defense(delta: float) -> void:
 	bell_leave_timer = 0.0
 	bell_defense_timer -= delta
 	_update_bell_spawner(delta)
-	_update_bell_ui()
+	_sync_bell_task_bar()
 	if bell_defense_timer <= 0.0:
 		_complete_bell_defense()
 
@@ -910,7 +938,8 @@ func _fail_bell_defense() -> void:
 	bell_spawn_clock = 0.0
 	bell_spawn_pause = 0.0
 	bell_spawn_batch = 0
-	_update_bell_ui()
+	bell_shown_second = -1
+	bell_shown_leaving = false
 	_clear_bell_enemies()
 	_refresh_bell_visuals()
 	hud.call("show_notice", "离开钟楼太久，守钟失败；回到钟楼中央按交互键重新开始")
@@ -921,13 +950,15 @@ func _complete_bell_defense() -> void:
 	bell_defense_active = false
 	bell_defense_timer = 0.0
 	bell_leave_timer = 0.0
-	_update_bell_ui()
+	bell_shown_second = -1
+	bell_shown_leaving = false
 	Global.monastery_right_seal = true
 	Global.monastery_bell_solved = true
 	SaveGame.save_game("失誓修道院")
 	_clear_bell_enemies()
 	_refresh_bell_visuals()
-	hud.call("show_banner", "钟楼封印解除", "礼拜堂的另一半封印已解除", 2.6)
+	_open_courtyard_gate()
+	hud.call("show_banner", "钟楼封印解除", "东侧钟楼庭院闸门正在开启", 2.6)
 	_try_open_chapel()
 	refresh_objective()
 
@@ -963,6 +994,83 @@ func _set_chapel_door(open: bool) -> void:
 		chapel_door_visual.visible = not open
 
 
+func _courtyard_gate_should_be_open() -> bool:
+	return Global.monastery_right_seal or Global.roland_defeated or Global.second_stele_lit
+
+
+func _build_courtyard_gate() -> void:
+	courtyard_gate = add_blocker(COURTYARD_GATE_RECT)
+	courtyard_gate_root = Node2D.new()
+	courtyard_gate_root.name = "CourtyardGate"
+	courtyard_gate_root.position = COURTYARD_GATE_CENTER
+	objects.add_child(courtyard_gate_root)
+	courtyard_gate_visual = CourtyardGateVisual.new()
+	courtyard_gate_visual.name = "GateVisual"
+	courtyard_gate_visual.z_index = 4
+	courtyard_gate_root.add_child(courtyard_gate_visual)
+	courtyard_gate_latch = Sprite2D.new()
+	courtyard_gate_latch.texture = GLOW
+	courtyard_gate_latch.position = Vector2.ZERO
+	courtyard_gate_latch.scale = Vector2(1.8, 1.8)
+	courtyard_gate_latch.modulate = Color(1.0, 0.72, 0.28, 0.35)
+	courtyard_gate_latch.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	courtyard_gate_latch.z_index = 5
+	courtyard_gate_root.add_child(courtyard_gate_latch)
+	if _courtyard_gate_should_be_open():
+		_set_courtyard_gate_open_instant()
+
+
+func _set_courtyard_gate_open_instant() -> void:
+	courtyard_gate_open = true
+	courtyard_gate_opening = false
+	if courtyard_gate_root != null:
+		courtyard_gate_root.visible = false
+	_disable_courtyard_gate_collision()
+
+
+func _disable_courtyard_gate_collision() -> void:
+	if courtyard_gate == null:
+		return
+	for child in courtyard_gate.get_children():
+		if child is CollisionShape2D:
+			child.set_deferred("disabled", true)
+
+
+func _open_courtyard_gate() -> void:
+	if courtyard_gate_open or courtyard_gate_opening:
+		return
+	courtyard_gate_opening = true
+	Sfx.play("door", 0.9, 0.0)
+	if courtyard_gate_root == null or courtyard_gate_visual == null:
+		_finish_courtyard_gate_open()
+		return
+	# 闸门先播放开启动画，动画结束后才解除碰撞，期间玩家仍无法进入庭院。
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(courtyard_gate_visual, "open_progress", 1.0, COURTYARD_GATE_OPEN_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	if courtyard_gate_latch != null:
+		tween.tween_property(courtyard_gate_latch, "scale", Vector2(2.6, 2.6), COURTYARD_GATE_OPEN_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(courtyard_gate_latch, "modulate", Color(1.0, 0.92, 0.62, 0.0), COURTYARD_GATE_OPEN_TIME)
+	tween.chain().tween_callback(_finish_courtyard_gate_open)
+
+
+func _finish_courtyard_gate_open() -> void:
+	courtyard_gate_opening = false
+	courtyard_gate_open = true
+	if courtyard_gate_root != null:
+		courtyard_gate_root.visible = false
+	_disable_courtyard_gate_collision()
+	if hud != null:
+		hud.call("show_notice", "钟楼庭院闸门已开启", 2.0)
+	_refresh_nav_after_gate_open()
+
+
+func _refresh_nav_after_gate_open() -> void:
+	await get_tree().physics_frame
+	if is_inside_tree() and not Global.second_stele_lit:
+		_build_nav_grid()
+
+
 func _build_enemies() -> void:
 	for entry in [
 		["bone_gleaner", Vector2(500, 1020)],
@@ -981,7 +1089,7 @@ func _build_enemies() -> void:
 		["mourner", Vector2(-80, 950)],
 		["ember_crown", Vector2(-200, 1150)],
 		["bone_gleaner", Vector2(1950, 600)],
-		["mourner", Vector2(2200, 1000)],
+		["mourner", Vector2(2190, 780)],
 		["bone_gleaner", Vector2(2050, 800)],
 		["bone_gleaner", Vector2(650, 600)],
 		["mourner", Vector2(1150, 600)],
@@ -991,7 +1099,7 @@ func _build_enemies() -> void:
 		["bone_gleaner", Vector2(-220, 800)],
 		["mourner", Vector2(-90, 1050)],
 		["bone_gleaner", Vector2(1900, 800)],
-		["mourner", Vector2(2150, 900)],
+		["mourner", Vector2(2140, 760)],
 		["bone_gleaner", Vector2(750, 750)],
 		["bone_gleaner", Vector2(1300, 900)],
 	]:
@@ -1147,6 +1255,13 @@ func on_scene_process(delta: float) -> void:
 
 	var interact_text := "[%s]" % Settings.binding_text("interact")
 
+	if not courtyard_gate_open and not courtyard_gate_opening and player.global_position.distance_to(COURTYARD_GATE_CENTER) <= 72.0:
+		var gate_hint := "钟楼庭院栅门紧闭：守住钟楼 35 秒后开启"
+		if bell_puzzle_solved:
+			gate_hint = "钟楼庭院栅门紧闭：回到钟楼重新守钟后开启"
+		hud.call("show_interaction", gate_hint)
+		return
+
 	for i in candles.size():
 		if _is_candle_lit(i):
 			continue
@@ -1264,7 +1379,8 @@ func _spawn_escort_if_needed() -> void:
 	if Global.monastery_chapel_open:
 		Global.monastery_escort_complete = true
 		return
-	if not Global.monastery_chest_opened or not Global.monastery_right_seal:
+	# 严格顺序：必须先完成守钟楼（monastery_right_seal）并解开圣物室封印，守墓人才会出现。
+	if not Global.monastery_right_seal or not Global.monastery_chest_opened:
 		return
 	_create_escort()
 
@@ -1336,6 +1452,8 @@ func _create_escort() -> void:
 
 func _start_escort() -> void:
 	if escort_npc == null or not is_instance_valid(escort_npc) or escort_active:
+		return
+	if not Global.monastery_right_seal or not Global.monastery_chest_opened:
 		return
 	escort_active = true
 	escort_restart_timer = 0.0

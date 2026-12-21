@@ -31,7 +31,6 @@
 [ext_resource type="PackedScene" path="res://scenes/level/crafting_ui.tscn" id="32_crafting_ui"]
 [ext_resource type="PackedScene" path="res://scenes/level/craft_campfire.tscn" id="33_craft_campfire"]
 [ext_resource type="Texture2D" path="res://graphics/items/material.png" id="34_material"]
-[ext_resource type="Script" path="res://scenes/level/debug_panel.gd" id="40_debug"]
 [ext_resource type="PackedScene" path="res://scenes/level/boss_island.tscn" id="41_boss_island"]
 [ext_resource type="PackedScene" path="res://scenes/boss/birch_mage.tscn" id="42_boss"]
 [ext_resource type="PackedScene" path="res://scenes/boss/arena_curtain.tscn" id="43_curtain"]
@@ -1377,16 +1376,6 @@ one_shot = true
 
 [node name="CraftingUI" parent="HUD" instance=ExtResource("32_crafting_ui")]
 z_index = 20
-
-[node name="DebugPanel" type="Control" parent="HUD"]
-visible = false
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("40_debug")
-
 
 [node name="PauseMenu" parent="." instance=ExtResource("50_pause")]
 
