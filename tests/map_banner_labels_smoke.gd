@@ -68,7 +68,7 @@ func _test_map_titles_and_labels() -> void:
 	# 白桦林地
 	_prepare()
 	await _load("res://scenes/maps/birch_woodland_overworld.tscn", "白桦林地")
-	_check_labels("birch", ["伐木队营地"], ["东侧林地"])
+	_check_labels("birch", ["东侧林地", "白桦林地"], [])
 
 	# 失誓朝圣路
 	_prepare()

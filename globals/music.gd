@@ -16,6 +16,7 @@ const BOSS_LEVEL := preload("res://audio/music/boss/boss_level.mp3")
 const BOSS_FINAL := preload("res://audio/music/boss/boss_final.mp3")
 
 const BUS_NAME := "Music"
+const MAIN_MENU_PATH := "res://scenes/ui/main_menu.tscn"
 # 背景音乐整体压低 10dB，让音效始终站在前景。
 const MUSIC_DB := -10.0
 const FADE_IN := 1.2
@@ -90,6 +91,8 @@ var _pending_loop := 6.0
 var _pending_loop_start := 0.0
 var _pending_db := 0.0
 var _boss_override := false
+var _menu_mode := false
+var _ui_paused := false
 
 
 func _ready() -> void:
@@ -105,10 +108,13 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_tick_scene()
+	# 主菜单不播放音乐；暂停界面冻结播放进度，恢复后从原位置继续。
+	if _menu_mode or _ui_paused:
+		return
 	_tick_fades(delta)
 	_tick_switch()
 	_tick_loop()
-	_tick_scene()
 
 
 func _ensure_bus() -> void:
@@ -151,11 +157,42 @@ func _tick_scene() -> void:
 		return
 	_scene_path = path
 	_boss_override = false
+	if path == MAIN_MENU_PATH:
+		_enter_menu_mode()
+		return
+	_leave_menu_mode()
 	var data: Dictionary = TRACKS.get(path, {})
 	if data.is_empty():
 		_stop_track()
 	else:
 		_switch_to(data["stream"], FADE_IN, float(data["loop"]), float(data["gain_db"]), float(data.get("loop_start", 0.0)))
+
+
+func _enter_menu_mode() -> void:
+	# 主菜单保持静音并清空曲目状态；离开主菜单进入游戏时重新从头播放。
+	_menu_mode = true
+	_ui_paused = false
+	_stream = null
+	_reset_players()
+
+
+func _leave_menu_mode() -> void:
+	if not _menu_mode:
+		return
+	_menu_mode = false
+	_ui_paused = false
+
+
+func set_ui_paused(paused: bool) -> void:
+	# 暂停界面打开时冻结音乐，关闭时从冻结位置继续，不重新播放。
+	if _menu_mode:
+		_ui_paused = false
+		return
+	if _ui_paused == paused:
+		return
+	_ui_paused = paused
+	for p in _players:
+		p.stream_paused = paused
 
 
 func _switch_to(stream: AudioStream, fade: float, loop_fade: float, gain_db: float, loop_start: float = 0.0) -> void:
@@ -219,6 +256,7 @@ func _reset_players() -> void:
 	for i in 2:
 		_players[i].stop()
 		_players[i].stream = null
+		_players[i].stream_paused = false
 		_players[i].volume_db = linear_to_db(MIN_GAIN)
 		_gains[i] = 0.0
 		_targets[i] = 0.0
@@ -331,4 +369,7 @@ func debug_state() -> Dictionary:
 		"crossing": _crossing,
 		"switching": _switching,
 		"boss_override": _boss_override,
+		"menu_mode": _menu_mode,
+		"ui_paused": _ui_paused,
+		"stream_paused": p.stream_paused if p != null else false,
 	}

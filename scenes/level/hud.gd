@@ -4,8 +4,6 @@ signal dialog_finished
 
 @onready var health_bar: ProgressBar = $HealthUI/HealthBar
 @onready var health_text: Label = $HealthUI/HealthText
-@onready var death_panel: Control = $DeathPanel
-@onready var revive_button: Button = $DeathPanel/Panel/VBox/ReviveButton
 @onready var hint_label: Label = $HintLabel
 @onready var notice_label: Label = $NoticeLabel
 @onready var notice_timer: Timer = $NoticeTimer
@@ -14,6 +12,7 @@ signal dialog_finished
 const CHARACTER_UI_SCENE: PackedScene = preload("res://scenes/prologue/character_ui.tscn")
 const DIARY_UI_SCENE: PackedScene = preload("res://scenes/level/diary_ui.tscn")
 const CONSUMABLE_PANEL_SCENE: PackedScene = preload("res://scenes/ui/consumable_panel.tscn")
+const DEATH_OVERLAY_SCENE: PackedScene = preload("res://scenes/ui/death_overlay.tscn")
 
 var player
 var crafting_open := false
@@ -55,6 +54,7 @@ var dialog_pages: Array[String] = []
 var dialog_page := 0
 var dialog_queue: Array[Dictionary] = []
 var _dialog_consumed_frame := -1
+var _dialog_paused_tree := false
 var notice_panel: Panel
 var area_label: Label
 var banner_label: Label
@@ -77,6 +77,9 @@ var heal_text_label: Label
 var _heal_flash := 0.0
 var _heal_used_prev := false
 var consumable_panel: Control
+var death_overlay: Control
+var death_panel: Control
+var death_open := false
 
 var _objective_timer := 0.0
 var _current_objective := ""
@@ -89,8 +92,6 @@ func _ready() -> void:
 		player.health_changed.connect(_on_player_health_changed)
 		player.died.connect(_on_player_died)
 		_on_player_health_changed(player.health, player.max_health)
-	death_panel.visible = false
-	revive_button.pressed.connect(_on_revive_pressed)
 	hint_label.visible = false
 	notice_label.visible = false
 	notice_timer.timeout.connect(_on_notice_timer_timeout)
@@ -112,6 +113,7 @@ func _ready() -> void:
 	_build_heal_hint()
 	_build_consumable_panel()
 	_build_channel_bar()
+	_build_death_overlay()
 	_refresh_objective()
 	_refresh_objective_tip()
 
@@ -280,16 +282,19 @@ func _spaced_name(name: String) -> String:
 func _area_display_name() -> String:
 	if player == null:
 		return ""
-	if get_tree().current_scene != null and get_tree().current_scene.scene_file_path.ends_with("ember_crown_island_overworld.tscn"):
-		if player.global_position.y >= 1250.0:
+	var p: Vector2 = player.global_position
+	var scene_path := get_tree().current_scene.scene_file_path if get_tree().current_scene != null else ""
+	if scene_path.ends_with("ember_crown_island_overworld.tscn"):
+		if p.y >= 1250.0:
 			return "烬脊峰 · 龙巢"
-		if player.global_position.x >= 560.0:
+		if p.x >= 560.0:
 			return "白桦旧营地"
 		return "烬冠岛"
+	if scene_path.ends_with("birch_woodland_overworld.tscn") and Rect2(560.0, 470.0, 760.0, 720.0).has_point(p):
+		return "东侧林地"
 	for zone in get_tree().get_nodes_in_group("SafeZones"):
-		if zone.has_method("contains_point") and bool(zone.call("contains_point", player.global_position)):
+		if zone.has_method("contains_point") and bool(zone.call("contains_point", p)):
 			return str(zone.get("location_name"))
-	var p: Vector2 = player.global_position
 	if p.y > 1300.0 and p.x > 140.0 and p.x < 760.0:
 		return "白桦林地深处"
 	if p.y >= 800.0:
@@ -744,19 +749,50 @@ func _on_player_health_changed(current: int, maximum: int) -> void:
 			_health_lag_tween.tween_property(health_lag, "value", float(current), 0.35)
 
 
+func _build_death_overlay() -> void:
+	death_overlay = DEATH_OVERLAY_SCENE.instantiate() as Control
+	if death_overlay == null:
+		return
+	death_overlay.name = "DeathOverlay"
+	add_child(death_overlay)
+	death_panel = death_overlay
+	death_overlay.connect("revive_requested", _on_revive_pressed)
+
+
+func _checkpoint_name() -> String:
+	if player == null:
+		return ""
+	var spawn_pos: Vector2 = player.global_position
+	var saved_spawn = player.get("spawn_position")
+	if saved_spawn is Vector2:
+		spawn_pos = saved_spawn
+	for zone in get_tree().get_nodes_in_group("SafeZones"):
+		if zone.has_method("contains_point") and bool(zone.call("contains_point", spawn_pos, 8.0)):
+			var location := str(zone.get("location_name"))
+			if not location.is_empty():
+				return location
+	return ""
+
+
 func _on_player_died() -> void:
+	if death_open:
+		return
 	if dialog_active:
 		dialog_active = false
 		dialog_panel.visible = false
 		dialog_queue.clear()
-	death_panel.visible = true
-	revive_button.grab_focus()
+	_dialog_paused_tree = false
+	death_open = true
+	if death_overlay != null:
+		death_overlay.call("show_death", _checkpoint_name())
 	get_tree().paused = true
 
 
 func _on_revive_pressed() -> void:
 	get_tree().paused = false
-	death_panel.visible = false
+	death_open = false
+	if death_overlay != null:
+		death_overlay.call("hide_death")
 	if health_panel != null:
 		health_panel.visible = true
 	if player:
@@ -943,6 +979,7 @@ func _begin_dialog(speaker: String, text: String) -> void:
 	dialog_body.text = dialog_pages[0]
 	dialog_panel.visible = true
 	dialog_active = true
+	_pause_tree_for_dialog()
 	dialog_button.grab_focus()
 	if player != null:
 		player.call("set_input_locked", true)
@@ -950,6 +987,34 @@ func _begin_dialog(speaker: String, text: String) -> void:
 
 func dialog_blocks_input() -> bool:
 	return dialog_active or _dialog_consumed_frame == Engine.get_process_frames()
+
+
+func close_dialog() -> void:
+	_advance_dialog()
+
+
+func _pause_tree_for_dialog() -> void:
+	# 对话框是模态界面：打开期间暂停场景树，怪物、Boss、弹道与计时都不会继续行动。
+	if _dialog_paused_tree or get_tree().paused:
+		return
+	_dialog_paused_tree = true
+	get_tree().paused = true
+
+
+func _resume_tree_after_dialog() -> void:
+	if not _dialog_paused_tree:
+		return
+	_dialog_paused_tree = false
+	if not dialog_active:
+		get_tree().paused = false
+
+
+func _exit_tree() -> void:
+	if _dialog_paused_tree:
+		_dialog_paused_tree = false
+		var tree := get_tree()
+		if tree != null:
+			tree.paused = false
 
 
 func _advance_dialog() -> void:
@@ -970,6 +1035,7 @@ func _advance_dialog() -> void:
 		health_panel.visible = true
 	if player != null and not death_panel.visible and not crafting_open and not character_open and not diary_open:
 		player.call("set_input_locked", false)
+	_resume_tree_after_dialog()
 	dialog_finished.emit()
 
 

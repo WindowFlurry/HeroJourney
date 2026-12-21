@@ -94,6 +94,8 @@ const COAST_ZONES := [
 	{"type": "rect", "rect": Rect2(1590, 1440, 40, 20), "terrain": "wood"},
 	# 低滩湿沙与近海边缘。
 	{"type": "rect", "rect": Rect2(64, 1500, 2272, 80), "terrain": "mud"},
+	# 沉船湾浅滩与海藻地边缘。
+	{"type": "ellipse", "center": Vector2(950, 1455), "radius": Vector2(210, 44), "terrain": "mud"},
 ]
 
 const SCENE_ZONES := {

@@ -76,7 +76,7 @@ func start_assault() -> void:
 	Sfx.play("danger", 0.7, 0.0)
 	set_objective("击退第一波翼蜥")
 	set_tutorial("观察红橙色预警，及时走位；用职业技能反击")
-	await get_tree().create_timer(1.7).timeout
+	await get_tree().create_timer(1.7, false).timeout
 	if active_generation != generation or transitioning:
 		return
 	player.call("set_input_locked", false)
@@ -137,13 +137,13 @@ func _on_wave_enemy_died(active_generation: int) -> void:
 			SaveGame.save_game("灰杉村东门")
 			hud.call("show_notice", "第一波已击退，恢复部分生命并自动保存", 2.4)
 		current_wave = "transition"
-		await get_tree().create_timer(0.9).timeout
+		await get_tree().create_timer(0.9, false).timeout
 		if active_generation == generation:
 			spawn_wave_two(active_generation)
 	elif current_wave == "wave2":
 		Global.wave2_cleared = true
 		current_wave = "transition"
-		await get_tree().create_timer(1.1).timeout
+		await get_tree().create_timer(1.1, false).timeout
 		if active_generation == generation:
 			_finish_assault()
 
@@ -169,7 +169,7 @@ func _finish_assault() -> void:
 	SaveGame.save_game("灰杉村东门")
 	set_objective("前往白鹿镇")
 	set_tutorial("沿东侧道路离开灰杉村")
-	await get_tree().create_timer(2.8).timeout
+	await get_tree().create_timer(2.8, false).timeout
 	if transitioning:
 		return
 	hud.call("show_banner", "序章完成 · 初出茅庐", "银誓徽记与白鹿镇推荐信已收入行囊", 3.0)

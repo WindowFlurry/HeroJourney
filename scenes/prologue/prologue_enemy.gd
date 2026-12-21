@@ -207,7 +207,7 @@ func _start_boss_attack() -> void:
 	if dead:
 		return
 	var recovery := 0.9 if health > max_health / 2 else 0.65
-	await get_tree().create_timer(recovery).timeout
+	await get_tree().create_timer(recovery, false).timeout
 	if dead:
 		return
 	boss_busy = false
@@ -235,7 +235,7 @@ func _boss_charge() -> void:
 	warning_visual = warning
 	_set_boss_frame(6)
 	Sfx.play("warn", 0.72)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	if not is_instance_valid(warning):
 		return
 	warning.queue_free()
@@ -273,7 +273,7 @@ func _boss_fireball() -> void:
 	tween.tween_property(glow, "scale", Vector2(2.2, 2.2), 0.5)
 	tween.tween_property(glow, "modulate:a", 0.1, 0.5)
 	Sfx.play("boss_warn", 1.0, -8.0)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	if is_instance_valid(glow):
 		glow.queue_free()
 	if dead or player == null:
@@ -301,7 +301,7 @@ func _boss_wing() -> void:
 	warning_visual = warning
 	_set_boss_frame(7)
 	Sfx.play("warn", 0.62, -2.0)
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	if is_instance_valid(warning):
 		warning.queue_free()
 	warning_visual = null

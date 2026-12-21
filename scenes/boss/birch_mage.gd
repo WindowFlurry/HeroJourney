@@ -354,7 +354,7 @@ func _do_bell() -> void:
 		var base_scale: Vector2 = ring.get_meta("base_scale", ring.scale)
 		var tw := ring.create_tween()
 		tw.tween_property(ring, "scale", base_scale * 1.05, delay + 0.25)
-		var timer := get_tree().create_timer(delay)
+		var timer := get_tree().create_timer(delay, false)
 		timer.timeout.connect(_bell_pulse.bind(radius))
 	Sfx.play("danger", 1.05, -4.0)
 

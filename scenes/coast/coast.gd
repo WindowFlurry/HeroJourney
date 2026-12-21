@@ -60,8 +60,6 @@ const CANDLE: Texture2D = preload("res://graphics/monastery/candle.png")
 const GRAVESTONE: Texture2D = preload("res://graphics/monastery/gravestone.png")
 const GLOW: Texture2D = preload("res://graphics/fx/glow_white.png")
 const COAST_GROUND: Texture2D = preload("res://scenes/visual/assets/coast/ground_refined.png")
-const LIGHT_RADIAL: Texture2D = preload("res://graphics/camp/light_radial.png")
-const FOG_PARTICLE: Texture2D = preload("res://graphics/fx/fog_particle_light.png")
 const DECOR_BONE_POST: Texture2D = preload("res://scenes/visual/assets/coast/decor_bone_waypost.png")
 const DECOR_ROPE_POST: Texture2D = preload("res://scenes/visual/assets/coast/decor_rope_post.png")
 const DECOR_RIB_BONES: Texture2D = preload("res://scenes/visual/assets/coast/decor_rib_bones.png")
@@ -79,6 +77,7 @@ const STELE_SCENE: PackedScene = preload("res://scenes/level/oath_stele.tscn")
 const FENCE_GATE_SCENE: PackedScene = preload("res://scenes/coast/fence_gate.tscn")
 const RETURN_GATE_SCRIPT: Script = preload("res://scenes/level/town_return_gate.gd")
 const MIRROR_SCRIPT: Script = preload("res://scenes/coast/beam_mirror.gd")
+const COAST_VISUALS_SCRIPT: Script = preload("res://scenes/visual/coast_visuals.gd")
 
 const TILE_CHOICES: Array[Vector2i] = [
 	Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0),
@@ -398,9 +397,7 @@ func _draw() -> void:
 
 
 func build_coast() -> void:
-	var modulate_node := CanvasModulate.new()
-	modulate_node.color = Color(0.95, 0.86, 0.80)
-	add_child(modulate_node)
+	# 场景氛围（CanvasModulate / 主光 / 补光 / 后期）统一由 coast_visuals.gd 的 Mood 提供。
 	_add_refined_ground()
 
 	# 高台与低滩
@@ -473,6 +470,16 @@ func build_coast() -> void:
 	_build_boss_tide_overlays()
 	_build_props()
 	_add_reworked_details()
+	_build_visuals()
+
+
+func _build_visuals() -> void:
+	if get_node_or_null("Visuals") != null:
+		return
+	var visuals := Node2D.new()
+	visuals.name = "Visuals"
+	visuals.set_script(COAST_VISUALS_SCRIPT)
+	add_child(visuals)
 
 
 func _build_arena_visuals() -> void:
@@ -520,6 +527,12 @@ func _prop(tex: Texture2D, pos: Vector2, prop_scale: float = 2.0, flip: bool = f
 	sprite.position = pos + Vector2(0, 2.0 - tex.get_height() * prop_scale * 0.5)
 	sprite.flip_h = flip
 	sprite.z_index = 1
+	if tex in [TENT, CAMPFIRE, LANTERN_POST, BRAZIER, ALTAR, BASALT_COLUMN, DEAD_TREE, SEA_ROCK, TIDE_POOL,
+			CARGO, BARREL, CRATE, SIGNPOST, CHEST, DRAGONBONE, WHALE_BONES, BONE_PILE, RUBBLE, DRIFTWOOD,
+			LAVA_VENT, SHIPWRECK_SMALL, BROKEN_MAST, PLANKS, ANCHOR]:
+		var sx := clampf(tex.get_width() * prop_scale / 32.0 * 0.95, 0.5, 2.6)
+		var sy := clampf(0.20 + sx * 0.16, 0.24, 0.9)
+		_soft_shadow(pos + Vector2(0, 1.0), Vector2(sx, sy), 0.38 if tex == ALTAR else 0.32)
 	return sprite
 
 
@@ -566,53 +579,6 @@ func _decor(tex: Texture2D, pos: Vector2, z: int = 2) -> Sprite2D:
 	return sprite
 
 
-func _add_point_light(pos: Vector2, color: Color, energy: float, light_scale: float) -> PointLight2D:
-	var light := PointLight2D.new()
-	light.texture = LIGHT_RADIAL
-	light.position = pos
-	light.color = color
-	light.energy = energy
-	light.texture_scale = light_scale
-	light.shadow_enabled = false
-	light.z_index = 5
-	objects.add_child(light)
-	return light
-
-
-func _add_particles(
-	tex: Texture2D, amount: int, life: float, pos: Vector2, box: Vector2,
-	direction: Vector3, spread: float, vel_min: float, vel_max: float,
-	gravity: Vector3, smin: float, smax: float, color: Color, additive: bool, z: int
-) -> void:
-	var p := GPUParticles2D.new()
-	p.texture = tex
-	p.amount = amount
-	p.lifetime = life
-	p.preprocess = life
-	p.position = pos
-	p.local_coords = false
-	p.visibility_rect = Rect2(-900, -700, 4600, 3200)
-	p.z_index = z
-	p.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	var m := ParticleProcessMaterial.new()
-	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	m.emission_box_extents = Vector3(box.x, box.y, 1.0)
-	m.direction = direction
-	m.spread = spread
-	m.initial_velocity_min = vel_min
-	m.initial_velocity_max = vel_max
-	m.gravity = gravity
-	m.scale_min = smin
-	m.scale_max = smax
-	m.color = color
-	p.process_material = m
-	if additive:
-		var cm := CanvasItemMaterial.new()
-		cm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		p.material = cm
-	objects.add_child(p)
-
-
 func _add_reworked_details() -> void:
 	# 岸线白浪：2 帧交替，沿岸线连续铺设。
 	for x in range(64, 2336, 64):
@@ -652,24 +618,7 @@ func _add_reworked_details() -> void:
 	_decor(DECOR_OBSIDIAN, Vector2(1148, 214))
 	_decor(DECOR_OBSIDIAN, Vector2(1740, 1036))
 	_decor(DECOR_OBSIDIAN, Vector2(2120, 1060))
-	# 光影：共 8 个 PointLight2D（同屏 ≤ 8）。
-	_add_point_light(Vector2(260, 1466), Color(1.0, 0.50, 0.18), 0.50, 2.4)
-	_add_point_light(Vector2(700, 714), Color(1.0, 0.74, 0.36), 0.55, 2.6)
-	_add_point_light(Vector2(780, 850), Color(1.0, 0.62, 0.26), 0.42, 2.2)
-	_add_point_light(Vector2(845, 1348), Color(1.0, 0.58, 0.24), 0.55, 2.4)
-	_add_point_light(Vector2(390, 660), Color(0.42, 0.88, 0.82), 0.32, 2.0)
-	_add_point_light(Vector2(820, 300), Color(1.0, 0.44, 0.16), 0.30, 2.0)
-	_add_point_light(Vector2(2040, 540), Color(1.0, 0.58, 0.24), 0.45, 2.4)
-	_add_point_light(Vector2(2030, 700), Color(1.0, 0.50, 0.20), 0.24, 3.0)
-	# 氛围粒子：海雾 / 船舱浮尘 / 灰烬崖漂浮 / 祭坛火星，合计 86 ≤ 300。
-	_add_particles(FOG_PARTICLE, 26, 8.0, Vector2(1200, 1545), Vector2(1050, 18),
-		Vector3(0, -1, 0), 180.0, 0.3, 1.0, Vector3.ZERO, 0.08, 0.20, Color(0.70, 0.82, 0.82, 0.15), false, 7)
-	_add_particles(FOG_PARTICLE, 14, 7.0, Vector2(950, 1390), Vector2(150, 50),
-		Vector3(1, -0.2, 0), 40.0, 0.2, 0.6, Vector3.ZERO, 0.10, 0.24, Color(0.80, 0.78, 0.70, 0.11), false, 7)
-	_add_particles(GLOW, 20, 6.0, Vector2(1000, 300), Vector2(520, 110),
-		Vector3(1, 0.2, 0), 30.0, 0.4, 1.2, Vector3(0, 0.3, 0), 0.03, 0.06, Color(0.86, 0.78, 0.64, 0.34), false, 8)
-	_add_particles(GLOW, 26, 4.0, Vector2(2030, 700), Vector2(230, 240),
-		Vector3(0, -1, 0), 160.0, 3.0, 8.0, Vector3(0, 1.4, 0), 0.04, 0.09, Color(1.0, 0.52, 0.20, 0.68), true, 8)
+	# 光影与粒子统一由 coast_visuals.gd 构建（Mood 2 灯 + 焦点营火 + 灯塔营地辅光；5 套 / 66 个粒子）。
 
 
 func _glow(pos: Vector2, color: Color, glow_scale: float = 2.0) -> void:
@@ -1010,6 +959,7 @@ func _open_cave_chest() -> void:
 	cave_chest_label.visible = false
 	cave_chest_sprite = null
 	hud.call("show_notice", "海蚀洞宝箱：获得 3 株草药和 5 枚海壳")
+	Sfx.play("pickup", 1.05, -2.0)
 	refresh_objective()
 
 
@@ -1024,6 +974,7 @@ func _open_vault_chest() -> void:
 	vault_chest_label.visible = false
 	vault_chest_sprite = null
 	hud.call("show_notice", "沉船宝箱：获得 2 株草药和 5 份腺体")
+	Sfx.play("pickup", 0.95, -2.0)
 	refresh_objective()
 
 
@@ -1083,6 +1034,7 @@ func _pick_tide_key() -> void:
 	key_glow.visible = false
 	key_label.visible = false
 	hud.call("show_notice", "获得潮门钥匙")
+	Sfx.play("pickup", 1.15, -2.0)
 	_try_open_tide_gate()
 	refresh_objective()
 	Sfx.play("craft", 1.0, 1.5)
@@ -1093,6 +1045,7 @@ func _try_open_tide_gate() -> void:
 		return
 	if Global.coast_lighthouse_lit and Global.coast_beam_aligned and Global.coast_tide_key:
 		_set_gate(true)
+		Sfx.play("door", 0.85, 0.0)
 		hud.call("show_notice", "灯塔光束与潮门钥匙齐备，潮门开启")
 		refresh_objective()
 		Sfx.play("craft", 1.0, 1.5)
