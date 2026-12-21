@@ -15,6 +15,12 @@ const FOOTSTEP_AUDIO_SCRIPT: Script = preload("res://scenes/player/footstep_audi
 const ATTACK_UPGRADE_CAP := 8
 const SLOT_COUNT := 3
 const CAMPFIRE_HEAL_RATE := 10.0
+# 全局玩家基准数值：所有地图共用，场景不得各自覆写。
+const BASE_MOVE_SPEED := 78.0
+const RUN_SPEED_MULTIPLIER := 2.0
+const BASE_DASH_SPEED := 390.0
+const BASE_DASH_DURATION := 0.16
+const BASE_DASH_DAMAGE := 6
 const PROLOGUE_PROJECTILE: PackedScene = preload("res://scenes/prologue/prologue_projectile.tscn")
 const OATH_FIRE_TRAIL_SCENE: PackedScene = preload("res://scenes/level/oath_fire_trail.tscn")
 const OATH_BURST_SCENE: PackedScene = preload("res://scenes/level/oath_burst.tscn")
@@ -103,10 +109,10 @@ const PROFESSION_DATA := {
 @export var potion_cooldown_time := 3.0
 @export var mana_potion_cooldown_time := 3.0
 @export var mana_potion_ratio := 0.4
-@export var dash_speed := 390.0
-@export var dash_duration := 0.16
+@export var dash_speed := BASE_DASH_SPEED
+@export var dash_duration := BASE_DASH_DURATION
 @export var dash_cooldown := 5.0
-@export var dash_damage := 6
+@export var dash_damage := BASE_DASH_DAMAGE
 @export var dash_hit_radius := 16.0
 
 @onready var move_state_machine: AnimationNodeStateMachinePlayback = $AnimationTree.get("parameters/MoveStateMachine/playback")
@@ -121,7 +127,7 @@ var direction: Vector2
 var last_direction := Vector2.DOWN
 var aim_direction := Vector2.DOWN
 var mouse_direction := Vector2.DOWN
-var speed := 100
+var speed := BASE_MOVE_SPEED
 var health := 100
 var attack_cooldown := 0.0
 var invulnerable_timer := 0.0
@@ -367,7 +373,7 @@ func _physics_process(delta: float) -> void:
 	elif footstep_audio != null:
 		footstep_audio.call("update", delta, direction, Input.is_action_pressed("run"), global_position, sailing_mode)
 
-	var current_speed := speed if sailing_mode else ((speed * 2) if Input.is_action_pressed("run") else speed)
+	var current_speed := speed if sailing_mode else (speed * (RUN_SPEED_MULTIPLIER if Input.is_action_pressed("run") else 1.0))
 	current_speed *= float(skill_runtime.call("get_move_speed_multiplier"))
 	velocity = direction * current_speed
 	move_and_slide()
@@ -737,6 +743,10 @@ func _trigger_skill() -> void:
 		return
 	if sailing_mode or dead or dash_cd_timer > 0.0 or dash_timer > 0.0 or heavy_timer > 0.0 or combo_timer > 0.0:
 		return
+	# 技能位移会临时改写 dash_speed；每次 Z 冲刺前恢复基础值，避免残留到下一次冲刺。
+	dash_speed = BASE_DASH_SPEED
+	dash_duration = BASE_DASH_DURATION
+	dash_damage = BASE_DASH_DAMAGE
 	if not profession.is_empty():
 		match profession:
 			"warrior":
@@ -969,6 +979,9 @@ func _process_dash(delta: float) -> void:
 		velocity = Vector2.ZERO
 		collision_layer = normal_collision_layer
 		collision_mask = normal_collision_mask
+		dash_speed = BASE_DASH_SPEED
+		dash_duration = BASE_DASH_DURATION
+		dash_damage = BASE_DASH_DAMAGE
 		invulnerable_timer = maxf(invulnerable_timer, 0.12)
 		if profession == "mage" and Global.has_oath("moir_mage"):
 			_oath_area_damage(global_position, 5, 34.0)
@@ -1186,7 +1199,9 @@ func setup_profession(id: String, apply_stats: bool = true) -> bool:
 	current_weapon = "sword" if id == "warrior" else "axe"
 	has_sword = id == "warrior"
 	has_axe = id != "warrior"
-	equipped_weapon_item = get_profession_weapon_item()
+	# 首次选职业/重选时换回该职业初始武器；场景重入（apply_stats=false）保留存档里已装备的武器与武器技能。
+	if apply_stats or not SkillCatalog.is_known_weapon_item(equipped_weapon_item):
+		equipped_weapon_item = get_profession_weapon_item()
 	skill_runtime.call("initialize", id)
 	skill_runtime.call("refresh_weapon_skill")
 	# 新手武器没有武器技能，序章不再要求无法执行的武器特技训练。

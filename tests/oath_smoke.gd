@@ -213,8 +213,8 @@ func _run() -> void:
 	Global.reset_state()
 	Global.profession = "warrior"
 	Global.profession_skill_unlocked = true
-	OathChoice.queue_offer("moir", "warrior", 0.05)
-	_check(not Global.pending_oath_boss.is_empty(), "oath queue saves a pending offer")
+	OathChoice.offer("moir", "warrior")
+	_check(not Global.pending_oath_boss.is_empty(), "manual oath offer sets a pending offer")
 	await get_tree().create_timer(0.35).timeout
 	_check(OathChoice.visible, "oath UI opens")
 	_check(get_tree().paused, "oath UI pauses game")

@@ -1,6 +1,6 @@
 extends SceneTree
 
-# 真实流程测试：地图内走到石碑 -> 按 F -> 选卡 -> 检查契约动画。
+# 真实流程测试：地图内走到石碑 -> 按 F -> 检查契约动画（战后三选一 UI 已隐藏）。
 # 用法（窗口模式，截图）：
 # Godot --path . --resolution 1920x1080 --script res://tests/visual/test_stele_contract_flow.gd
 
