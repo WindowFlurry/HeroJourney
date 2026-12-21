@@ -30,7 +30,7 @@ const SKILLS := {
 		"name": "破阵冲锋", "profession": "战士", "profession_id": "warrior",
 		"type": "active", "tags": ["位移", "控制"], "cooldown": 6.0, "mana_cost": 10,
 		"resource_rule": "无", "contribution_cost": 0,
-		"description": "朝鼠标方向冲锋，击退沿途敌人并造成伤害。冲锋结束时获得 15 点临时护甲。",
+		"description": "朝鼠标方向冲锋，击退沿途敌人并造成伤害。冲锋结束时获得 1 点临时护甲。",
 	},
 	"warrior_horizontal_slash": {
 		"name": "横斩", "profession": "战士", "profession_id": "warrior",
@@ -42,19 +42,19 @@ const SKILLS := {
 		"name": "铁卫步", "profession": "战士", "profession_id": "warrior",
 		"type": "active", "tags": ["位移", "防御"], "cooldown": 5.0, "mana_cost": 12,
 		"resource_rule": "无", "contribution_cost": 6,
-		"description": "朝移动方向快速侧步，期间免疫伤害；动作结束后获得 12 点临时护甲。",
+		"description": "朝移动方向快速侧步，期间免疫伤害；动作结束后获得 1 点临时护甲。",
 	},
 	"warrior_shield_wall": {
 		"name": "盾墙", "profession": "战士", "profession_id": "warrior",
 		"type": "active", "tags": ["防御", "增益"], "cooldown": 14.0, "mana_cost": 20,
 		"resource_rule": "无", "contribution_cost": 10,
-		"description": "获得 30 点临时护甲并持续 6 秒；期间盾震的范围扩大。",
+		"description": "获得 3 点临时护甲并持续 6 秒；期间盾震的范围扩大。",
 	},
 	"warrior_shield_shock": {
 		"name": "盾震", "profession": "战士", "profession_id": "warrior",
 		"type": "active", "tags": ["控制", "范围"], "cooldown": 8.0, "mana_cost": 15,
-		"resource_rule": "可额外消耗 10 点护甲扩大范围", "contribution_cost": 8,
-		"description": "向前震荡并造成伤害。普通敌人被眩晕；消耗 10 点护甲可扩大范围，Boss 改为削减稳定值。",
+		"resource_rule": "可额外消耗 1 点护甲扩大范围", "contribution_cost": 8,
+		"description": "向前震荡并造成伤害。普通敌人被眩晕；消耗 1 点护甲可扩大范围，Boss 改为削减稳定值。",
 	},
 	"warrior_counter_stance": {
 		"name": "反击架势", "profession": "战士", "profession_id": "warrior",
@@ -254,7 +254,7 @@ const SKILLS := {
 		"name": "护咒", "profession": "法师", "profession_id": "mage",
 		"type": "active", "tags": ["防御", "奥术"], "cooldown": 14.0, "mana_cost": 18,
 		"resource_rule": "无", "contribution_cost": 10,
-		"description": "获得 25 点临时护甲；护甲存在期间，下一次带“禁咒”标签的技能不会被普通攻击打断。",
+		"description": "获得 3 点临时护甲；护甲存在期间，下一次带“禁咒”标签的技能不会被普通攻击打断。",
 	},
 	"mage_ember_sigil": {
 		"name": "奥能共鸣", "profession": "法师", "profession_id": "mage",
@@ -285,7 +285,7 @@ const SKILLS := {
 		"name": "剑·锐意", "profession": "武器", "profession_id": "weapon",
 		"type": "active", "tags": ["剑", "武器技能", "增益"], "cooldown": 18.0, "mana_cost": 12,
 		"resource_rule": "无", "contribution_cost": 0, "weapon": "sword",
-		"description": "激活后 5 秒内普通攻击附带破甲，并获得 10 点临时护甲。",
+		"description": "激活后 5 秒内普通攻击附带破甲，并获得 1 点临时护甲。",
 	},
 	"weapon_bow_gale": {
 		"name": "弓·风矢", "profession": "武器", "profession_id": "weapon",

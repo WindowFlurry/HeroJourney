@@ -12,10 +12,10 @@ const SHEETS := {
 const STATS := {
 	"mourner": {
 		"health": 26,
-		"damage": 7,
+		"damage": 1,
 		"speed": 40.0,
 		"range": 155.0,
-		"cooldown": 2.1,
+		"cooldown": 1.4,
 		"ranged": true,
 		"color": Color(0.55, 0.72, 1.0),
 		"size": Vector2(40, 40),
@@ -24,10 +24,10 @@ const STATS := {
 	},
 	"bone_gleaner": {
 		"health": 42,
-		"damage": 10,
+		"damage": 1,
 		"speed": 80.0,
 		"range": 27.0,
-		"cooldown": 1.25,
+		"cooldown": 1.2,
 		"ranged": false,
 		"color": Color(1.0, 0.68, 0.42),
 		"size": Vector2(48, 40),
@@ -36,10 +36,10 @@ const STATS := {
 	},
 	"ember_crown": {
 		"health": 82,
-		"damage": 14,
+		"damage": 1,
 		"speed": 34.0,
 		"range": 170.0,
-		"cooldown": 2.4,
+		"cooldown": 1.5,
 		"ranged": true,
 		"color": Color(1.0, 0.42, 0.18),
 		"size": Vector2(48, 48),
@@ -52,7 +52,7 @@ const STATS := {
 
 var max_health := 26
 var health := 26
-var damage := 7
+var damage := 1
 var move_speed := 40.0
 var attack_range := 155.0
 var attack_cooldown := 2.1

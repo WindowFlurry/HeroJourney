@@ -17,42 +17,42 @@ const SHEETS := {
 }
 const STATS := {
 	"ash_feather": {
-		"health": 32, "damage": 7, "speed": 52.0, "range": 190.0, "cooldown": 2.0,
+		"health": 32, "damage": 1, "speed": 52.0, "range": 190.0, "cooldown": 1.4,
 		"ranged": true, "color": Color(0.62, 0.68, 0.74), "aggro": 210.0, "deaggro": 390.0,
 		"scale": 1.0, "elite": false, "special": "",
 	},
 	"dragonfire_digger": {
-		"health": 66, "damage": 11, "speed": 74.0, "range": 34.0, "cooldown": 1.35,
+		"health": 66, "damage": 1, "speed": 74.0, "range": 34.0, "cooldown": 1.8,
 		"ranged": false, "color": Color(1.0, 0.58, 0.24), "aggro": 175.0, "deaggro": 345.0,
 		"scale": 1.0, "elite": false, "special": "",
 	},
 	"slag_skink": {
-		"health": 38, "damage": 8, "speed": 102.0, "range": 30.0, "cooldown": 1.1,
+		"health": 38, "damage": 1, "speed": 102.0, "range": 30.0, "cooldown": 0.9,
 		"ranged": false, "color": Color(1.0, 0.38, 0.16), "aggro": 180.0, "deaggro": 370.0,
 		"scale": 1.0, "elite": false, "special": "",
 	},
 	"ferry_strangler": {
-		"health": 96, "damage": 13, "speed": 52.0, "range": 38.0, "cooldown": 1.7,
+		"health": 96, "damage": 1, "speed": 52.0, "range": 38.0, "cooldown": 1.8,
 		"ranged": false, "color": Color(0.38, 0.64, 0.48), "aggro": 165.0, "deaggro": 330.0,
 		"scale": 1.05, "elite": false, "special": "",
 	},
 	"gamehound": {
-		"health": 34, "damage": 7, "speed": 108.0, "range": 30.0, "cooldown": 1.0,
+		"health": 34, "damage": 1, "speed": 108.0, "range": 30.0, "cooldown": 0.9,
 		"ranged": false, "color": Color(0.82, 0.68, 0.48), "aggro": 195.0, "deaggro": 390.0,
 		"scale": 1.0, "elite": false, "special": "",
 	},
 	"menhir_golem": {
-		"health": 230, "damage": 18, "speed": 38.0, "range": 46.0, "cooldown": 1.9,
+		"health": 230, "damage": 1, "speed": 38.0, "range": 46.0, "cooldown": 0.95,
 		"ranged": false, "color": Color(0.66, 0.64, 0.58), "aggro": 190.0, "deaggro": 380.0,
 		"scale": 1.2, "elite": true, "special": "slam",
 	},
 	"lava_span_basilisk": {
-		"health": 170, "damage": 13, "speed": 44.0, "range": 185.0, "cooldown": 1.8,
+		"health": 170, "damage": 1, "speed": 44.0, "range": 185.0, "cooldown": 0.95,
 		"ranged": true, "color": Color(1.0, 0.42, 0.12), "aggro": 235.0, "deaggro": 430.0,
 		"scale": 1.15, "elite": true, "special": "fan",
 	},
 	"cinder_falcon": {
-		"health": 145, "damage": 11, "speed": 74.0, "range": 210.0, "cooldown": 1.6,
+		"health": 145, "damage": 1, "speed": 74.0, "range": 210.0, "cooldown": 0.9,
 		"ranged": true, "color": Color(1.0, 0.6, 0.18), "aggro": 240.0, "deaggro": 440.0,
 		"scale": 1.15, "elite": true, "special": "fan",
 	},
@@ -62,7 +62,7 @@ const STATS := {
 
 var max_health := 40
 var health := 40
-var damage := 8
+var damage := 1
 var move_speed := 60.0
 var attack_range := 32.0
 var attack_cooldown := 1.2
@@ -215,7 +215,7 @@ func _physics_process(delta: float) -> void:
 		velocity = pounce_dir * 280.0
 		if not pounce_hit and global_position.distance_to(player.global_position) <= 38.0:
 			pounce_hit = true
-			player.call("take_damage", damage + 3)
+			player.call("take_damage", damage)
 			player.call("apply_knockback", pounce_dir, 280.0, 0.25)
 		if pounce_timer <= 0.0:
 			cooldown_timer = attack_cooldown * 0.8

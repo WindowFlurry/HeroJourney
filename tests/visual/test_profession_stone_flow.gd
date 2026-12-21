@@ -1,6 +1,6 @@
 extends SceneTree
 
-# 真实流程：神谕山谷职业石碑 -> F -> 选职业界面共鸣 -> 确认 -> 入体动画。
+# 真实流程：神谕山谷职业石碑 -> F -> 简短共鸣动画 -> 选职业界面 -> 确认 -> 约 4 秒绑定动画（期间玩家锁定、不弹对话）。
 const MAP := "res://scenes/maps/sacred_valley_overworld.tscn"
 const SAVE_PATH := "user://savegame.json"
 const SAVE_BACKUP := "user://profession_flow_capture_backup.json"
@@ -70,11 +70,22 @@ func _run() -> void:
 	print("FLOW after confirm: selection_mode=", visuals.get("selection_mode"),
 		" committed=", visuals.get("selection_committed"),
 		" index=", visuals.get("selection_index"),
-		" profession=", global.profession)
+		" profession=", global.profession,
+		" input_locked=", player.get("input_locked"),
+		" dialog_active=", hud.get("dialog_active"),
+		" animation_running=", hud.get("profession_animation_running"))
 	await _capture("res://docs/visual/captures/profession_stone_bond.png")
-	await create_timer(0.9).timeout
+	await create_timer(2.0).timeout
+	print("FLOW mid animation: selection_mode=", visuals.get("selection_mode"),
+		" input_locked=", player.get("input_locked"),
+		" dialog_active=", hud.get("dialog_active"))
+	await _capture("res://docs/visual/captures/profession_stone_bond_mid.png")
+	await create_timer(2.4).timeout
 	print("FLOW done: selection_mode=", visuals.get("selection_mode"),
-		" profession=", global.profession)
+		" profession=", global.profession,
+		" input_locked=", player.get("input_locked"),
+		" dialog_active=", hud.get("dialog_active"),
+		" animation_running=", hud.get("profession_animation_running"))
 	_finish()
 
 

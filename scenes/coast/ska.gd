@@ -11,10 +11,10 @@ const PROJECTILE_SCENE: PackedScene = preload("res://scenes/prologue/prologue_pr
 
 @export var max_health := 540
 @export var move_speed := 44.0
-@export var claw_damage := 18
-@export var charge_damage := 22
-@export var fire_damage := 10
-@export var pool_damage := 11
+@export var claw_damage := 2
+@export var charge_damage := 2
+@export var fire_damage := 1
+@export var pool_damage := 1
 
 var health := 540
 var base_move_speed := 44.0
@@ -229,7 +229,7 @@ func _physics_process(delta: float) -> void:
 				retreat_dir = (global_position - player.global_position).normalized()
 				retreat_timer = 0.45
 				velocity = Vector2.ZERO
-				attack_cd = 1.7 if phase == 2 else 2.2
+				attack_cd = 1.4 if phase == 2 else 1.8
 				_update_frame(0)
 		"recover":
 			recover_timer -= delta
@@ -327,7 +327,7 @@ func _execute_skill() -> void:
 	retreat_timer = 0.35
 	state = "recover"
 	recover_timer = 0.65
-	attack_cd = 1.65 if phase == 2 else 2.1
+	attack_cd = 1.4 if phase == 2 else 1.8
 	_update_frame(0)
 
 

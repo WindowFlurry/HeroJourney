@@ -49,6 +49,7 @@ var temporary_armor_time := 0.0
 var armor_regen_rate := 12.0
 var armor_regen_delay := 3.0
 var armor_regen_wait := 0.0
+var _armor_regen_progress := 0.0
 
 var cooldowns: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var cooldown_totals: Array[float] = [1.0, 1.0, 1.0, 1.0]
@@ -134,6 +135,7 @@ func initialize(profession_value: String) -> void:
 	base_armor = base_armor_max
 	armor_regen_rate = float(stats["armor_regen"])
 	armor_regen_delay = float(stats["armor_delay"])
+	_armor_regen_progress = 0.0
 	temporary_armor = 0.0
 	temporary_armor_time = 0.0
 	resource_value = 0.0
@@ -234,10 +236,20 @@ func _tick_vitals(delta: float) -> void:
 	armor_regen_wait = maxf(0.0, armor_regen_wait - delta)
 	if armor_regen_wait <= 0.0 and base_armor < base_armor_max:
 		var armor_mult := 1.5 if _passive_equipped("warrior_unyielding") and _health_ratio() < 0.35 else 1.0
-		base_armor = minf(base_armor_max, base_armor + armor_regen_rate * armor_mult * delta)
-		var armor_cap := base_armor_max * ARMOR_CAP_RATIO
-		if base_armor + temporary_armor > armor_cap:
-			temporary_armor = maxf(0.0, armor_cap - base_armor)
+		# 护甲按整点恢复，避免出现半点护甲导致一次攻击同时扣护甲和血量。
+		_armor_regen_progress += armor_regen_rate * armor_mult * delta
+		var regained := false
+		while _armor_regen_progress >= 1.0 and base_armor < base_armor_max:
+			_armor_regen_progress -= 1.0
+			base_armor = minf(base_armor_max, base_armor + 1.0)
+			regained = true
+		if base_armor >= base_armor_max:
+			_armor_regen_progress = 0.0
+		if regained:
+			var armor_cap := base_armor_max * ARMOR_CAP_RATIO
+			if base_armor + temporary_armor > armor_cap:
+				temporary_armor = maxf(0.0, armor_cap - base_armor)
+			armor_changed.emit(get_total_armor(), base_armor_max)
 
 
 func _tick_passives(delta: float) -> void:
@@ -565,7 +577,7 @@ func use_weapon_skill() -> bool:
 	match skill_id:
 		"weapon_sword_focus":
 			sword_focus_time = 5.0
-			add_temporary_armor(10.0, 6.0)
+			add_temporary_armor(1.0, 6.0)
 			_burst(player.global_position, Color(1.0, 0.82, 0.34), 44.0)
 		"weapon_bow_gale":
 			_fire_projectile(_aim(), maxi(1, int(round(_weapon_damage() * 1.6))), 330.0, Color(0.75, 1.0, 0.55), 3.5, false, "arrow", true, false, 1.0, skill_id)
@@ -591,7 +603,7 @@ func _execute_active(skill_id: String) -> bool:
 			_cast_guard_step()
 		"warrior_shield_wall":
 			shield_wall_time = 6.0
-			add_temporary_armor(30.0, 6.0)
+			add_temporary_armor(3.0, 6.0)
 			_burst(player.global_position, Color(0.65, 0.78, 1.0), 50.0)
 		"warrior_shield_shock":
 			_cast_shield_shock()
@@ -668,7 +680,7 @@ func _execute_active(skill_id: String) -> bool:
 				if _is_boss(target):
 					_damage_boss_stability(target, 12.0, skill_id)
 		"mage_ward":
-			add_temporary_armor(25.0, 8.0)
+			add_temporary_armor(3.0, 8.0)
 			ward_time = 10.0
 			ward_forbidden_ready = true
 			_burst(player.global_position, ELEMENT_COLORS["arcane"], 44.0)
@@ -681,7 +693,7 @@ func _cast_breach_charge() -> void:
 	var start := player.global_position
 	_move_player(_aim(), 112.0, 0.22)
 	get_tree().create_timer(0.23).timeout.connect(_finish_breach_charge.bind(start))
-	get_tree().create_timer(0.24).timeout.connect(add_temporary_armor.bind(15.0, 6.0))
+	get_tree().create_timer(0.24).timeout.connect(add_temporary_armor.bind(1.0, 6.0))
 
 
 func _finish_breach_charge(start: Vector2) -> void:
@@ -713,7 +725,7 @@ func _cast_guard_step() -> void:
 	if direction == Vector2.ZERO:
 		direction = _aim().orthogonal()
 	_move_player(direction, 74.0, 0.18)
-	get_tree().create_timer(0.2).timeout.connect(add_temporary_armor.bind(12.0, 6.0))
+	get_tree().create_timer(0.2).timeout.connect(add_temporary_armor.bind(1.0, 6.0))
 
 
 func _cast_shield_shock() -> void:
@@ -1507,24 +1519,27 @@ func try_counter_block() -> bool:
 func absorb_player_damage(amount: float) -> Dictionary:
 	if amount <= 0.0:
 		return {"hp": 0.0, "absorbed": 0.0}
-	var remaining := amount
+	# 按整点结算：每 1 点伤害最多消耗 1 点护甲，护甲耗尽后剩余点数才进入血量。
+	var remaining := int(ceil(amount))
 	var absorbed := 0.0
-	if temporary_armor > 0.0:
-		var used := minf(temporary_armor, remaining)
-		temporary_armor -= used
-		absorbed += used
-		remaining -= used
-	if remaining > 0.0 and base_armor > 0.0:
-		var used := minf(base_armor, remaining)
-		base_armor -= used
-		absorbed += used
-		remaining -= used
+	while remaining > 0:
+		if temporary_armor > 0.0:
+			temporary_armor = maxf(0.0, temporary_armor - 1.0)
+			absorbed += 1.0
+			remaining -= 1
+		elif base_armor > 0.0:
+			base_armor = maxf(0.0, base_armor - 1.0)
+			absorbed += 1.0
+			remaining -= 1
+		else:
+			break
 	if whirlwind_time <= 0.0:
 		armor_regen_wait = armor_regen_delay
 	if absorbed > 0.0:
+		_armor_regen_progress = 0.0
 		player.set("invulnerable_timer", maxf(float(player.get("invulnerable_timer")), 0.5))
 		armor_changed.emit(get_total_armor(), base_armor_max)
-	return {"hp": remaining, "absorbed": absorbed}
+	return {"hp": float(remaining), "absorbed": absorbed}
 
 
 func add_temporary_armor(amount: float, duration: float) -> float:
@@ -1650,6 +1665,8 @@ func reset_combat_resources() -> void:
 	clear_skill_effects()
 	mana = max_mana
 	base_armor = base_armor_max
+	_armor_regen_progress = 0.0
+	armor_regen_wait = 0.0
 	temporary_armor = 0.0
 	temporary_armor_time = 0.0
 	resource_value = 0.0
@@ -1785,16 +1802,16 @@ func _build_hud() -> void:
 	_weapon_panel.add_child(_weapon_label)
 	_weapon_fill = _make_bar(_weapon_panel, Vector2(3, 20), Vector2(86, 3), Color(0.82, 0.56, 0.22))
 
-	_config_hint = _make_hud_label("", Vector2.ZERO, Vector2(90, 9), 5, Color(0.66, 0.62, 0.54))
+	_config_hint = _make_hud_label("", Vector2.ZERO, Vector2(196, 9), 5, Color(0.66, 0.62, 0.54))
 	_config_hint.anchor_left = 0.5
 	_config_hint.anchor_right = 0.5
 	_config_hint.anchor_top = 1.0
 	_config_hint.anchor_bottom = 1.0
-	_config_hint.offset_left = 102.0
-	_config_hint.offset_right = 192.0
-	_config_hint.offset_top = -45.0
-	_config_hint.offset_bottom = -36.0
-	_config_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_config_hint.offset_left = -98.0
+	_config_hint.offset_right = 98.0
+	_config_hint.offset_top = -13.0
+	_config_hint.offset_bottom = -4.0
+	_config_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_config_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_hud_root.add_child(_config_hint)
 	_update_hud()

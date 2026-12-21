@@ -71,7 +71,7 @@ const PROFESSION_DATA := {
 		"damage": 7,
 		"reach": 170.0,
 		"attack_interval": 0.34,
-		"skill": "翻滚",
+		"skill": "战术翻滚",
 		"skill_cooldown": 4.5,
 		"weapon_skill": "三连射",
 		"ranged": true,
@@ -88,7 +88,7 @@ const PROFESSION_DATA := {
 		"attack_interval": 0.52,
 		"skill": "闪现",
 		"skill_cooldown": 5.0,
-		"weapon_skill": "蓄力火球",
+		"weapon_skill": "蓄力法球",
 		"ranged": true,
 	},
 }
@@ -1016,22 +1016,27 @@ func take_damage(amount: int, from_boss: bool = false) -> void:
 	if bool(skill_runtime.call("try_counter_block")):
 		return
 	last_hit_from_boss = from_boss
-	var reduced := maxf(float(maxi(amount - defense, 1)) * float(skill_runtime.call("get_damage_taken_multiplier")), 1.0)
+	# 固定点数伤害：普通攻击 1 点，Boss 重击 2 点；不再先减防御力，
+	# 避免 2 点技能被防御削成 1 点。减伤被动按整数点向下取整（保底 1 点）。
+	var multiplier := float(skill_runtime.call("get_damage_taken_multiplier"))
+	var points := maxi(1, int(floor(float(amount) * multiplier)))
 	var absorbed := 0
 	if oath_shield > 0:
-		absorbed = mini(oath_shield, int(reduced))
+		absorbed = mini(oath_shield, points)
 		oath_shield -= absorbed
-		reduced -= absorbed
-	var armor_result: Dictionary = skill_runtime.call("absorb_player_damage", reduced)
-	reduced = float(armor_result.get("hp", reduced))
-	var armor_absorbed := float(armor_result.get("absorbed", 0.0))
-	if reduced <= 0.0:
+		points -= absorbed
+	var armor_absorbed := 0.0
+	if points > 0:
+		var armor_result: Dictionary = skill_runtime.call("absorb_player_damage", float(points))
+		points = int(armor_result.get("hp", points))
+		armor_absorbed = float(armor_result.get("absorbed", 0.0))
+	if points <= 0:
 		invulnerable_timer = invulnerable_time
 		Sfx.play("hurt", 0.6)
 		Global.spawn_float_text(global_position + Vector2(0, -30), "护甲 -%d" % int(absorbed + armor_absorbed), Color(0.55, 0.82, 1.0), 8, 16.0, 0.6)
 		_trigger_survival_oath()
 		return
-	var hp_damage := maxi(1, int(ceil(reduced)))
+	var hp_damage := maxi(1, points)
 	skill_runtime.call("on_player_damaged", hp_damage)
 	health = maxi(health - hp_damage, 0)
 	health_changed.emit(health, max_health)
@@ -1050,12 +1055,12 @@ func take_damage(amount: int, from_boss: bool = false) -> void:
 
 func _trigger_survival_oath() -> void:
 	if Global.has_oath("roland_survival") and health > 0 and oath_shield_cd <= 0.0 and health <= int(float(max_health) * 0.3):
-		oath_shield = 8
+		oath_shield = 2
 		oath_shield_cd = 60.0
 		_spawn_oath_burst(global_position, 28.0, Color(0.55, 0.82, 1.0, 0.9))
 		var hud := get_tree().get_first_node_in_group("HUD")
 		if hud != null:
-			hud.call("show_notice", "铁壁触发：获得 8 点护盾", 1.8)
+			hud.call("show_notice", "铁壁触发：获得 2 点护盾", 1.8)
 
 
 func _die() -> void:

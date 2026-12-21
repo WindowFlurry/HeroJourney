@@ -9,11 +9,11 @@ const STATS := {
 	EnemyType.MELEE: {
 		"health_min": 11,
 		"health_max": 20,
-		"damage": 8,
+		"damage": 1,
 		"move_speed": 70.0,
 		"attack_range": 18.0,
 		"detect_range": 38.0,
-		"attack_interval": 1.0,
+		"attack_interval": 1.2,
 		"wander_radius": 56.0,
 		"wander_pause": 1.5,
 		"tint": Color(0.72, 1.0, 0.72),
@@ -23,14 +23,14 @@ const STATS := {
 	EnemyType.RANGED: {
 		"health_min": 8,
 		"health_max": 13,
-		"damage": 6,
+		"damage": 1,
 		"move_speed": 55.0,
 		"attack_range": 110.0,
 		"detect_range": 110.0,
 		"retreat_distance": 60.0,
 		"retreat_interval": 1.0,
 		"retreat_duration": 0.3,
-		"attack_interval": 1.5,
+		"attack_interval": 1.4,
 		"wander_radius": 48.0,
 		"wander_pause": 2.0,
 		"tint": Color(0.78, 0.68, 1.0),
@@ -40,11 +40,11 @@ const STATS := {
 	EnemyType.ELITE: {
 		"health_min": 20,
 		"health_max": 30,
-		"damage": 10,
+		"damage": 1,
 		"move_speed": 62.0,
 		"attack_range": 20.0,
 		"detect_range": 42.0,
-		"attack_interval": 1.2,
+		"attack_interval": 0.85,
 		"wander_radius": 72.0,
 		"wander_pause": 1.2,
 		"tint": Color(1.0, 0.55, 0.55),
@@ -162,7 +162,7 @@ func _ready() -> void:
 	if not bounty_profile.is_empty():
 		max_health = maxi(1, int(bounty_profile.get("health", max_health)))
 		health = max_health
-		damage = maxi(0, int(bounty_profile.get("damage", damage)))
+		damage = 1
 		move_speed = float(bounty_profile.get("speed", move_speed))
 		attack_range = float(bounty_profile.get("attack_range", attack_range))
 		aggro_radius = float(bounty_profile.get("aggro_radius", stats["detect_range"]))

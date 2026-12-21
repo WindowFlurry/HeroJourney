@@ -421,7 +421,12 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 						],
 					)
 			else:
-				_show_dialog(hud, "补给箱", "补给已经领取。沿村庄道路前往东门。")
+				if not Global.tutorial_attack_done:
+					_show_dialog(hud, "补给箱", "补给已经领取。先回训练场击打训练木桩，完成攻击训练。")
+				elif not Global.tutorial_weapon_skill_done:
+					_show_dialog(hud, "补给箱", "补给已经领取。先在训练木桩旁完成职业技能训练。")
+				else:
+					_show_dialog(hud, "补给箱", "补给已经领取。沿村庄道路前往东门。")
 		"mira":
 			_talk_to_mira(hud)
 
@@ -514,6 +519,10 @@ func _on_profession_selected(profession_id: String) -> void:
 	var guidance := "新手武器没有武器技能；装备提供技能的高阶武器后，右键技能才会启用。"
 	if not weapon_skill_name.is_empty():
 		guidance = "当前武器技能：%s，[%s] 可使用。" % [weapon_skill_name, Settings.binding_text("weapon_skill")]
+	if hud != null and hud.has_method("is_profession_animation_running") and bool(hud.call("is_profession_animation_running")):
+		await hud.profession_animation_finished
+		if not is_instance_valid(hud):
+			return
 	_show_dialog(
 		hud,
 		"%s职业石碑" % profession_name,

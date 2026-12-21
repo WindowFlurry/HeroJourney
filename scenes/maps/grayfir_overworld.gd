@@ -4,9 +4,10 @@ const ROUTE_110 := "res://scenes/maps/route_110_overworld.tscn"
 const ROUTE_101 := "res://scenes/maps/route_101_overworld.tscn"
 const EAST_GATE_SCENE := "res://scenes/prologue/east_gate.tscn"
 const DEFAULT_SPAWN := Vector2(168, 330)
-# 与 grayfir_visuals 里 NORTH_GATE / EAST_GATE 贴图的门洞开口对齐。
-const NORTH_GATE_ZONE := Rect2(279.0, 4.0, 43.0, 64.0)
-const EAST_GATE_ZONE := Rect2(888.0, 304.0, 50.0, 25.0)
+# 北门楼贴图 x258..342 y4..68、东门楼贴图 x860..964 y252..328，
+# 感应区覆盖门楼附近并保留到达点（(280,82)/(860,320)）在区外。
+const NORTH_GATE_ZONE := Rect2(250.0, 0.0, 100.0, 76.0)
+const EAST_GATE_ZONE := Rect2(872.0, 276.0, 60.0, 64.0)
 const INTRO_LINES := [
 	"灰杉村，丰收祭的前夕。你在这里长大，如今到了选定职业的年纪。",
 	"按照村子的习俗，祭典前你必须前往神谕山谷，触摸职业石碑，决定今后的道路。",
@@ -47,7 +48,7 @@ func on_scene_process(delta: float) -> void:
 			else:
 				travel_to(EAST_GATE_SCENE)
 		else:
-			player.global_position.x = 884.0
+			player.global_position.x = EAST_GATE_ZONE.position.x - 4.0
 			if gate_notice_cooldown <= 0.0:
 				gate_notice_cooldown = 1.5
 				hud.call("show_notice", "先完成职业选择、训练与补给，再前往东门")
@@ -55,7 +56,7 @@ func on_scene_process(delta: float) -> void:
 		if Global.gareth_talked:
 			travel_to(ROUTE_101, "south")
 		else:
-			player.global_position.y = 76.0
+			player.global_position.y = NORTH_GATE_ZONE.end.y + 6.0
 			if gate_notice_cooldown <= 0.0:
 				gate_notice_cooldown = 1.5
 				hud.call("show_notice", "先与加雷斯交谈，取得离开村庄的许可")
@@ -94,7 +95,7 @@ func _refresh_story_objective() -> void:
 		set_tutorial("村庄中段的房屋旁站着加雷斯爵士")
 	elif Global.profession.is_empty():
 		set_tutorial("从村庄北门沿 101 神谕山径前往神谕山谷")
-	elif not Global.tutorial_weapon_skill_done:
+	elif not Global.tutorial_attack_done or not Global.tutorial_weapon_skill_done:
 		set_tutorial("在训练木桩旁完成攻击与职业技能训练")
 	elif not Global.prologue_chest_opened:
 		set_tutorial("打开训练场东侧的新手补给箱")

@@ -58,6 +58,7 @@ var rng := RandomNumberGenerator.new()
 var world: Node2D
 var fire_light: PointLight2D
 var forge_light: PointLight2D
+var training_marker: Panel
 var mist_nodes: Array[Sprite2D] = []
 var mist_bases: Array[Vector2] = []
 
@@ -89,6 +90,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	if training_marker != null:
+		training_marker.modulate.a = 0.86 + 0.14 * sin(elapsed * 3.6)
 	if fire_light != null:
 		fire_light.energy = 1.28 * (0.93 + sin(elapsed * 11.0) * 0.05 + sin(elapsed * 17.0) * 0.03)
 	if forge_light != null:
@@ -101,6 +104,9 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------- legacy
 func _hide_npc_labels(world: Node) -> void:
 	for child in world.get_children():
+		# 加雷斯保留 quest_npc 自带的头顶名称标识，其余旧标签隐藏。
+		if child.name == "GarethQuestNPC":
+			continue
 		if child is Node2D:
 			for sub in child.get_children():
 				if sub is Label:
@@ -328,13 +334,54 @@ func _replace_chest(world: Node) -> void:
 
 # ---------------------------------------------------------------- nameplates
 func _add_nameplates() -> void:
-	_nameplate("主角住宅", Vector2(170, 252), 52, 10)
-	_nameplate("加雷斯宅", Vector2(385, 214), 52, 10)
-	_nameplate("铁匠铺", Vector2(435, 396), 48, 10)
-	_nameplate("村庄商店", Vector2(739, 220), 52, 10)
 	_nameplate("101 神谕山径", Vector2(300, 30), 92, 9)
 	_nameplate("110 灰鹿古道", Vector2(912, 286), 92, 9)
 	_nameplate("新手补给", Vector2(760, 320), 48, 8)
+	_add_training_marker()
+
+
+func _add_training_marker() -> void:
+	# 训练木桩头顶的醒目引导牌：亮金粗边 + 呼吸亮度，和其他路牌区分开。
+	var centered := Panel.new()
+	centered.name = "TrainingDummyMarker"
+	centered.position = Vector2(646 - 40, 244)
+	centered.size = Vector2(80, 15)
+	centered.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	centered.z_index = 31
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.30, 0.18, 0.05, 0.97)
+	style.border_color = Color(1.0, 0.82, 0.32, 1.0)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(2)
+	centered.add_theme_stylebox_override("panel", style)
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
+	var label := Label.new()
+	label.text = "训练木桩"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", font)
+	label.add_theme_font_size_override("font_size", 9)
+	label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.66))
+	label.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.01))
+	label.add_theme_constant_override("outline_size", 2)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	centered.add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var arrow := Label.new()
+	arrow.text = "▼"
+	arrow.position = Vector2(30, 13)
+	arrow.size = Vector2(20, 10)
+	arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	arrow.add_theme_font_override("font", font)
+	arrow.add_theme_font_size_override("font_size", 8)
+	arrow.add_theme_color_override("font_color", Color(1.0, 0.84, 0.34))
+	arrow.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.01))
+	arrow.add_theme_constant_override("outline_size", 2)
+	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	centered.add_child(arrow)
+	add_child(centered)
+	training_marker = centered
 
 
 func _nameplate(text_value: String, center: Vector2, width: float, font_size: int) -> void:

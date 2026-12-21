@@ -2,31 +2,46 @@ extends CanvasLayer
 
 signal dialog_finished
 signal profession_selected(profession: String)
+signal profession_animation_finished
 signal revive_requested
 
 const PROFESSION_CARDS := [
 	{
 		"id": "warrior",
 		"name": "战士",
-		"tag": "推荐新手",
 		"color": Color(0.96, 0.62, 0.3),
-		"body": "近战 / 承伤 / 击退\n生命 12  法力 60\nZ 破阵冲锋  X 横斩\n新手武器：无武器技能",
+		"role": "近战 / 承伤 / 击退",
+		"health": 12,
+		"defense": 3,
+		"weapon_item": "warrior_weapon",
 	},
 	{
 		"id": "ranger",
 		"name": "游侠",
-		"tag": "机动",
 		"color": Color(0.56, 0.88, 0.44),
-		"body": "中距 / 机动 / 持续输出\n生命 9  法力 90\nZ 战术翻滚  X 三连射\n新手武器：无武器技能",
+		"role": "中距 / 机动 / 持续输出",
+		"health": 9,
+		"defense": 2,
+		"weapon_item": "ranger_weapon",
 	},
 	{
 		"id": "mage",
 		"name": "法师",
-		"tag": "爆发",
 		"color": Color(0.55, 0.72, 1.0),
-		"body": "远程 / 爆发 / 位移\n生命 8  法力 130\nZ 闪现  X 蓄力法球\n新手武器：无武器技能",
+		"role": "远程 / 爆发 / 位移",
+		"health": 8,
+		"defense": 1,
+		"weapon_item": "mage_weapon",
 	},
 ]
+const CLASS_MODEL_TEXTURES := {
+	"warrior": preload("res://graphics/characters/player_warrior.png"),
+	"ranger": preload("res://graphics/characters/player_ranger.png"),
+	"mage": preload("res://graphics/characters/player_mage.png"),
+}
+const CLASS_CARD_MODEL_SIZE := Vector2(48, 48)
+const CLASS_CARD_MODEL_POSITION := Vector2(42.5, 88)
+const CLASS_CARD_HEIGHT := 84.0
 const CHARACTER_UI_SCENE: PackedScene = preload("res://scenes/prologue/character_ui.tscn")
 const DIARY_UI_SCENE: PackedScene = preload("res://scenes/level/diary_ui.tscn")
 const CRAFTING_UI_SCENE: PackedScene = preload("res://scenes/level/crafting_ui.tscn")
@@ -71,6 +86,7 @@ var select_cards: HBoxContainer
 var select_confirm: Button
 var selected_profession := ""
 var allow_profession_cancel := false
+var profession_animation_running := false
 var character_ui: Control
 var diary_ui: Control
 var crafting_ui: Control
@@ -117,6 +133,7 @@ func _ready() -> void:
 	_layout_vitals_panel()
 	_layout_task_bar()
 	_apply_skin()
+	_sync_profession_cards_text()
 	_build_vitals_bars()
 	_build_heal_hint()
 	_build_consumable_panel()
@@ -723,32 +740,30 @@ func _build_profession_select() -> void:
 	select_cards = HBoxContainer.new()
 	select_cards.name = "SelectCards"
 	select_cards.position = Vector2(31, 70)
-	select_cards.size = Vector2(418, 132)
+	select_cards.size = Vector2(418, CLASS_CARD_HEIGHT)
 	select_cards.add_theme_constant_override("separation", 9)
 	select_overlay.add_child(select_cards)
 	for card_data in PROFESSION_CARDS:
 		var card := Panel.new()
 		card.name = "Card%d" % select_cards.get_child_count()
-		card.custom_minimum_size = Vector2(133, 128)
+		card.custom_minimum_size = Vector2(133, CLASS_CARD_HEIGHT)
 		card.mouse_filter = Control.MOUSE_FILTER_STOP
 		card.gui_input.connect(_on_card_gui_input.bind(str(card_data["id"])))
 		select_cards.add_child(card)
 		var name_label := _label(str(card_data["name"]), 10, card_data["color"])
-		name_label.position = Vector2(6, 5)
-		name_label.size = Vector2(120, 14)
+		name_label.name = "Name"
+		name_label.position = Vector2(6, 2)
+		name_label.size = Vector2(120, 16)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		card.add_child(name_label)
-		var tag := _label(str(card_data["tag"]), 5, Color(0.2, 0.12, 0.04))
-		tag.position = Vector2(43, 20)
-		tag.size = Vector2(48, 9)
-		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		card.add_child(tag)
-		var body := _label(str(card_data["body"]), 6, Color(0.9, 0.86, 0.77))
-		body.position = Vector2(8, 34)
-		body.size = Vector2(117, 86)
+		var body := _label(_profession_card_body(card_data), 6, Color(0.9, 0.86, 0.77))
+		body.name = "Body"
+		body.position = Vector2(8, 20)
+		body.size = Vector2(117, 62)
 		body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		card.add_child(body)
+		_add_card_model(card, str(card_data["id"]))
 		card.set_meta("base_color", card_data["color"])
 		_refresh_card_style(card, false)
 	select_confirm = _button("确认职业", 8)
@@ -765,6 +780,65 @@ func _build_profession_select() -> void:
 	cancel.custom_minimum_size = Vector2(114, 18)
 	cancel.pressed.connect(_cancel_profession)
 	select_overlay.add_child(cancel)
+
+
+func _profession_card_body(card_data: Dictionary) -> String:
+	var lines: Array[String] = []
+	lines.append(str(card_data["role"]))
+	lines.append("生命 %d  防御 %d" % [int(card_data["health"]), int(card_data["defense"])])
+	var weapon_item := str(card_data.get("weapon_item", ""))
+	var weapon_name := str(Global.ITEM_NAMES.get(weapon_item, "")) if not weapon_item.is_empty() else ""
+	if not weapon_name.is_empty():
+		lines.append("武器：" + weapon_name)
+	var skill_ids := SkillCatalog.initial_skills(str(card_data["id"]))
+	if not skill_ids.is_empty():
+		var skill_parts: Array[String] = []
+		for i in skill_ids.size():
+			var key_text := Settings.binding_text("skill_%d" % (i + 1))
+			skill_parts.append("%s %s" % [key_text, SkillCatalog.skill_name(skill_ids[i])])
+		lines.append("  ".join(skill_parts))
+	if not weapon_item.is_empty() and SkillCatalog.has_weapon_skill(weapon_item):
+		var weapon_skill_id := SkillCatalog.weapon_skill_for(weapon_item)
+		lines.append("右键 %s" % SkillCatalog.skill_name(weapon_skill_id))
+	return "\n".join(lines)
+
+
+func _add_card_model(card: Panel, profession_id: String) -> void:
+	var source: Texture2D = CLASS_MODEL_TEXTURES.get(profession_id, null)
+	if source == null:
+		return
+	var atlas := AtlasTexture.new()
+	atlas.atlas = source
+	atlas.region = Rect2(0, 0, 48, 48)
+	var model := TextureRect.new()
+	model.name = "Model"
+	model.texture = atlas
+	model.position = CLASS_CARD_MODEL_POSITION
+	model.size = CLASS_CARD_MODEL_SIZE
+	model.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	model.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	model.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	model.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(model)
+
+
+func _sync_profession_cards_text() -> void:
+	if select_cards == null:
+		return
+	for i in mini(select_cards.get_child_count(), PROFESSION_CARDS.size()):
+		var card := select_cards.get_child(i) as Panel
+		if card == null:
+			continue
+		var card_data: Dictionary = PROFESSION_CARDS[i]
+		var name_label := card.get_node_or_null("Name") as Label
+		if name_label != null:
+			name_label.text = str(card_data["name"])
+			name_label.add_theme_color_override("font_color", card_data["color"])
+		var body := card.get_node_or_null("Body") as Label
+		if body != null:
+			body.text = _profession_card_body(card_data)
+		if card.get_node_or_null("Model") == null:
+			_add_card_model(card, str(card_data["id"]))
 
 
 func _build_character() -> void:
@@ -1003,7 +1077,7 @@ func _is_dialog_break(ch: String) -> bool:
 
 
 func open_profession_select(current_id: String = "", allow_cancel: bool = false) -> void:
-	if death_open or dialog_active:
+	if death_open or dialog_active or profession_animation_running:
 		return
 	selected_profession = current_id
 	allow_profession_cancel = allow_cancel
@@ -1053,9 +1127,34 @@ func _confirm_profession() -> void:
 		return
 	select_active = false
 	select_overlay.visible = false
-	if player != null and not dialog_active and not character_open:
-		player.call("set_input_locked", false)
+	profession_animation_running = false
+	if player != null:
+		player.call("set_input_locked", true)
 	profession_selected.emit(selected_profession)
+	# 有石碑视觉层时会先播放延长绑定动画并稍后回调 finish_profession_animation；
+	# 没有动画的场景（旧序章广场等）保持原来的立即解锁行为。
+	if not profession_animation_running:
+		if player != null and not dialog_active and not character_open:
+			player.call("set_input_locked", false)
+
+
+func begin_profession_animation() -> void:
+	profession_animation_running = true
+	if player != null:
+		player.call("set_input_locked", true)
+
+
+func finish_profession_animation() -> void:
+	if not profession_animation_running:
+		return
+	profession_animation_running = false
+	profession_animation_finished.emit()
+	if player != null and not dialog_active and not character_open and not select_active and not death_open:
+		player.call("set_input_locked", false)
+
+
+func is_profession_animation_running() -> bool:
+	return profession_animation_running
 
 
 func _cancel_profession() -> void:
@@ -1063,12 +1162,13 @@ func _cancel_profession() -> void:
 		return
 	select_active = false
 	select_overlay.visible = false
+	profession_animation_running = false
 	if player != null and not dialog_active and not character_open:
 		player.call("set_input_locked", false)
 
 
 func open_character() -> void:
-	if death_open or dialog_active or select_active or character_open or diary_open or crafting_open:
+	if death_open or dialog_active or select_active or character_open or diary_open or crafting_open or profession_animation_running:
 		return
 	character_open = true
 	if player != null:
@@ -1219,6 +1319,8 @@ func _on_revive_pressed() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if profession_animation_running:
+		return
 	if event.is_action_pressed("pause") and select_active and allow_profession_cancel:
 		_cancel_profession()
 		get_viewport().set_input_as_handled()

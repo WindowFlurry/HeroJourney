@@ -47,7 +47,7 @@ func refresh_objective() -> void:
 	elif Global.profession.is_empty():
 		set_objective("前往中央广场选择职业")
 		set_tutorial("中央广场位于村庄道路中央")
-	elif not Global.tutorial_weapon_skill_done:
+	elif not Global.tutorial_attack_done or not Global.tutorial_weapon_skill_done:
 		set_objective("返回中央广场完成训练")
 		set_tutorial("尚未完成全部职业训练")
 	elif not Global.prologue_chest_opened:

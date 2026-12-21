@@ -10,11 +10,11 @@ const FROM_MONASTERY := Vector2(550, 60)
 const FROM_COAST := Vector2(870, 300)
 const TOWN_DOCK_SCRIPT: Script = preload("res://scenes/maps/town_dock.gd")
 const GUILD_INTERIOR := "res://scenes/town/guild_interior.tscn"
-# 四向出口与地图上的道路/拱门开口对齐，避免沿整条边缘或提前触发。
-const WEST_EXIT_ZONE := Rect2(0.0, 260.0, 25.0, 85.0)
-const NORTH_EXIT_ZONE := Rect2(429.0, 0.0, 84.0, 35.0)
-const SOUTH_EXIT_ZONE := Rect2(429.0, 506.0, 84.0, 34.0)
-const EAST_EXIT_ZONE := Rect2(936.0, 259.0, 24.0, 84.0)
+# 四向出口扩大到路面及门楼附近，并保持到达点在感应区外。
+const WEST_EXIT_ZONE := Rect2(0.0, 252.0, 38.0, 98.0)
+const NORTH_EXIT_ZONE := Rect2(425.0, 0.0, 92.0, 40.0)
+const SOUTH_EXIT_ZONE := Rect2(425.0, 500.0, 92.0, 40.0)
+const EAST_EXIT_ZONE := Rect2(924.0, 252.0, 36.0, 98.0)
 
 var exit_prompt_active := false
 var exit_zone_name := ""
@@ -74,11 +74,13 @@ func _build_town_dock() -> void:
 
 
 func on_scene_process(_delta: float) -> void:
-	# 110 is still a direct return road; the three oath stages require a
-	# deliberate F confirmation (and Mira must have registered the guild first).
+	# 四向出口都需要按交互键确认；西侧 110 回灰杉村不受公会登记限制。
 	if player_in_zone(WEST_EXIT_ZONE):
 		_clear_exit_prompt()
-		travel_to(ROUTE_110, "white_deer")
+		hud.call("show_interaction", "[%s] 前往灰杉村" % Settings.binding_text("interact"))
+		if Input.is_action_just_pressed("interact"):
+			hud.call("clear_interaction")
+			travel_to(ROUTE_110, "white_deer")
 		return
 
 	if _guild_player_inside:

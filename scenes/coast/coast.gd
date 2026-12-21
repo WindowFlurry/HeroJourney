@@ -91,9 +91,9 @@ const NAV_MAX := Vector2(2336, 1776)
 
 const ENTRANCE := Vector2(240, 1500)
 const RETURN_POS := Vector2(130, 1500)
-const RETURN_ZONE := Rect2(98.0, 1456.0, 64.0, 46.0)
-const WRECK_DOOR_ZONE := Rect2(935.6, 1385.2, 28.8, 52.8)
-const LIGHTHOUSE_DOOR_ZONE := Rect2(686.8, 755.6, 26.4, 48.4)
+const RETURN_ZONE := Rect2(82.0, 1440.0, 96.0, 74.0)
+const WRECK_DOOR_ZONE := Rect2(912.0, 1366.0, 76.0, 80.0)
+const LIGHTHOUSE_DOOR_ZONE := Rect2(662.0, 742.0, 76.0, 78.0)
 const CHECKPOINT := Vector2(780, 860)
 const PILGRIM_POS := Vector2(300, 1450)
 const WATCH_LOG_POS := Vector2(1200, 340)
@@ -219,51 +219,6 @@ class ArenaPylons extends Node2D:
 				draw_rect(Rect2(p - Vector2(2, 27), Vector2(4, 5)), Color(0.72, 0.18, 0.09))
 				draw_circle(p - Vector2(0, 25), 4.0, Color(0.82, 0.22, 0.10, 0.55))
 
-# 海蚀洞红潮水幕：涨潮/回落时显示在洞口，和隐形阻挡同步出现/消失。
-class CaveTideCurtain extends Node2D:
-	var phase := 0.0
-
-	func _process(delta: float) -> void:
-		if visible:
-			phase += delta
-			queue_redraw()
-
-	func _draw() -> void:
-		var w := 40.0
-		var h := 62.0
-		draw_rect(Rect2(0, 0, w, h), Color(0.26, 0.075, 0.065, 0.88))
-		for i in range(9):
-			var y := 4.0 + i * 6.4
-			var pts := PackedVector2Array()
-			for j in range(9):
-				var x := j * 5.0
-				pts.append(Vector2(x, y + sin(x * 0.22 + phase * 2.2 + i * 0.7) * 1.8))
-			draw_polyline(pts, Color(0.72 + 0.10 * sin(i * 0.8), 0.24, 0.16, 0.82), 1.6, false)
-			if i % 2 == 0:
-				var fpts := PackedVector2Array()
-				for j in range(9):
-					var x := j * 5.0
-					fpts.append(Vector2(x, y + 1.0 + sin(x * 0.3 + phase * 2.8 + i) * 1.6))
-				draw_polyline(fpts, Color(0.96, 0.72, 0.52, 0.70), 1.0, false)
-		for k in range(6):
-			var bx := fmod(float(k) * 8.3 + phase * 3.0, w - 4.0) + 2.0
-			var by := h - 6.0 - fmod(phase * 12.0 + float(k) * 9.0, h - 10.0)
-			draw_rect(Rect2(bx, by, 2, 2), Color(1.0, 0.82, 0.62, 0.55))
-
-
-const TIDE_LOW_TIME := 24.0
-const TIDE_RISE_TIME := 6.0
-const TIDE_HIGH_TIME := 14.0
-const TIDE_FALL_TIME := 6.0
-const TIDE_RECTS: Array[Rect2] = [
-	Rect2(380, 1220, 450, 360),   # 沉船西侧浅滩
-	Rect2(1070, 1220, 430, 360),  # 沉船东侧浅滩
-	Rect2(1720, 1220, 520, 360),  # 沉船宝库东侧浅滩
-	Rect2(830, 1420, 240, 160),   # 沉船正南入口
-	Rect2(830, 1220, 240, 20),    # 沉船正北
-	Rect2(1500, 1460, 220, 120),  # 宝库正南入口
-	Rect2(1500, 1220, 220, 60),   # 宝库正北
-]
 const BOSS_TIDE_RECTS: Array[Rect2] = [
 	Rect2(1760, 400, 90, 600),
 	Rect2(2210, 400, 90, 600),
@@ -347,13 +302,7 @@ var nav_cols := 0
 var nav_rows := 0
 var nav_astar: AStarGrid2D
 
-var tide_state := "low"
-var tide_timer := TIDE_LOW_TIME
-var tide_panel: Panel
-var tide_label: Label
-var tide_overlays: Array = []
 var boss_tide_overlays: Array = []
-var tide_damage_timer := 0.0
 
 var lighthouse_glow: Sprite2D
 var beam: Line2D
@@ -375,8 +324,6 @@ var vault_chest_label: Label
 var mirrors := {}
 var mirror_markers := {}
 var mirror_alarm_ready := {}
-var cave_tide_blocker: CollisionShape2D
-var cave_curtain: CaveTideCurtain
 var foam_nodes_a: Array[Sprite2D] = []
 var foam_nodes_b: Array[Sprite2D] = []
 var foam_anim_timer := 0.0
@@ -393,15 +340,13 @@ func on_scene_ready() -> void:
 	})
 	player.set_spawn_position(player.global_position)
 	checkpoint_pos = player.global_position
-	_build_tide_ui()
 	_build_quest_ui()
-	_refresh_tide_passages()
 	_apply_progress_visuals()
 	_build_return_gate()
 	show_map_title("赤烬海岸")
 	if not Global.coast_intro_seen:
 		Global.coast_intro_seen = true
-		hud.call("show_dialog", "旁白", "先找回灯塔透镜，再校准崖顶、海蚀洞、沉船三面铜镜。低潮时可以进入沉船。")
+		hud.call("show_dialog", "旁白", "先找回灯塔透镜，再校准崖顶、海蚀洞、沉船三面铜镜。透镜就在东边沉船里。")
 	refresh_objective()
 	SaveGame.save_game("赤烬海岸")
 	if Global.third_stele_lit:
@@ -442,10 +387,10 @@ func refresh_objective() -> void:
 			set_tutorial("灯塔光束与潮门钥匙已经打开潮门")
 	elif Global.coast_lens_found:
 		set_objective("进入灯塔点亮灯室")
-		set_tutorial("从灯塔底部的门进入 · 注意赤潮涨落")
+		set_tutorial("从灯塔底部的门进入，把透镜放回灯室")
 	else:
 		set_objective("找到沉船里的灯塔透镜")
-		set_tutorial("低潮时从沉船南侧的舱门进入 · 左上角显示潮汐")
+		set_tutorial("从沉船南侧的舱门进入沉船")
 
 
 func _draw() -> void:
@@ -502,19 +447,6 @@ func build_coast() -> void:
 	_wall(Rect2(220, 680, 150, 20))
 	_wall(Rect2(410, 680, 150, 20))
 	_floor(Rect2(370, 680, 40, 20), BONE_FLOOR, 807)
-	# 海蚀洞入口在涨潮时被海水封住，只有低潮可以进出。
-	var cave_body := StaticBody2D.new()
-	cave_body.collision_layer = 1
-	cave_body.collision_mask = 0
-	var cave_shape := CollisionShape2D.new()
-	var cave_rect := RectangleShape2D.new()
-	cave_rect.size = Vector2(40, 22)
-	cave_shape.shape = cave_rect
-	cave_shape.position = Vector2(390, 689)
-	cave_shape.disabled = true
-	cave_body.add_child(cave_shape)
-	objects.add_child(cave_body)
-	cave_tide_blocker = cave_shape
 
 	# 沉船宝库（可选支路，仍留在海岸地图内）
 	_floor_z(Rect2(1530, 1300, 160, 140), WOOD, 810, 3)
@@ -538,7 +470,6 @@ func build_coast() -> void:
 
 	_build_arena_visuals()
 	_build_gate()
-	_build_tide_overlays()
 	_build_boss_tide_overlays()
 	_build_props()
 	_add_reworked_details()
@@ -765,16 +696,6 @@ func _build_gate() -> void:
 	add_world_label("潮门", Vector2(1820, 636), 7, Color(0.9, 0.72, 0.48))
 
 
-func _build_tide_overlays() -> void:
-	tide_overlays.clear()
-	for i in TIDE_RECTS.size():
-		var rect: Rect2 = TIDE_RECTS[i]
-		var layer := add_tile_area(rect, LAVA, TILE_CHOICES, 2, 900 + i)
-		layer.z_index = 2
-		layer.modulate.a = 0.0
-		tide_overlays.append(layer)
-
-
 func _build_boss_tide_overlays() -> void:
 	boss_tide_overlays.clear()
 	var ring := ArenaTideRing.new()
@@ -876,18 +797,12 @@ func _build_props() -> void:
 	objects.add_child(beam_core)
 	beam.set_meta("core", beam_core)
 
-	# 海蚀洞：重绘洞口（可视开口 x370..410），碰撞贴住岩体/拱顶；潮汐门用水幕可视化
+	# 海蚀洞：重绘洞口（可视开口 x370..410），碰撞贴住岩体/拱顶
 	_soft_shadow(Vector2(390, 698), Vector2(1.35, 0.42), 0.40)
 	_prop(CAVE_MOUTH, Vector2(390, 700), 1.0)
 	add_blocker(Rect2(320, 598, 50, 104))
 	add_blocker(Rect2(410, 598, 50, 104))
 	add_blocker(Rect2(370, 598, 40, 42))
-	cave_curtain = CaveTideCurtain.new()
-	cave_curtain.name = "CaveTideCurtain"
-	cave_curtain.position = Vector2(370, 640)
-	cave_curtain.z_index = 4
-	cave_curtain.visible = false
-	objects.add_child(cave_curtain)
 	_prop(CRYSTAL, Vector2(270, 430), 1.2)
 	_glow(Vector2(270, 418), Color(0.4, 0.9, 0.85, 0.25), 1.6)
 	_prop(CRYSTAL, Vector2(520, 600), 1.0)
@@ -1032,41 +947,6 @@ func _build_props() -> void:
 		_glow(pos, Color(1.0, 0.36, 0.12, 0.25), 1.5)
 	for pos in [Vector2(520, 1450), Vector2(1220, 1470), Vector2(1420, 1540)]:
 		_prop(SEAWEED, pos, 1.0)
-
-
-func _build_tide_ui() -> void:
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
-	var layer := CanvasLayer.new()
-	layer.layer = 7
-	add_child(layer)
-	var root := Control.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(root)
-	tide_panel = Panel.new()
-	tide_panel.position = Vector2(8, 8)
-	tide_panel.size = Vector2(126, 26)
-	tide_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.04, 0.035, 0.9)
-	style.border_color = Color(0.72, 0.44, 0.2)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(3)
-	tide_panel.add_theme_stylebox_override("panel", style)
-	root.add_child(tide_panel)
-	tide_label = Label.new()
-	tide_label.position = Vector2(5, 4)
-	tide_label.size = Vector2(116, 18)
-	tide_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tide_label.add_theme_font_override("font", font)
-	tide_label.add_theme_font_size_override("font_size", 7)
-	tide_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.6))
-	tide_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	tide_label.add_theme_constant_override("outline_size", 2)
-	tide_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tide_panel.add_child(tide_label)
-	_update_tide_ui()
 
 
 func _apply_progress_visuals() -> void:
@@ -1373,16 +1253,6 @@ func _refresh_beam_visual() -> void:
 			core.default_color = Color(1.0, 0.9, 0.55, 0.85) if aligned else Color(0.55, 0.8, 1.0, 0.4)
 
 
-func _refresh_tide_passages() -> void:
-	if cave_tide_blocker == null:
-		return
-	var low := tide_state == "low"
-	cave_tide_blocker.set_deferred("disabled", low)
-	if cave_curtain != null:
-		cave_curtain.visible = not low
-		cave_curtain.set_process(not low)
-
-
 func _build_boss() -> void:
 	if Global.ska_defeated:
 		return
@@ -1488,26 +1358,6 @@ func has_line_of_sight(from: Vector2, to: Vector2) -> bool:
 	return hit.is_empty()
 
 
-func _update_tide_ui() -> void:
-	if tide_panel == null or tide_label == null:
-		return
-	tide_panel.visible = not boss_started
-	var seconds := int(ceil(maxf(tide_timer, 0.0)))
-	match tide_state:
-		"low":
-			tide_label.text = "赤潮退去 %02d" % seconds
-			tide_label.add_theme_color_override("font_color", Color(0.68, 0.88, 0.84))
-		"rising":
-			tide_label.text = "赤潮上涨！"
-			tide_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.42))
-		"high":
-			tide_label.text = "赤潮汹涌 %02d" % seconds
-			tide_label.add_theme_color_override("font_color", Color(1.0, 0.48, 0.3))
-		"falling":
-			tide_label.text = "赤潮回落"
-			tide_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.42))
-
-
 func _build_quest_ui() -> void:
 	var font := SystemFont.new()
 	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
@@ -1519,7 +1369,7 @@ func _build_quest_ui() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(root)
 	quest_panel = Panel.new()
-	quest_panel.position = Vector2(8, 38)
+	quest_panel.position = Vector2(8, 8)
 	quest_panel.size = Vector2(126, 120)
 	quest_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
@@ -1656,7 +1506,7 @@ func _direction_arrow(delta: Vector2) -> String:
 func _talk_pilgrim() -> void:
 	var text := ""
 	if not Global.coast_lens_found:
-		text = "灯塔熄灭后，赤潮就不再退了。透镜被冲进了东边的沉船，低潮时船身才会露出来。沿着路牌往东走，别在涨潮时困在浅滩上。"
+		text = "灯塔熄灭后，透镜被冲进了东边的沉船。沿着路牌往东走，沉船南侧的舱门可以进去。"
 	elif not Global.coast_lighthouse_lit:
 		text = "拿到透镜了？回西边的灯塔，把它放回灯室。灯光能驱散灰烬雾，打开龙骨祭坛的潮门。"
 	elif not Global.ska_defeated:
@@ -1667,58 +1517,6 @@ func _talk_pilgrim() -> void:
 	pilgrim_talked = true
 
 
-func _set_tide_alpha(alpha: float) -> void:
-	for layer in tide_overlays:
-		if layer != null and is_instance_valid(layer):
-			layer.modulate.a = alpha
-
-
-func _player_in_tide() -> bool:
-	if player == null:
-		return false
-	for rect in TIDE_RECTS:
-		if rect.has_point(player.global_position):
-			return true
-	return false
-
-
-func _update_tide(delta: float) -> void:
-	if boss_started:
-		if tide_panel != null:
-			tide_panel.visible = false
-		return
-	tide_timer -= delta
-	if tide_timer <= 0.0:
-		match tide_state:
-			"low":
-				tide_state = "rising"
-				tide_timer = TIDE_RISE_TIME
-				_set_tide_alpha(0.45)
-				hud.call("show_notice", "赤潮开始上涨，低滩会变得危险")
-			"rising":
-				tide_state = "high"
-				tide_timer = TIDE_HIGH_TIME
-				_set_tide_alpha(0.85)
-				hud.call("show_notice", "赤潮汹涌！离开低滩")
-			"high":
-				tide_state = "falling"
-				tide_timer = TIDE_FALL_TIME
-				_set_tide_alpha(0.45)
-			"falling":
-				tide_state = "low"
-				tide_timer = TIDE_LOW_TIME
-				_set_tide_alpha(0.0)
-				hud.call("show_notice", "赤潮退去了")
-	_refresh_tide_passages()
-	_update_tide_ui()
-	if tide_state == "high":
-		tide_damage_timer -= delta
-		if tide_damage_timer <= 0.0:
-			tide_damage_timer = 0.8
-			if _player_in_tide():
-				player.call("take_damage", 7)
-
-
 func start_boss_tide() -> void:
 	if boss_tide_active:
 		return
@@ -1726,8 +1524,6 @@ func start_boss_tide() -> void:
 	for layer in boss_tide_overlays:
 		if layer != null and is_instance_valid(layer):
 			layer.modulate.a = 0.85
-	if tide_panel != null:
-		tide_panel.visible = false
 	hud.call("show_notice", "赤潮上涨，场地边缘变得危险！")
 
 
@@ -1738,7 +1534,7 @@ func _update_boss_tide(delta: float) -> void:
 	if boss_tide_damage_timer <= 0.0:
 		boss_tide_damage_timer = 0.8
 		if not _in_safe_circle(player.global_position) and _in_arena_circle(player.global_position):
-			player.call("take_damage", 8)
+			player.call("take_damage", 1)
 
 
 func _in_safe_circle(pos: Vector2) -> bool:
@@ -1760,7 +1556,6 @@ func on_scene_process(delta: float) -> void:
 			s.visible = not foam_show_b
 		for s in foam_nodes_b:
 			s.visible = foam_show_b
-	_update_tide(delta)
 	_update_boss_tide(delta)
 	_update_quest_ui()
 	if Global.third_stele_lit and not objective_done:
@@ -1806,9 +1601,6 @@ func on_scene_process(delta: float) -> void:
 		return
 
 	if player_in_zone(WRECK_DOOR_ZONE, PLAYER_BODY_RADIUS):
-		if tide_state != "low":
-			hud.call("show_interaction", "赤潮太高，沉船入口被淹 · 等退潮再来")
-			return
 		hud.call("show_interaction", "%s 进入沉船" % interact_text)
 		if Input.is_action_just_pressed("interact"):
 			travel_to("res://scenes/coast/wreck_interior.tscn", "entrance")
@@ -1885,8 +1677,6 @@ func _start_boss() -> void:
 		boss.call("activate")
 	Sfx.play("danger", 0.55, 0.0)
 	hud.call("show_banner", "赤烬龙裔 · 斯卡", "赤烬海岸的守潮者", 2.2)
-	if tide_panel != null:
-		tide_panel.visible = false
 	refresh_objective()
 
 
@@ -1905,8 +1695,6 @@ func _on_boss_died() -> void:
 	for layer in boss_tide_overlays:
 		if layer != null and is_instance_valid(layer):
 			layer.modulate.a = 0.0
-	if tide_panel != null:
-		tide_panel.visible = true
 	_set_gate(true)
 	SaveGame.save_game("赤烬海岸")
 	hud.call("show_banner", "斯卡倒下了", "祭坛后的誓火石碑显现了", 2.6)
@@ -1927,10 +1715,4 @@ func on_after_revive() -> void:
 			layer.modulate.a = 0.0
 	if (Global.coast_lighthouse_lit and Global.coast_beam_aligned and Global.coast_tide_key) or Global.ska_defeated:
 		_set_gate(true)
-	tide_state = "low"
-	tide_timer = 18.0
-	_set_tide_alpha(0.0)
-	_refresh_tide_passages()
-	if tide_panel != null:
-		tide_panel.visible = true
 	refresh_objective()

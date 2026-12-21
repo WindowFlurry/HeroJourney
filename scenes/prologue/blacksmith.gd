@@ -17,9 +17,12 @@ func on_scene_ready() -> void:
 
 
 func refresh_objective() -> void:
-	if Global.prologue_chest_opened:
+	if Global.prologue_chest_opened and Global.tutorial_attack_done and Global.tutorial_weapon_skill_done:
 		set_objective("前往东门")
 		set_tutorial("补给已经领取，离开铁匠铺前往东门")
+	elif Global.prologue_chest_opened:
+		set_objective("返回中央广场完成训练")
+		set_tutorial("尚未完成攻击与职业技能训练")
 	elif not Global.profession.is_empty() and Global.tutorial_weapon_skill_done:
 		set_objective("打开补给宝箱")
 		set_tutorial("[%s] 打开补给宝箱 · [%s] 配置技能" % [

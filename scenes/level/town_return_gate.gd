@@ -7,7 +7,7 @@ extends Node2D
 @export var interactive := true
 
 # 与 _draw() 里木板、立柱和底座的实际占地区域一致。
-const INTERACT_ZONE := Rect2(-32.0, -44.0, 64.0, 46.0)
+const INTERACT_ZONE := Rect2(-48.0, -56.0, 96.0, 80.0)
 
 var player: Node2D
 var hud: Node

@@ -23,8 +23,8 @@ const MAP_DATA := {
 		"spawns": {"south": Vector2(480, 380), "north": Vector2(480, 132)},
 		"objective": "穿过 101 神谕山径",
 		"exits": [
-			{"rect": Rect2(450.0, 409.0, 62.0, 48.0), "target": "res://scenes/maps/grayfir_village_overworld.tscn", "spawn": "route101"},
-			{"rect": Rect2(454.0, 60.0, 52.0, 54.0), "target": SACRED_VALLEY, "spawn": "south"},
+			{"rect": Rect2(428.0, 394.0, 104.0, 72.0), "target": "res://scenes/maps/grayfir_village_overworld.tscn", "spawn": "route101"},
+			{"rect": Rect2(425.0, 54.0, 108.0, 68.0), "target": SACRED_VALLEY, "spawn": "south"},
 		],
 	},
 	"sacred_valley": {
@@ -32,7 +32,7 @@ const MAP_DATA := {
 		"spawns": {"south": Vector2(470, 500)},
 		"objective": "探索神谕山谷",
 		"exits": [
-			{"rect": Rect2(455.0, 510.0, 48.0, 30.0), "target": ROUTE_101, "spawn": "north"},
+			{"rect": Rect2(438.0, 506.0, 64.0, 34.0), "target": ROUTE_101, "spawn": "north"},
 		],
 	},
 	"route_120": {
@@ -40,8 +40,8 @@ const MAP_DATA := {
 		"spawns": {"north": Vector2(470, 130), "south": Vector2(470, 490)},
 		"objective": "沿 120 白桦径前进",
 		"exits": [
-			{"rect": Rect2(440.0, 0.0, 62.0, 31.0), "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_120"},
-			{"rect": Rect2(440.0, 510.0, 62.0, 30.0), "target": BIRCH_WOODLAND, "spawn": "north"},
+			{"rect": Rect2(426.0, 0.0, 88.0, 40.0), "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_120", "prompt": "前往白鹿镇"},
+			{"rect": Rect2(426.0, 500.0, 88.0, 40.0), "target": BIRCH_WOODLAND, "spawn": "north", "prompt": "前往白桦林地"},
 		],
 	},
 	"route_130": {
@@ -49,8 +49,8 @@ const MAP_DATA := {
 		"spawns": {"south": Vector2(470, 490), "north": Vector2(470, 132)},
 		"objective": "沿 130 失誓朝圣路前进",
 		"exits": [
-			{"rect": Rect2(440.0, 510.0, 62.0, 30.0), "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_130"},
-			{"rect": Rect2(455.0, 70.0, 34.0, 46.0), "target": OATHBREAK_ABBEY, "spawn": "south"},
+			{"rect": Rect2(426.0, 500.0, 88.0, 40.0), "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_130", "prompt": "前往白鹿镇"},
+			{"rect": Rect2(420.0, 40.0, 100.0, 82.0), "target": OATHBREAK_ABBEY, "spawn": "south", "prompt": "前往失誓修道院"},
 		],
 	},
 	"route_140": {
@@ -58,13 +58,16 @@ const MAP_DATA := {
 		"spawns": {"west": Vector2(76, 290), "east": Vector2(884, 290)},
 		"objective": "沿 140 赤烬驿道前进",
 		"exits": [
-			{"rect": Rect2(0.0, 262.0, 25.0, 64.0), "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_140"},
-			{"rect": Rect2(936.0, 262.0, 24.0, 64.0), "target": RED_ASH_COAST, "spawn": "west"},
+			{"rect": Rect2(0.0, 252.0, 42.0, 88.0), "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_140", "prompt": "前往白鹿镇"},
+			{"rect": Rect2(918.0, 252.0, 42.0, 88.0), "target": RED_ASH_COAST, "spawn": "west", "prompt": "前往赤烬海岸"},
 		],
 	},
 }
+# 白鹿镇与各关卡之间的道路出口需要按交互键确认，不再踩圈自动切图。
+const CONFIRM_EXIT_MAPS := ["route_120", "route_130", "route_140"]
 
 @export var map_id := ""
+var _exit_prompt_active := false
 
 
 func on_scene_ready() -> void:
@@ -82,11 +85,25 @@ func on_scene_ready() -> void:
 
 func on_scene_process(_delta: float) -> void:
 	var data: Dictionary = MAP_DATA[map_id]
+	var require_confirm := map_id in CONFIRM_EXIT_MAPS
 	for edge in data["exits"]:
 		var zone: Rect2 = edge["rect"]
-		if player_in_zone(zone):
-			travel_to(str(edge["target"]), str(edge["spawn"]))
+		if not player_in_zone(zone):
+			continue
+		if require_confirm:
+			var prompt := str(edge.get("prompt", "切换地图"))
+			hud.call("show_interaction", "[%s] %s" % [Settings.binding_text("interact"), prompt])
+			_exit_prompt_active = true
+			if Input.is_action_just_pressed("interact"):
+				hud.call("clear_interaction")
+				_exit_prompt_active = false
+				travel_to(str(edge["target"]), str(edge["spawn"]))
 			return
+		travel_to(str(edge["target"]), str(edge["spawn"]))
+		return
+	if _exit_prompt_active:
+		hud.call("clear_interaction")
+		_exit_prompt_active = false
 
 
 func on_after_revive() -> void:

@@ -73,8 +73,8 @@ func _run() -> void:
 	player.set("invulnerable_timer", 0.0)
 	player.set("oath_shield", 0)
 	player.set("oath_shield_cd", 0.0)
-	player.call("take_damage", 10)
-	_check(int(player.get("oath_shield")) == 8, "Roland survival grants shield at low health")
+	player.call("take_damage", 1)
+	_check(int(player.get("oath_shield")) == 2, "Roland survival grants shield at low health")
 
 	Global.oaths.clear()
 	Global.add_oath("moir_survival")

@@ -4,7 +4,7 @@ extends Node2D
 
 const SEA_ROUTE_SCENE := "res://scenes/coast/sea_route.tscn"
 # 与 _draw() 中栈桥和小舟的实际显示范围一致。
-const BOARD_ZONE := Rect2(-38.0, -62.0, 72.0, 84.0)
+const BOARD_ZONE := Rect2(-48.0, -64.0, 96.0, 92.0)
 
 var player: Node2D
 var hud: Node

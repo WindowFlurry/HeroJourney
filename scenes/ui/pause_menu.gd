@@ -157,6 +157,7 @@ func _hud_blocks_pause(hud: Node) -> bool:
 		"select_active",
 		"character_open",
 		"death_open",
+		"profession_animation_running",
 	]:
 		if hud.get(property_name) == true:
 			return true

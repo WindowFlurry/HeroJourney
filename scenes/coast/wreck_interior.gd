@@ -18,7 +18,7 @@ const ENTRANCE := Vector2(320, 322)
 const LENS_POS := Vector2(320, 140)
 const EXIT_POS := Vector2(320, 386)
 # 与 _prop(DOOR, Vector2(320, 386), 1.2) 绘制出的门贴图范围一致。
-const EXIT_ZONE := Rect2(305.6, 335.2, 28.8, 52.8)
+const EXIT_ZONE := Rect2(284.0, 330.0, 72.0, 72.0)
 
 var lens_sprite: Sprite2D
 var lens_glow: Sprite2D
