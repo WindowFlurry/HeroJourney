@@ -10,6 +10,8 @@ const WEAPON_DATA := {
 	"axe": {"name": "斧头", "damage": 10, "interval": 0.60, "reach": 36.0},
 	"sword": {"name": "剑", "damage": 6, "interval": 0.45, "reach": 28.0},
 }
+const LEGACY_FOOTSTEP_ENABLED := false  # 暂时隐藏旧版单声脚步；step.mp3 与节点保留，可改回 true 回退。
+const FOOTSTEP_AUDIO_SCRIPT: Script = preload("res://scenes/player/footstep_audio.gd")
 const ATTACK_UPGRADE_CAP := 8
 const SLOT_COUNT := 3
 const CAMPFIRE_HEAL_RATE := 10.0
@@ -172,6 +174,7 @@ var class_idle_timer := 0.0
 var class_idle_bob := false
 var prologue_mode := false
 var sailing_mode := false
+var footstep_audio: Node
 var input_locked := false
 var weapon_skill_cd_timer := 0.0
 var selected_quick_slot := 0
@@ -207,6 +210,9 @@ func _ready() -> void:
 		var snd := get_node_or_null("Sounds/" + node_name) as AudioStreamPlayer
 		if snd != null:
 			snd.bus = "SFX"
+	footstep_audio = FOOTSTEP_AUDIO_SCRIPT.new()
+	footstep_audio.name = "FootstepAudio"
+	add_child(footstep_audio)
 	health_changed.emit(health, max_health)
 	Global.enemy_killed.connect(_on_enemy_killed)
 	Global.skill_state_changed.connect(_on_skill_state_changed)
@@ -355,11 +361,14 @@ func _physics_process(delta: float) -> void:
 		_pickup_nearby()
 	_process_slot_action(delta)
 
-	if direction and not sailing_mode:
-		if not $Sounds/WalkSoundTimer.time_left:
-			$Sounds/WalkSoundTimer.start()
-	else:
-		$Sounds/WalkSoundTimer.stop()
+	if LEGACY_FOOTSTEP_ENABLED:
+		if direction and not sailing_mode:
+			if not $Sounds/WalkSoundTimer.time_left:
+				$Sounds/WalkSoundTimer.start()
+		else:
+			$Sounds/WalkSoundTimer.stop()
+	elif footstep_audio != null:
+		footstep_audio.call("update", delta, direction, Input.is_action_pressed("run"), global_position, sailing_mode)
 
 	var current_speed := speed if sailing_mode else ((speed * 2) if Input.is_action_pressed("run") else speed)
 	current_speed *= float(skill_runtime.call("get_move_speed_multiplier"))
@@ -1032,7 +1041,7 @@ func take_damage(amount: int, from_boss: bool = false) -> void:
 		armor_absorbed = float(armor_result.get("absorbed", 0.0))
 	if points <= 0:
 		invulnerable_timer = invulnerable_time
-		Sfx.play("hurt", 0.6)
+		Sfx.play("hurt", 0.6, -4.0)
 		Global.spawn_float_text(global_position + Vector2(0, -30), "护甲 -%d" % int(absorbed + armor_absorbed), Color(0.55, 0.82, 1.0), 8, 16.0, 0.6)
 		_trigger_survival_oath()
 		return
@@ -1042,7 +1051,7 @@ func take_damage(amount: int, from_boss: bool = false) -> void:
 	health_changed.emit(health, max_health)
 	invulnerable_timer = invulnerable_time
 	_flash_damage()
-	Sfx.play("hurt")
+	Sfx.play("hurt", 1.0, -3.0)
 	_shake_screen(2.2, 0.16)
 	Global.spawn_float_text(global_position + Vector2(0, -30), "-%d  护甲-%d" % [hp_damage, int(armor_absorbed)], Color(0.62, 0.82, 1.0), 8, 16.0, 0.6)
 	if Global.has_oath("roland_warrior") and health > 0:
@@ -1274,6 +1283,8 @@ func set_sailing_mode(enabled: bool) -> void:
 		$Sounds/WalkSoundTimer.stop()
 		$Sounds/WalkSound.stop()
 		$Sounds/AxeSound.stop()
+		if footstep_audio != null:
+			footstep_audio.call("reset")
 		attack_cooldown = 0.0
 
 
@@ -1809,6 +1820,6 @@ func _cardinal(v: Vector2) -> Vector2:
 
 
 func _on_walk_sound_timer_timeout() -> void:
-	if sailing_mode:
+	if not LEGACY_FOOTSTEP_ENABLED or sailing_mode:
 		return
 	$Sounds/WalkSound.play()

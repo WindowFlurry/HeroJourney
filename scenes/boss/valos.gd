@@ -69,6 +69,7 @@ func _die() -> void:
 	Global.enemy_killed.emit()
 	QuestSystem.notify_final_boss_defeated()
 	Sfx.play("danger", 0.35, 0.0)
+	Sfx.play("boss_death", 1.0, 0.0)
 	for glow in [glow1, glow2, glow3]:
 		glow.visible = true
 		glow.modulate.a = 1.0

@@ -6,8 +6,10 @@ var _font: SystemFont
 var _font_bold: SystemFont
 var _master_slider: HSlider
 var _sfx_slider: HSlider
+var _music_slider: HSlider
 var _master_value: Label
 var _sfx_value: Label
+var _music_value: Label
 var _fullscreen_check: CheckButton
 var _key_labels := {}
 var _notice: Label
@@ -126,15 +128,31 @@ func _build() -> void:
 	panel.add_child(_sfx_value)
 	_sfx_slider.value_changed.connect(_on_sfx_changed)
 
+	var music_label := _make_label("背景音乐", 7)
+	music_label.position = Vector2(14, 82)
+	panel.add_child(music_label)
+	_music_slider = HSlider.new()
+	_music_slider.min_value = 0
+	_music_slider.max_value = 100
+	_music_slider.step = 1
+	_music_slider.position = Vector2(66, 82)
+	_music_slider.custom_minimum_size = Vector2(110, 10)
+	_music_slider.size = Vector2(110, 10)
+	panel.add_child(_music_slider)
+	_music_value = _make_label("100%", 7)
+	_music_value.position = Vector2(180, 82)
+	panel.add_child(_music_value)
+	_music_slider.value_changed.connect(_on_music_changed)
+
 	# 显示
 	var display_title := _make_label("显示", 8, Color(1.0, 0.82, 0.5))
-	display_title.position = Vector2(14, 92)
+	display_title.position = Vector2(14, 110)
 	panel.add_child(display_title)
 	var fullscreen_label := _make_label("全屏", 7)
-	fullscreen_label.position = Vector2(14, 110)
+	fullscreen_label.position = Vector2(14, 128)
 	panel.add_child(fullscreen_label)
 	_fullscreen_check = CheckButton.new()
-	_fullscreen_check.position = Vector2(58, 104)
+	_fullscreen_check.position = Vector2(58, 122)
 	_fullscreen_check.custom_minimum_size = Vector2(40, 18)
 	panel.add_child(_fullscreen_check)
 	_fullscreen_check.toggled.connect(_on_fullscreen_toggled)
@@ -239,8 +257,10 @@ func _build() -> void:
 func _refresh() -> void:
 	_master_slider.set_value_no_signal(Settings.master_volume * 100.0)
 	_sfx_slider.set_value_no_signal(Settings.sfx_volume * 100.0)
+	_music_slider.set_value_no_signal(Settings.music_volume * 100.0)
 	_master_value.text = "%d%%" % int(Settings.master_volume * 100.0)
 	_sfx_value.text = "%d%%" % int(Settings.sfx_volume * 100.0)
+	_music_value.text = "%d%%" % int(Settings.music_volume * 100.0)
 	_fullscreen_check.set_pressed_no_signal(Settings.fullscreen)
 	for action in _key_labels:
 		_key_labels[action].text = Settings.binding_text(action)
@@ -255,6 +275,11 @@ func _on_master_changed(value: float) -> void:
 func _on_sfx_changed(value: float) -> void:
 	Settings.set_sfx_volume(value / 100.0)
 	_sfx_value.text = "%d%%" % int(value)
+
+
+func _on_music_changed(value: float) -> void:
+	Settings.set_music_volume(value / 100.0)
+	_music_value.text = "%d%%" % int(value)
 
 
 func _on_fullscreen_toggled(on: bool) -> void:

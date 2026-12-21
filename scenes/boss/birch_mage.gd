@@ -230,7 +230,11 @@ func _start_skill(id: String) -> void:
 	warning_clock = 0.0
 	aim_point = _player_center()
 	_clear_warnings()
-	Sfx.play("warn", 1.05, -3.0)
+	# 蓄力型技能（光束 / 诅咒）使用 boss_telegraph final；其余技能保留旧预警。
+	if id in ["beam", "curse"]:
+		Sfx.play("boss_warn", 1.0, -8.0)
+	else:
+		Sfx.play("warn", 1.05, -3.0)
 	match id:
 		"volley":
 			_warning_line(10.0, Color(0.3, 0.65, 1.0, 0.45))
@@ -609,7 +613,7 @@ func _die() -> void:
 	var hud := get_tree().get_first_node_in_group("HUD")
 	if hud != null:
 		hud.call("show_banner", "灰袍守林人倒下了", "白桦林地的钟声终于停下", 3.0)
-	Sfx.play("enemy_death", 0.52, 0.0)
+	Sfx.play("boss_death", 1.0, 0.0)
 	Music.end_boss()
 	died.emit()
 	var t := create_tween()

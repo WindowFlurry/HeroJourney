@@ -208,7 +208,11 @@ func _start_skill(s: String) -> void:
 	_face_player()
 	cast_timer = float(WINDUP[s])
 	warning_clock = 0.0
-	Sfx.play("warn")
+	# 蓄力型技能（砸地 / 根刺）使用 boss_telegraph final；其余技能保留旧预警。
+	if s in ["slam", "root"]:
+		Sfx.play("boss_warn", 1.0, -8.0)
+	else:
+		Sfx.play("warn")
 	match s:
 		"claw":
 			claw_target = player.global_position
@@ -639,6 +643,7 @@ func _die() -> void:
 	_hide_ui()
 	velocity = Vector2.ZERO
 	health = 0
+	Sfx.play("boss_death", 1.0, 0.0)
 	for g in [glow1, glow2, glow3]:
 		g.visible = true
 		g.modulate.a = 1.0

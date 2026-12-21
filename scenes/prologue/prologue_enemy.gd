@@ -272,7 +272,7 @@ func _boss_fireball() -> void:
 	tween.set_parallel(true)
 	tween.tween_property(glow, "scale", Vector2(2.2, 2.2), 0.5)
 	tween.tween_property(glow, "modulate:a", 0.1, 0.5)
-	Sfx.play("warn", 0.9, -4.0)
+	Sfx.play("boss_warn", 1.0, -8.0)
 	await get_tree().create_timer(0.5).timeout
 	if is_instance_valid(glow):
 		glow.queue_free()
@@ -394,7 +394,10 @@ func _die() -> void:
 	boss_shape.set_deferred("disabled", true)
 	if is_instance_valid(warning_visual):
 		warning_visual.queue_free()
-	Sfx.play("enemy_death", 0.72 if is_boss else 1.05, -2.0 if is_boss else -8.0)
+	if is_boss:
+		Sfx.play("boss_death", 1.0, 0.0)
+	else:
+		Sfx.play("enemy_death", 1.05, -8.0)
 	if not is_boss:
 		ENEMY_DROPS.spawn(get_parent(), global_position, 0, enemy_kind == "elite")
 	died.emit()

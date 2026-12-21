@@ -118,8 +118,12 @@ func _ensure_bus() -> void:
 		idx = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(idx, BUS_NAME)
 		AudioServer.set_bus_send(idx, "Master")
-	# 每次启动都重新应用，避免 bus 已存在时跳过音量设置。
-	AudioServer.set_bus_volume_db(idx, MUSIC_DB)
+	# 背景音乐音量由设置中的“背景音乐”单独控制（100% 时叠加在 MUSIC_DB 基准上）。
+	var settings := get_node_or_null("/root/Settings")
+	if settings != null and settings.has_method("apply_audio_volumes"):
+		settings.call("apply_audio_volumes")
+	else:
+		AudioServer.set_bus_volume_db(idx, MUSIC_DB)
 
 
 func play_boss(id: String = "boss_level") -> void:

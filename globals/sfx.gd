@@ -5,7 +5,8 @@ extends Node
 const STREAMS := {
 	# 旧 id 保留兼容；大部分换成战斗重做版。
 	"hit": preload("res://audio/sfx/combat/hit.wav"),
-	"hurt": preload("res://audio/sfx/combat/hurt.wav"),
+	# 玩家受击改用 player_hurt_05_slight_final；旧 hurt.wav 保留未删除。
+	"hurt": preload("res://audio/sfx/combat/player_hurt.wav"),
 	"pickup": preload("res://audio/sfx/combat/pickup.wav"),
 	"craft": preload("res://audio/sfx/combat/craft.wav"),
 	"door": preload("res://audio/sfx/combat/door.wav"),
@@ -16,7 +17,12 @@ const STREAMS := {
 	"charge": preload("res://audio/sfx/combat/charge.wav"),
 	"heal": preload("res://audio/sfx/combat/heal.wav"),
 	"enemy_strike": preload("res://audio/sfx/combat/enemy_strike.wav"),
-	"enemy_death": preload("res://audio/sfx/combat/enemy_death.wav"),
+	# 死亡音效：01 普通小怪 / 05 飞行与尖叫怪 / 04 所有 Boss（旧 enemy_death.wav 保留未删除）。
+	"enemy_death": preload("res://audio/sfx/combat/enemy_death_common.wav"),
+	"enemy_death_scream": preload("res://audio/sfx/combat/enemy_death_scream.wav"),
+	"boss_death": preload("res://audio/sfx/combat/boss_death.wav"),
+	# Boss 蓄力型技能预警使用 boss_telegraph final。
+	"boss_warn": preload("res://audio/sfx/combat/boss_warn_prehit.wav"),
 	"crow": preload("res://audio/sfx/combat/crow.wav"),
 	"danger": preload("res://audio/sfx/combat/danger.wav"),
 	# 战斗细分 id
@@ -36,6 +42,8 @@ const STREAMS := {
 
 const POOL_SIZE := 12
 const VOLUME_DB := -7.0
+# 普通小怪攻击/警觉预警暂时隐藏，代码保留，实测后可将此处改回 true。
+const ENEMY_ALERT_SFX_ENABLED := false
 
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
@@ -63,6 +71,12 @@ func play(id: String, pitch: float = 1.0, volume_offset: float = 0.0) -> void:
 	p.pitch_scale = pitch
 	p.volume_db = VOLUME_DB + volume_offset
 	p.play()
+
+
+func play_enemy_alert(id: String, pitch: float = 1.0, volume_offset: float = 0.0) -> void:
+	if not ENEMY_ALERT_SFX_ENABLED:
+		return
+	play(id, pitch, volume_offset)
 
 
 func has_stream(id: String) -> bool:

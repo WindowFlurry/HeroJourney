@@ -3,6 +3,8 @@ extends Node
 # 设置：音量、全屏、按键绑定。所有按键修改都会直接写入 InputMap 并持久化。
 
 const PATH := "user://settings.cfg"
+# 背景音乐总线在 MUSIC_DB 基准增益上再叠加用户设置的音乐音量，100% 时保持原混音不变。
+const MUSIC_BASE_DB := -10.0
 
 const ACTIONS := [
 	{"action": "left", "label": "移动左"},
@@ -31,6 +33,7 @@ const ACTIONS := [
 
 var master_volume := 1.0
 var sfx_volume := 1.0
+var music_volume := 1.0
 var fullscreen := false
 
 var _config := ConfigFile.new()
@@ -98,6 +101,7 @@ func _load_settings() -> void:
 		return
 	master_volume = clampf(float(_config.get_value("audio", "master", 1.0)), 0.0, 1.0)
 	sfx_volume = clampf(float(_config.get_value("audio", "sfx", 1.0)), 0.0, 1.0)
+	music_volume = clampf(float(_config.get_value("audio", "music", 1.0)), 0.0, 1.0)
 	fullscreen = bool(_config.get_value("video", "fullscreen", false))
 	if fullscreen and DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -117,6 +121,7 @@ func _load_settings() -> void:
 func _save_settings() -> void:
 	_config.set_value("audio", "master", master_volume)
 	_config.set_value("audio", "sfx", sfx_volume)
+	_config.set_value("audio", "music", music_volume)
 	_config.set_value("video", "fullscreen", fullscreen)
 	for entry in ACTIONS:
 		var action := str(entry["action"])
@@ -130,14 +135,21 @@ func _save_settings() -> void:
 
 
 func _apply_volumes() -> void:
-	var master_idx := AudioServer.get_bus_index("Master")
-	if master_idx != -1:
-		AudioServer.set_bus_mute(master_idx, master_volume <= 0.001)
-		AudioServer.set_bus_volume_db(master_idx, linear_to_db(maxf(master_volume, 0.001)))
-	var sfx_idx := AudioServer.get_bus_index("SFX")
-	if sfx_idx != -1:
-		AudioServer.set_bus_mute(sfx_idx, sfx_volume <= 0.001)
-		AudioServer.set_bus_volume_db(sfx_idx, linear_to_db(maxf(sfx_volume, 0.001)))
+	_apply_bus_volume("Master", master_volume)
+	_apply_bus_volume("SFX", sfx_volume)
+	_apply_bus_volume("Music", music_volume, MUSIC_BASE_DB)
+
+
+func apply_audio_volumes() -> void:
+	_apply_volumes()
+
+
+func _apply_bus_volume(bus_name: String, linear: float, base_db: float = 0.0) -> void:
+	var idx := AudioServer.get_bus_index(bus_name)
+	if idx == -1:
+		return
+	AudioServer.set_bus_mute(idx, linear <= 0.001)
+	AudioServer.set_bus_volume_db(idx, base_db + linear_to_db(maxf(linear, 0.001)))
 
 
 func set_master_volume(value: float) -> void:
@@ -148,6 +160,12 @@ func set_master_volume(value: float) -> void:
 
 func set_sfx_volume(value: float) -> void:
 	sfx_volume = clampf(value, 0.0, 1.0)
+	_apply_volumes()
+	_save_settings()
+
+
+func set_music_volume(value: float) -> void:
+	music_volume = clampf(value, 0.0, 1.0)
 	_apply_volumes()
 	_save_settings()
 
