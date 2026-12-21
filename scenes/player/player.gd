@@ -194,9 +194,6 @@ var oath_kill_count := 0
 var oath_next_fireball_bonus := false
 var oath_fire_trail: Node2D
 
-const LOST_BAG_SCENE: PackedScene = preload("res://scenes/level/lost_bag.tscn")
-const LOST_ITEM_IDS := ["gland", "shell", "slime", "herb", "vine"]
-
 
 func _ready() -> void:
 	normal_collision_mask = collision_mask
@@ -1095,27 +1092,7 @@ func _die() -> void:
 	shake_time = 0.0
 	shake_strength = 0.0
 	$Camera2D.offset = Vector2.ZERO
-	if not last_hit_from_boss and not prologue_mode:
-		_drop_lost_items()
 	died.emit()
-
-
-func _drop_lost_items() -> void:
-	var lost := {}
-	for id in LOST_ITEM_IDS:
-		var count := int(Global.inventory.get(id, 0))
-		var amount := int(count / 3.0)
-		if amount > 0:
-			lost[id] = amount
-	if lost.is_empty():
-		return
-	Global.remove_items(lost)
-	var bag := LOST_BAG_SCENE.instantiate()
-	if bag == null:
-		return
-	get_parent().add_child(bag)
-	bag.global_position = global_position
-	bag.call("setup", lost)
 
 
 func set_spawn_position(pos: Vector2) -> void:

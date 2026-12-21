@@ -162,7 +162,7 @@ func _arrive() -> void:
 	arrived = true
 	player.call("set_input_locked", true)
 	hud.call("show_banner", "抵达最终岛", "船底撞上黑色的火山岸", 3.0)
-	await get_tree().create_timer(2.4).timeout
+	await get_tree().create_timer(2.4, false).timeout
 	if not is_inside_tree():
 		return
 	travel_to(FINAL_SCENE)

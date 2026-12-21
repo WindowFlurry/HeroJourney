@@ -983,7 +983,7 @@ audio/
 - `globals/quest_system.gd`：任务/授勋
 - `scenes/ui/oath_choice.gd`、`scenes/level/oath_stele.gd`：誓约/石碑
 - `scenes/level/campfire.gd` + 地图：篝火循环
-- `scenes/level/pickup_item.gd`、`lost_bag.gd`、`bridge.gd`：拾取/修复
+- `scenes/level/pickup_item.gd`、`bridge.gd`：拾取/修复
 
 **验证**
 - 草地/石板/水/木板四类脚步可听出差异；跑动间隔更短；连续 8 步不机械重复。
@@ -1160,7 +1160,6 @@ copy "%APPDATA%\Godot\app_userdata\HeroJourney\savegame.json.bak" ^
 | `scenes/level/bridge.gd` | 390 | `Sfx.play("pickup")` |
 | `scenes/level/crafting_ui.gd` | 323 | `Sfx.play("craft")` |
 | `scenes/level/crow.gd` | 46 | `Sfx.play("crow", randf_range(0.95, 1.12)` |
-| `scenes/level/lost_bag.gd` | 32 | `Sfx.play("pickup")` |
 | `scenes/level/oath_stele.gd` | 104 | `Sfx.play("craft", 1.0, 2.0)` |
 | `scenes/level/pickup_item.gd` | 49 | `Sfx.play("pickup")` |
 | `scenes/level/tracking_quest.gd` | 116 | `Sfx.play("warn", 0.9, -12.0)` |

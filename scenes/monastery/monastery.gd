@@ -26,6 +26,8 @@ const BOSS_SCENE: PackedScene = preload("res://scenes/monastery/still_sworn.tscn
 const STELE_SCENE: PackedScene = preload("res://scenes/level/oath_stele.tscn")
 const RETURN_GATE_SCRIPT: Script = preload("res://scenes/level/town_return_gate.gd")
 const BELL_NODE_SCRIPT: Script = preload("res://scenes/monastery/bell_node.gd")
+const ABBEY_VISUALS_SCRIPT: Script = preload("res://scenes/visual/abbey_visuals.gd")
+const WATER_SHADER: Shader = preload("res://scenes/visual/shaders/water.gdshader")
 
 const TILE_CHOICES: Array[Vector2i] = [
 	Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0),
@@ -343,9 +345,7 @@ func _draw() -> void:
 
 func build_monastery() -> void:
 	objects.y_sort_enabled = true
-	var modulate_node := CanvasModulate.new()
-	modulate_node.color = Color(0.76, 0.79, 0.9)
-	add_child(modulate_node)
+	# 场景氛围（CanvasModulate / 主光 / 补光 / 后期）统一由 abbey_visuals.gd 的 Mood 提供。
 
 	# 南侧入口庭院
 	_floor(Rect2(608, 1216, 560, 112), GRAVEYARD, 700)
@@ -434,6 +434,16 @@ func build_monastery() -> void:
 
 	_build_chapel_door()
 	_build_props()
+	_build_visuals()
+
+
+func _build_visuals() -> void:
+	if get_node_or_null("Visuals") != null:
+		return
+	var visuals := Node2D.new()
+	visuals.name = "Visuals"
+	visuals.set_script(ABBEY_VISUALS_SCRIPT)
+	add_child(visuals)
 
 
 func _floor(rect: Rect2, tex: Texture2D, seed: int) -> void:
@@ -450,7 +460,18 @@ func _prop(tex: Texture2D, pos: Vector2, prop_scale: float = 2.0, flip: bool = f
 	sprite.position = pos + Vector2(0, 2.0 - tex.get_height() * prop_scale * 0.5)
 	sprite.flip_h = flip
 	sprite.z_index = 1
+	if tex in [PILLAR, GRAVESTONE, DEAD_TREE, PEW, ALTAR, RELIQUARY, FENCE]:
+		_add_contact_shadow(pos, tex.get_width() * prop_scale, 0.40 if tex == ALTAR else 0.32)
 	return sprite
+
+
+func _add_contact_shadow(pos: Vector2, width: float, alpha: float = 0.34) -> void:
+	var shadow := add_sprite(GLOW, pos + Vector2(0, 1.0), 1.0)
+	var sx := clampf(width / 32.0, 0.7, 2.4)
+	shadow.scale = Vector2(sx * 0.95, 0.26 + sx * 0.10)
+	shadow.modulate = Color(0.0, 0.0, 0.0, alpha)
+	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	shadow.z_index = 0
 
 
 func _glow(pos: Vector2, color: Color, glow_scale: float = 2.0) -> void:
@@ -552,7 +573,12 @@ func _build_expansion_props() -> void:
 		_prop(CANDLE, pos, 1.8)
 		_glow(pos, Color(1.0, 0.56, 0.24, 0.30), 1.6)
 	var pond := _prop(POND, Vector2(-160, 820), 1.2)
-	pond.modulate = Color(0.34, 0.54, 0.62, 0.92)
+	pond.modulate = Color(0.52, 0.68, 0.74, 0.95)
+	pond.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var pond_material := ShaderMaterial.new()
+	pond_material.shader = WATER_SHADER
+	pond_material.set_shader_parameter("shimmer", 0.8)
+	pond.material = pond_material
 	_glow(Vector2(-160, 820), Color(0.45, 0.72, 0.72, 0.16), 2.4)
 	var pond_body := StaticBody2D.new()
 	pond_body.collision_layer = 1
@@ -656,6 +682,12 @@ func _light_candle(index: int) -> void:
 		return
 	Global.monastery_candles_lit |= (1 << index)
 	_refresh_candle_visual(index)
+	Sfx.play("heal", 1.15, -3.0)
+	if index >= 0 and index < candles.size():
+		var lit_glow: Sprite2D = candles[index]["glow"]
+		lit_glow.modulate.a = 0.85
+		var glow_tween := create_tween()
+		glow_tween.tween_property(lit_glow, "modulate:a", 0.38, 0.55).set_trans(Tween.TRANS_SINE)
 	var count := _candle_count()
 	player.call("heal_by", 20)
 	player.call("apply_holy_blessing", 60.0, 3)
@@ -740,8 +772,9 @@ func _ring_bell(index: int) -> void:
 		_spawn_bell_intruders(3)
 		return
 
+	var bell_pitch := 1.0 + float(bell_progress) * 0.12
 	bell_progress += 1
-	Sfx.play("craft", 1.0, 2.0)
+	Sfx.play("craft", bell_pitch, 2.0)
 	if bell_progress >= BELL_ORDER.size():
 		bell_puzzle_solved = true
 		Global.monastery_bell_solved = true
@@ -1189,6 +1222,7 @@ func _open_chest() -> void:
 	Global.add_item("herb", 2)
 	SaveGame.save_game("失誓修道院")
 	hud.call("show_notice", "圣物室封印已解除，获得 2 株草药")
+	Sfx.play("pickup", 1.0, -2.0)
 	_try_open_chapel()
 	refresh_objective()
 
@@ -1205,6 +1239,7 @@ func _try_open_chapel() -> void:
 	Global.monastery_chapel_open = true
 	SaveGame.save_game("失誓修道院")
 	_set_chapel_door(true)
+	Sfx.play("door", 0.9, 0.0)
 	hud.call("show_notice", "两处封印都已解除，礼拜堂大门开启")
 	refresh_objective()
 

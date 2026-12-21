@@ -170,6 +170,7 @@ func open() -> void:
 		return
 	_root.visible = true
 	get_tree().paused = true
+	Music.set_ui_paused(true)
 	var info := SaveGame.get_save_info()
 	if not info.is_empty():
 		_info_label.text = "当前存档：%s" % str(info.get("location", "未知"))
@@ -178,14 +179,22 @@ func open() -> void:
 	_buttons[0].grab_focus()
 
 
-func close() -> void:
+func close(resume_music: bool = true) -> void:
 	_root.visible = false
 	get_tree().paused = false
+	if resume_music:
+		Music.set_ui_paused(false)
+
+
+func _exit_tree() -> void:
+	if _root != null and _root.visible:
+		Music.set_ui_paused(false)
 
 
 func _save_and_menu() -> void:
 	SaveGame.save_game("手动保存")
-	close()
+	# 返回主菜单时音乐由主菜单静音，不在这里恢复播放。
+	close(false)
 	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 
 

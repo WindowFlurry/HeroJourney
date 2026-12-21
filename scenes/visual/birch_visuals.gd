@@ -548,12 +548,19 @@ func _add_occluders() -> void:
 		player_occ.position = Vector2(0, -13)
 		player_occ.occluder = _rect_occluder(Vector2(10, 26))
 		player.add_child(player_occ)
+	# 只给营地篝火光照影响范围内最近的树挂遮挡体；玩家 1 + 树最多 19，总遮挡体 ≤20，
+	# 与修道院 / 赤烬海岸保持同一性能预算。
+	var campfire := get_parent().get_node_or_null("Objects/Campfire") as Node2D
+	var focus_pos := campfire.global_position if campfire != null else Vector2(120, -48)
+	var trees: Array[Node2D] = []
 	for tree in get_tree().get_nodes_in_group("Trees"):
-		if not is_instance_valid(tree):
-			continue
-		var node := tree as Node2D
-		if node == null:
-			continue
+		if is_instance_valid(tree) and tree is Node2D:
+			trees.append(tree as Node2D)
+	trees.sort_custom(func(a: Node2D, b: Node2D) -> bool:
+		return a.global_position.distance_squared_to(focus_pos) < b.global_position.distance_squared_to(focus_pos)
+	)
+	for i in mini(trees.size(), 19):
+		var node := trees[i]
 		var occ := LightOccluder2D.new()
 		occ.position = Vector2(0, -19)
 		occ.occluder = _rect_occluder(Vector2(7, 38))

@@ -46,6 +46,7 @@ const CHARACTER_UI_SCENE: PackedScene = preload("res://scenes/prologue/character
 const DIARY_UI_SCENE: PackedScene = preload("res://scenes/level/diary_ui.tscn")
 const CRAFTING_UI_SCENE: PackedScene = preload("res://scenes/level/crafting_ui.tscn")
 const CONSUMABLE_PANEL_SCENE: PackedScene = preload("res://scenes/ui/consumable_panel.tscn")
+const DEATH_OVERLAY_SCENE: PackedScene = preload("res://scenes/ui/death_overlay.tscn")
 
 var player
 var ui_font: SystemFont
@@ -102,6 +103,7 @@ var dialog_pages: Array[String] = []
 var dialog_page := 0
 var dialog_queue: Array[Dictionary] = []
 var _dialog_consumed_frame := -1
+var _dialog_paused_tree := false
 var select_active := false
 var character_open := false
 var diary_open := false
@@ -133,6 +135,7 @@ func _ready() -> void:
 	_layout_vitals_panel()
 	_layout_task_bar()
 	_apply_skin()
+	_build_death()
 	_sync_profession_cards_text()
 	_build_vitals_bars()
 	_build_heal_hint()
@@ -166,12 +169,10 @@ func _bind_static_ui() -> void:
 	select_cards = root.find_child("SelectCards", true, false)
 	select_confirm = root.find_child("ConfirmProfession", true, false)
 	character_ui = root.find_child("CharacterUI", true, false)
-	death_overlay = root.find_child("DeathOverlay", true, false)
 	_connect_once(dialog_button, "pressed", close_dialog)
 	_connect_once(select_confirm, "pressed", _confirm_profession)
 	_connect_once(select_overlay.get_node("Cancel"), "pressed", _cancel_profession)
 	_connect_once(character_ui, "closed", _on_character_closed)
-	_connect_once(death_overlay.get_node("ReviveButton"), "pressed", _on_revive_pressed)
 	for card in select_cards.get_children():
 		_connect_once(card, "gui_input", _on_card_gui_input.bind(str(PROFESSION_CARDS[card.get_index()]["id"])))
 
@@ -255,10 +256,6 @@ func _apply_skin() -> void:
 		var cancel := select_overlay.get_node_or_null("Cancel") as Button
 		if cancel != null:
 			buttons.append(cancel)
-	if death_overlay != null:
-		var revive := death_overlay.get_node_or_null("ReviveButton") as Button
-		if revive != null:
-			buttons.append(revive)
 	for b in buttons:
 		UISkin.apply_button(b, 7, true)
 	if banner_label != null:
@@ -594,7 +591,6 @@ func _build() -> void:
 	_build_dialog()
 	_build_profession_select()
 	_build_character()
-	_build_death()
 
 
 func _build_health() -> void:
@@ -849,32 +845,13 @@ func _build_character() -> void:
 
 
 func _build_death() -> void:
-	death_overlay = Control.new()
+	death_overlay = DEATH_OVERLAY_SCENE.instantiate() as Control
+	if death_overlay == null:
+		return
 	death_overlay.name = "DeathOverlay"
-	death_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	death_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	death_overlay.visible = false
-	root.add_child(death_overlay)
-	var dim := ColorRect.new()
-	dim.color = Color(0.03, 0.008, 0.006, 0.82)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	death_overlay.add_child(dim)
-	var title := _label("你倒下了", 20, Color(0.9, 0.28, 0.18))
-	title.position = Vector2(90, 93)
-	title.size = Vector2(300, 32)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	death_overlay.add_child(title)
-	var hint := _label("在广场检查点复活，职业与物品不会丢失", 7, Color(0.9, 0.82, 0.7))
-	hint.position = Vector2(90, 128)
-	hint.size = Vector2(300, 15)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	death_overlay.add_child(hint)
-	var revive := _button("在检查点复活", 8)
-	revive.name = "ReviveButton"
-	revive.position = Vector2(185, 154)
-	revive.size = Vector2(110, 23)
-	revive.pressed.connect(_on_revive_pressed)
-	death_overlay.add_child(revive)
+	add_child(death_overlay)
+	death_overlay.move_to_front()
+	death_overlay.connect("revive_requested", _on_revive_pressed)
 
 
 func show_center_tip(title: String, body: String, duration: float = 4.2) -> void:
@@ -1020,6 +997,7 @@ func _begin_dialog(speaker: String, text: String) -> void:
 	dialog_body.text = dialog_pages[0]
 	dialog_panel.visible = true
 	dialog_active = true
+	_pause_tree_for_dialog()
 	dialog_button.focus_mode = Control.FOCUS_ALL
 	dialog_button.grab_focus()
 	if player != null:
@@ -1028,6 +1006,30 @@ func _begin_dialog(speaker: String, text: String) -> void:
 
 func dialog_blocks_input() -> bool:
 	return dialog_active or _dialog_consumed_frame == Engine.get_process_frames()
+
+
+func _pause_tree_for_dialog() -> void:
+	# 对话框是模态界面：打开期间暂停场景树，怪物、Boss、弹道与计时都不会继续行动。
+	if _dialog_paused_tree or get_tree().paused:
+		return
+	_dialog_paused_tree = true
+	get_tree().paused = true
+
+
+func _resume_tree_after_dialog() -> void:
+	if not _dialog_paused_tree:
+		return
+	_dialog_paused_tree = false
+	if not dialog_active:
+		get_tree().paused = false
+
+
+func _exit_tree() -> void:
+	if _dialog_paused_tree:
+		_dialog_paused_tree = false
+		var tree := get_tree()
+		if tree != null:
+			tree.paused = false
 
 
 func close_dialog() -> void:
@@ -1048,6 +1050,7 @@ func close_dialog() -> void:
 		health_panel.visible = true
 	if player != null and not select_active and not character_open and not death_open:
 		player.call("set_input_locked", false)
+	_resume_tree_after_dialog()
 	dialog_finished.emit()
 
 
@@ -1295,6 +1298,21 @@ func _on_health_changed(current: int, maximum: int) -> void:
 			_health_lag_tween.tween_property(health_lag, "value", float(current), 0.35)
 
 
+func _death_checkpoint_name() -> String:
+	if player == null:
+		return "广场检查点"
+	var spawn_pos: Vector2 = player.global_position
+	var saved_spawn = player.get("spawn_position")
+	if saved_spawn is Vector2:
+		spawn_pos = saved_spawn
+	for zone in get_tree().get_nodes_in_group("SafeZones"):
+		if zone.has_method("contains_point") and bool(zone.call("contains_point", spawn_pos, 8.0)):
+			var location := str(zone.get("location_name"))
+			if not location.is_empty():
+				return location
+	return "广场检查点"
+
+
 func _on_player_died() -> void:
 	if death_open:
 		return
@@ -1302,8 +1320,10 @@ func _on_player_died() -> void:
 		dialog_active = false
 		dialog_panel.visible = false
 		dialog_queue.clear()
+	_dialog_paused_tree = false
 	death_open = true
-	death_overlay.visible = true
+	if death_overlay != null:
+		death_overlay.call("show_death", _death_checkpoint_name())
 	if player != null:
 		player.call("set_input_locked", true)
 	get_tree().paused = true
@@ -1312,7 +1332,8 @@ func _on_player_died() -> void:
 func _on_revive_pressed() -> void:
 	get_tree().paused = false
 	death_open = false
-	death_overlay.visible = false
+	if death_overlay != null:
+		death_overlay.call("hide_death")
 	if health_panel != null:
 		health_panel.visible = true
 	revive_requested.emit()

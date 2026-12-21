@@ -21,18 +21,17 @@ const TRACE_TEXTS: Array[String] = [
 const CACHE_POS := Vector2(1200, 1100)
 const STEP_RADIUS := 46.0
 const GUARD_RADIUS := 150.0
-const STORY_RADIUS := 200.0
+const FIRST_TRACE_DIALOG := "血迹还没干，有人往东逃了。沿着血迹找到幸存的伐木工。"
 
 var player
 var hud
 var points: Array[Vector2] = []
 var step := 0
 var done := false
-var story_shown := false
 var guards_spawned := false
 var cache
 var trail_label: Label
-var cache_label: Label
+var trace_hint_visible := false
 
 
 func _ready() -> void:
@@ -90,6 +89,14 @@ func _draw() -> void:
 		draw_arc(current, 14.0, 0.0, TAU, 24, Color(0.95, 0.35, 0.22, 0.35), 1.0)
 
 
+func _hide_trace_hint() -> void:
+	if not trace_hint_visible:
+		return
+	trace_hint_visible = false
+	if hud != null:
+		hud.call("hide_hint")
+
+
 func _process(_delta: float) -> void:
 	if done:
 		return
@@ -104,29 +111,23 @@ func _process(_delta: float) -> void:
 		else:
 			dialog_blocking = bool(hud.get("dialog_active"))
 	if dialog_blocking:
-		if hud.has_method("hide_hint"):
-			hud.call("hide_hint")
+		_hide_trace_hint()
 		return
 
 	if step < points.size():
 		if trail_label != null:
 			trail_label.visible = step == 0
-		if not story_shown and player.global_position.distance_to(points[0]) <= STORY_RADIUS:
-			story_shown = true
-			Sfx.play("warn", 0.9, -12.0)
-			if hud != null:
-				hud.call("show_dialog", "旁白", "血迹还没干，有人往东逃了。沿着血迹找到幸存的伐木工。")
 		if player.global_position.distance_to(points[step]) <= STEP_RADIUS:
 			if hud != null:
+				trace_hint_visible = true
 				hud.call("show_hint", "[%s] 查看血迹" % Settings.binding_text("interact"))
 			if Input.is_action_just_pressed("interact"):
 				_confirm_trace()
-		elif hud != null:
-			hud.call("hide_hint")
+		else:
+			_hide_trace_hint()
 		return
 
-	if hud != null:
-		hud.call("hide_hint")
+	_hide_trace_hint()
 	if cache == null or not is_instance_valid(cache):
 		_finish()
 		return
@@ -141,8 +142,12 @@ func _confirm_trace() -> void:
 	step += 1
 	Sfx.play("pickup", 1.25, -14.0)
 	queue_redraw()
+	if trail_label != null:
+		trail_label.visible = step == 0
+	_hide_trace_hint()
 	if hud != null:
-		hud.call("hide_hint")
+		if index == 0:
+			hud.call("show_dialog", "旁白", FIRST_TRACE_DIALOG)
 		if index < TRACE_TEXTS.size():
 			if index == TRACE_TEXTS.size() - 1:
 				hud.call("show_dialog", "旁白", "最后一段血迹停在营地门口。伐木队遭灰烬兽袭击，伤者把最后一份建材拖到营地藏好。")
@@ -165,8 +170,8 @@ func _spawn_cache() -> void:
 	objects.add_child(cache)
 	cache.global_position = cache.position
 	cache.call("setup", "material", "建材", Color(0.95, 0.78, 0.35), MATERIAL_ICON)
-	cache_label = _make_world_label("伐木队补给", cache.position + Vector2(-55, -40), Color(0.95, 0.82, 0.5))
-	objects.add_child(cache_label)
+	var stock_label := _make_world_label("建材", Vector2(-30, -40), Color(0.95, 0.82, 0.5))
+	cache.add_child(stock_label)
 
 
 func _spawn_guards() -> void:
@@ -174,7 +179,7 @@ func _spawn_guards() -> void:
 	if hud != null:
 		hud.call("show_notice", "灌木丛里传来急促的脚步声……")
 	Sfx.play("warn", 0.95, -8.0)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9, false).timeout
 	if not is_inside_tree():
 		return
 	var objects := get_parent()
@@ -207,10 +212,9 @@ func _finish() -> void:
 	done = true
 	visible = false
 	set_process(false)
+	_hide_trace_hint()
 	if trail_label != null:
 		trail_label.visible = false
-	if cache_label != null:
-		cache_label.visible = false
 	queue_redraw()
 	if hud != null:
 		hud.call("show_notice", "第三份建材已到手")

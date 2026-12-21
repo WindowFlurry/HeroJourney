@@ -1,0 +1,55 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Texture2D" path="res://scenes/visual/assets/grayfir/notice_board.png" id="1_sprite"]
+[ext_resource type="Script" path="res://scenes/level/readable_item.gd" id="2_script"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_notice"]
+size = Vector2(24, 8)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_notice"]
+radius = 30.0
+
+[sub_resource type="SystemFont" id="SystemFont_label"]
+font_names = PackedStringArray("Microsoft YaHei", "KaiTi")
+
+[node name="BridgeNotice" type="StaticBody2D"]
+script = ExtResource("2_script")
+item_title = "前哨木桥公告"
+item_text = "前哨木桥断裂，抢修还缺三份建材。
+伐木队撤离前把建材分散藏好：
+营地西南林边一份，营地东南岔路旁一份，
+最后一份被拖进了东侧林地——循着血迹往东南，到林地深处的营地旁寻找。
+集齐三份建材后回到断桥抢修。"
+prompt = "按 F 查看公告"
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -19)
+texture = ExtResource("1_sprite")
+texture_filter = 1
+
+[node name="Label" type="Label" parent="."]
+offset_left = -30.0
+offset_top = -60.0
+offset_right = 30.0
+offset_bottom = -46.0
+mouse_filter = 2
+z_index = 20
+theme_override_colors/font_color = Color(0.95, 0.82, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_label")
+theme_override_font_sizes/font_size = 7
+text = "公告"
+horizontal_alignment = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -4)
+shape = SubResource("RectangleShape2D_notice")
+
+[node name="InteractArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractArea"]
+position = Vector2(0, -18)
+shape = SubResource("CircleShape2D_notice")

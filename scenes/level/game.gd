@@ -5,15 +5,16 @@ const STUMP: Texture2D = preload("res://graphics/trees/white_birch/white_birch_s
 const LOG: Texture2D = preload("res://graphics/trees/white_birch/white_birch_log.png")
 const FLOWER: Texture2D = preload("res://graphics/trees/white_birch/white_birch_flower.png")
 const FERN: Texture2D = preload("res://graphics/trees/white_birch/white_birch_fern.png")
-const SIGN: Texture2D = preload("res://graphics/trees/white_birch/white_birch_sign.png")
 const TOWN_RETURN_GATE_SCRIPT: Script = preload("res://scenes/level/town_return_gate.gd")
 const TRACKING_QUEST_SCRIPT: Script = preload("res://scenes/level/tracking_quest.gd")
 const PICKUP_SCENE: PackedScene = preload("res://scenes/level/pickup_item.tscn")
+const BRIDGE_NOTICE_SCENE: PackedScene = preload("res://scenes/level/bridge_notice.tscn")
 const MATERIAL_ICON: Texture2D = preload("res://graphics/items/material.png")
 const ENEMY_SCENE: PackedScene = preload("res://scenes/enemy/enemy.tscn")
+const BRIDGE_NOTICE_POS := Vector2(466, 1122)
 const MATERIAL_CACHES := [
-	{"pos": Vector2(-140, 900), "flag": "bridge_crate_west", "label": "西侧补给"},
-	{"pos": Vector2(500, 780), "flag": "bridge_crate_east", "label": "东侧补给"},
+	{"pos": Vector2(-140, 900), "flag": "bridge_crate_west", "label": "建材"},
+	{"pos": Vector2(500, 780), "flag": "bridge_crate_east", "label": "建材"},
 ]
 const EAST_RECT := Rect2(560, 470, 760, 720)
 # Passage layout between the central forest and EastLand (shared with
@@ -47,7 +48,6 @@ const BIRCH_STYLE_SIZES := [
 ]
 const STUMP_SIZE := Vector2(32, 22)
 const LOG_SIZE := Vector2(48, 18)
-const SIGN_SIZE := Vector2(40, 30)
 const THICK_STUMPS := 3
 const THICK_LOGS := 2
 
@@ -77,6 +77,7 @@ func _ready() -> void:
 			if player.has_method("set_spawn_position"):
 				player.call("set_spawn_position", Vector2(88, -80))
 	_build_return_gate()
+	_build_bridge_notice()
 	_build_east_extension()
 	await _build_white_birch_forest()
 	if not is_inside_tree():
@@ -94,6 +95,15 @@ func _build_return_gate() -> void:
 	gate.position = Vector2(40, 90)
 	gate.set("label_text", "返回白鹿镇 · 120白桦径")
 	objects.add_child(gate)
+
+
+func _build_bridge_notice() -> void:
+	var notice := BRIDGE_NOTICE_SCENE.instantiate() as Node2D
+	if notice == null:
+		return
+	notice.position = BRIDGE_NOTICE_POS
+	objects.add_child(notice)
+	notice.global_position = BRIDGE_NOTICE_POS
 
 
 func _build_east_extension() -> void:
@@ -133,7 +143,6 @@ func _build_east_extension() -> void:
 	if not cells.is_empty():
 		east_land.set_cells_terrain_connect(cells, 0, 0, false)
 
-	_add_east_sign()
 	for spot in EAST_TREE_SPOTS:
 		var birch := WHITE_BIRCH_SCENE.instantiate() as Node2D
 		if birch == null:
@@ -152,15 +161,6 @@ func _build_east_extension() -> void:
 	for entry in EAST_ENEMY_SPOTS:
 		_spawn_east_enemy(entry)
 
-func _add_east_sign() -> void:
-	var pos := Vector2(600, 616)
-	var sign_sprite := Sprite2D.new()
-	sign_sprite.texture = SIGN
-	sign_sprite.position = pos + Vector2(0, -15)
-	sign_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sign_sprite.z_index = 1
-	objects.add_child(sign_sprite)
-	_add_cache_label("东侧林地", pos + Vector2(-55, -52))
 
 func _spawn_east_enemy(entry: Dictionary) -> void:
 	var enemy := ENEMY_SCENE.instantiate() as Node2D
@@ -202,7 +202,7 @@ func _spawn_material_cache(pos: Vector2, flag: String, label_text: String) -> vo
 	objects.add_child(pickup)
 	pickup.global_position = cache_pos
 	pickup.call("setup", "material", "建材", Color(0.95, 0.78, 0.35), MATERIAL_ICON)
-	_add_cache_label(label_text, cache_pos + Vector2(-55, -42))
+	_add_cache_label(pickup, label_text, Vector2(-55, -42))
 	_spawn_cache_guards(cache_pos)
 
 
@@ -230,12 +230,12 @@ func _reachable(point: Vector2) -> Vector2:
 	return point if pos == Vector2.INF else pos
 
 
-func _add_cache_label(text: String, pos: Vector2) -> void:
+func _add_cache_label(parent: Node2D, text: String, offset: Vector2) -> void:
 	var font := SystemFont.new()
 	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
 	var label := Label.new()
 	label.text = text
-	label.position = pos
+	label.position = offset
 	label.size = Vector2(110, 14)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_override("font", font)
@@ -245,7 +245,7 @@ func _add_cache_label(text: String, pos: Vector2) -> void:
 	label.add_theme_constant_override("outline_size", 2)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.z_index = 20
-	objects.add_child(label)
+	parent.add_child(label)
 
 
 func _build_white_birch_forest() -> void:
@@ -281,7 +281,6 @@ func _build_white_birch_forest() -> void:
 			_add_small_details(pos)
 
 	_scatter_thick_debris(spots)
-	_add_forest_sign()
 
 
 func _spawn_birch(pos: Vector2, style: int, sprite_scale: float) -> bool:
@@ -398,42 +397,3 @@ func _add_sprite(tex: Texture2D, pos: Vector2, sprite_scale: float, flip: bool) 
 	sprite.z_index = 0
 	objects.add_child(sprite)
 
-
-func _add_forest_sign() -> void:
-	var candidates := [
-		Vector2(250, 220),
-		Vector2(180, 250),
-		Vector2(330, 250),
-		Vector2(0, 240),
-		Vector2(420, 260),
-		Vector2(-100, 300),
-	]
-	for pos in candidates:
-		if not _ground_free(pos):
-			continue
-		var rect := Rect2(pos.x - SIGN_SIZE.x * 0.5, pos.y - SIGN_SIZE.y, SIGN_SIZE.x, SIGN_SIZE.y).grow(2.0)
-		if _overlaps_any(rect, birch_rects) or _overlaps_any(rect, brown_rects) or _overlaps_any(rect, thick_rects):
-			continue
-		var sign := Sprite2D.new()
-		sign.texture = SIGN
-		sign.position = pos + Vector2(0, -15)
-		sign.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		sign.z_index = 1
-		objects.add_child(sign)
-
-		var font := SystemFont.new()
-		font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
-		var label := Label.new()
-		label.text = "白桦林地"
-		label.position = pos + Vector2(-45, -55)
-		label.size = Vector2(90, 14)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_font_override("font", font)
-		label.add_theme_font_size_override("font_size", 8)
-		label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.55))
-		label.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.01, 0.95))
-		label.add_theme_constant_override("outline_size", 2)
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.z_index = 20
-		objects.add_child(label)
-		return

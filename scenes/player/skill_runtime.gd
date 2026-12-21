@@ -647,7 +647,7 @@ func _execute_active(skill_id: String) -> bool:
 			_fire_projectile(_aim(), maxi(1, int(round(_weapon_damage() * 1.2))), 300.0, Color(0.92, 0.82, 0.38), 3.0, false, "arrow", false, false, 1.0, skill_id)
 		"mage_blink":
 			_move_player(_aim(), 118.0, 0.1)
-			get_tree().create_timer(0.11).timeout.connect(_finish_blink)
+			get_tree().create_timer(0.11, false).timeout.connect(_finish_blink)
 		"mage_arcane_bolt":
 			_fire_projectile(_aim(), maxi(1, int(round(_weapon_damage() * 0.82))), 220.0, ELEMENT_COLORS["arcane"], 5.0, false, "orb", false, false, 1.0, skill_id)
 		"mage_charged_orb":
@@ -692,8 +692,8 @@ func _execute_active(skill_id: String) -> bool:
 func _cast_breach_charge() -> void:
 	var start := player.global_position
 	_move_player(_aim(), 112.0, 0.22)
-	get_tree().create_timer(0.23).timeout.connect(_finish_breach_charge.bind(start))
-	get_tree().create_timer(0.24).timeout.connect(add_temporary_armor.bind(1.0, 6.0))
+	get_tree().create_timer(0.23, false).timeout.connect(_finish_breach_charge.bind(start))
+	get_tree().create_timer(0.24, false).timeout.connect(add_temporary_armor.bind(1.0, 6.0))
 
 
 func _finish_breach_charge(start: Vector2) -> void:
@@ -725,7 +725,7 @@ func _cast_guard_step() -> void:
 	if direction == Vector2.ZERO:
 		direction = _aim().orthogonal()
 	_move_player(direction, 74.0, 0.18)
-	get_tree().create_timer(0.2).timeout.connect(add_temporary_armor.bind(1.0, 6.0))
+	get_tree().create_timer(0.2, false).timeout.connect(add_temporary_armor.bind(1.0, 6.0))
 
 
 func _cast_shield_shock() -> void:
@@ -758,7 +758,7 @@ func _cast_earthshaker() -> void:
 func _start_whirlwind() -> void:
 	whirlwind_time = 1.8
 	pending_casts.append({"skill_id": "warrior_whirlwind_control", "time": 1.8, "tick_at": 0.0})
-	get_tree().create_timer(0.01).timeout.connect(_whirlwind_tick.bind(5))
+	get_tree().create_timer(0.01, false).timeout.connect(_whirlwind_tick.bind(5))
 
 
 func _whirlwind_tick(remaining: int) -> void:
@@ -767,7 +767,7 @@ func _whirlwind_tick(remaining: int) -> void:
 	for target in _enemies_in_radius(player.global_position, 62.0):
 		_deal_damage(target, maxi(1, int(round(_weapon_damage() * 0.7))), "warrior_whirlwind", ["近战", "持续"])
 	_burst(player.global_position, Color(1.0, 0.66, 0.28), 48.0)
-	get_tree().create_timer(0.34).timeout.connect(_whirlwind_tick.bind(remaining - 1))
+	get_tree().create_timer(0.34, false).timeout.connect(_whirlwind_tick.bind(remaining - 1))
 
 
 func _cast_execution() -> void:
@@ -1467,7 +1467,7 @@ func _add_zone(kind: String, position: Vector2, radius: float, duration: float, 
 		"remaining": duration, "tick": tick, "next_tick": 0.0, "damage": damage,
 		"source": source, "tags": tags, "visual": visual,
 	})
-	get_tree().create_timer(duration).timeout.connect(_expire_zone.bind(visual))
+	get_tree().create_timer(duration, false).timeout.connect(_expire_zone.bind(visual))
 
 
 func _expire_zone(visual: Node) -> void:
