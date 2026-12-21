@@ -17,7 +17,7 @@ const ENTRANCE := Vector2(320, 322)
 const PEDESTAL_POS := Vector2(320, 150)
 const EXIT_POS := Vector2(320, 386)
 # 与 _prop(DOOR, EXIT_POS, 1.2) 绘制出的门贴图范围一致。
-const EXIT_ZONE := Rect2(305.6, 335.2, 28.8, 52.8)
+const EXIT_ZONE := Rect2(284.0, 330.0, 72.0, 72.0)
 
 var beam: Line2D
 var pedestal_glow: Sprite2D

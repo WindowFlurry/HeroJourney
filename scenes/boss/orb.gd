@@ -7,7 +7,7 @@ const GLOW := preload("res://graphics/fx/glow_white.png")
 
 var direction := Vector2.RIGHT
 var speed := 50.0
-var damage := 22
+var damage := 1
 var life := 5.0
 var exploded := false
 

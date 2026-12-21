@@ -26,16 +26,16 @@ const SHOCKWAVE := preload("res://scenes/visual/assets/shockwave.png")
 const GLOW_TEX := preload("res://graphics/fx/glow_white.png")
 const DUST_TEX := preload("res://graphics/fx/fog_particle_light.png")
 
-const COOLDOWN := {"claw": 4.5, "orb": 6.0, "root": 7.0, "slam": 8.5}
+const COOLDOWN := {"claw": 3.0, "orb": 4.0, "root": 4.5, "slam": 5.5}
 const WINDUP := {"claw": 0.8, "orb": 1.0, "root": 0.7, "slam": 1.1}
 const SUMMON_THRESHOLDS := [0.72, 0.46, 0.20]
 
 @export var max_health := 420
 @export var move_speed := 22.0
-@export var claw_damage := 35
-@export var orb_damage := 22
-@export var root_damage := 12
-@export var slam_damage := 18
+@export var claw_damage := 2
+@export var orb_damage := 1
+@export var root_damage := 2
+@export var slam_damage := 2
 @export var slam_radius := 125.0
 @export var slam_knockback := 280.0
 @export var claw_radius := 28.0
@@ -580,7 +580,7 @@ func _throw_cub(objects: Node, landing: Vector2) -> void:
 	objects.add_child(enemy)
 	enemy.global_position = global_position + Vector2(0, -80)
 	enemy.set("move_speed", 160.0)
-	enemy.set("damage", 12)
+	enemy.set("damage", 1)
 	enemy.set("attack_interval", 0.8)
 	enemy.set("aggro_timer", 999.0)
 	enemy.set("drops_enabled", false)

@@ -7,7 +7,7 @@
 script = ExtResource("2_guardian")
 max_health = 280
 move_speed = 16.0
-claw_damage = 20
-orb_damage = 14
-root_damage = 9
-slam_damage = 12
+claw_damage = 2
+orb_damage = 1
+root_damage = 2
+slam_damage = 2

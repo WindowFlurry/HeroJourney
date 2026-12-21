@@ -171,9 +171,51 @@ func _place_detail(texture: Texture2D, base: Vector2, z: int) -> Sprite2D:
 
 
 func _add_nameplates() -> void:
-	_nameplate("↑ 白鹿镇", Vector2(470, 88), 80, 9)
-	_nameplate("↓ 白桦林地", Vector2(470, 460), 86, 9)
+	_direction_sign("↑ 白鹿镇", "↓ 白桦林地", Vector2(460, 285))
 	_nameplate("120", Vector2(470, 360), 48, 8)
+
+
+func _direction_sign(top_text: String, bottom_text: String, center: Vector2) -> void:
+	const WIDTH := 92.0
+	const LINE_HEIGHT := 15.0
+	var panel := Panel.new()
+	panel.position = center - Vector2(WIDTH * 0.5, LINE_HEIGHT)
+	panel.size = Vector2(WIDTH, LINE_HEIGHT * 2.0)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.z_index = 30
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.20, 0.15, 0.10, 0.94)
+	style.border_color = Color(0.66, 0.48, 0.28, 1.0)
+	style.set_border_width_all(1)
+	style.corner_radius_top_left = 2
+	style.corner_radius_top_right = 2
+	style.corner_radius_bottom_left = 2
+	style.corner_radius_bottom_right = 2
+	panel.add_theme_stylebox_override("panel", style)
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
+	for i in 2:
+		var label := Label.new()
+		label.text = top_text if i == 0 else bottom_text
+		label.position = Vector2(0, float(i) * LINE_HEIGHT)
+		label.size = Vector2(WIDTH, LINE_HEIGHT)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_override("font", font)
+		label.add_theme_font_size_override("font_size", 9)
+		label.add_theme_color_override("font_color", Color(0.97, 0.89, 0.69))
+		label.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02))
+		label.add_theme_constant_override("outline_size", 2)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(label)
+	var pole := ColorRect.new()
+	pole.color = Color(0.18, 0.13, 0.09, 0.95)
+	pole.position = Vector2(center.x - 2.0, center.y + LINE_HEIGHT)
+	pole.size = Vector2(4.0, 18.0)
+	pole.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pole.z_index = 29
+	add_child(pole)
+	add_child(panel)
 
 
 func _nameplate(text_value: String, center: Vector2, width: float, font_size: int) -> void:

@@ -38,7 +38,7 @@
 [ext_resource type="Texture2D" uid="uid://bth80tqc1rmo4" path="res://graphics/fx/glow_white.png" id="34_rbdoe"]
 
 [sub_resource type="RectangleShape2D" id="exit_zone"]
-size = Vector2(32, 48)
+size = Vector2(72, 52)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_dhcou"]
 texture = ExtResource("3_uff7l")

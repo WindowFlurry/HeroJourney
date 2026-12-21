@@ -4,6 +4,21 @@
 [ext_resource type="Script" path="res://scenes/prologue/hotbar_slot.gd" id="2_36bb1"]
 [ext_resource type="PackedScene" path="res://scenes/prologue/character_ui.tscn" id="3_bysyi"]
 [ext_resource type="Script" path="res://scenes/prologue/character_ui.gd" id="4_wlfgw"]
+[ext_resource type="Texture2D" path="res://graphics/characters/player_warrior.png" id="5_warrior_model"]
+[ext_resource type="Texture2D" path="res://graphics/characters/player_ranger.png" id="6_ranger_model"]
+[ext_resource type="Texture2D" path="res://graphics/characters/player_mage.png" id="7_mage_model"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_warrior_model"]
+atlas = ExtResource("5_warrior_model")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ranger_model"]
+atlas = ExtResource("6_ranger_model")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mage_model"]
+atlas = ExtResource("7_mage_model")
+region = Rect2(0, 0, 48, 48)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sqx0x"]
 bg_color = Color(0.045, 0.035, 0.025, 0.9)
@@ -620,21 +635,21 @@ layout_mode = 0
 offset_left = 31.0
 offset_top = 70.0
 offset_right = 449.0
-offset_bottom = 202.0
+offset_bottom = 154.0
 theme_override_constants/separation = 9
 
 [node name="Card0" type="Panel" parent="Root/ProfessionSelect/SelectCards" unique_id=2122268928]
-custom_minimum_size = Vector2(133, 128)
+custom_minimum_size = Vector2(133, 84)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_gn8y2")
 metadata/base_color = Color(0.96, 0.62, 0.3, 1)
 
-[node name="@Label@14" type="Label" parent="Root/ProfessionSelect/SelectCards/Card0" unique_id=235975842]
+[node name="Name" type="Label" parent="Root/ProfessionSelect/SelectCards/Card0" unique_id=235975842]
 layout_mode = 0
 offset_left = 6.0
-offset_top = 5.0
+offset_top = 2.0
 offset_right = 126.0
-offset_bottom = 28.0
+offset_bottom = 18.0
 theme_override_colors/font_color = Color(0.96, 0.62, 0.3, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
 theme_override_constants/outline_size = 2
@@ -643,26 +658,12 @@ theme_override_font_sizes/font_size = 10
 text = "战士"
 horizontal_alignment = 1
 
-[node name="@Label@15" type="Label" parent="Root/ProfessionSelect/SelectCards/Card0" unique_id=1004021335]
-layout_mode = 0
-offset_left = 43.0
-offset_top = 20.0
-offset_right = 107.0
-offset_bottom = 43.0
-theme_override_colors/font_color = Color(0.2, 0.12, 0.04, 1)
-theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
-theme_override_constants/outline_size = 2
-theme_override_fonts/font = SubResource("SystemFont_6uqkx")
-theme_override_font_sizes/font_size = 5
-text = "推荐新手"
-horizontal_alignment = 1
-
-[node name="@Label@16" type="Label" parent="Root/ProfessionSelect/SelectCards/Card0" unique_id=1029001130]
+[node name="Body" type="Label" parent="Root/ProfessionSelect/SelectCards/Card0" unique_id=1029001130]
 layout_mode = 0
 offset_left = 8.0
-offset_top = 34.0
-offset_right = 134.0
-offset_bottom = 161.0
+offset_top = 20.0
+offset_right = 125.0
+offset_bottom = 82.0
 theme_override_colors/font_color = Color(0.9, 0.86, 0.77, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
 theme_override_constants/outline_size = 2
@@ -670,23 +671,33 @@ theme_override_fonts/font = SubResource("SystemFont_6uqkx")
 theme_override_font_sizes/font_size = 6
 text = "近战 / 承伤 / 击退
 生命 12  防御 3
-旧铁长剑
-Z：破阵冲锋
-新手武器：无武器技能"
+武器：旧铁长剑
+Z 破阵冲锋  X 横斩"
 autowrap_mode = 3
 
+[node name="Model" type="TextureRect" parent="Root/ProfessionSelect/SelectCards/Card0" unique_id=1900000101]
+texture_filter = 1
+offset_left = 42.5
+offset_top = 88.0
+offset_right = 90.5
+offset_bottom = 136.0
+mouse_filter = 2
+texture = SubResource("AtlasTexture_warrior_model")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="Card1" type="Panel" parent="Root/ProfessionSelect/SelectCards" unique_id=1028570551]
-custom_minimum_size = Vector2(133, 128)
+custom_minimum_size = Vector2(133, 84)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_vxk2m")
 metadata/base_color = Color(0.56, 0.88, 0.44, 1)
 
-[node name="@Label@17" type="Label" parent="Root/ProfessionSelect/SelectCards/Card1" unique_id=2098669778]
+[node name="Name" type="Label" parent="Root/ProfessionSelect/SelectCards/Card1" unique_id=2098669778]
 layout_mode = 0
 offset_left = 6.0
-offset_top = 5.0
+offset_top = 2.0
 offset_right = 126.0
-offset_bottom = 28.0
+offset_bottom = 18.0
 theme_override_colors/font_color = Color(0.56, 0.88, 0.44, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
 theme_override_constants/outline_size = 2
@@ -695,26 +706,12 @@ theme_override_font_sizes/font_size = 10
 text = "游侠"
 horizontal_alignment = 1
 
-[node name="@Label@18" type="Label" parent="Root/ProfessionSelect/SelectCards/Card1" unique_id=763812512]
-layout_mode = 0
-offset_left = 43.0
-offset_top = 20.0
-offset_right = 91.0
-offset_bottom = 43.0
-theme_override_colors/font_color = Color(0.2, 0.12, 0.04, 1)
-theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
-theme_override_constants/outline_size = 2
-theme_override_fonts/font = SubResource("SystemFont_6uqkx")
-theme_override_font_sizes/font_size = 5
-text = "机动"
-horizontal_alignment = 1
-
-[node name="@Label@19" type="Label" parent="Root/ProfessionSelect/SelectCards/Card1" unique_id=2009927514]
+[node name="Body" type="Label" parent="Root/ProfessionSelect/SelectCards/Card1" unique_id=2009927514]
 layout_mode = 0
 offset_left = 8.0
-offset_top = 34.0
-offset_right = 166.0
-offset_bottom = 161.0
+offset_top = 20.0
+offset_right = 125.0
+offset_bottom = 82.0
 theme_override_colors/font_color = Color(0.9, 0.86, 0.77, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
 theme_override_constants/outline_size = 2
@@ -722,23 +719,33 @@ theme_override_fonts/font = SubResource("SystemFont_6uqkx")
 theme_override_font_sizes/font_size = 6
 text = "中距 / 机动 / 持续输出
 生命 9  防御 2
-猎弓
-Z：翻滚
-新手武器：无武器技能"
+武器：猎弓
+Z 战术翻滚  X 三连射"
 autowrap_mode = 3
 
+[node name="Model" type="TextureRect" parent="Root/ProfessionSelect/SelectCards/Card1" unique_id=1900000102]
+texture_filter = 1
+offset_left = 42.5
+offset_top = 88.0
+offset_right = 90.5
+offset_bottom = 136.0
+mouse_filter = 2
+texture = SubResource("AtlasTexture_ranger_model")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="Card2" type="Panel" parent="Root/ProfessionSelect/SelectCards" unique_id=366846618]
-custom_minimum_size = Vector2(133, 128)
+custom_minimum_size = Vector2(133, 84)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_nkpkj")
 metadata/base_color = Color(0.55, 0.72, 1, 1)
 
-[node name="@Label@20" type="Label" parent="Root/ProfessionSelect/SelectCards/Card2" unique_id=590440390]
+[node name="Name" type="Label" parent="Root/ProfessionSelect/SelectCards/Card2" unique_id=590440390]
 layout_mode = 0
 offset_left = 6.0
-offset_top = 5.0
+offset_top = 2.0
 offset_right = 126.0
-offset_bottom = 28.0
+offset_bottom = 18.0
 theme_override_colors/font_color = Color(0.55, 0.72, 1, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
 theme_override_constants/outline_size = 2
@@ -747,26 +754,12 @@ theme_override_font_sizes/font_size = 10
 text = "法师"
 horizontal_alignment = 1
 
-[node name="@Label@21" type="Label" parent="Root/ProfessionSelect/SelectCards/Card2" unique_id=887598216]
-layout_mode = 0
-offset_left = 43.0
-offset_top = 20.0
-offset_right = 91.0
-offset_bottom = 43.0
-theme_override_colors/font_color = Color(0.2, 0.12, 0.04, 1)
-theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
-theme_override_constants/outline_size = 2
-theme_override_fonts/font = SubResource("SystemFont_6uqkx")
-theme_override_font_sizes/font_size = 5
-text = "爆发"
-horizontal_alignment = 1
-
-[node name="@Label@22" type="Label" parent="Root/ProfessionSelect/SelectCards/Card2" unique_id=1797321532]
+[node name="Body" type="Label" parent="Root/ProfessionSelect/SelectCards/Card2" unique_id=1797321532]
 layout_mode = 0
 offset_left = 8.0
-offset_top = 34.0
-offset_right = 134.0
-offset_bottom = 161.0
+offset_top = 20.0
+offset_right = 125.0
+offset_bottom = 82.0
 theme_override_colors/font_color = Color(0.9, 0.86, 0.77, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
 theme_override_constants/outline_size = 2
@@ -774,10 +767,20 @@ theme_override_fonts/font = SubResource("SystemFont_6uqkx")
 theme_override_font_sizes/font_size = 6
 text = "远程 / 爆发 / 位移
 生命 8  防御 1
-见习法杖
-Z：闪现
-新手武器：无武器技能"
+武器：见习法杖
+Z 闪现  X 蓄力法球"
 autowrap_mode = 3
+
+[node name="Model" type="TextureRect" parent="Root/ProfessionSelect/SelectCards/Card2" unique_id=1900000103]
+texture_filter = 1
+offset_left = 42.5
+offset_top = 88.0
+offset_right = 90.5
+offset_bottom = 136.0
+mouse_filter = 2
+texture = SubResource("AtlasTexture_mage_model")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="ConfirmProfession" type="Button" parent="Root/ProfessionSelect" unique_id=1809772620]
 custom_minimum_size = Vector2(114, 23)

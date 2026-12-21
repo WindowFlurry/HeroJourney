@@ -547,10 +547,17 @@ func _on_profession_selected(profession_id: String) -> void:
 	_set_stone_emphasis(selection_index, true)
 	if resonance_sigil != null and is_instance_valid(resonance_sigil):
 		resonance_sigil.visible = false
+	animating = true
+	if hud != null and hud.has_method("begin_profession_animation"):
+		hud.call("begin_profession_animation")
+	if player != null:
+		player.call("set_input_locked", true)
 
 	var sigil := Node2D.new()
 	bond_sigil = sigil
-	sigil.position = d["top"] + Vector2(0, -20)
+	var start_pos: Vector2 = d["top"] + Vector2(0, -20)
+	sigil.position = start_pos
+	sigil.scale = Vector2(0.7, 0.7)
 	sigil.z_index = 14
 	var pid := str(d["id"])
 	var acc := accent
@@ -559,22 +566,63 @@ func _on_profession_selected(profession_id: String) -> void:
 	)
 	add_child(sigil)
 	var target: Vector2 = player.global_position + Vector2(0, -10)
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(sigil, "position", target, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	tw.tween_property(sigil, "scale", Vector2(0.4, 0.4), 0.5)
-	tw.tween_property(sigil, "modulate:a", 0.0, 0.5)
-	await tw.finished
+
+	# 1) 蓄力：石碑光柱、光环与符印逐渐增强（1.0s）
+	var charge := create_tween().set_parallel(true)
+	charge.tween_property(sigil, "scale", Vector2(1.15, 1.15), 0.95).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if d["beam"] != null and is_instance_valid(d["beam"]):
+		charge.tween_property(d["beam"], "modulate:a", 1.0, 0.8)
+	if d["glow"] != null and is_instance_valid(d["glow"]):
+		charge.tween_property(d["glow"], "modulate:a", 0.85, 0.8)
+	if d["ring"] != null and is_instance_valid(d["ring"]):
+		charge.tween_property(d["ring"], "scale", Vector2(3.6, 2.5), 0.95)
+		charge.tween_property(d["ring"], "modulate:a", 0.0, 0.95)
+	await get_tree().create_timer(1.0).timeout
 	if not is_instance_valid(self):
 		return
+
+	# 2) 符印沿弧线飞向玩家（1.8s）
+	var travel := create_tween().set_parallel(true)
+	travel.tween_method(func(t: float) -> void:
+		if is_instance_valid(sigil):
+			sigil.position = _bond_arc_point(start_pos, target, t)
+	, 0.0, 1.0, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	travel.tween_property(sigil, "rotation", TAU, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if resonance_aura != null and is_instance_valid(resonance_aura):
+		travel.tween_property(resonance_aura, "scale", Vector2(1.35, 1.35), 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(1.8).timeout
+	if not is_instance_valid(self):
+		return
+
+	# 3) 符印融入玩家：爆发、音效与光晕扩张（0.6s）
+	if is_instance_valid(sigil):
+		sigil.position = target
 	_burst({"top": player.global_position + Vector2(0, -20), "accent": accent})
 	Sfx.play("heal", 0.9, 0.0)
+	var absorb := create_tween().set_parallel(true)
+	absorb.tween_property(sigil, "scale", Vector2(0.25, 0.25), 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	absorb.tween_property(sigil, "modulate:a", 0.0, 0.6)
 	if resonance_aura != null and is_instance_valid(resonance_aura):
-		resonance_aura.scale = Vector2(1.8, 1.8)
-		resonance_aura.modulate.a = 0.75
-	await get_tree().create_timer(0.25).timeout
+		absorb.tween_property(resonance_aura, "scale", Vector2(2.2, 2.2), 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(0.6).timeout
+	if not is_instance_valid(self):
+		return
+
+	# 4) 光晕收束（0.6s）；全程玩家锁定且不弹对话，结束后再交还 HUD 显示结果对话
+	await get_tree().create_timer(0.6).timeout
 	if not is_instance_valid(self):
 		return
 	_end_selection()
+	if hud != null and is_instance_valid(hud) and hud.has_method("finish_profession_animation"):
+		hud.call("finish_profession_animation")
+	elif player != null:
+		player.call("set_input_locked", false)
+
+
+func _bond_arc_point(start: Vector2, end: Vector2, t: float) -> Vector2:
+	var control := (start + end) * 0.5 + Vector2(0, -44)
+	var u := clampf(t, 0.0, 1.0)
+	return start * (1.0 - u) * (1.0 - u) + control * 2.0 * (1.0 - u) * u + end * u * u
 
 
 func _end_selection() -> void:

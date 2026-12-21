@@ -2,7 +2,7 @@ extends Node2D
 
 const GLOW := preload("res://graphics/fx/glow_white.png")
 
-var damage := 12
+var damage := 2
 var player
 
 

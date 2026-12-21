@@ -7,7 +7,7 @@
 script = ExtResource("2_valos")
 max_health = 900
 move_speed = 25.0
-claw_damage = 38
-orb_damage = 24
-root_damage = 15
-slam_damage = 22
+claw_damage = 2
+orb_damage = 1
+root_damage = 2
+slam_damage = 2

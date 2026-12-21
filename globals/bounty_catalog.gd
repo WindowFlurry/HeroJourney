@@ -204,21 +204,21 @@ const TEMPLATES := {
 }
 
 const TARGET_PROFILES := {
-	"road_boar": {"name": "草鬃拱猪", "role": "melee", "health": 55, "damage": 10, "speed": 78.0, "attack_range": 34.0, "aggro_radius": 64.0, "activity_radius": 72.0, "scale": 1.15, "tint": Color(0.58, 0.45, 0.34)},
-	"road_hen": {"name": "拾穗小冠", "role": "melee", "health": 18, "damage": 2, "speed": 60.0, "attack_range": 18.0, "aggro_radius": 42.0, "activity_radius": 64.0, "scale": 0.8, "tint": Color(0.9, 0.84, 0.68)},
-	"road_hare": {"name": "蹬腿跳兔", "role": "melee", "health": 26, "damage": 6, "speed": 112.0, "attack_range": 28.0, "aggro_radius": 72.0, "activity_radius": 88.0, "scale": 0.82, "tint": Color(0.62, 0.54, 0.44)},
-	"road_rubble": {"name": "碎石滚灵", "role": "melee", "health": 48, "damage": 9, "speed": 70.0, "attack_range": 30.0, "aggro_radius": 56.0, "activity_radius": 72.0, "scale": 1.0, "tint": Color(0.58, 0.6, 0.63)},
-	"road_snail": {"name": "碑苔蜗", "role": "melee", "health": 110, "damage": 8, "speed": 28.0, "attack_range": 30.0, "aggro_radius": 48.0, "activity_radius": 64.0, "scale": 1.05, "tint": Color(0.66, 0.6, 0.5)},
-	"road_goat": {"name": "岩脊山羊", "role": "melee", "health": 210, "damage": 16, "speed": 62.0, "attack_range": 42.0, "aggro_radius": 90.0, "activity_radius": 72.0, "scale": 1.3, "tint": Color(0.7, 0.68, 0.62)},
-	"road_shroom": {"name": "桦菇小伞", "role": "ranged", "health": 40, "damage": 7, "speed": 40.0, "attack_range": 170.0, "aggro_radius": 112.0, "activity_radius": 72.0, "scale": 0.95, "tint": Color(0.72, 0.42, 0.34)},
-	"road_chameleon": {"name": "苔背变色蜥", "role": "ranged", "health": 46, "damage": 9, "speed": 66.0, "attack_range": 120.0, "aggro_radius": 76.0, "activity_radius": 88.0, "scale": 1.0, "tint": Color(0.48, 0.58, 0.4)},
-	"road_stump": {"name": "桦桩树精", "role": "melee", "health": 260, "damage": 15, "speed": 46.0, "attack_range": 60.0, "aggro_radius": 120.0, "activity_radius": 72.0, "scale": 1.45, "tint": Color(0.86, 0.82, 0.7)},
-	"road_skull": {"name": "弃誓头骨", "role": "melee", "health": 38, "damage": 9, "speed": 96.0, "attack_range": 30.0, "aggro_radius": 68.0, "activity_radius": 88.0, "scale": 0.9, "tint": Color(0.86, 0.82, 0.73)},
-	"road_ghost": {"name": "破誓游魂", "role": "ranged", "health": 44, "damage": 8, "speed": 58.0, "attack_range": 160.0, "aggro_radius": 104.0, "activity_radius": 72.0, "scale": 1.0, "tint": Color(0.58, 0.51, 0.7)},
-	"road_cat": {"name": "圣像黑猫", "role": "melee", "health": 30, "damage": 4, "speed": 118.0, "attack_range": 22.0, "aggro_radius": 64.0, "activity_radius": 88.0, "scale": 0.8, "tint": Color(0.22, 0.2, 0.24)},
-	"road_bee": {"name": "烬花蜂", "role": "melee", "health": 20, "damage": 5, "speed": 110.0, "attack_range": 26.0, "aggro_radius": 72.0, "activity_radius": 88.0, "scale": 0.72, "tint": Color(0.76, 0.56, 0.2)},
-	"road_drakelet": {"name": "烬巢幼龙", "role": "ranged", "health": 52, "damage": 10, "speed": 52.0, "attack_range": 180.0, "aggro_radius": 112.0, "activity_radius": 72.0, "scale": 1.1, "tint": Color(0.38, 0.34, 0.3)},
-	"road_rhino": {"name": "烬皮犀", "role": "melee", "health": 240, "damage": 18, "speed": 70.0, "attack_range": 44.0, "aggro_radius": 96.0, "activity_radius": 72.0, "scale": 1.4, "tint": Color(0.3, 0.26, 0.24)},
+	"road_boar": {"name": "草鬃拱猪", "role": "melee", "health": 55, "damage": 1, "speed": 78.0, "attack_range": 34.0, "aggro_radius": 64.0, "activity_radius": 72.0, "scale": 1.15, "tint": Color(0.58, 0.45, 0.34)},
+	"road_hen": {"name": "拾穗小冠", "role": "melee", "health": 18, "damage": 1, "speed": 60.0, "attack_range": 18.0, "aggro_radius": 42.0, "activity_radius": 64.0, "scale": 0.8, "tint": Color(0.9, 0.84, 0.68)},
+	"road_hare": {"name": "蹬腿跳兔", "role": "melee", "health": 26, "damage": 1, "speed": 112.0, "attack_range": 28.0, "aggro_radius": 72.0, "activity_radius": 88.0, "scale": 0.82, "tint": Color(0.62, 0.54, 0.44)},
+	"road_rubble": {"name": "碎石滚灵", "role": "melee", "health": 48, "damage": 1, "speed": 70.0, "attack_range": 30.0, "aggro_radius": 56.0, "activity_radius": 72.0, "scale": 1.0, "tint": Color(0.58, 0.6, 0.63)},
+	"road_snail": {"name": "碑苔蜗", "role": "melee", "health": 110, "damage": 1, "speed": 28.0, "attack_range": 30.0, "aggro_radius": 48.0, "activity_radius": 64.0, "scale": 1.05, "tint": Color(0.66, 0.6, 0.5)},
+	"road_goat": {"name": "岩脊山羊", "role": "melee", "health": 210, "damage": 1, "speed": 62.0, "attack_range": 42.0, "aggro_radius": 90.0, "activity_radius": 72.0, "scale": 1.3, "tint": Color(0.7, 0.68, 0.62)},
+	"road_shroom": {"name": "桦菇小伞", "role": "ranged", "health": 40, "damage": 1, "speed": 40.0, "attack_range": 170.0, "aggro_radius": 112.0, "activity_radius": 72.0, "scale": 0.95, "tint": Color(0.72, 0.42, 0.34)},
+	"road_chameleon": {"name": "苔背变色蜥", "role": "ranged", "health": 46, "damage": 1, "speed": 66.0, "attack_range": 120.0, "aggro_radius": 76.0, "activity_radius": 88.0, "scale": 1.0, "tint": Color(0.48, 0.58, 0.4)},
+	"road_stump": {"name": "桦桩树精", "role": "melee", "health": 260, "damage": 1, "speed": 46.0, "attack_range": 60.0, "aggro_radius": 120.0, "activity_radius": 72.0, "scale": 1.45, "tint": Color(0.86, 0.82, 0.7)},
+	"road_skull": {"name": "弃誓头骨", "role": "melee", "health": 38, "damage": 1, "speed": 96.0, "attack_range": 30.0, "aggro_radius": 68.0, "activity_radius": 88.0, "scale": 0.9, "tint": Color(0.86, 0.82, 0.73)},
+	"road_ghost": {"name": "破誓游魂", "role": "ranged", "health": 44, "damage": 1, "speed": 58.0, "attack_range": 160.0, "aggro_radius": 104.0, "activity_radius": 72.0, "scale": 1.0, "tint": Color(0.58, 0.51, 0.7)},
+	"road_cat": {"name": "圣像黑猫", "role": "melee", "health": 30, "damage": 1, "speed": 118.0, "attack_range": 22.0, "aggro_radius": 64.0, "activity_radius": 88.0, "scale": 0.8, "tint": Color(0.22, 0.2, 0.24)},
+	"road_bee": {"name": "烬花蜂", "role": "melee", "health": 20, "damage": 1, "speed": 110.0, "attack_range": 26.0, "aggro_radius": 72.0, "activity_radius": 88.0, "scale": 0.72, "tint": Color(0.76, 0.56, 0.2)},
+	"road_drakelet": {"name": "烬巢幼龙", "role": "ranged", "health": 52, "damage": 1, "speed": 52.0, "attack_range": 180.0, "aggro_radius": 112.0, "activity_radius": 72.0, "scale": 1.1, "tint": Color(0.38, 0.34, 0.3)},
+	"road_rhino": {"name": "烬皮犀", "role": "melee", "health": 240, "damage": 1, "speed": 70.0, "attack_range": 44.0, "aggro_radius": 96.0, "activity_radius": 72.0, "scale": 1.4, "tint": Color(0.3, 0.26, 0.24)},
 }
 
 
@@ -249,7 +249,7 @@ func elite_profile(target_id: String) -> Dictionary:
 		return profile
 	profile["name"] = str(profile.get("name", target_id)) + " · 精英"
 	profile["health"] = int(round(float(profile.get("health", 1)) * 1.8))
-	profile["damage"] = int(round(float(profile.get("damage", 1)) * 1.35))
+	profile["damage"] = 1
 	profile["speed"] = float(profile.get("speed", 60.0)) * 1.08
 	profile["scale"] = float(profile.get("scale", 1.0)) * 1.35
 	profile["elite"] = true

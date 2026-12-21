@@ -56,7 +56,7 @@ const CARDS := {
 	"roland_survival": {
 		"boss": "roland", "type": "生存", "profession": "",
 		"name": "铁壁",
-		"desc": "生命低于 30% 时获得 8 点护盾，每 60 秒一次。",
+		"desc": "生命低于 30% 时获得 2 点护盾，每 60 秒一次。",
 	},
 	"roland_risk": {
 		"boss": "roland", "type": "冒险", "profession": "",

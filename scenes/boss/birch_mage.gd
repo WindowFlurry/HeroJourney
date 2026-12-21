@@ -14,15 +14,15 @@ const GLOW_TEX: Texture2D = preload("res://graphics/fx/glow_white.png")
 const ARENA := Rect2(300.0, 1340.0, 350.0, 110.0)
 const HOME_POS := Vector2(520.0, 1400.0)
 const STAFF_OFFSET := Vector2(-8.0, -116.0)
-const COOLDOWNS := {"volley": 3.0, "beam": 5.2, "bell": 6.0, "curse": 5.6, "blink": 4.2}
+const COOLDOWNS := {"volley": 2.4, "beam": 4.2, "bell": 4.6, "curse": 4.2, "blink": 4.2}
 const WINDUP := {"volley": 0.62, "beam": 0.9, "bell": 0.75, "curse": 0.85}
 
 @export var max_health := 520
 @export var move_speed := 34.0
-@export var volley_damage := 16
-@export var beam_damage := 20
-@export var bell_damage := 18
-@export var curse_damage := 14
+@export var volley_damage := 1
+@export var beam_damage := 2
+@export var bell_damage := 1
+@export var curse_damage := 2
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var body_shape: CollisionShape2D = $CollisionShape2D
@@ -334,7 +334,7 @@ func _do_beam() -> void:
 		if closest.distance_to(_player_center()) <= 24.0:
 			hits += 1
 	if hits > 0:
-		player.call("take_damage", beam_damage * (1 if phase < 2 else 2), true)
+		player.call("take_damage", beam_damage, true)
 		player.call("apply_knockback", dir, 220.0, 0.2)
 		if player.has_method("_shake_screen"):
 			player.call("_shake_screen", 3.2, 0.16)

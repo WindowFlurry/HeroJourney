@@ -39,7 +39,7 @@ const NAV_MAX := Vector2(2400, 1400)
 
 const ENTRANCE := Vector2(888, 1270)
 const RETURN_POS := Vector2(630, 1240)
-const RETURN_ZONE := Rect2(598.0, 1196.0, 64.0, 46.0)
+const RETURN_ZONE := Rect2(582.0, 1184.0, 96.0, 72.0)
 const CHAPEL_TARGET := Vector2(888, 368)
 const BOSS_TARGET := Vector2(888, 230)
 const STELE_POS := Vector2(888, 110)

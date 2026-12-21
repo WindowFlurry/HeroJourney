@@ -1,7 +1,7 @@
 extends Node2D
 
 var radius := 34.0
-var damage := 14
+var damage := 1
 var warn_time := 1.0
 var active_time := 4.0
 var state := "warn"
@@ -38,7 +38,7 @@ func _process(delta: float) -> void:
 	elif state == "active":
 		tick_timer -= delta
 		if tick_timer <= 0.0:
-			tick_timer = 0.55
+			tick_timer = 0.9
 			if player != null and is_instance_valid(player) and not bool(player.get("dead")):
 				if player.global_position.distance_to(global_position) <= radius:
 					player.call("take_damage", damage)

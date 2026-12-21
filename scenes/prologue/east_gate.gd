@@ -7,8 +7,8 @@ const TOWN_SCENE := "res://scenes/maps/route_110_overworld.tscn"
 var gate_position := Vector2(735, 180)
 var return_position := Vector2(55, 180)
 # 与 east_gate_visuals 里返回门贴图的实际可见范围、城门的通行通道对齐。
-const RETURN_GATE_ZONE := Rect2(23.0, 129.0, 67.0, 57.0)
-const EAST_PASSAGE_ZONE := Rect2(748.0, 80.0, 40.0, 210.0)
+const RETURN_GATE_ZONE := Rect2(4.0, 104.0, 96.0, 100.0)
+const EAST_PASSAGE_ZONE := Rect2(650.0, 44.0, 132.0, 256.0)
 var generation := 0
 var current_wave := ""
 var wave_remaining := 0

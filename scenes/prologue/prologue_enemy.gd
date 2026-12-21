@@ -17,16 +17,16 @@ const ENEMY_DROPS: Script = preload("res://scenes/level/enemy_drops.gd")
 @onready var hp_fill: ColorRect = $BossBar/BossFill
 
 const NORMAL_STATS := {
-	"melee": {"health": 22, "damage": 8, "speed": 48.0, "range": 18.0, "tint": Color(1.0, 0.58, 0.28)},
-	"ranged": {"health": 16, "damage": 7, "speed": 38.0, "range": 132.0, "tint": Color(1.0, 0.38, 0.2)},
-	"elite": {"health": 46, "damage": 11, "speed": 44.0, "range": 23.0, "tint": Color(0.95, 0.24, 0.16)},
+	"melee": {"health": 22, "damage": 1, "speed": 48.0, "range": 18.0, "tint": Color(1.0, 0.58, 0.28)},
+	"ranged": {"health": 16, "damage": 1, "speed": 38.0, "range": 132.0, "tint": Color(1.0, 0.38, 0.2)},
+	"elite": {"health": 46, "damage": 1, "speed": 44.0, "range": 23.0, "tint": Color(0.95, 0.24, 0.16)},
 }
 
 @export var enemy_kind := "melee"
 @export var is_boss := false
 @export var max_health := 22
 @export var move_speed := 48.0
-@export var attack_damage := 8
+@export var attack_damage := 1
 @export var attack_range := 18.0
 
 var health := 22
@@ -80,7 +80,7 @@ func _configure_stats() -> void:
 	if is_boss:
 		max_health = 160
 		move_speed = 31.0
-		attack_damage = 16
+		attack_damage = 1
 		attack_range = 72.0
 		base_tint = Color(1.0, 0.8, 0.72)
 		sprite.modulate = base_tint
@@ -146,7 +146,7 @@ func _process_normal(delta: float) -> void:
 
 func _start_normal_windup() -> void:
 	windup_timer = 0.56 if enemy_kind == "elite" else 0.34
-	attack_cooldown = 1.35 if enemy_kind == "elite" else (1.25 if enemy_kind == "ranged" else 0.9)
+	attack_cooldown = 0.85 if enemy_kind == "elite" else (1.4 if enemy_kind == "ranged" else 1.2)
 	sprite.modulate = Color(1.0, 0.3, 0.16)
 
 
@@ -250,7 +250,7 @@ func _boss_charge() -> void:
 	if player != null:
 		var closest := Geometry2D.get_closest_point_to_segment(player.global_position, start, end)
 		if closest.distance_to(player.global_position) <= 22.0:
-			player.call("take_damage", 18)
+			player.call("take_damage", 2)
 	Sfx.play("enemy_strike", 0.72, -2.0)
 	_set_boss_frame(0)
 
@@ -284,7 +284,7 @@ func _boss_fireball() -> void:
 	if projectile != null:
 		get_parent().add_child(projectile)
 		projectile.global_position = origin
-		projectile.call("setup_enemy_target", (target - origin).normalized(), 112.0, 15, target)
+		projectile.call("setup_enemy_target", (target - origin).normalized(), 112.0, 1, target)
 	_set_boss_frame(0)
 
 
@@ -308,7 +308,7 @@ func _boss_wing() -> void:
 	if dead or player == null:
 		return
 	if player.global_position.distance_to(global_position) <= 82.0:
-		player.call("take_damage", 7)
+		player.call("take_damage", 2)
 	Sfx.play("enemy_strike", 0.62, 0.0)
 	_set_boss_frame(0)
 

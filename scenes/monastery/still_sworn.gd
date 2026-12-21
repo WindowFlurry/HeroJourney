@@ -9,13 +9,13 @@ const CLAW_IMPACT: Texture2D = preload("res://graphics/boss/claw_impact.png")
 
 @export var max_health := 620
 @export var move_speed := 42.0
-@export var slash_damage := 18
-@export var charge_damage := 20
-@export var counter_damage := 13
+@export var slash_damage := 2
+@export var charge_damage := 2
+@export var counter_damage := 1
 @export var slash_radius := 58.0
-@export var slam_cooldown := 4.4
-@export var charge_cooldown := 5.8
-@export var shield_cooldown_time := 7.5
+@export var slam_cooldown := 3.6
+@export var charge_cooldown := 4.8
+@export var shield_cooldown_time := 6.5
 
 var health := 620
 var active := false

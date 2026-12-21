@@ -31,7 +31,7 @@ func _test_map_titles_and_labels() -> void:
 	# 灰杉村
 	_prepare()
 	await _load("res://scenes/level/game.tscn", "灰杉村")
-	_check_labels("grayfir", ["灰杉村"], ["主角住宅", "加雷斯宅", "铁匠铺", "村庄商店", "101 神谕山径", "110 灰鹿古道", "新手补给"])
+	_check_labels("grayfir", ["灰杉村", "主角住宅", "加雷斯宅", "铁匠铺", "村庄商店"], ["101 神谕山径", "110 灰鹿古道", "新手补给", "加雷斯爵士", "训练木桩"])
 
 	# 灰杉村东门
 	_prepare()
@@ -51,7 +51,8 @@ func _test_map_titles_and_labels() -> void:
 	# 灰鹿古道
 	_prepare()
 	await _load("res://scenes/maps/route_110_overworld.tscn", "110 · 灰鹿古道")
-	_check_labels("route_110", ["110 · 灰鹿古道"], ["← 灰杉村", "白鹿镇 2里", "白鹿镇 →"])
+	_check_labels("route_110", ["110 · 灰鹿古道", "白鹿镇 2里"], ["← 灰杉村", "白鹿镇 →"])
+	_check_center_sign("route_110", ["← 灰杉村", "白鹿镇 →"])
 
 	# 白鹿镇
 	_prepare()
@@ -62,6 +63,7 @@ func _test_map_titles_and_labels() -> void:
 	_prepare()
 	await _load("res://scenes/maps/route_120_overworld.tscn", "120 · 白桦径")
 	_check_labels("route_120", ["120 · 白桦径"], ["↑ 白鹿镇", "↓ 白桦林地", "120"])
+	_check_center_sign("route_120", ["↑ 白鹿镇", "↓ 白桦林地"])
 
 	# 白桦林地
 	_prepare()
@@ -72,6 +74,7 @@ func _test_map_titles_and_labels() -> void:
 	_prepare()
 	await _load("res://scenes/maps/route_130_overworld.tscn", "130 · 失誓朝圣路")
 	_check_labels("route_130", ["130 · 失誓朝圣路"], ["↓ 白鹿镇", "↑ 失誓修道院"])
+	_check_center_sign("route_130", ["↓ 白鹿镇", "↑ 失誓修道院"])
 
 	# 失誓修道院
 	_prepare()
@@ -82,6 +85,7 @@ func _test_map_titles_and_labels() -> void:
 	_prepare()
 	await _load("res://scenes/maps/route_140_overworld.tscn", "140 · 赤烬驿道")
 	_check_labels("route_140", ["140 · 赤烬驿道"], ["← 白鹿镇", "赤烬海岸 →"])
+	_check_center_sign("route_140", ["← 白鹿镇", "赤烬海岸 →"])
 
 	# 赤烬海岸
 	_prepare()
@@ -212,6 +216,32 @@ func _check_labels(scene_key: String, removed: Array, kept: Array) -> void:
 		_check(not texts.has(str(text)), "%s label '%s' should be removed" % [scene_key, str(text)])
 	for text in kept:
 		_check(texts.has(str(text)), "%s label '%s' should be kept" % [scene_key, str(text)])
+
+
+func _check_center_sign(scene_key: String, texts: Array) -> void:
+	if current_scene == null:
+		return
+	var center_band := Rect2(300.0, 140.0, 360.0, 260.0)
+	var found := {}
+	_collect_label_positions(current_scene, found)
+	for text in texts:
+		var positions: Array = found.get(str(text), [])
+		_check(positions.size() == 1, "%s center sign text '%s' should appear once (got %d)" % [scene_key, str(text), positions.size()])
+		for pos in positions:
+			_check(center_band.has_point(pos), "%s center sign text '%s' should sit in mid-road (got %s)" % [scene_key, str(text), str(pos)])
+
+
+func _collect_label_positions(node: Node, found: Dictionary) -> void:
+	if node is CanvasLayer:
+		return
+	if node is Label:
+		var label := node as Label
+		if label.text.strip_edges() != "":
+			if not found.has(label.text):
+				found[label.text] = []
+			found[label.text].append(label.get_global_rect().get_center())
+	for child in node.get_children():
+		_collect_label_positions(child, found)
 
 
 func _collect_label_texts(node: Node, out: Array[String]) -> void:
