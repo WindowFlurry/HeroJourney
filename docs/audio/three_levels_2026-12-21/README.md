@@ -15,7 +15,7 @@
 - 修道院：室内 `ambient_abbey_hall` ↔ 室外 `ambient_abbey_wind`（820 → 1040）
 - 海岸：高台 `ambient_coast_highland` ↔ 海滩 `ambient_waves`（1180 → 1400）
 
-试听：用浏览器打开同目录 `audition.html`，或直接播放上面的 WAV。
+试听：直接用播放器播放上面的 WAV。
 
 ## 说明
 

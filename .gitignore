@@ -7,3 +7,12 @@ $null
 # Local backups and editor update cache
 .docs_backup_*/
 addons/.godot_ai_update/
+
+# Local-only reference/audition material (kept on disk, not in repo)
+audio/candidates/
+docs/ppt_build/
+docs/visual/captures/
+
+# Python caches
+__pycache__/
+*.pyc
