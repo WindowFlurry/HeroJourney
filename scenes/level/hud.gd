@@ -869,15 +869,17 @@ func show_map_title(title: String, duration: float = 2.4) -> void:
 	var token := _map_title_token
 	_queued_banner = {}
 	_start_banner(title, "", duration)
-	get_tree().create_timer(duration + 0.65).timeout.connect(func() -> void:
-		if token != _map_title_token:
-			return
-		_map_title_active = false
-		if not _queued_banner.is_empty():
-			var queued: Dictionary = _queued_banner
-			_queued_banner = {}
-			_start_banner(str(queued.get("title", "")), str(queued.get("subtitle", "")), float(queued.get("duration", 2.4)))
-	)
+	get_tree().create_timer(duration + 0.65).timeout.connect(_on_map_title_timeout.bind(token))
+
+
+func _on_map_title_timeout(token: int) -> void:
+	if not is_inside_tree() or token != _map_title_token:
+		return
+	_map_title_active = false
+	if not _queued_banner.is_empty():
+		var queued: Dictionary = _queued_banner
+		_queued_banner = {}
+		_start_banner(str(queued.get("title", "")), str(queued.get("subtitle", "")), float(queued.get("duration", 2.4)))
 
 
 func show_banner(title: String, subtitle: String = "", duration: float = 2.4) -> void:

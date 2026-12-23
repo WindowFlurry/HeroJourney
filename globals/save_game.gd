@@ -3,7 +3,7 @@ extends Node
 # 单存档：只保留上一次游戏的进度。新游戏会覆盖旧存档。
 
 const PATH := "user://savegame.json"
-const CURRENT_VERSION := 5
+const CURRENT_VERSION := 6
 
 var pending_player_data: Dictionary = {}
 var pending_scene_path := ""
@@ -62,6 +62,7 @@ func save_game(location: String) -> void:
 		"hotbar_counts": Global.hotbar_counts.duplicate(),
 		"equipment": Global.equipment.duplicate(true),
 		"skills": Global.export_skill_state(),
+		"weapon_forge": WeaponForge.export_state(),
 		"bounties": BountySystem.export_state(),
 		"explored_regions": Global.explored_regions.duplicate(true),
 		"minimap_mode": Global.minimap_mode,
@@ -160,6 +161,7 @@ func load_into_global() -> bool:
 	Global.apply_save_data(data)
 	var saved_quests: Dictionary = data.get("quests", {})
 	QuestSystem.import_state(saved_quests)
+	WeaponForge.import_state(data.get("weapon_forge", {}), data.get("player", {}))
 	BountySystem.import_state(data.get("bounties", {}))
 	Global.prologue_travel = false
 	Global.prologue_scene_spawn = ""

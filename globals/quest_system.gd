@@ -226,6 +226,9 @@ func sync_from_flags() -> void:
 		state_changed.emit()
 		_request_autosave()
 	_update_rank_cache()
+	var forge := get_node_or_null("/root/WeaponForge")
+	if forge != null:
+		forge.call("sync_rank_from_guardians")
 
 
 func _update_guardians() -> bool:
@@ -714,7 +717,7 @@ func is_route_unlocked(route_id: String) -> bool:
 func guardian_completed_count() -> int:
 	var count := 0
 	for data in GUARDIANS.values():
-		if _quest_done(str(data["quest"])):
+		if bool(Global.get(str(data["boss_flag"]))) and bool(Global.get(str(data["oath_flag"]))):
 			count += 1
 	return count
 
@@ -1567,7 +1570,12 @@ func _show_chapter_stamp(chapter_id: String) -> void:
 	tween.tween_property(_stamp_label, "modulate:a", 1.0, 0.3)
 	tween.tween_interval(1.6)
 	tween.tween_property(_stamp_label, "modulate:a", 0.0, 0.6)
-	tween.tween_callback(func() -> void: _stamp_label.visible = false)
+	tween.tween_callback(_hide_stamp_label)
+
+
+func _hide_stamp_label() -> void:
+	if _stamp_label != null:
+		_stamp_label.visible = false
 
 
 func _panel_style(bg: Color, border: Color, radius: int = 3) -> StyleBoxFlat:

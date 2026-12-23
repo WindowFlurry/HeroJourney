@@ -51,12 +51,12 @@ func _add_lights() -> void:
 	_glow(Vector2(330, 176), Vector2(1.0, 0.85), Color(1.0, 0.68, 0.30, 0.16))
 
 
-func _light(pos: Vector2, color: Color, energy: float, scale: float) -> void:
+func _light(pos: Vector2, color: Color, energy: float, light_scale: float) -> void:
 	var light := PointLight2D.new()
 	light.texture = LIGHT_TEX
 	light.color = color
 	light.energy = energy
-	light.texture_scale = scale
+	light.texture_scale = light_scale
 	light.shadow_enabled = false
 	light.position = pos
 	add_child(light)

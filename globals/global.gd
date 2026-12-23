@@ -876,6 +876,9 @@ func reset_state() -> void:
 	last_safe_marker = ""
 	if BountySystem != null:
 		BountySystem.reset_state(false)
+	var forge := get_node_or_null("/root/WeaponForge")
+	if forge != null:
+		forge.call("reset_state")
 	inventory_changed.emit()
 
 func find_reachable_position(pos: Vector2, max_radius: float = 32.0) -> Vector2:

@@ -11,18 +11,19 @@ const BOSS_STABILITY_MAX := 100.0
 const BOSS_STABILITY_REGEN := 8.0
 const BOSS_BREAK_DURATION := 2.0
 const BOSS_BREAK_VULNERABILITY := 0.15
+const PROJECTILE_SCENE: PackedScene = preload("res://scenes/prologue/prologue_projectile.tscn")
 
 const PROFESSION_STATS := {
 	"warrior": {
-		"mana": 60.0, "armor": 6.0, "mana_regen": 3.0, "cast_pause": 0.8,
+		"mana": 60.0, "armor": 6.0, "cast_pause": 0.8,
 		"armor_regen": 12.0, "armor_delay": 3.0,
 	},
 	"ranger": {
-		"mana": 90.0, "armor": 4.0, "mana_regen": 4.0, "cast_pause": 0.6,
+		"mana": 90.0, "armor": 4.0, "cast_pause": 0.6,
 		"armor_regen": 10.0, "armor_delay": 3.3,
 	},
 	"mage": {
-		"mana": 130.0, "armor": 2.0, "mana_regen": 5.0, "cast_pause": 0.5,
+		"mana": 130.0, "armor": 2.0, "cast_pause": 0.5,
 		"armor_regen": 8.0, "armor_delay": 3.6,
 	},
 }
@@ -40,7 +41,6 @@ var player: CharacterBody2D
 var profession_id := ""
 var max_mana := 60.0
 var mana := 60.0
-var mana_regen := 3.0
 var cast_pause := 0.8
 var base_armor_max := 60.0
 var base_armor := 60.0
@@ -67,6 +67,8 @@ var has_arcane := false
 var counter_stance_time := 0.0
 var sword_focus_time := 0.0
 var roll_haste_time := 0.0
+var bow_gale_first_hit := false
+var shield_shock_empowered := false
 
 var statuses: Dictionary = {}
 var boss_stability: Dictionary = {}
@@ -106,7 +108,6 @@ func initialize(profession_value: String) -> void:
 	var stats: Dictionary = PROFESSION_STATS[profession_id]
 	max_mana = float(stats["mana"])
 	mana = max_mana
-	mana_regen = float(stats["mana_regen"])
 	cast_pause = float(stats["cast_pause"])
 	base_armor_max = float(stats["armor"])
 	base_armor = base_armor_max
@@ -175,7 +176,10 @@ func _tick_timers(delta: float) -> void:
 	weapon_cooldown = maxf(0.0, weapon_cooldown - delta)
 	cast_pause_remaining = maxf(0.0, cast_pause_remaining - delta)
 	counter_stance_time = maxf(0.0, counter_stance_time - delta)
-	sword_focus_time = maxf(0.0, sword_focus_time - delta)
+	if sword_focus_time > 0.0:
+		sword_focus_time = maxf(0.0, sword_focus_time - delta)
+		if sword_focus_time <= 0.0:
+			_on_sword_focus_expired()
 	roll_haste_time = maxf(0.0, roll_haste_time - delta)
 	resource_surge_time = maxf(0.0, resource_surge_time - delta)
 	if temporary_armor_time > 0.0:
@@ -187,14 +191,6 @@ func _tick_timers(delta: float) -> void:
 func _tick_vitals(delta: float) -> void:
 	if bool(player.get("dead")):
 		return
-	var regen_mult := 1.0
-	if has_arcane:
-		regen_mult += clampf(resource_value / 100.0 * 0.8, 0.0, 0.8)
-		if resource_surge_time > 0.0:
-			regen_mult *= 2.0
-	var mana_gain := mana_regen * regen_mult * delta
-	if mana < max_mana:
-		mana = minf(max_mana, mana + mana_gain)
 	armor_regen_wait = maxf(0.0, armor_regen_wait - delta)
 	if armor_regen_wait <= 0.0 and base_armor < base_armor_max:
 		# 护甲按整点恢复，避免出现半点护甲导致一次攻击同时扣护甲和血量。
@@ -225,7 +221,7 @@ func _tick_passives(delta: float) -> void:
 	if has_arcane and resource_value >= 100.0 and resource_surge_time <= 0.0:
 		resource_surge_time = 3.0
 		resource_value = 0.0
-		_show_resource_notice("奥能充盈：法力回复翻倍")
+		_show_resource_notice("奥能充盈：技能耗蓝降低 35%")
 
 
 func _tick_statuses(delta: float) -> void:
@@ -316,7 +312,7 @@ func _tick_pending_casts(delta: float) -> void:
 		pending_casts.remove_at(i)
 		match str(entry.get("skill_id", "")):
 			"mage_charged_orb":
-				var extra_cost := 6
+				var extra_cost := _effective_mana_cost(6)
 				if mana >= extra_cost:
 					mana -= extra_cost
 					entry["area"] = 1.45
@@ -441,7 +437,7 @@ func cast_slot(slot_index: int) -> bool:
 		return false
 	if cooldowns[slot_index] > 0.0:
 		return false
-	var cost := int(data.get("mana_cost", 0))
+	var cost := _effective_mana_cost(int(data.get("mana_cost", 0)))
 	if mana + 0.001 < float(cost):
 		_notice("法力不足")
 		return false
@@ -474,7 +470,7 @@ func use_weapon_skill() -> bool:
 		return false
 	if cast_pause_remaining > 0.0:
 		return false
-	var cost := int(data.get("mana_cost", 0))
+	var cost := _effective_mana_cost(int(data.get("mana_cost", 0)))
 	if mana + 0.001 < float(cost):
 		_notice("法力不足")
 		return false
@@ -484,10 +480,11 @@ func use_weapon_skill() -> bool:
 	combat_time = 6.0
 	match skill_id:
 		"weapon_sword_focus":
-			sword_focus_time = 5.0
+			sword_focus_time = 7.0 if _equipped_weapon_tier("oathforged_sword") >= 2 else 5.0
 			add_temporary_armor(1.0, 6.0)
 			_burst(player.global_position, Color(1.0, 0.82, 0.34), 44.0)
 		"weapon_bow_gale":
+			bow_gale_first_hit = true
 			_fire_projectile(_aim(), maxi(1, int(round(_weapon_damage() * 1.6))), 330.0, Color(0.75, 1.0, 0.55), 3.5, false, "arrow", true, false, 1.0, skill_id)
 	_notice(str(data.get("name", skill_id)))
 	return true
@@ -495,6 +492,15 @@ func use_weapon_skill() -> bool:
 
 func _modified_cooldown(_skill_id: String, base: float) -> float:
 	return maxf(0.1, base)
+
+
+func _effective_mana_cost(base_cost: int) -> int:
+	if base_cost <= 0 or not has_arcane:
+		return base_cost
+	var reduction := clampf(resource_value / 100.0 * 0.20, 0.0, 0.20)
+	if resource_surge_time > 0.0:
+		reduction = 0.35
+	return maxi(1, int(round(float(base_cost) * (1.0 - reduction))))
 
 
 func _execute_active(skill_id: String) -> bool:
@@ -571,21 +577,27 @@ func _cast_horizontal_slash() -> void:
 
 
 func _cast_shield_shock() -> void:
+	var empowered := shield_shock_empowered
+	shield_shock_empowered = false
 	var expanded := false
 	if get_total_armor() >= 1.0:
 		expanded = _consume_armor(1.0)
 	var radius := 90.0 if expanded else 62.0
 	var center: Vector2 = player.global_position + _aim() * 24.0
+	var stability_damage := 30.0 if empowered else 18.0
 	for target in _enemies_in_radius(center, radius):
 		_deal_damage(target, maxi(1, int(round(_weapon_damage() * 1.5))), "warrior_shield_shock", ["范围", "控制"])
-		_apply_control(target, "stun", 0.9, 18.0)
+		_apply_control(target, "stun", 0.9, stability_damage)
 	_burst(center, Color(0.72, 0.82, 1.0), radius)
+	if empowered:
+		_notice("强化盾震")
 
 
 func _cast_meteor(position: Vector2) -> void:
 	_area_damage(position, 112.0, maxi(1, int(round(_weapon_damage() * 3.2))), "mage_meteor", ["火焰", "禁咒"])
+	var burn_duration := 6.0 if _equipped_weapon_tier("ember_arch_staff") >= 2 else 4.0
 	for target in _enemies_in_radius(position, 112.0):
-		_apply_burn(target, 4.0, ["火焰", "禁咒"], 2)
+		_apply_burn(target, burn_duration, ["火焰", "禁咒"], 2)
 		if _is_boss(target):
 			_damage_boss_stability(target, 25.0, "mage_meteor")
 	_burst(position, Color(1.0, 0.28, 0.05), 122.0)
@@ -716,6 +728,13 @@ func _area_damage(center: Vector2, radius: float, damage: int, source: String, t
 		_deal_damage(target, damage, source, tags)
 
 
+func _area_damage_except(center: Vector2, radius: float, damage: int, source: String, tags: Array, excluded: Array) -> void:
+	for target in _enemies_in_radius(center, radius):
+		if target in excluded:
+			continue
+		_deal_damage(target, damage, source, tags)
+
+
 func _deal_damage(target: Node2D, base_damage: int, source_id: String, tags: Array) -> int:
 	if target == null or not is_instance_valid(target) or _target_flag(target, "dead", false):
 		return 0
@@ -766,11 +785,12 @@ func on_projectile_hit(source_id: String, target: Node2D, damage: int) -> void:
 	if target == null or not is_instance_valid(target):
 		return
 	_after_hit(target, damage, source_id, [])
+	if source_id == "weapon_bow_gale":
+		_on_bow_gale_hit(target)
+		return
 	match source_id:
 		"ranger_triple_shot", "ranger_cloud_piercer":
 			_gain_focus(5.0)
-		"weapon_bow_gale":
-			mana = minf(max_mana, mana + 5.0)
 		"mage_charged_orb":
 			_apply_element(target, "arcane", 2.0)
 	if source_id.begins_with("mage_"):
@@ -779,7 +799,7 @@ func on_projectile_hit(source_id: String, target: Node2D, damage: int) -> void:
 
 func on_projectile_wall(source_id: String) -> void:
 	if source_id == "weapon_bow_gale":
-		mana = minf(max_mana, mana + 5.0)
+		restore_mana(5.0)
 
 
 func _after_hit(target: Node2D, damage: int, source_id: String, tags: Array) -> void:
@@ -799,17 +819,34 @@ func _after_hit(target: Node2D, damage: int, source_id: String, tags: Array) -> 
 		_gain_focus(3.0)
 	if source_id.begins_with("mage_"):
 		_gain_arcane(12.0)
-		var data := SkillCatalog.get_skill(source_id)
-		var skill_tags: Array = data.get("tags", [])
-		if "火焰" in skill_tags or "火焰" in tags:
+		if _is_fire_hit(source_id, tags):
+			var was_burning := _is_burning(target)
+			var staff_tier := _equipped_weapon_tier("ember_arch_staff")
 			_apply_burn(target, 3.0, tags)
-			if profession_id == "mage" and source_id != "weapon_staff_ember":
-				_area_damage(target.global_position, 38.0, maxi(1, int(round(damage * 0.2))), "weapon_staff_ember", ["火焰"])
-				_apply_burn(target, 2.5, ["火焰"], 1)
+			if staff_tier >= 1:
+				var explosion_radius := 56.0 if staff_tier >= 2 else 38.0
+				_area_damage(target.global_position, explosion_radius, maxi(1, int(round(damage * 0.2))), "weapon_staff_ember", ["火焰"])
+				_burst(target.global_position, Color(1.0, 0.42, 0.1), explosion_radius)
+			if staff_tier >= 3 and was_burning:
+				_area_damage_except(target.global_position, 68.0, maxi(1, int(round(damage * 0.35))), "weapon_staff_ember_chain", ["火焰"], [target])
+				_burst(target.global_position, Color(1.0, 0.28, 0.05), 68.0)
 
 
 func _ranger_projectile_hit(_target: Node2D) -> void:
 	_gain_focus(7.0)
+
+
+func _is_fire_hit(source_id: String, tags: Array) -> bool:
+	var data := SkillCatalog.get_skill(source_id)
+	var skill_tags: Array = data.get("tags", [])
+	return "火焰" in skill_tags or "火焰" in tags
+
+
+func _is_burning(target: Node2D) -> bool:
+	if target == null or not statuses.has(target.get_instance_id()):
+		return false
+	var entry: Dictionary = statuses[target.get_instance_id()]
+	return int(entry.get("burn_stacks", 0)) > 0 and float(entry.get("burn_until", 0.0)) > Time.get_ticks_msec() / 1000.0
 
 
 func _apply_burn(target: Node2D, duration: float, _tags: Array, amount: int = 1) -> void:
@@ -822,12 +859,8 @@ func _apply_burn(target: Node2D, duration: float, _tags: Array, amount: int = 1)
 		_safe_damage(target, maxi(2, int(round(_weapon_damage() * 0.65))), "melt", ["火焰"])
 	var max_stacks := 1
 	var old_stacks := int(entry.get("burn_stacks", 0))
-	if old_stacks >= max_stacks and _passive_equipped("weapon_staff_ember"):
-		_area_damage(target.global_position, 34.0, maxi(1, int(round(_weapon_damage() * 0.55))), "ember_detonation", ["火焰"])
-		entry["burn_stacks"] = 0
-		old_stacks = 0
 	entry["burn_stacks"] = mini(max_stacks, old_stacks + amount)
-	entry["burn_until"] = now + duration
+	entry["burn_until"] = maxf(float(entry.get("burn_until", 0.0)), now + duration)
 	entry["next_burn_tick"] = now + 0.25
 	statuses[target.get_instance_id()] = entry
 
@@ -1046,6 +1079,115 @@ func _burst(position: Vector2, color: Color, radius: float) -> void:
 		player.call("_spawn_oath_burst", position, radius, color)
 
 
+func _equipped_weapon_item_id() -> String:
+	if player != null and player.has_method("get_equipped_weapon_item"):
+		return str(player.call("get_equipped_weapon_item"))
+	return ""
+
+
+func _equipped_weapon_tier(item_id: String) -> int:
+	if _equipped_weapon_item_id() != item_id:
+		return 0
+	return maxi(1, WeaponForge.get_tier(item_id))
+
+
+func _on_sword_focus_expired() -> void:
+	if _equipped_weapon_tier("oathforged_sword") >= 3:
+		_release_sword_wave(1.1, true)
+
+
+func _release_sword_wave(damage_multiplier: float, empower_shield_shock: bool) -> int:
+	var hits := 0
+	for target in _enemies_in_cone(120.0, deg_to_rad(68.0)):
+		var dealt := _deal_damage(
+			target,
+			maxi(1, int(round(_weapon_damage() * damage_multiplier))),
+			"warrior_sword_wave",
+			["剑", "剑气"]
+		)
+		if dealt > 0:
+			hits += 1
+	_burst(player.global_position + _aim() * 42.0, Color(1.0, 0.82, 0.38), 76.0)
+	if empower_shield_shock and hits >= 2:
+		shield_shock_empowered = true
+		_notice("剑气共鸣：下一次盾震强化")
+	return hits
+
+
+func _on_bow_gale_hit(target: Node2D) -> void:
+	restore_mana(5.0)
+	if not bow_gale_first_hit:
+		return
+	bow_gale_first_hit = false
+	var tier := _equipped_weapon_tier("windstring_bow")
+	if tier >= 2:
+		_apply_defense_break(target, 0.20, 3.0)
+		_reduce_skill_cooldown("ranger_evasive_roll", 1.5)
+	if tier >= 3:
+		_spawn_bow_gale_split(target)
+
+
+func _reduce_skill_cooldown(skill_id: String, amount: float) -> bool:
+	var slots := _slots()
+	for i in mini(slots.size(), SLOT_COUNT):
+		if str(slots[i]) == skill_id:
+			cooldowns[i] = maxf(0.0, cooldowns[i] - amount)
+			return true
+	return false
+
+
+func _spawn_bow_gale_split(target: Node2D) -> void:
+	var other := _nearest_to_point(target.global_position, 240.0, [target])
+	if other == null:
+		return
+	var origin := _target_center(target)
+	var direction := _target_center(other) - origin
+	if direction.length_squared() < 0.01:
+		return
+	_fire_projectile_from(
+		origin,
+		direction.normalized(),
+		maxi(1, int(round(_weapon_damage() * 0.65))),
+		300.0,
+		Color(0.72, 0.96, 0.6),
+		2.5,
+		false,
+		"arrow",
+		false,
+		false,
+		1.0,
+		"weapon_bow_gale_split"
+	)
+
+
+func _fire_projectile_from(
+	origin: Vector2,
+	direction_value: Vector2,
+	damage: int,
+	speed: float,
+	color: Color,
+	radius: float,
+	explode: bool,
+	style: String,
+	pierce: bool,
+	split: bool,
+	area: float,
+	source: String
+) -> Node2D:
+	var host := _host()
+	if host == null:
+		return null
+	var projectile := PROJECTILE_SCENE.instantiate() as Node2D
+	if projectile == null:
+		return null
+	host.add_child(projectile)
+	projectile.global_position = origin
+	projectile.call("setup_friendly", direction_value.normalized(), speed, damage, color, radius, explode, style, pierce, split, area)
+	projectile.set_meta("skill_runtime", self)
+	projectile.set_meta("source_skill_id", source)
+	return projectile
+
+
 func try_counter_block() -> bool:
 	if counter_stance_time <= 0.0:
 		return false
@@ -1053,6 +1195,8 @@ func try_counter_block() -> bool:
 	for target in _enemies_in_radius(player.global_position, 78.0):
 		_deal_damage(target, maxi(1, int(round(_weapon_damage() * 1.8))), "warrior_counter_stance", ["反击"])
 		_apply_control(target, "stun", 0.65, 18.0)
+	if _equipped_weapon_tier("oathforged_sword") >= 2:
+		_release_sword_wave(1.35, false)
 	_burst(player.global_position, Color(1.0, 0.62, 0.22), 82.0)
 	player.set("invulnerable_timer", 0.5)
 	_notice("反击成功")
@@ -1186,6 +1330,10 @@ func reset_combat_resources() -> void:
 	resource_value = 0.0
 	resource_surge_time = 0.0
 	counter_stance_time = 0.0
+	sword_focus_time = 0.0
+	roll_haste_time = 0.0
+	bow_gale_first_hit = false
+	shield_shock_empowered = false
 	pending_casts.clear()
 	_emit_vitals()
 
@@ -1201,6 +1349,8 @@ func clear_skill_effects() -> void:
 	boss_stability.clear()
 	traps.clear()
 	pending_casts.clear()
+	bow_gale_first_hit = false
+	shield_shock_empowered = false
 
 
 func _emit_vitals() -> void:
@@ -1286,8 +1436,8 @@ func _build_hud() -> void:
 	_weapon_panel.anchor_bottom = 1.0
 	_weapon_panel.offset_left = -100.0
 	_weapon_panel.offset_right = -8.0
-	_weapon_panel.offset_top = -65.0
-	_weapon_panel.offset_bottom = -41.0
+	_weapon_panel.offset_top = -83.0
+	_weapon_panel.offset_bottom = -59.0
 	_weapon_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_weapon_panel.add_theme_stylebox_override("panel", _hud_style(Color(0.045, 0.035, 0.025, 0.92), Color(0.62, 0.47, 0.24, 0.85)))
 	_hud_root.add_child(_weapon_panel)
@@ -1342,7 +1492,10 @@ func _update_hud() -> void:
 		_weapon_panel.visible = true
 		var weapon_data := SkillCatalog.get_skill(weapon_id)
 		var passive := str(weapon_data.get("type", "")) == "passive"
-		_weapon_label.text = "右键 %s%s" % [str(weapon_data.get("name", weapon_id)), " · 被动" if passive else ""]
+		var item_id := _equipped_weapon_item_id()
+		var tier := _equipped_weapon_tier(item_id) if WeaponForge.is_forged_item(item_id) else 0
+		var stage_text := " %s" % WeaponForge.roman_tier(tier) if tier > 0 else ""
+		_weapon_label.text = "右键 %s%s%s" % [str(weapon_data.get("name", weapon_id)), stage_text, " · 被动" if passive else ""]
 		_weapon_fill.visible = not passive
 		_weapon_fill.size.x = 86.0 * (1.0 - weapon_cooldown / maxf(weapon_cooldown_total, 0.01)) if not passive else 0.0
 

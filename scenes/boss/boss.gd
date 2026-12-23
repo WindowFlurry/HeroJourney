@@ -609,16 +609,24 @@ func _throw_cub(objects: Node, landing: Vector2) -> void:
 	t.tween_property(enemy, "global_position", landing, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	if enemy_sprite != null:
 		t.parallel().tween_property(enemy_sprite, "rotation", TAU, 0.5)
+	var enemy_ref := weakref(enemy)
+	var warning_ref := weakref(landing_warning)
+	var sprite_ref: WeakRef = weakref(enemy_sprite) if enemy_sprite != null else null
 	t.chain().tween_callback(func() -> void:
-		if is_instance_valid(landing_warning):
-			landing_warning.queue_free()
-		if is_instance_valid(enemy):
-			enemy.process_mode = Node.PROCESS_MODE_INHERIT
-			var collider := enemy.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		var warning := warning_ref.get_ref() as Node
+		if warning != null:
+			warning.queue_free()
+		var cub := enemy_ref.get_ref() as Node2D
+		if cub != null:
+			cub.process_mode = Node.PROCESS_MODE_INHERIT
+			var collider := cub.get_node_or_null("CollisionShape2D") as CollisionShape2D
 			if collider != null:
 				collider.set_deferred("disabled", false)
-			if enemy_sprite != null and is_instance_valid(enemy_sprite):
-				enemy_sprite.rotation = 0.0
+			var sprite: Node2D = null
+			if sprite_ref != null:
+				sprite = sprite_ref.get_ref() as Node2D
+			if sprite != null:
+				sprite.rotation = 0.0
 			_spawn_impact(landing)
 	)
 

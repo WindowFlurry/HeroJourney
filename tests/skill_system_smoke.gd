@@ -202,7 +202,7 @@ func _check_armor_and_migration() -> void:
 	var overflow_result: Dictionary = runtime.call("absorb_player_damage", remaining_armor + 3.0)
 	_check(absf(float(overflow_result.get("hp", 0.0)) - 3.0) < 0.01, "HP takes damage only after armor is depleted")
 	_check(float(overflow_result.get("absorbed", 0.0)) >= remaining_armor - 0.01, "remaining armor absorbs the last hit before overflow")
-	_check(int(SaveGame.CURRENT_VERSION) == 5, "save version is 5")
+	_check(int(SaveGame.CURRENT_VERSION) == 6, "save version is 6")
 	var exported: Dictionary = Global.export_skill_state()
 	Global.import_skill_state(exported, "warrior")
 	_check(Global.has_learned_skill("warrior_breach_charge", "warrior"), "skill state round-trip preserves learned skills")

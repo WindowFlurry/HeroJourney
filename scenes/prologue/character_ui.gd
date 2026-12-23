@@ -21,6 +21,7 @@ var inventory_tab: Button
 var skills_tab: Button
 var character_name: Label
 var character_stats: Label
+var weapon_summary_label: Label
 var equipment_values := {}
 var equipment_slots := {}
 var item_bar_slots: Array[Panel] = []
@@ -90,6 +91,7 @@ func _bind_static_ui() -> void:
 	skills_tab = get_node("SkillsTab")
 	character_name = get_node("Frame/InventoryPage/PreviewPanel/CharacterName")
 	character_stats = get_node("Frame/InventoryPage/PreviewPanel/CharacterStats")
+	character_stats.add_theme_font_size_override("font_size", 5)
 	for slot_id in ["helmet", "chest", "pants", "shoes"]:
 		var slot := get_node("Frame/InventoryPage/Equipment_" + slot_id)
 		equipment_slots[slot_id] = slot
@@ -271,6 +273,7 @@ func _build_inventory_page(parent: Control) -> void:
 	character_stats.name = "CharacterStats"
 	character_stats.position = Vector2(5, 128)
 	character_stats.size = Vector2(140, 38)
+	character_stats.add_theme_font_size_override("font_size", 5)
 	character_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	character_stats.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	character_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -399,6 +402,21 @@ func _build_skills_page(parent: Control) -> void:
 		slot_buttons.append(button)
 
 	_build_skill_grid(parent)
+
+	var weapon_panel := Panel.new()
+	weapon_panel.name = "WeaponPanel"
+	weapon_panel.position = Vector2(7, 124)
+	weapon_panel.size = Vector2(402, 48)
+	weapon_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UISkin.apply_panel(weapon_panel, "slim")
+	parent.add_child(weapon_panel)
+	weapon_summary_label = _label("", 6, UISkin.TEXT)
+	weapon_summary_label.name = "WeaponSummary"
+	weapon_summary_label.position = Vector2(9, 3)
+	weapon_summary_label.size = Vector2(384, 42)
+	weapon_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	weapon_summary_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	weapon_panel.add_child(weapon_summary_label)
 
 	var detail := Panel.new()
 	detail.name = "SkillDetail"
@@ -640,6 +658,8 @@ func _refresh_skill_board() -> void:
 			QuestSystem.rank_name(),
 		]
 		skills_heading.add_theme_color_override("font_color", QuestSystem.rank_color())
+	if weapon_summary_label != null:
+		weapon_summary_label.text = _weapon_summary_header() + "\n" + _weapon_next_text()
 	var slots: Array = Global.skill_slots.get(profession, ["", "", "", ""])
 	for i in slot_buttons.size():
 		var button: Button = slot_buttons[i]
@@ -709,29 +729,13 @@ func _refresh_inventory() -> void:
 	var rank_name := QuestSystem.rank_name()
 	character_name.text = profession_name if profession_name == rank_name else "%s  ·  %s" % [profession_name, rank_name]
 	character_name.add_theme_color_override("font_color", QuestSystem.rank_color())
-	var rank_progress := ""
-	if QuestSystem.is_promotion_available():
-		rank_progress = "可晋升 · 返回白鹿镇找米拉"
-	else:
-		var target := QuestSystem.next_rank_id()
-		var target_name := QuestSystem.rank_name_for(str(target))
-		if target_name.is_empty():
-			rank_progress = "已达最高冒险者阶级"
-		else:
-			var threshold := int(QuestSystem.rank_data(str(target)).get("threshold", 0))
-			rank_progress = "晋升 %d / %d · 还差 %d 项" % [
-				QuestSystem.adventure_completed_count(),
-				threshold,
-				maxi(threshold - QuestSystem.adventure_completed_count(), 0),
-			]
 	character_stats.text = "%s\n%s\n生命 %d / %d  ·  防御 %d" % [
-		QuestSystem.rank_title(),
-		rank_progress,
+		_weapon_summary_header(),
+		_weapon_next_text(),
 		int(player.get("health")),
 		int(player.get("max_health")),
 		int(player.get("defense")),
 	]
-
 	var quick_items := [
 		Global.hotbar[0],
 		Global.hotbar[1],
@@ -764,6 +768,36 @@ func _refresh_inventory() -> void:
 			bag_slots[i].call("setup", "")
 			bag_labels[i].text = ""
 			bag_slots[i].add_theme_stylebox_override("panel", _style(Color(0.035, 0.028, 0.022, 0.95), Color(0.26, 0.22, 0.16), 2))
+
+
+func _weapon_summary_header() -> String:
+	if player == null:
+		return "誓火锻魂 未开启 · 武器：无"
+	var item_id := str(player.call("get_equipped_weapon_item"))
+	var tier := WeaponForge.get_tier(item_id)
+	if WeaponForge.is_forged_item(item_id) and tier <= 0:
+		tier = 1
+	var stage_text := WeaponForge.roman_tier(tier) if tier > 0 else "初始"
+	var skill_id := SkillCatalog.weapon_skill_for(item_id)
+	var skill_text := SkillCatalog.skill_name(skill_id) if not skill_id.is_empty() else "无"
+	return "誓火锻魂 %s · %s %s · 右键 %s" % [
+		WeaponForge.rank_text(),
+		str(player.call("get_weapon_name")),
+		stage_text,
+		skill_text,
+	]
+
+
+func _weapon_next_text() -> String:
+	if player == null:
+		return ""
+	var profession := str(player.get("profession"))
+	var item_id := str(player.call("get_equipped_weapon_item"))
+	var tier := WeaponForge.get_tier(item_id)
+	if WeaponForge.is_forged_item(item_id) and tier <= 0:
+		tier = 1
+	return WeaponForge.next_stage_hint(profession, tier)
+
 
 func _item_name(item_id: String) -> String:
 	if item_id.is_empty():

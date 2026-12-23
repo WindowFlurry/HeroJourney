@@ -583,9 +583,11 @@ func _on_profession_selected(profession_id: String) -> void:
 
 	# 2) 符印沿弧线飞向玩家（1.8s）
 	var travel := create_tween().set_parallel(true)
+	var sigil_ref := weakref(sigil)
 	travel.tween_method(func(t: float) -> void:
-		if is_instance_valid(sigil):
-			sigil.position = _bond_arc_point(start_pos, target, t)
+		var active_sigil := sigil_ref.get_ref() as Node2D
+		if active_sigil != null:
+			active_sigil.position = _bond_arc_point(start_pos, target, t)
 	, 0.0, 1.0, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	travel.tween_property(sigil, "rotation", TAU, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if resonance_aura != null and is_instance_valid(resonance_aura):

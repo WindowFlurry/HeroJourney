@@ -292,9 +292,23 @@ func _draw_simple_marker(marker: Dictionary, xform: Dictionary, k: float) -> voi
 			draw_arc(screen_pos, 2.6 * k, 0.0, TAU, 14, color, 0.9 * k, false)
 			_draw_centered_text(screen_pos + Vector2(0, 0.3 * k), "!", int(round(4.0 * k)), color)
 		_:
-			draw_circle(screen_pos, 1.9 * k, _alpha(C_FOG, 0.86))
-			draw_circle(screen_pos, 1.25 * k, C_FACILITY)
-			draw_circle(screen_pos, 0.52 * k, _alpha(C_FOG, 0.92))
+			if marker.has("flag"):
+				var lit := bool(marker.get("active", false))
+				var lit_color := C_OBJECTIVE if lit else C_UNKNOWN
+				draw_circle(screen_pos, 2.5 * k, _alpha(C_FOG, 0.92))
+				draw_circle(screen_pos, 1.45 * k, lit_color)
+				if lit:
+					draw_arc(screen_pos, 3.3 * k, 0.0, TAU, 16, _alpha(C_OBJECTIVE, 0.78), 0.9 * k, false)
+			else:
+				draw_circle(screen_pos, 1.9 * k, _alpha(C_FOG, 0.86))
+				draw_circle(screen_pos, 1.25 * k, C_FACILITY)
+				draw_circle(screen_pos, 0.52 * k, _alpha(C_FOG, 0.92))
+			if bool(marker.get("highlight", false)):
+				var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.010)
+				var flashing := bool(marker.get("flash", false))
+				var ring_radius := (3.5 + (pulse * 1.3 if flashing else 0.0)) * k
+				var ring_alpha := (0.42 + 0.48 * pulse) if flashing else 0.9
+				draw_arc(screen_pos, ring_radius, 0.0, TAU, 18, _alpha(C_OBJECTIVE, ring_alpha), 0.9 * k, false)
 	_hover_candidates.append({
 		"id": str(marker.get("id", "")),
 		"kind": kind,

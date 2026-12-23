@@ -102,6 +102,12 @@ func build_markers(region_id: String, boss_info: Dictionary) -> Array[Dictionary
 			if _marker_condition_ok(marker):
 				if marker.has("flag"):
 					marker["active"] = _flag_value(str(marker["flag"]))
+				if region_id == "white_deer_town" and str(marker.get("id", "")) == "forge":
+					var claimable := WeaponForge.has_claimable_weapon(WeaponForge.current_profession())
+					var flashing := WeaponForge.is_forge_marker_flashing()
+					marker["active"] = claimable
+					marker["highlight"] = claimable or flashing
+					marker["flash"] = flashing and not claimable
 				if str(marker.get("kind", "")) == "dock":
 					marker["active"] = dock_unlocked()
 				if boss_active and str(marker.get("kind", "")) in ["facility", "profession", "mirror", "dock", "key"]:
@@ -623,7 +629,7 @@ func _build_regions() -> Dictionary:
 		],
 		"facilities": [
 			{"id": "guild", "kind": "facility", "pos": Vector2(690, 214), "name": "冒险者公会", "category": "任务 / 转职"},
-			{"id": "forge", "kind": "facility", "pos": Vector2(740, 379), "name": "白鹿铁匠铺", "category": "补给"},
+			{"id": "forge", "kind": "facility", "pos": Vector2(740, 379), "name": "白鹿铁匠铺", "category": "锻造 / 补给"},
 			{"id": "shop", "kind": "facility", "pos": Vector2(205, 379), "name": "白鹿药铺", "category": "补给"},
 			{"id": "church", "kind": "facility", "pos": Vector2(415, 154), "name": "白鹿教堂", "category": "设施"},
 			{"id": "dock", "kind": "dock", "pos": Vector2(860, 455), "name": "白鹿镇码头", "category": "航线"},
@@ -712,7 +718,7 @@ func _build_regions() -> Dictionary:
 		],
 		"facilities": [
 			{"id": "bridge", "kind": "facility", "pos": Vector2(466, 1122), "name": "前哨木桥", "category": "主线设施"},
-			{"id": "stele", "kind": "facility", "pos": Vector2(420, 1370), "name": "林地誓火", "category": "誓火石碑", "flag": "first_stele_lit"},
+			{"id": "stele", "kind": "facility", "pos": Vector2(420, 1370), "name": "林地誓火", "category": "誓火石碑 · 击败莫尔并点燃后锻魂 +1", "flag": "first_stele_lit"},
 		],
 		"boss": {
 			"id": "birch_boss", "pos": Vector2(520, 1400),
@@ -770,7 +776,7 @@ func _build_regions() -> Dictionary:
 			{"id": "bell", "kind": "facility", "pos": Vector2(1440, 650), "name": "东侧钟楼", "category": "机关"},
 			{"id": "ilyne", "kind": "facility", "pos": Vector2(-220, 680), "name": "守墓人伊莲", "category": "护送"},
 			{"id": "escort_end", "kind": "facility", "pos": Vector2(2100, 720), "name": "钟楼庭院", "category": "护送终点"},
-			{"id": "stele", "kind": "facility", "pos": Vector2(888, 110), "name": "誓约誓火", "category": "誓火石碑", "flag": "second_stele_lit"},
+			{"id": "stele", "kind": "facility", "pos": Vector2(888, 110), "name": "誓约誓火", "category": "誓火石碑 · 击败罗兰并点燃后锻魂 +1", "flag": "second_stele_lit"},
 		],
 		"boss": {
 			"id": "roland", "pos": Vector2(888, 230),
@@ -844,7 +850,7 @@ func _build_regions() -> Dictionary:
 			{"id": "mirror_wreck", "kind": "mirror", "pos": Vector2(1035, 1230), "name": "沉船桅杆铜镜", "category": "镜面机关", "flag": "coast_mirror_wreck"},
 			{"id": "tide_key", "kind": "key", "pos": Vector2(1450, 850), "name": "潮门钥匙守卫", "category": "机关", "flag": "coast_tide_key"},
 			{"id": "tide_gate", "kind": "facility", "pos": Vector2(1735, 700), "name": "龙骨祭坛潮门", "category": "机关"},
-			{"id": "stele", "kind": "facility", "pos": Vector2(2040, 470), "name": "海潮誓火", "category": "誓火石碑", "flag": "third_stele_lit"},
+			{"id": "stele", "kind": "facility", "pos": Vector2(2040, 470), "name": "海潮誓火", "category": "誓火石碑 · 击败斯卡并点燃后锻魂 +1", "flag": "third_stele_lit"},
 		],
 		"boss": {
 			"id": "ska", "pos": Vector2(2040, 720),

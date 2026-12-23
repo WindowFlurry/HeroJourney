@@ -90,11 +90,9 @@ func _process(delta: float) -> void:
 			if hud != null:
 				hud.call("show_notice", reveal_notice)
 			if not allow_interact:
-				var delay := get_tree().create_timer(reveal_delay)
-				delay.timeout.connect(func() -> void:
-					if is_inside_tree():
-						allow_interact = true
-				)
+				var delay := create_tween()
+				delay.tween_interval(reveal_delay)
+				delay.tween_callback(_enable_interaction)
 	if bool(Global.get(lit_flag)):
 		_set_lit_visual()
 		return
@@ -117,20 +115,30 @@ func _process(delta: float) -> void:
 func _light() -> void:
 	if bool(Global.get(lit_flag)):
 		return
+	var rank_before := WeaponForge.oath_forge_rank
 	Global.set(lit_flag, true)
 	# 路线解锁由 QuestSystem 根据三碑进度统一处理，Global 不再维护临时的路线字段。
 	QuestSystem.sync_from_flags()
+	var rank_after := WeaponForge.sync_rank_from_guardians()
+	var rank_up := rank_after > rank_before
+	if rank_up:
+		WeaponForge.queue_rank_up_notice(rank_after)
 	SaveGame.save_game(victory_location)
 	_set_lit_visual()
 	if hud != null:
 		hud.call("hide_hint")
-		hud.call("show_notice", lit_notice)
+		if rank_up:
+			hud.call("show_notice", WeaponForge.build_rank_up_message(rank_after), 3.2)
+		else:
+			hud.call("show_notice", lit_notice)
 	Sfx.play("craft", 1.0, 2.0)
 	# 先完成石碑与玩家的契约动画。战后三选一 UI 当前已隐藏：
 	# 不再生成待选卡组或等待选择，契约动画结束后直接继续回城流程。
 	await _play_contract_animation()
 	if not is_inside_tree():
 		return
+	if rank_up and hud != null and is_instance_valid(hud):
+		hud.call("show_notice", WeaponForge.build_rank_up_message(rank_after), 2.4)
 	if OathChoice.ENABLED:
 		await _offer_oath(0.0)
 	else:
@@ -143,6 +151,11 @@ func _light() -> void:
 		return
 	# 点亮石碑并完成契约后，沿原路回到白鹿镇对应方向的入口。
 	Global.return_to_white_deer_town()
+
+
+func _enable_interaction() -> void:
+	if is_inside_tree():
+		allow_interact = true
 
 
 func _oath_boss_id() -> String:
@@ -429,11 +442,9 @@ func _finish_contract() -> void:
 	queue_redraw()
 	if embers != null and is_instance_valid(embers):
 		embers.emitting = false
-		var e := embers
-		get_tree().create_timer(1.1).timeout.connect(func() -> void:
-			if is_instance_valid(e):
-				e.queue_free()
-		)
+		var fade := create_tween()
+		fade.tween_interval(1.1)
+		fade.tween_callback(embers.queue_free)
 	embers = null
 	if thread_gold != null and is_instance_valid(thread_gold):
 		thread_gold.queue_free()

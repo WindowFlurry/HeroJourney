@@ -1199,9 +1199,17 @@ func setup_profession(id: String, apply_stats: bool = true) -> bool:
 	current_weapon = "sword" if id == "warrior" else "axe"
 	has_sword = id == "warrior"
 	has_axe = id != "warrior"
-	# 首次选职业/重选时换回该职业初始武器；场景重入（apply_stats=false）保留存档里已装备的武器与武器技能。
-	if apply_stats or not SkillCatalog.is_known_weapon_item(equipped_weapon_item):
-		equipped_weapon_item = get_profession_weapon_item()
+	# 首次选职业/重选时优先装备已领取的本职业高阶武器；场景重入保留存档里已装备的武器与武器技能。
+	var weapon_matches_profession := (
+		SkillCatalog.is_known_weapon_item(equipped_weapon_item)
+		and (
+			equipped_weapon_item == get_profession_weapon_item()
+			or WeaponForge.item_matches_profession(equipped_weapon_item, id)
+		)
+	)
+	if apply_stats or not weapon_matches_profession:
+		var forged_weapon := WeaponForge.get_owned_weapon_for_profession(id)
+		equipped_weapon_item = forged_weapon if not forged_weapon.is_empty() else get_profession_weapon_item()
 	skill_runtime.call("initialize", id)
 	skill_runtime.call("refresh_weapon_skill")
 	# 新手武器没有武器技能，序章不再要求无法执行的武器特技训练。
@@ -1347,6 +1355,9 @@ func get_weapon_base_damage() -> int:
 
 
 func get_weapon_name() -> String:
+	var equipped_item := get_equipped_weapon_item()
+	if not equipped_item.is_empty() and Global.ITEM_NAMES.has(equipped_item):
+		return str(Global.ITEM_NAMES[equipped_item])
 	if not profession.is_empty():
 		return str(PROFESSION_DATA[profession]["weapon"])
 	return str(WEAPON_DATA[current_weapon]["name"])

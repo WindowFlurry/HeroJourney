@@ -116,14 +116,14 @@ const SKILLS := {
 		"name": "奥能共鸣", "profession": "法师", "profession_id": "mage",
 		"type": "passive", "tags": ["资源"], "cooldown": 0.0, "mana_cost": 0,
 		"resource_rule": "启用奥能（0~100）", "contribution_cost": 12,
-		"description": "启用奥能。法术命中时积累，受击时损失。奥能越高法力回复越快，最高提高 80%；满值进入 3 秒充盈并双倍回蓝，随后清零。",
+		"description": "启用奥能。法术命中时积累，受击时损失。奥能越高，技能法力消耗越低，最高降低 20%；满值进入 3 秒充盈，技能法力消耗降低 35%，随后清零。",
 	},
 
 	"weapon_sword_focus": {
 		"name": "剑·锐意", "profession": "武器", "profession_id": "weapon",
 		"type": "active", "tags": ["剑", "武器技能", "增益"], "cooldown": 18.0, "mana_cost": 12,
 		"resource_rule": "无", "contribution_cost": 0, "weapon": "sword",
-		"description": "激活后 5 秒内普通攻击附带破甲，并获得 1 点临时护甲。",
+		"description": "激活后普通攻击附带破甲，并获得 1 点临时护甲。阶段越高，持续时间越长并追加剑气。",
 	},
 	"weapon_bow_gale": {
 		"name": "弓·风矢", "profession": "武器", "profession_id": "weapon",
@@ -135,7 +135,7 @@ const SKILLS := {
 		"name": "法杖·余烬回响", "profession": "武器", "profession_id": "weapon",
 		"type": "passive", "tags": ["法杖", "武器技能", "火焰"], "cooldown": 0.0, "mana_cost": 0,
 		"resource_rule": "无", "contribution_cost": 0, "weapon": "staff",
-		"description": "火焰技能命中时追加一次小范围余烬爆炸，并额外施加一层燃烧。",
+		"description": "火焰技能命中时触发余烬爆炸与燃烧；阶段越高，爆炸范围、燃烧持续时间与连锁爆燃越强。",
 	},
 }
 

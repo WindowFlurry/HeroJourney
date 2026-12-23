@@ -10,6 +10,9 @@ const FROM_MONASTERY := Vector2(550, 60)
 const FROM_COAST := Vector2(870, 300)
 const TOWN_DOCK_SCRIPT: Script = preload("res://scenes/maps/town_dock.gd")
 const GUILD_INTERIOR := "res://scenes/town/guild_interior.tscn"
+const WEAPON_FORGE_UI_SCENE: PackedScene = preload("res://scenes/ui/weapon_forge_ui.tscn")
+# 铁匠铺建筑及其四周可达边缘：无论从道路侧、侧边还是码头侧接近都能交互。
+const FORGE_INTERACT_ZONE := Rect2(640.0, 340.0, 200.0, 112.0)
 # 四向出口扩大到路面及门楼附近，并保持到达点在感应区外。
 const WEST_EXIT_ZONE := Rect2(0.0, 252.0, 38.0, 98.0)
 const NORTH_EXIT_ZONE := Rect2(425.0, 0.0, 92.0, 40.0)
@@ -19,6 +22,8 @@ const EAST_EXIT_ZONE := Rect2(924.0, 252.0, 36.0, 98.0)
 var exit_prompt_active := false
 var exit_zone_name := ""
 var _guild_player_inside := false
+var weapon_forge_ui: Control
+var forge_prompt_active := false
 
 
 func on_scene_ready() -> void:
@@ -56,6 +61,9 @@ func on_scene_ready() -> void:
 		set_objective("前往冒险者公会，与米拉交谈")
 		set_tutorial("")
 	show_map_title("白鹿镇")
+	var forge_notice := WeaponForge.consume_rank_up_notice()
+	if not forge_notice.is_empty():
+		hud.call("show_notice", forge_notice, 5.0)
 	if not Global.guild_registered and not Global.white_deer_intro_seen:
 		Global.white_deer_intro_seen = true
 		hud.call("show_dialog", "旁白", "白鹿镇是白鹿地区的冒险者枢纽。先去镇中的公会找米拉登记，再选择三处誓火。")
@@ -90,6 +98,20 @@ func on_scene_process(_delta: float) -> void:
 			hud.call("clear_interaction")
 			travel_to(GUILD_INTERIOR, "entrance")
 		return
+
+	if player_in_zone(FORGE_INTERACT_ZONE):
+		_clear_exit_prompt()
+		forge_prompt_active = true
+		hud.call("show_interaction", "[%s] 白鹿镇铁匠铺 · 誓火锻魂" % Settings.binding_text("interact"))
+		if Input.is_action_just_pressed("interact"):
+			hud.call("clear_interaction")
+			forge_prompt_active = false
+			_open_weapon_forge()
+		return
+
+	if forge_prompt_active:
+		hud.call("clear_interaction")
+		forge_prompt_active = false
 
 	var zone := _stage_exit_zone()
 	if zone.is_empty():
@@ -157,6 +179,17 @@ func _clear_exit_prompt() -> void:
 		hud.call("clear_interaction")
 		exit_prompt_active = false
 	exit_zone_name = ""
+
+
+func _open_weapon_forge() -> void:
+	if weapon_forge_ui == null or not is_instance_valid(weapon_forge_ui):
+		weapon_forge_ui = WEAPON_FORGE_UI_SCENE.instantiate() as Control
+		weapon_forge_ui.z_index = 70
+		if hud is CanvasLayer:
+			hud.add_child(weapon_forge_ui)
+		else:
+			add_child(weapon_forge_ui)
+	weapon_forge_ui.call("open", player)
 
 
 func on_after_revive() -> void:

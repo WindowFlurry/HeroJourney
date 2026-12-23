@@ -81,7 +81,7 @@ func _ready() -> void:
 	BountySystem.import_state(saved)
 	_check(BountySystem.slots.size() == 3, "bounty state round-trip keeps three slots")
 	_check(_unique_targets(), "imported state rejects duplicate targets")
-	_check(int(SaveGame.CURRENT_VERSION) == 5, "save version is 5")
+	_check(int(SaveGame.CURRENT_VERSION) == 6, "save version is 6")
 	BountySystem.import_state({})
 	_check(BountySystem.slots.size() == 3, "old saves without bounty data receive initial slots")
 	_check(_unique_targets(), "old-save migration generates legal slots")

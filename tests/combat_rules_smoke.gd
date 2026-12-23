@@ -16,6 +16,8 @@ func _ready() -> void:
 
 	_test_scaled_profession_stats()
 	_test_normal_attack_mana_cost()
+	_test_no_mana_regeneration()
+	_test_bow_gale_mana_refund()
 	_test_armor_absorbs_until_depleted()
 	await _test_boss_unlocked_without_amulet()
 
@@ -66,6 +68,66 @@ func _test_normal_attack_mana_cost() -> void:
 	player.set("attack_cooldown", 0.0)
 	player.call("_attack_as_profession")
 	_check(is_equal_approx(float(runtime.get("mana")), 10.0), "warrior normal attack spends no mana")
+
+
+func _test_no_mana_regeneration() -> void:
+	for profession in ["warrior", "ranger", "mage"]:
+		Global.reset_state()
+		Global.set_profession(profession, true)
+		player.call("setup_profession", profession)
+		player.set("dead", false)
+		var runtime = player.get_node("SkillRuntime")
+		runtime.set("mana", 12.0)
+		runtime.call("_tick_vitals", 10.0)
+		_check(is_equal_approx(float(runtime.get("mana")), 12.0), "%s does not regenerate mana automatically" % profession)
+
+	Global.reset_state()
+	Global.set_profession("mage", true)
+	player.call("setup_profession", "mage")
+	Global.learn_skill("mage_ember_sigil", true)
+	Global.learn_skill("mage_frost_nova", true)
+	Global.set_skill_slot("mage", 0, "mage_ember_sigil")
+	Global.set_skill_slot("mage", 1, "mage_frost_nova")
+	var runtime = player.get_node("SkillRuntime")
+	runtime.call("refresh_loadout")
+	runtime.set("resource_value", 100.0)
+	runtime.set("resource_surge_time", 0.0)
+	runtime.set("mana", 20.0)
+	_check(int(runtime.call("_effective_mana_cost", 20)) == 16, "full arcane reduces skill mana cost by 20 percent")
+	runtime.call("_tick_vitals", 10.0)
+	_check(is_equal_approx(float(runtime.get("mana")), 20.0), "arcane does not regenerate mana")
+	runtime.call("_tick_passives", 0.016)
+	_check(float(runtime.get("resource_surge_time")) > 0.0, "full arcane starts surge")
+	_check(int(runtime.call("_effective_mana_cost", 20)) == 13, "arcane surge reduces skill mana cost by 35 percent")
+	runtime.call("_tick_vitals", 10.0)
+	_check(is_equal_approx(float(runtime.get("mana")), 20.0), "arcane surge does not regenerate mana")
+
+	runtime.set("resource_surge_time", 0.0)
+	runtime.set("resource_value", 100.0)
+	runtime.set("mana", 100.0)
+	player.set("dead", false)
+	player.set("input_locked", false)
+	player.set("sailing_mode", false)
+	runtime.get("cooldowns")[1] = 0.0
+	var cast_ok := bool(runtime.call("cast_slot", 1))
+	_check(cast_ok and is_equal_approx(float(runtime.get("mana")), 84.0), "skill cast uses arcane-discounted mana cost")
+
+
+func _test_bow_gale_mana_refund() -> void:
+	Global.reset_state()
+	Global.set_profession("ranger", true)
+	player.call("setup_profession", "ranger")
+	player.set("dead", false)
+	var runtime = player.get_node("SkillRuntime")
+	var target := Node2D.new()
+	add_child(target)
+	runtime.set("mana", 20.0)
+	runtime.call("on_projectile_hit", "weapon_bow_gale", target, 5)
+	_check(is_equal_approx(float(runtime.get("mana")), 25.0), "bow gale hit restores five mana")
+	runtime.set("mana", 20.0)
+	runtime.call("on_projectile_wall", "weapon_bow_gale")
+	_check(is_equal_approx(float(runtime.get("mana")), 25.0), "bow gale wall hit restores five mana")
+	target.queue_free()
 
 
 func _test_armor_absorbs_until_depleted() -> void:
