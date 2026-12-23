@@ -23,6 +23,9 @@ const EXIT_ZONE := Rect2(284.0, 330.0, 72.0, 72.0)
 var lens_sprite: Sprite2D
 var lens_glow: Sprite2D
 var lens_label: Label
+var lens_lock_label: Label
+var falcon_label: Label
+var falcon_hint: Label
 var lens_gate: Node2D
 
 
@@ -98,11 +101,13 @@ func _build_props() -> void:
 	lens_glow.modulate = Color(1.0, 0.72, 0.28, 0.4)
 	lens_glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	lens_glow.z_index = 3
-	lens_label = add_world_label("灯塔透镜", LENS_POS + Vector2(-55, -44), 7, Color(1.0, 0.84, 0.5))
+	lens_label = add_world_label("灯塔透镜", LENS_POS + Vector2(-55, -22), 7, Color(1.0, 0.84, 0.5))
 	if Global.coast_lens_found:
 		lens_sprite.visible = false
 		lens_glow.visible = false
 		lens_label.visible = false
+	elif not Global.coast_falcon_defeated:
+		lens_lock_label = add_world_label("灯塔透镜 · 击败烬隼后解锁", Vector2(LENS_POS.x - 55, LENS_POS.y + 30), 6, Color(1.0, 0.78, 0.48))
 	lens_gate = FENCE_GATE_SCENE.instantiate() as Node2D
 	objects.add_child(lens_gate)
 	lens_gate.call("setup", Vector2(320, 190), 440.0, 44.0, Global.coast_falcon_defeated)
@@ -111,6 +116,8 @@ func _build_props() -> void:
 func _build_falcon() -> void:
 	if Global.coast_lens_found or Global.coast_falcon_defeated:
 		return
+	falcon_label = add_world_label("守关：烬隼", Vector2(350, 246), 7, Color(1.0, 0.62, 0.36))
+	falcon_hint = add_world_label("只有击败它才能取得灯塔透镜", Vector2(340, 264), 6, Color(1.0, 0.84, 0.55))
 	var falcon := ENEMY_SCENE.instantiate() as Node2D
 	falcon.call("configure", "cinder_falcon")
 	falcon.position = Vector2(320, 300)
@@ -124,9 +131,12 @@ func _on_falcon_died() -> void:
 		return
 	Global.coast_falcon_defeated = true
 	SaveGame.save_game("沉船内部")
+	for label in [lens_lock_label, falcon_label, falcon_hint]:
+		if label != null and is_instance_valid(label):
+			label.visible = false
 	if lens_gate != null and is_instance_valid(lens_gate):
 		lens_gate.call("open")
-	hud.call("show_notice", "烬隼倒下了，透镜围栏打开了")
+	hud.call("show_notice", "烬隼倒下了，透镜围栏打开，可以取得灯塔透镜了")
 	_refresh_objective()
 	Sfx.play("craft", 1.0, 1.5)
 
@@ -137,16 +147,19 @@ func _refresh_objective() -> void:
 		set_tutorial("透镜已经取走，从船尾的门返回海岸")
 	elif Global.coast_falcon_defeated:
 		set_objective("拾取灯塔透镜")
-		set_tutorial("围栏已经打开，走进围栏拿取透镜")
+		set_tutorial("围栏已经打开，走进围栏拿取灯塔透镜")
 	else:
 		set_objective("击败船舱里的烬隼")
-		set_tutorial("透镜就在围栏后面，击败烬隼才能打开围栏")
+		set_tutorial("灯塔透镜就在围栏后面，只有击败守关怪物烬隼才能打开围栏并取得")
 
 
 func on_scene_process(_delta: float) -> void:
 	if player == null:
 		return
 	var interact_text := "[%s]" % Settings.binding_text("interact")
+	if not Global.coast_lens_found and not Global.coast_falcon_defeated and player.global_position.distance_to(Vector2(320, 190)) <= 58.0:
+		hud.call("show_interaction", "围栏锁着：只有击败守关怪物烬隼才能取得灯塔透镜")
+		return
 	if not Global.coast_lens_found and Global.coast_falcon_defeated and player.global_position.distance_to(LENS_POS) <= 38.0:
 		hud.call("show_interaction", "%s 拾取灯塔透镜" % interact_text)
 		if Input.is_action_just_pressed("interact"):
@@ -168,6 +181,8 @@ func _pick_lens() -> void:
 	lens_sprite.visible = false
 	lens_glow.visible = false
 	lens_label.visible = false
+	if lens_lock_label != null and is_instance_valid(lens_lock_label):
+		lens_lock_label.visible = false
 	hud.call("show_notice", "获得灯塔透镜，从船尾的门返回海岸")
 	_refresh_objective()
 	Sfx.play("craft", 1.0, 1.5)

@@ -97,7 +97,7 @@ const CHECKPOINT := Vector2(780, 860)
 const PILGRIM_POS := Vector2(300, 1450)
 const WATCH_LOG_POS := Vector2(1200, 340)
 const WRECK_DOOR_POS := Vector2(950, 1455)
-const TIDE_GUARD_POS := Vector2(1450, 850)
+const TIDE_GUARD_POS := Vector2(1450, 920)
 const TIDE_KEY_POS := Vector2(1450, 790)
 const LIGHTHOUSE_POS := Vector2(700, 800)
 const LIGHTHOUSE_INTERACT := Vector2(700, 806)
@@ -308,12 +308,13 @@ var beam: Line2D
 var key_sprite: Sprite2D
 var key_glow: Sprite2D
 var key_label: Label
+var key_lock_label: Label
+var tide_guardian_label: Label
+var tide_guardian_hint: Label
 var key_gate: Node2D
-var quest_panel: Panel
-var quest_title: Label
-var quest_lines: Array = []
-var quest_hint: Label
 var objective_beacon: Sprite2D
+var objective_base_tip := ""
+var _objective_tip_cache := ""
 var pilgrim_talked := false
 var watch_log_seen := false
 var cave_chest_sprite: Sprite2D
@@ -322,6 +323,7 @@ var vault_chest_sprite: Sprite2D
 var vault_chest_label: Label
 var mirrors := {}
 var mirror_markers := {}
+var mirror_guard_labels := {}
 var mirror_alarm_ready := {}
 var foam_nodes_a: Array[Sprite2D] = []
 var foam_nodes_b: Array[Sprite2D] = []
@@ -339,7 +341,7 @@ func on_scene_ready() -> void:
 	})
 	player.set_spawn_position(player.global_position)
 	checkpoint_pos = player.global_position
-	_build_quest_ui()
+	_build_objective_beacon()
 	_apply_progress_visuals()
 	_build_return_gate()
 	show_map_title("赤烬海岸")
@@ -358,38 +360,37 @@ func on_scene_ready() -> void:
 	_build_mirrors()
 	_build_boss()
 	_build_stele()
-	_update_quest_ui()
+	_update_objective_tracker(true)
 
 
 func refresh_objective() -> void:
 	if Global.third_stele_lit:
-		set_objective("赤烬海岸已净化")
-		set_tutorial("第三座誓火石碑已经点燃")
+		_apply_objective("赤烬海岸已净化", "第三座誓火石碑已经点燃")
 	elif Global.ska_defeated:
-		set_objective("点燃第三座誓火石碑")
-		set_tutorial("石碑在龙骨祭坛后方")
+		_apply_objective("点燃第三座誓火石碑", "石碑在龙骨祭坛后方")
 	elif boss_started:
-		set_objective("击败赤烬龙裔斯卡")
 		if boss_phase >= 2:
-			set_tutorial("赤潮上涨，待在场地中央，躲开熔岩与火焰")
+			_apply_objective("击败赤烬龙裔斯卡", "赤潮上涨，待在场地中央，躲开熔岩与火焰")
 		else:
-			set_tutorial("攻击头部伤害更高，躲开冲锋与火焰吐息")
+			_apply_objective("击败赤烬龙裔斯卡", "攻击头部伤害更高，躲开冲锋与火焰吐息")
 	elif Global.coast_lighthouse_lit:
 		if not Global.coast_beam_aligned:
-			set_objective("校准三面灯塔铜镜")
-			set_tutorial("崖顶、海蚀洞、沉船桅杆各有一面铜镜 · 先击败守卫")
+			_apply_objective("校准三面灯塔铜镜", "崖顶、海蚀洞、沉船桅杆各有一面铜镜 · 只有击败守卫才能转动铜镜")
 		elif not Global.coast_tide_key:
-			set_objective("取得潮门钥匙")
-			set_tutorial("击败高台上的熔岩蛇蜥，夺取潮门钥匙")
+			_apply_objective("取得潮门钥匙", "只有击败高台上的守关怪物熔岩蛇蜥，才能取得潮门钥匙")
 		else:
-			set_objective("进入龙骨祭坛")
-			set_tutorial("灯塔光束与潮门钥匙已经打开潮门")
+			_apply_objective("进入龙骨祭坛", "灯塔光束与潮门钥匙已经打开潮门")
 	elif Global.coast_lens_found:
-		set_objective("进入灯塔点亮灯室")
-		set_tutorial("从灯塔底部的门进入，把透镜放回灯室")
+		_apply_objective("进入灯塔点亮灯室", "从灯塔底部的门进入，把透镜放回灯室")
 	else:
-		set_objective("找到沉船里的灯塔透镜")
-		set_tutorial("从沉船南侧的舱门进入沉船")
+		_apply_objective("找到沉船里的灯塔透镜", "从沉船南侧的舱门进入沉船")
+
+
+func _apply_objective(objective_text: String, tip_text: String) -> void:
+	# 任务 UI 统一走 HUD 顶部任务栏：第一行目标，第二行提示 + 方向距离。
+	objective_base_tip = tip_text
+	set_objective(objective_text)
+	_update_objective_tracker(true)
 
 
 func _draw() -> void:
@@ -746,12 +747,13 @@ func _build_props() -> void:
 	objects.add_child(beam_core)
 	beam.set_meta("core", beam_core)
 
-	# 海蚀洞：重绘洞口（可视开口 x370..410），碰撞贴住岩体/拱顶
+	# 海蚀洞：重绘洞口（可视开口 x370..410）；赤潮潮汐移除后不再封门，
+	# 仅保留岩体两侧碰撞，洞口中间留出可通行通道。洞口贴图压在玩家上方，走进黑暗拱门时自然被遮挡。
 	_soft_shadow(Vector2(390, 698), Vector2(1.35, 0.42), 0.40)
-	_prop(CAVE_MOUTH, Vector2(390, 700), 1.0)
+	var cave_mouth := _prop(CAVE_MOUTH, Vector2(390, 700), 1.0)
+	cave_mouth.z_index = 11
 	add_blocker(Rect2(320, 598, 50, 104))
 	add_blocker(Rect2(410, 598, 50, 104))
-	add_blocker(Rect2(370, 598, 40, 42))
 	_prop(CRYSTAL, Vector2(270, 430), 1.2)
 	_glow(Vector2(270, 418), Color(0.4, 0.9, 0.85, 0.25), 1.6)
 	_prop(CRYSTAL, Vector2(520, 600), 1.0)
@@ -859,6 +861,10 @@ func _build_props() -> void:
 		key_sprite.visible = false
 		key_glow.visible = false
 		key_label.visible = false
+	if not Global.coast_tide_key and not Global.coast_tide_guardian_defeated:
+		key_lock_label = add_world_label("击败熔岩蛇蜥后解锁", TIDE_KEY_POS + Vector2(50, -48), 6, Color(1.0, 0.76, 0.44))
+		tide_guardian_label = add_world_label("守关：熔岩蛇蜥", Vector2(TIDE_GUARD_POS.x + 55, TIDE_GUARD_POS.y - 30), 7, Color(1.0, 0.62, 0.36))
+		tide_guardian_hint = add_world_label("只有击败它才能取得潮门钥匙", Vector2(TIDE_GUARD_POS.x + 45, TIDE_GUARD_POS.y - 12), 6, Color(1.0, 0.84, 0.55))
 	key_gate = FENCE_GATE_SCENE.instantiate() as Node2D
 	objects.add_child(key_gate)
 	key_gate.call("setup", Vector2(1450, 820), 160.0, 44.0,
@@ -993,7 +999,7 @@ func _build_enemies() -> void:
 		["ferry_strangler", Vector2(450, 900)],
 		["ash_feather", Vector2(1120, 260)],
 		["slag_skink", Vector2(820, 320)],
-		["lava_span_basilisk", Vector2(1450, 920)],
+		["lava_span_basilisk", TIDE_GUARD_POS],
 	]:
 		_spawn_enemy(str(entry[0]), entry[1])
 
@@ -1018,9 +1024,12 @@ func _on_tide_guardian_died() -> void:
 		return
 	Global.coast_tide_guardian_defeated = true
 	SaveGame.save_game("赤烬海岸")
+	for label in [key_lock_label, tide_guardian_label, tide_guardian_hint]:
+		if label != null and is_instance_valid(label):
+			label.visible = false
 	if key_gate != null and is_instance_valid(key_gate):
 		key_gate.call("open")
-	hud.call("show_notice", "熔岩蛇蜥倒下了，钥匙围栏打开了")
+	hud.call("show_notice", "熔岩蛇蜥倒下了，钥匙围栏打开，可以取得潮门钥匙了")
 	refresh_objective()
 	Sfx.play("craft", 1.0, 1.5)
 
@@ -1033,6 +1042,8 @@ func _pick_tide_key() -> void:
 	key_sprite.visible = false
 	key_glow.visible = false
 	key_label.visible = false
+	if key_lock_label != null and is_instance_valid(key_lock_label):
+		key_lock_label.visible = false
 	hud.call("show_notice", "获得潮门钥匙")
 	Sfx.play("pickup", 1.15, -2.0)
 	_try_open_tide_gate()
@@ -1095,6 +1106,9 @@ func _spawn_mirror_guard(data: Dictionary) -> void:
 	if guard != null:
 		guard.call("set_leash_rect", data["leash"])
 		guard.connect("died", _on_mirror_guard_died.bind(id))
+	var mirror_pos: Vector2 = data["pos"]
+	mirror_guard_labels[id] = add_world_label(
+		"守卫镇守 · 击败后才能转动", mirror_pos + Vector2(-55, 30), 6, Color(1.0, 0.76, 0.46))
 	for entry in data["adds"]:
 		var add_pos: Vector2 = entry[1]
 		_spawn_enemy(str(entry[0]), add_pos)
@@ -1109,9 +1123,12 @@ func _on_mirror_guard_died(id: String) -> void:
 		return
 	Global.set(flag, true)
 	SaveGame.save_game("赤烬海岸")
-	hud.call("show_notice", "%s的守卫倒下了，可以转动铜镜" % str(data["label"]))
+	var label = mirror_guard_labels.get(id)
+	if label != null and is_instance_valid(label):
+		label.visible = false
+	mirror_guard_labels.erase(id)
+	hud.call("show_notice", "%s的守卫倒下了，现在可以转动铜镜" % str(data["label"]))
 	refresh_objective()
-	_update_quest_ui()
 	Sfx.play("craft", 1.0, 1.5)
 
 
@@ -1120,7 +1137,7 @@ func _rotate_mirror(id: String) -> void:
 	if data.is_empty() or bool(Global.get(str(data["flag"]))):
 		return
 	if not bool(Global.get(str(data["guard_flag"]))):
-		hud.call("show_notice", "先击败铜镜守卫")
+		hud.call("show_notice", "铜镜被守卫镇住：只有击败守卫才能转动")
 		return
 	var mirror = mirrors.get(id)
 	if mirror == null or not is_instance_valid(mirror):
@@ -1137,7 +1154,6 @@ func _rotate_mirror(id: String) -> void:
 			marker.modulate = Color(1.0, 0.82, 0.38, 0.7)
 		hud.call("show_notice", "铜镜对准了%s（%d/3）" % [str(data["marker"]), _aligned_mirror_count()])
 		refresh_objective()
-		_update_quest_ui()
 		_check_beam()
 		Sfx.play("craft", 1.0, 1.5)
 		return
@@ -1178,7 +1194,6 @@ func _aligned_mirror_count() -> int:
 func _check_beam() -> void:
 	if _aligned_mirror_count() < MIRROR_DATA.size():
 		refresh_objective()
-		_update_quest_ui()
 		return
 	if Global.coast_beam_aligned:
 		return
@@ -1187,7 +1202,6 @@ func _check_beam() -> void:
 	_refresh_beam_visual()
 	hud.call("show_banner", "灯塔光束贯通", "三面铜镜已对准，潮门可以开启了", 2.8)
 	refresh_objective()
-	_update_quest_ui()
 	_try_open_tide_gate()
 
 
@@ -1311,101 +1325,41 @@ func has_line_of_sight(from: Vector2, to: Vector2) -> bool:
 	return hit.is_empty()
 
 
-func _build_quest_ui() -> void:
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
-	var layer := CanvasLayer.new()
-	layer.layer = 7
-	add_child(layer)
-	var root := Control.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(root)
-	quest_panel = Panel.new()
-	quest_panel.position = Vector2(8, 8)
-	quest_panel.size = Vector2(126, 120)
-	quest_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.04, 0.035, 0.9)
-	style.border_color = Color(0.55, 0.42, 0.24)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(3)
-	quest_panel.add_theme_stylebox_override("panel", style)
-	root.add_child(quest_panel)
-	quest_title = Label.new()
-	quest_title.text = "赤烬海岸"
-	quest_title.position = Vector2(0, 2)
-	quest_title.size = Vector2(126, 12)
-	quest_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	quest_title.add_theme_font_override("font", font)
-	quest_title.add_theme_font_size_override("font_size", 6)
-	quest_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.48))
-	quest_title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	quest_title.add_theme_constant_override("outline_size", 2)
-	quest_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	quest_panel.add_child(quest_title)
-	quest_lines.clear()
-	for i in 6:
-		var line := Label.new()
-		line.position = Vector2(6, 16 + i * 12)
-		line.size = Vector2(114, 12)
-		line.add_theme_font_override("font", font)
-		line.add_theme_font_size_override("font_size", 5)
-		line.add_theme_color_override("font_color", Color(0.62, 0.6, 0.56))
-		line.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-		line.add_theme_constant_override("outline_size", 1)
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		quest_panel.add_child(line)
-		quest_lines.append(line)
-	quest_hint = Label.new()
-	quest_hint.position = Vector2(6, 90)
-	quest_hint.size = Vector2(114, 24)
-	quest_hint.add_theme_font_override("font", font)
-	quest_hint.add_theme_font_size_override("font_size", 5)
-	quest_hint.add_theme_color_override("font_color", Color(1.0, 0.82, 0.45))
-	quest_hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	quest_hint.add_theme_constant_override("outline_size", 1)
-	quest_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	quest_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	quest_panel.add_child(quest_hint)
+func _build_objective_beacon() -> void:
 	objective_beacon = add_sprite(GLOW, WRECK_DOOR_POS + Vector2(0, -42), 1.0)
 	objective_beacon.modulate = Color(1.0, 0.72, 0.3, 0.32)
 	objective_beacon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	objective_beacon.z_index = 3
 	objective_beacon.scale = Vector2(1.0, 2.8)
-	_update_quest_ui()
 
 
-func _update_quest_ui() -> void:
-	if quest_panel == null or player == null:
+func _update_objective_tracker(force: bool = false) -> void:
+	if objective_beacon == null or player == null:
 		return
 	var info := _quest_target()
 	var step := int(info["step"])
-	var texts := ["找到灯塔透镜", "点亮灯塔", "校准三面铜镜", "取得潮门钥匙", "进入龙骨祭坛 / 击败斯卡", "点燃第三座誓火石碑"]
-	for i in texts.size():
-		var prefix := "○ "
-		var color := Color(0.6, 0.58, 0.54)
-		if i < step:
-			prefix = "✓ "
-			color = Color(0.62, 0.8, 0.64)
-		elif i == step:
-			prefix = "▸ "
-			color = Color(1.0, 0.82, 0.48)
-		quest_lines[i].text = prefix + texts[i]
-		quest_lines[i].add_theme_color_override("font_color", color)
 	if step >= 6:
-		quest_hint.text = "赤烬海岸已净化"
 		objective_beacon.visible = false
+		_set_objective_tip(objective_base_tip, force)
 		return
 	var target: Vector2 = info["target"]
 	var delta: Vector2 = target - player.global_position
 	var arrow := _direction_arrow(delta)
 	var distance := int(round(delta.length() / 10.0))
-	quest_hint.text = "%s %s %d步" % [str(info["name"]), arrow, distance]
+	var direction_text := "%s %s %d步" % [str(info["name"]), arrow, distance]
+	var tip := direction_text if objective_base_tip.is_empty() else "%s · %s" % [objective_base_tip, direction_text]
+	_set_objective_tip(tip, force)
 	objective_beacon.visible = true
 	objective_beacon.global_position = target + Vector2(0, -42)
 	var pulse := 0.26 + 0.1 * absf(sin(float(Time.get_ticks_msec()) * 0.004))
 	objective_beacon.modulate = Color(1.0, 0.72, 0.3, pulse)
+
+
+func _set_objective_tip(tip: String, force: bool = false) -> void:
+	if not force and tip == _objective_tip_cache:
+		return
+	_objective_tip_cache = tip
+	set_tutorial(tip)
 
 
 func _quest_target() -> Dictionary:
@@ -1510,7 +1464,7 @@ func on_scene_process(delta: float) -> void:
 		for s in foam_nodes_b:
 			s.visible = foam_show_b
 	_update_boss_tide(delta)
-	_update_quest_ui()
+	_update_objective_tracker()
 	if Global.third_stele_lit and not objective_done:
 		objective_done = true
 		refresh_objective()
@@ -1546,7 +1500,7 @@ func on_scene_process(delta: float) -> void:
 			hud.call("show_interaction", "%s · 已对准" % str(data["label"]))
 			return
 		if not bool(Global.get(str(data["guard_flag"]))):
-			hud.call("show_interaction", "%s · 先击败铜镜守卫" % str(data["label"]))
+			hud.call("show_interaction", "%s · 只有击败守卫才能转动铜镜" % str(data["label"]))
 			return
 		hud.call("show_interaction", "%s 转动%s" % [interact_text, str(data["label"])])
 		if Input.is_action_just_pressed("interact"):
@@ -1563,6 +1517,10 @@ func on_scene_process(delta: float) -> void:
 		hud.call("show_interaction", "%s 进入灯塔" % interact_text)
 		if Input.is_action_just_pressed("interact"):
 			travel_to("res://scenes/coast/lighthouse_interior.tscn", "entrance")
+		return
+
+	if not Global.coast_tide_key and not Global.coast_tide_guardian_defeated and player.global_position.distance_to(Vector2(1450, 830)) <= 112.0:
+		hud.call("show_interaction", "钥匙围栏锁着：只有击败守关怪物熔岩蛇蜥才能取得潮门钥匙")
 		return
 
 	if not Global.coast_tide_key and Global.coast_tide_guardian_defeated and player.global_position.distance_to(TIDE_KEY_POS) <= 36.0:
