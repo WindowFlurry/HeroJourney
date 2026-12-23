@@ -86,6 +86,38 @@ func _run() -> void:
 		" input_locked=", player.get("input_locked"),
 		" dialog_active=", hud.get("dialog_active"),
 		" animation_running=", hud.get("profession_animation_running"))
+	# 连续重选两次也必须允许：旧限制在第一次重选后（reselects >= 1）会拒绝再次打开。
+	if bool(hud.get("dialog_active")):
+		hud.call("close_dialog")
+	await create_timer(0.3).timeout
+	var quest = root.get_node_or_null("QuestSystem")
+	if quest != null:
+		quest.call("open_profession_stone", "ranger", hud)
+	await create_timer(1.1).timeout
+	var first_reselect_open := bool(hud.get("select_active"))
+	hud.set("selected_profession", "ranger")
+	if first_reselect_open:
+		hud.call("_confirm_profession")
+	await create_timer(5.0).timeout
+	if bool(hud.get("dialog_active")):
+		hud.call("close_dialog")
+	await create_timer(0.3).timeout
+	if quest != null:
+		quest.call("open_profession_stone", "warrior", hud)
+	await create_timer(1.1).timeout
+	var second_reselect_open := bool(hud.get("select_active"))
+	hud.set("selected_profession", "warrior")
+	if second_reselect_open:
+		hud.call("_confirm_profession")
+	await create_timer(5.0).timeout
+	var second_ok: bool = first_reselect_open and second_reselect_open and global.profession == "warrior" and global.profession_reselects >= 2
+	print("FLOW repeated reselect: first_open=", first_reselect_open,
+		" second_open=", second_reselect_open,
+		" profession=", global.profession,
+		" reselects=", global.profession_reselects,
+		" ok=", second_ok)
+	if not second_ok:
+		push_error("PROFESSION_RESELECT_FLOW_FAIL")
 	_finish()
 
 

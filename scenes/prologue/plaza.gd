@@ -54,8 +54,6 @@ func on_scene_process(_delta: float) -> void:
 		if Input.is_action_just_pressed("interact"):
 			if not Global.gareth_talked:
 				hud.call("show_notice", "先前往加雷斯的屋子了解情况")
-			elif not Global.profession.is_empty() and Global.profession_reselects >= 1:
-				hud.call("show_notice", "离开广场前只能重新选择一次职业")
 			else:
 				hud.call("open_profession_select", nearest_stone, not Global.profession.is_empty())
 	elif player_in_zone(DOOR_ZONE, PLAYER_BODY_RADIUS):

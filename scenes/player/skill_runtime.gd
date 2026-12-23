@@ -65,36 +65,13 @@ var has_focus := false
 var has_arcane := false
 
 var counter_stance_time := 0.0
-var shield_wall_time := 0.0
-var blood_fury_time := 0.0
-var ward_time := 0.0
-var ward_forbidden_ready := false
 var sword_focus_time := 0.0
 var roll_haste_time := 0.0
-var whirlwind_time := 0.0
-var unyielding_cooldown := 0.0
-var forbidden_cooldown := 0.0
-var steady_aim_time := 0.0
-var steady_aim_ready := false
-var steady_aim_shot_pending := false
-var predator_stacks := 0
-var predator_timeout := 0.0
-var normal_attack_chain := 0
-var normal_chain_timeout := 0.0
-
-var last_spell_id := ""
-var last_spell_element := ""
-var last_spell_time := -99.0
-var pending_echo_source := ""
-var pending_echo_element := ""
-var pending_echo_damage := 0
 
 var statuses: Dictionary = {}
 var boss_stability: Dictionary = {}
 var traps: Array[Dictionary] = []
-var zones: Array[Dictionary] = []
 var pending_casts: Array[Dictionary] = []
-var decoys: Array[Dictionary] = []
 var _status_clock := 0.0
 var _hud_clock := 0.0
 var _hud_root: Control
@@ -186,7 +163,6 @@ func _process(delta: float) -> void:
 	_tick_statuses(delta)
 	_tick_traps_and_zones(delta)
 	_tick_pending_casts(delta)
-	_tick_decoys(delta)
 	_hud_clock -= delta
 	if _hud_clock <= 0.0:
 		_hud_clock = 0.08
@@ -199,27 +175,13 @@ func _tick_timers(delta: float) -> void:
 	weapon_cooldown = maxf(0.0, weapon_cooldown - delta)
 	cast_pause_remaining = maxf(0.0, cast_pause_remaining - delta)
 	counter_stance_time = maxf(0.0, counter_stance_time - delta)
-	shield_wall_time = maxf(0.0, shield_wall_time - delta)
-	blood_fury_time = maxf(0.0, blood_fury_time - delta)
-	ward_time = maxf(0.0, ward_time - delta)
 	sword_focus_time = maxf(0.0, sword_focus_time - delta)
 	roll_haste_time = maxf(0.0, roll_haste_time - delta)
-	whirlwind_time = maxf(0.0, whirlwind_time - delta)
-	unyielding_cooldown = maxf(0.0, unyielding_cooldown - delta)
-	forbidden_cooldown = maxf(0.0, forbidden_cooldown - delta)
 	resource_surge_time = maxf(0.0, resource_surge_time - delta)
 	if temporary_armor_time > 0.0:
 		temporary_armor_time = maxf(0.0, temporary_armor_time - delta)
 		if temporary_armor_time <= 0.0:
 			temporary_armor = 0.0
-	if predator_timeout > 0.0:
-		predator_timeout = maxf(0.0, predator_timeout - delta)
-		if predator_timeout <= 0.0:
-			predator_stacks = 0
-	if normal_chain_timeout > 0.0:
-		normal_chain_timeout = maxf(0.0, normal_chain_timeout - delta)
-		if normal_chain_timeout <= 0.0:
-			normal_attack_chain = 0
 
 
 func _tick_vitals(delta: float) -> void:
@@ -235,9 +197,8 @@ func _tick_vitals(delta: float) -> void:
 		mana = minf(max_mana, mana + mana_gain)
 	armor_regen_wait = maxf(0.0, armor_regen_wait - delta)
 	if armor_regen_wait <= 0.0 and base_armor < base_armor_max:
-		var armor_mult := 1.5 if _passive_equipped("warrior_unyielding") and _health_ratio() < 0.35 else 1.0
 		# 护甲按整点恢复，避免出现半点护甲导致一次攻击同时扣护甲和血量。
-		_armor_regen_progress += armor_regen_rate * armor_mult * delta
+		_armor_regen_progress += armor_regen_rate * delta
 		var regained := false
 		while _armor_regen_progress >= 1.0 and base_armor < base_armor_max:
 			_armor_regen_progress -= 1.0
@@ -259,14 +220,6 @@ func _tick_passives(delta: float) -> void:
 			resource_value = maxf(0.0, resource_value - 8.0 * delta)
 		if has_focus:
 			resource_value = maxf(0.0, resource_value - 5.0 * delta)
-	if _passive_equipped("ranger_steady_aim") and not bool(player.get("dead")):
-		if float(player.velocity.length()) <= 2.0 and not bool(player.get("input_locked")):
-			steady_aim_time += delta
-			if steady_aim_time >= 1.0:
-				steady_aim_ready = true
-		else:
-			steady_aim_time = 0.0
-			steady_aim_ready = false
 	if has_focus and float(player.velocity.length()) > 2.0:
 		_gain_focus(1.5 * delta)
 	if has_arcane and resource_value >= 100.0 and resource_surge_time <= 0.0:
@@ -297,9 +250,6 @@ func _tick_statuses(delta: float) -> void:
 				attack_locked = true
 		elif float(entry.get("slow_until", 0.0)) > now:
 			move_mult *= float(entry.get("slow_mult", 0.55))
-		elif float(entry.get("time_slow_until", 0.0)) > now:
-			move_mult *= 0.35 if _is_boss(target) else 0.6
-			attack_locked = true
 		_apply_target_move_multiplier(target, move_mult)
 		if attack_locked and target.has_method("apply_stagger"):
 			target.call("apply_stagger", 0.12)
@@ -339,7 +289,6 @@ func _tick_boss_stability(delta: float) -> void:
 
 
 func _tick_traps_and_zones(delta: float) -> void:
-	var now := Time.get_ticks_msec() / 1000.0
 	for i in range(traps.size() - 1, -1, -1):
 		var trap: Dictionary = traps[i]
 		trap["remaining"] = float(trap.get("remaining", 0.0)) - delta
@@ -354,23 +303,6 @@ func _tick_traps_and_zones(delta: float) -> void:
 			_trigger_trap(trap, target)
 			break
 		traps[i] = trap
-	for zone in zones:
-		var target_pos: Vector2 = zone["position"]
-		var radius: float = float(zone.get("radius", 45.0))
-		var next_tick: float = float(zone.get("next_tick", 0.0))
-		for target in _enemies_in_radius(target_pos, radius):
-			if zone.get("kind", "") == "time":
-				_apply_time_slow(target, 0.25)
-			elif zone.get("kind", "") in ["fire", "tar", "arrow_rain"] and now >= next_tick:
-				_deal_damage(target, int(zone.get("damage", 2)), str(zone.get("source", "")), zone.get("tags", []))
-				if zone.get("kind", "") == "fire":
-					_apply_burn(target, 2.5, ["火焰"])
-					if str(zone.get("source", "")) == "mage_fire_wall" and _is_boss(target):
-						_damage_boss_stability(target, 4.0, "mage_fire_wall")
-				elif zone.get("kind", "") == "arrow_rain":
-					_refresh_predator(target)
-		if now >= next_tick:
-			zone["next_tick"] = now + float(zone.get("tick", 0.4))
 
 
 func _tick_pending_casts(delta: float) -> void:
@@ -396,25 +328,8 @@ func _tick_pending_casts(delta: float) -> void:
 		entry["executed_at"] = now
 
 
-func _tick_decoys(delta: float) -> void:
-	for i in range(decoys.size() - 1, -1, -1):
-		var decoy: Dictionary = decoys[i]
-		decoy["remaining"] = float(decoy.get("remaining", 0.0)) - delta
-		var node = decoy.get("node")
-		if node != null and is_instance_valid(node):
-			decoy["health"] = int(node.get("health"))
-		if float(decoy["remaining"]) <= 0.0 or node == null or not is_instance_valid(node) or int(decoy.get("health", 1)) <= 0:
-			if node != null and is_instance_valid(node):
-				_explode_decoy(decoy)
-			decoys.remove_at(i)
-
-
 func _passive_equipped(skill_id: String) -> bool:
 	return skill_id in _slots()
-
-
-func _health_ratio() -> float:
-	return float(player.get("health")) / maxf(float(player.get("max_health")), 1.0)
 
 
 func _weapon_damage() -> int:
@@ -526,12 +441,6 @@ func cast_slot(slot_index: int) -> bool:
 		return false
 	if cooldowns[slot_index] > 0.0:
 		return false
-	if skill_id == "warrior_blood_fury":
-		var current_health := int(player.get("health"))
-		var minimum_health := maxi(1, int(float(player.get("max_health")) * 0.1))
-		if current_health <= minimum_health:
-			_notice("生命过低，无法进入嗜血")
-			return false
 	var cost := int(data.get("mana_cost", 0))
 	if mana + 0.001 < float(cost):
 		_notice("法力不足")
@@ -542,7 +451,6 @@ func cast_slot(slot_index: int) -> bool:
 	cooldowns[slot_index] = total_cooldown
 	cast_pause_remaining = cast_pause
 	combat_time = 6.0
-	_prepare_spell_echo(skill_id, data)
 	var ok := _execute_active(skill_id)
 	if ok:
 		skill_cast.emit(slot_index, skill_id)
@@ -585,11 +493,7 @@ func use_weapon_skill() -> bool:
 	return true
 
 
-func _modified_cooldown(skill_id: String, base: float) -> float:
-	var data := SkillCatalog.get_skill(skill_id)
-	var tags: Array = data.get("tags", [])
-	if "陷阱" in tags and _passive_equipped("ranger_trap_mastery"):
-		base *= 0.8
+func _modified_cooldown(_skill_id: String, base: float) -> float:
 	return maxf(0.1, base)
 
 
@@ -599,57 +503,25 @@ func _execute_active(skill_id: String) -> bool:
 			_cast_breach_charge()
 		"warrior_horizontal_slash":
 			_cast_horizontal_slash()
-		"warrior_guard_step":
-			_cast_guard_step()
-		"warrior_shield_wall":
-			shield_wall_time = 6.0
-			add_temporary_armor(3.0, 6.0)
-			_burst(player.global_position, Color(0.65, 0.78, 1.0), 50.0)
 		"warrior_shield_shock":
 			_cast_shield_shock()
 		"warrior_counter_stance":
 			counter_stance_time = 2.5
 			_burst(player.global_position, Color(1.0, 0.56, 0.24), 38.0)
 			_notice("反击架势")
-		"warrior_earthshaker_roar":
-			_cast_earthshaker()
-		"warrior_whirlwind":
-			_start_whirlwind()
-		"warrior_execution":
-			_cast_execution()
-		"warrior_blood_fury":
-			return _cast_blood_fury()
 		"ranger_evasive_roll":
 			_move_player(_movement_aim(), 112.0, 0.28)
 			roll_haste_time = 1.2
 		"ranger_triple_shot":
 			for angle in [-0.17, 0.0, 0.17]:
 				_fire_projectile(_aim().rotated(float(angle)), maxi(1, int(round(_weapon_damage() * 1.05))), 280.0, Color(0.92, 0.82, 0.38), 3.0, false, "arrow", false, false, 1.0, skill_id)
-		"ranger_binding_arrow":
-			_fire_projectile(_aim(), maxi(1, int(round(_weapon_damage() * 1.35))), 250.0, Color(0.58, 0.88, 0.45), 4.0, false, "arrow", false, false, 1.0, skill_id)
 		"ranger_cloud_piercer":
 			_fire_projectile(_aim(), maxi(1, int(round(_weapon_damage() * 1.45))), 360.0, Color(0.76, 1.0, 0.72), 4.0, false, "arrow", true, false, 1.0, skill_id)
 		"ranger_bear_trap":
 			_place_trap("bear", player.get_global_mouse_position(), 18.0, 35.0)
-		"ranger_tar_trap":
-			_place_trap("tar", player.get_global_mouse_position(), 8.0, 52.0)
-		"ranger_decoy":
-			_place_decoy(player.global_position + _aim() * 38.0)
-		"ranger_hunters_mark":
-			_cast_hunters_mark()
-		"ranger_arrow_rain":
-			_add_zone("arrow_rain", player.get_global_mouse_position(), 58.0, 2.0, 0.32, maxi(2, int(round(_weapon_damage() * 0.55))), "ranger_arrow_rain", ["输出"])
-		"ranger_backstep_shot":
-			var back := _movement_aim() * -1.0
-			if back == Vector2.ZERO:
-				back = -_aim()
-			_move_player(back, 86.0, 0.18)
-			_fire_projectile(_aim(), maxi(1, int(round(_weapon_damage() * 1.2))), 300.0, Color(0.92, 0.82, 0.38), 3.0, false, "arrow", false, false, 1.0, skill_id)
 		"mage_blink":
 			_move_player(_aim(), 118.0, 0.1)
 			get_tree().create_timer(0.11, false).timeout.connect(_finish_blink)
-		"mage_arcane_bolt":
-			_fire_projectile(_aim(), maxi(1, int(round(_weapon_damage() * 0.82))), 220.0, ELEMENT_COLORS["arcane"], 5.0, false, "orb", false, false, 1.0, skill_id)
 		"mage_charged_orb":
 			pending_casts.append({"skill_id": skill_id, "time": 0.65, "direction": _aim(), "area": 1.0})
 			_mage_cast_signal()
@@ -659,31 +531,9 @@ func _execute_active(skill_id: String) -> bool:
 				_apply_control(target, "freeze", 1.0, 18.0)
 				_apply_element(target, "frost", 3.0)
 			_burst(player.global_position, ELEMENT_COLORS["frost"], 92.0)
-		"mage_ice_lance":
-			_fire_projectile(_aim(), maxi(1, int(round(_weapon_damage() * 1.45))), 300.0, ELEMENT_COLORS["frost"], 5.0, false, "orb", true, false, 1.0, skill_id)
-		"mage_chain_lightning":
-			_cast_chain_lightning()
-		"mage_fire_wall":
-			_cast_fire_wall()
 		"mage_meteor":
-			var delay := 1.2
-			if _passive_equipped("mage_forbidden_mastery") and forbidden_cooldown <= 0.0:
-				delay *= 0.7
-				forbidden_cooldown = 20.0
-				mana = minf(max_mana, mana + float(int(round(float(SkillCatalog.get_skill(skill_id).get("mana_cost", 45)) * 0.15))))
-			pending_casts.append({"skill_id": skill_id, "time": delay, "position": player.get_global_mouse_position()})
+			pending_casts.append({"skill_id": skill_id, "time": 1.2, "position": player.get_global_mouse_position()})
 			_show_forbidden_warning(player.get_global_mouse_position(), 1.0)
-		"mage_time_prison":
-			_add_zone("time", player.get_global_mouse_position(), 64.0, 3.0, 0.2, 0, skill_id, ["时空"])
-			for target in _enemies_in_radius(player.get_global_mouse_position(), 64.0):
-				_apply_time_slow(target, 3.0)
-				if _is_boss(target):
-					_damage_boss_stability(target, 12.0, skill_id)
-		"mage_ward":
-			add_temporary_armor(3.0, 8.0)
-			ward_time = 10.0
-			ward_forbidden_ready = true
-			_burst(player.global_position, ELEMENT_COLORS["arcane"], 44.0)
 		_:
 			return false
 	return true
@@ -720,138 +570,16 @@ func _cast_horizontal_slash() -> void:
 	_burst(player.global_position + _aim() * 30.0, Color(1.0, 0.72, 0.28), 50.0)
 
 
-func _cast_guard_step() -> void:
-	var direction := _movement_aim()
-	if direction == Vector2.ZERO:
-		direction = _aim().orthogonal()
-	_move_player(direction, 74.0, 0.18)
-	get_tree().create_timer(0.2, false).timeout.connect(add_temporary_armor.bind(1.0, 6.0))
-
-
 func _cast_shield_shock() -> void:
 	var expanded := false
 	if get_total_armor() >= 1.0:
 		expanded = _consume_armor(1.0)
-	var radius := 90.0 if expanded or shield_wall_time > 0.0 else 62.0
+	var radius := 90.0 if expanded else 62.0
 	var center: Vector2 = player.global_position + _aim() * 24.0
 	for target in _enemies_in_radius(center, radius):
 		_deal_damage(target, maxi(1, int(round(_weapon_damage() * 1.5))), "warrior_shield_shock", ["范围", "控制"])
 		_apply_control(target, "stun", 0.9, 18.0)
 	_burst(center, Color(0.72, 0.82, 1.0), radius)
-
-
-func _cast_earthshaker() -> void:
-	for target in _enemies_in_radius(player.global_position, 92.0):
-		_deal_damage(target, maxi(1, int(round(_weapon_damage() * 1.4))), "warrior_earthshaker_roar", ["控制", "聚怪"])
-		if not _is_boss(target):
-			var to_player: Vector2 = player.global_position - target.global_position
-			target.global_position = target.global_position + to_player.normalized() * 24.0
-			_apply_control(target, "slow", 2.0, 12.0)
-			if target.get("player") != null:
-				target.set("aggro_timer", 3.0)
-		else:
-			_apply_control(target, "slow", 1.2, 18.0)
-	_burst(player.global_position, Color(1.0, 0.54, 0.2), 96.0)
-	player.call("_shake_screen", 4.0, 0.22)
-
-
-func _start_whirlwind() -> void:
-	whirlwind_time = 1.8
-	pending_casts.append({"skill_id": "warrior_whirlwind_control", "time": 1.8, "tick_at": 0.0})
-	get_tree().create_timer(0.01, false).timeout.connect(_whirlwind_tick.bind(5))
-
-
-func _whirlwind_tick(remaining: int) -> void:
-	if remaining <= 0 or bool(player.get("dead")):
-		return
-	for target in _enemies_in_radius(player.global_position, 62.0):
-		_deal_damage(target, maxi(1, int(round(_weapon_damage() * 0.7))), "warrior_whirlwind", ["近战", "持续"])
-	_burst(player.global_position, Color(1.0, 0.66, 0.28), 48.0)
-	get_tree().create_timer(0.34, false).timeout.connect(_whirlwind_tick.bind(remaining - 1))
-
-
-func _cast_execution() -> void:
-	var target := _nearest_to_point(player.get_global_mouse_position(), 130.0)
-	if target == null:
-		return
-	var max_health := _target_number(target, "max_health", 1.0)
-	var health := _target_number(target, "health", max_health)
-	var multiplier := 2.2 + clampf(1.0 - health / maxf(max_health, 1.0), 0.0, 1.0) * 1.4
-	_deal_damage(target, maxi(1, int(round(_weapon_damage() * multiplier))), "warrior_execution", ["单体", "输出"])
-	if _target_flag(target, "dead", false):
-		mana = minf(max_mana, mana + ceil(float(SkillCatalog.get_skill("warrior_execution").get("mana_cost", 25)) * 0.5))
-	_burst(target.global_position, Color(1.0, 0.32, 0.12), 46.0)
-
-
-func _cast_blood_fury() -> bool:
-	var health := int(player.get("health"))
-	var max_health := int(player.get("max_health"))
-	var minimum := maxi(1, int(float(max_health) * 0.1))
-	var cost := mini(int(float(health) * 0.2), maxi(0, health - minimum))
-	if cost <= 0:
-		_notice("生命过低，无法进入嗜血")
-		return false
-	player.set("health", health - cost)
-	player.emit_signal("health_changed", health - cost, max_health)
-	blood_fury_time = 5.0
-	return true
-
-
-func _cast_hunters_mark() -> void:
-	var target := _nearest_to_point(player.get_global_mouse_position(), 240.0)
-	if target == null:
-		return
-	var duration := 6.0
-	var vulnerability := 0.15
-	if has_focus and resource_value >= 40.0:
-		resource_value -= 40.0
-		duration = 10.0
-		vulnerability = 0.25
-	var entry := _status_entry(target)
-	var now := Time.get_ticks_msec() / 1000.0
-	entry["mark_until"] = now + duration
-	entry["mark_vulnerability"] = vulnerability
-	statuses[target.get_instance_id()] = entry
-	_burst(target.global_position, Color(1.0, 0.58, 0.2), 40.0)
-
-
-func _cast_chain_lightning() -> void:
-	var targets: Array[Node2D] = []
-	var first := _nearest_to_point(player.get_global_mouse_position(), 220.0)
-	if first == null:
-		return
-	targets.append(first)
-	var current := first
-	while targets.size() < 3:
-		var next := _nearest_to_point(current.global_position, 105.0, targets)
-		if next == null:
-			break
-		targets.append(next)
-		current = next
-	var previous := player.global_position + Vector2(0, -14)
-	for i in targets.size():
-		var target := targets[i]
-		var line := Line2D.new()
-		line.width = 3.0
-		line.default_color = Color(0.76, 0.58, 1.0, 0.9)
-		line.points = PackedVector2Array([previous, _target_center(target)])
-		_host().add_child(line)
-		line.z_index = 6
-		var line_tween := line.create_tween()
-		line_tween.tween_property(line, "modulate:a", 0.0, 0.22)
-		line_tween.tween_callback(line.queue_free)
-		var damage := maxi(1, int(round(_weapon_damage() * (1.25 - i * 0.22))))
-		_deal_damage(target, damage, "mage_chain_lightning", ["雷电"])
-		_apply_control(target, "paralyze", 0.8, 15.0)
-		previous = _target_center(target)
-
-
-func _cast_fire_wall() -> void:
-	var center: Vector2 = player.get_global_mouse_position()
-	var tangent := _aim().orthogonal()
-	for i in 5:
-		var point := center + tangent * float(i - 2) * 22.0
-		_add_zone("fire", point, 22.0, 4.0, 0.45, maxi(1, int(round(_weapon_damage() * 0.55))), "mage_fire_wall", ["火焰"])
 
 
 func _cast_meteor(position: Vector2) -> void:
@@ -996,12 +724,6 @@ func _deal_damage(target: Node2D, base_damage: int, source_id: String, tags: Arr
 	multiplier *= _boss_vulnerability_multiplier(target)
 	if source_id.begins_with("ranger_") and _passive_equipped("ranger_focus") and resource_value >= 60.0:
 		multiplier *= 1.15
-	if source_id.begins_with("ranger_") and predator_stacks > 0:
-		multiplier *= 1.0 + predator_stacks * 0.03
-	if source_id == "mage_ice_lance" and float(entry.get("freeze_until", 0.0)) > Time.get_ticks_msec() / 1000.0:
-		multiplier *= 1.4
-		entry["freeze_until"] = 0.0
-		statuses[target.get_instance_id()] = entry
 	var final_damage := maxi(1, int(round(float(base_damage) * multiplier)))
 	if target.has_method("take_damage_from"):
 		target.call("take_damage_from", final_damage, player.global_position)
@@ -1032,18 +754,11 @@ func get_projectile_damage(source_id: String, target: Node2D, damage: int) -> in
 	if source_id == "normal_attack" and profession_id == "ranger":
 		if has_focus and resource_value >= 60.0:
 			multiplier *= 1.15
-		if steady_aim_shot_pending:
-			multiplier *= 1.25
 		if has_focus and resource_value >= 100.0:
 			multiplier *= 1.1
-		multiplier *= 1.0 + predator_stacks * 0.03
 	if source_id == "ranger_cloud_piercer":
 		var distance := player.global_position.distance_to(target.global_position)
 		multiplier *= 1.0 + clampf(distance / 500.0, 0.0, 0.6)
-	if source_id == "mage_ice_lance" and float(entry.get("freeze_until", 0.0)) > Time.get_ticks_msec() / 1000.0:
-		multiplier *= 1.4
-		entry["freeze_until"] = 0.0
-		statuses[target.get_instance_id()] = entry
 	return maxi(1, int(round(float(damage) * multiplier)))
 
 
@@ -1051,28 +766,13 @@ func on_projectile_hit(source_id: String, target: Node2D, damage: int) -> void:
 	if target == null or not is_instance_valid(target):
 		return
 	_after_hit(target, damage, source_id, [])
-	if source_id == "normal_attack":
-		steady_aim_shot_pending = false
 	match source_id:
-		"ranger_triple_shot", "ranger_cloud_piercer", "ranger_backstep_shot":
+		"ranger_triple_shot", "ranger_cloud_piercer":
 			_gain_focus(5.0)
-			_refresh_predator(target)
-			if source_id == "ranger_backstep_shot":
-				mana = minf(max_mana, mana + 6.0)
-		"ranger_binding_arrow":
-			_apply_control(target, "root", 1.0, 14.0)
-			_apply_control(target, "slow", 2.0, 0.0)
-			for nearby in _enemies_in_radius(target.global_position, 45.0):
-				_apply_control(nearby, "slow", 2.0, 8.0)
-			_gain_focus(4.0)
 		"weapon_bow_gale":
 			mana = minf(max_mana, mana + 5.0)
-		"mage_arcane_bolt":
-			_apply_element(target, "arcane", 2.0)
 		"mage_charged_orb":
 			_apply_element(target, "arcane", 2.0)
-		"mage_ice_lance":
-			_apply_element(target, "frost", 2.5)
 	if source_id.begins_with("mage_"):
 		_gain_arcane(12.0)
 
@@ -1080,8 +780,6 @@ func on_projectile_hit(source_id: String, target: Node2D, damage: int) -> void:
 func on_projectile_wall(source_id: String) -> void:
 	if source_id == "weapon_bow_gale":
 		mana = minf(max_mana, mana + 5.0)
-	elif source_id == "normal_attack":
-		steady_aim_shot_pending = false
 
 
 func _after_hit(target: Node2D, damage: int, source_id: String, tags: Array) -> void:
@@ -1091,34 +789,16 @@ func _after_hit(target: Node2D, damage: int, source_id: String, tags: Array) -> 
 	if source_id == "normal_attack":
 		if profession_id == "warrior":
 			_gain_war_intent(4.0)
-			normal_attack_chain += 1
-			normal_chain_timeout = 1.6
-			if normal_attack_chain >= 3 and _passive_equipped("warrior_battle_rhythm"):
-				normal_attack_chain = 0
-				_apply_defense_break(target, 0.18, 4.0)
-				if _is_boss(target):
-					_damage_boss_stability(target, 10.0, source_id)
 		elif profession_id == "ranger":
 			_ranger_projectile_hit(target)
-	if _passive_equipped("warrior_armor_breaker") and source_id.begins_with("warrior_"):
-		var breaker_data := SkillCatalog.get_skill(source_id)
-		var breaker_tags: Array = breaker_data.get("tags", [])
-		if "近战" in breaker_tags or "控制" in breaker_tags:
-			_apply_defense_break(target, 0.15, 4.0)
-			if _is_boss(target):
-				_damage_boss_stability(target, 8.0, source_id)
 	if source_id == "warrior_breach_charge":
 		_gain_war_intent(8.0)
 	elif source_id.begins_with("warrior_"):
 		_gain_war_intent(5.0)
 	if source_id.begins_with("ranger_"):
 		_gain_focus(3.0)
-	if source_id == "ranger_bear_trap" or source_id == "ranger_tar_trap":
-		_trigger_trap_mastery_cooldowns()
 	if source_id.begins_with("mage_"):
 		_gain_arcane(12.0)
-		if _should_echo_projectile(source_id):
-			_trigger_echo(target, pending_echo_damage, pending_echo_element)
 		var data := SkillCatalog.get_skill(source_id)
 		var skill_tags: Array = data.get("tags", [])
 		if "火焰" in skill_tags or "火焰" in tags:
@@ -1126,66 +806,10 @@ func _after_hit(target: Node2D, damage: int, source_id: String, tags: Array) -> 
 			if profession_id == "mage" and source_id != "weapon_staff_ember":
 				_area_damage(target.global_position, 38.0, maxi(1, int(round(damage * 0.2))), "weapon_staff_ember", ["火焰"])
 				_apply_burn(target, 2.5, ["火焰"], 1)
-	if blood_fury_time > 0.0 and (source_id == "normal_attack" or source_id.begins_with("warrior_")):
-		player.call("heal_by", maxi(1, int(round(damage * 0.08))))
-	if predator_stacks >= 5 and source_id.begins_with("ranger_"):
-		player.call("heal_by", maxi(1, int(round(damage * 0.04))))
 
 
 func _ranger_projectile_hit(_target: Node2D) -> void:
 	_gain_focus(7.0)
-	_refresh_predator(_target)
-	if steady_aim_ready:
-		steady_aim_ready = false
-		steady_aim_time = 0.0
-		if has_focus:
-			_gain_focus(10.0)
-
-
-func _refresh_predator(_target: Node2D) -> void:
-	if not _passive_equipped("ranger_predator_instinct"):
-		return
-	predator_stacks = mini(5, predator_stacks + 1)
-	predator_timeout = 3.0
-
-
-func _prepare_spell_echo(skill_id: String, data: Dictionary) -> void:
-	pending_echo_source = ""
-	pending_echo_element = ""
-	pending_echo_damage = 0
-	if not _passive_equipped("mage_spell_echo") or profession_id != "mage":
-		return
-	var element := _element_for_tags(data.get("tags", []))
-	var now := Time.get_ticks_msec() / 1000.0
-	if not last_spell_id.is_empty() and last_spell_id != skill_id and now - last_spell_time <= 2.4:
-		pending_echo_source = skill_id
-		pending_echo_element = element
-		pending_echo_damage = maxi(1, int(round(float(data.get("mana_cost", 1)) * 0.55)))
-	last_spell_id = skill_id
-	last_spell_element = element
-	last_spell_time = now
-
-
-func _should_echo_projectile(skill_id: String) -> bool:
-	return pending_echo_source == skill_id and not pending_echo_element.is_empty()
-
-
-func _trigger_echo(target: Node2D, amount: int, element: String) -> void:
-	pending_echo_source = ""
-	pending_echo_element = ""
-	_safe_damage(target, amount, "mage_spell_echo", [element])
-	_burst(target.global_position, ELEMENT_COLORS.get(element, ELEMENT_COLORS["arcane"]), 30.0)
-
-
-func _element_for_tags(tags: Array) -> String:
-	for element in ["fire", "frost", "lightning", "arcane", "time"]:
-		var local_name: String = str({
-			"fire": "火焰", "frost": "冰霜", "lightning": "雷电",
-			"arcane": "奥术", "time": "时空",
-		}.get(element, ""))
-		if local_name in tags:
-			return str(element)
-	return ""
 
 
 func _apply_burn(target: Node2D, duration: float, tags: Array, amount: int = 1) -> void:
@@ -1196,9 +820,9 @@ func _apply_burn(target: Node2D, duration: float, tags: Array, amount: int = 1) 
 	if float(entry.get("freeze_until", 0.0)) > now:
 		entry["freeze_until"] = 0.0
 		_safe_damage(target, maxi(2, int(round(_weapon_damage() * 0.65))), "melt", ["火焰"])
-	var max_stacks := 3 if profession_id == "mage" and _passive_equipped("mage_elemental_affinity") else 1
+	var max_stacks := 1
 	var old_stacks := int(entry.get("burn_stacks", 0))
-	if old_stacks >= max_stacks and (_passive_equipped("mage_elemental_affinity") or _passive_equipped("weapon_staff_ember")):
+	if old_stacks >= max_stacks and _passive_equipped("weapon_staff_ember"):
 		_area_damage(target.global_position, 34.0, maxi(1, int(round(_weapon_damage() * 0.55))), "ember_detonation", ["火焰"])
 		entry["burn_stacks"] = 0
 		old_stacks = 0
@@ -1225,8 +849,6 @@ func _apply_control(target: Node2D, kind: String, duration: float, stability_dam
 	if target == null or not is_instance_valid(target):
 		return
 	var actual_duration := duration
-	if profession_id == "mage" and _passive_equipped("mage_elemental_affinity") and kind in ["freeze", "paralyze"]:
-		actual_duration *= 1.3
 	var now := Time.get_ticks_msec() / 1000.0
 	var entry := _status_entry(target)
 	var boss := _is_boss(target)
@@ -1257,13 +879,6 @@ func _apply_control(target: Node2D, kind: String, duration: float, stability_dam
 	statuses[target.get_instance_id()] = entry
 	if boss and stability_damage > 0.0:
 		_damage_boss_stability(target, stability_damage, kind)
-
-
-func _apply_time_slow(target: Node2D, duration: float) -> void:
-	var entry := _status_entry(target)
-	var now := Time.get_ticks_msec() / 1000.0
-	entry["time_slow_until"] = maxf(float(entry.get("time_slow_until", 0.0)), now + duration)
-	statuses[target.get_instance_id()] = entry
 
 
 func _apply_defense_break(target: Node2D, amount: float, duration: float) -> void:
@@ -1383,7 +998,7 @@ func _place_trap(kind: String, position: Vector2, damage_mult: float, radius: fl
 	for i in 16:
 		points.append(Vector2.from_angle(TAU * i / 16.0) * radius)
 	visual.polygon = points
-	visual.color = Color(0.9, 0.58, 0.18, 0.24) if kind == "bear" else Color(0.16, 0.13, 0.1, 0.55)
+	visual.color = Color(0.9, 0.58, 0.18, 0.24)
 	visual.z_index = 1
 	_host().add_child(visual)
 	visual.global_position = position
@@ -1395,15 +1010,8 @@ func _place_trap(kind: String, position: Vector2, damage_mult: float, radius: fl
 
 
 func _trigger_trap(trap: Dictionary, target: Node2D) -> void:
-	if trap.get("kind", "") == "bear":
-		_deal_damage(target, int(trap.get("damage", 1)), "ranger_bear_trap", ["控制", "陷阱"])
-		_apply_control(target, "root", 1.3, 15.0)
-	else:
-		_add_zone("tar", trap["position"], float(trap.get("radius", 52.0)), 4.0, 0.5, int(trap.get("damage", 1)), "ranger_tar_trap", ["火焰", "陷阱"])
-		for enemy in _enemies_in_radius(trap["position"], float(trap.get("radius", 52.0))):
-			_apply_control(enemy, "slow", 3.0, 10.0)
-			_apply_burn(enemy, 4.0, ["火焰"])
-	_trigger_trap_mastery_cooldowns()
+	_deal_damage(target, int(trap.get("damage", 1)), "ranger_bear_trap", ["控制", "陷阱"])
+	_apply_control(target, "root", 1.3, 15.0)
 	_remove_trap_visual(trap)
 
 
@@ -1411,71 +1019,6 @@ func _remove_trap_visual(trap: Dictionary) -> void:
 	var visual = trap.get("visual")
 	if visual != null and is_instance_valid(visual):
 		visual.queue_free()
-
-
-func _trigger_trap_mastery_cooldowns() -> void:
-	if not _passive_equipped("ranger_trap_mastery"):
-		return
-	for i in SLOT_COUNT:
-		var id := get_slot_skill(i)
-		var data := SkillCatalog.get_skill(id)
-		if "陷阱" in data.get("tags", []):
-			cooldowns[i] = maxf(0.0, cooldowns[i] - 1.5)
-
-
-func _place_decoy(position: Vector2) -> void:
-	var decoy := Node2D.new()
-	decoy.name = "SkillDecoy"
-	decoy.set_script(load("res://scenes/combat/skill_decoy.gd"))
-	_host().add_child(decoy)
-	decoy.global_position = position
-	var entry := {"node": decoy, "remaining": 5.0, "health": 10, "position": position}
-	decoys.append(entry)
-	for target in _enemies_in_radius(position, 140.0):
-		if not _is_boss(target) and target.get("player") != null:
-			target.set("player", decoy)
-	call_deferred("_tick_decoys", 0.0)
-
-
-func _explode_decoy(decoy: Dictionary) -> void:
-	var position: Vector2 = decoy.get("position", player.global_position)
-	_area_damage(position, 72.0, maxi(4, int(round(_weapon_damage() * 1.6))), "ranger_decoy", ["输出"])
-	_burst(position, Color(0.94, 0.62, 0.24), 76.0)
-
-
-func _add_zone(kind: String, position: Vector2, radius: float, duration: float, tick: float, damage: int, source: String, tags: Array) -> void:
-	var visual := Polygon2D.new()
-	var points := PackedVector2Array()
-	for i in 24:
-		points.append(Vector2.from_angle(TAU * i / 24.0) * radius)
-	visual.polygon = points
-	var color := Color(0.3, 0.64, 1.0, 0.16)
-	if kind == "fire":
-		color = Color(1.0, 0.3, 0.06, 0.22)
-	elif kind == "tar":
-		color = Color(0.12, 0.09, 0.06, 0.6)
-	elif kind == "arrow_rain":
-		color = Color(0.84, 0.72, 0.28, 0.16)
-	elif kind == "time":
-		color = Color(0.3, 0.7, 1.0, 0.18)
-	visual.color = color
-	visual.z_index = 1
-	_host().add_child(visual)
-	visual.global_position = position
-	zones.append({
-		"kind": kind, "position": position, "radius": radius, "duration": duration,
-		"remaining": duration, "tick": tick, "next_tick": 0.0, "damage": damage,
-		"source": source, "tags": tags, "visual": visual,
-	})
-	get_tree().create_timer(duration, false).timeout.connect(_expire_zone.bind(visual))
-
-
-func _expire_zone(visual: Node) -> void:
-	if visual != null and is_instance_valid(visual):
-		visual.queue_free()
-	for i in range(zones.size() - 1, -1, -1):
-		if zones[i].get("visual") == visual:
-			zones.remove_at(i)
 
 
 func _show_forbidden_warning(position: Vector2, duration: float) -> void:
@@ -1533,8 +1076,7 @@ func absorb_player_damage(amount: float) -> Dictionary:
 			remaining -= 1
 		else:
 			break
-	if whirlwind_time <= 0.0:
-		armor_regen_wait = armor_regen_delay
+	armor_regen_wait = armor_regen_delay
 	if absorbed > 0.0:
 		_armor_regen_progress = 0.0
 		player.set("invulnerable_timer", maxf(float(player.get("invulnerable_timer")), 0.5))
@@ -1573,18 +1115,12 @@ func on_player_damaged(hp_damage: float) -> void:
 		resource_value = maxf(0.0, resource_value - 20.0)
 	if has_arcane:
 		resource_value = maxf(0.0, resource_value - 15.0)
-	if _passive_equipped("warrior_unyielding") and _health_ratio() < 0.35 and unyielding_cooldown <= 0.0:
-		unyielding_cooldown = 30.0
-		base_armor = minf(base_armor_max, base_armor + 8.0)
-		_notice("不屈意志：减伤并加速护甲恢复")
 
 
 func get_damage_taken_multiplier() -> float:
 	var multiplier := 1.0
 	if has_war_intent and resource_value >= 85.0:
 		multiplier *= 0.9
-	if _passive_equipped("warrior_unyielding") and _health_ratio() < 0.35:
-		multiplier *= 0.8
 	return multiplier
 
 
@@ -1592,8 +1128,6 @@ func get_attack_interval_multiplier() -> float:
 	var multiplier := 1.0
 	if has_war_intent and resource_value >= 50.0:
 		multiplier *= 0.88
-	if blood_fury_time > 0.0:
-		multiplier *= 0.72
 	if sword_focus_time > 0.0:
 		multiplier *= 0.94
 	return multiplier
@@ -1603,8 +1137,6 @@ func get_move_speed_multiplier() -> float:
 	var multiplier := 1.0
 	if roll_haste_time > 0.0:
 		multiplier *= 1.22
-	if whirlwind_time > 0.0:
-		multiplier *= 0.55
 	return multiplier
 
 
@@ -1614,29 +1146,11 @@ func on_normal_attack(hit_any: bool) -> void:
 	combat_time = 6.0
 	if profession_id == "warrior":
 		_gain_war_intent(4.0)
-		normal_attack_chain += 1
-		normal_chain_timeout = 1.6
-		if normal_attack_chain >= 3:
-			normal_attack_chain = 0
-			if _passive_equipped("warrior_battle_rhythm"):
-				for target in _enemies_in_cone(float(player.call("get_weapon_base_damage")) + 38.0, deg_to_rad(55.0)):
-					_apply_defense_break(target, 0.18, 4.0)
-					if _is_boss(target):
-						_damage_boss_stability(target, 10.0, "normal_attack")
 		if sword_focus_time > 0.0:
 			for target in _enemies_in_cone(72.0, deg_to_rad(55.0)):
 				_apply_defense_break(target, 0.18, 4.0)
 	if profession_id == "ranger":
 		_gain_focus(4.0)
-
-
-func consume_steady_aim_pierce() -> bool:
-	if steady_aim_ready:
-		steady_aim_ready = false
-		steady_aim_time = 0.0
-		steady_aim_shot_pending = true
-		return true
-	return false
 
 
 func consume_focus_full_pierce() -> bool:
@@ -1672,15 +1186,6 @@ func reset_combat_resources() -> void:
 	resource_value = 0.0
 	resource_surge_time = 0.0
 	counter_stance_time = 0.0
-	shield_wall_time = 0.0
-	blood_fury_time = 0.0
-	ward_time = 0.0
-	ward_forbidden_ready = false
-	steady_aim_ready = false
-	steady_aim_shot_pending = false
-	steady_aim_time = 0.0
-	predator_stacks = 0
-	normal_attack_chain = 0
 	pending_casts.clear()
 	_emit_vitals()
 
@@ -1692,20 +1197,10 @@ func clear_skill_effects() -> void:
 			_apply_target_move_multiplier(target, 1.0)
 	for trap in traps:
 		_remove_trap_visual(trap)
-	for zone in zones:
-		var visual = zone.get("visual")
-		if visual != null and is_instance_valid(visual):
-			visual.queue_free()
-	for decoy in decoys:
-		var node = decoy.get("node")
-		if node != null and is_instance_valid(node):
-			node.queue_free()
 	statuses.clear()
 	boss_stability.clear()
 	traps.clear()
-	zones.clear()
 	pending_casts.clear()
-	decoys.clear()
 
 
 func _emit_vitals() -> void:

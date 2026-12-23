@@ -14,11 +14,11 @@ var had_save := false
 func _ready() -> void:
 	_backup_save()
 	await get_tree().process_frame
-	_check(SkillCatalog.SKILLS.size() == 45, "catalog has 45 skills")
+	_check(SkillCatalog.SKILLS.size() == 18, "catalog has 18 skills")
 	_check(SkillCatalog.validate_catalog(), "catalog validation passes")
 	for profession_id in ["warrior", "ranger", "mage"]:
-		_check(SkillCatalog.active_skills(profession_id).size() == 10, "%s has 10 active skills" % profession_id)
-		_check(SkillCatalog.passive_skills(profession_id).size() == 4, "%s has 4 passive skills" % profession_id)
+		_check(SkillCatalog.active_skills(profession_id).size() == 4, "%s has 4 active skills" % profession_id)
+		_check(SkillCatalog.passive_skills(profession_id).size() == 1, "%s has 1 passive skill" % profession_id)
 		_check(SkillCatalog.initial_skills(profession_id).size() == 2, "%s has 2 initial skills" % profession_id)
 
 	player = PLAYER_SCENE.instantiate()
@@ -99,9 +99,9 @@ func _check_profession(profession_id: String) -> void:
 	Global.guild_contribution_points = 100
 	Global.set_profession("mage", true)
 	var points_before := Global.guild_contribution_points
-	_check(Global.purchase_skill("mage_arcane_bolt"), "guild purchase unlocks skill")
+	_check(Global.purchase_skill("mage_frost_nova"), "guild purchase unlocks skill")
 	_check(Global.guild_contribution_points < points_before, "guild purchase spends contribution points")
-	_check(not Global.purchase_skill("mage_arcane_bolt"), "guild purchase cannot duplicate skill")
+	_check(not Global.purchase_skill("mage_frost_nova"), "guild purchase cannot duplicate skill")
 
 
 func _check_weapon_skills() -> void:
@@ -141,10 +141,10 @@ func _check_cheat_skill_grants() -> void:
 	cheat.set_script(load("res://scenes/level/debug_panel.gd"))
 	add_child(cheat)
 	await get_tree().process_frame
-	_check(not Global.has_learned_skill("warrior_guard_step", "warrior"), "cheat starts without target skill")
-	_check(bool(cheat.call("_grant_skill_by_id", "warrior_guard_step")), "cheat grants selected skill")
-	_check(Global.has_learned_skill("warrior_guard_step", "warrior"), "cheat granted skill is learned")
-	_check(not bool(cheat.call("_grant_skill_by_id", "warrior_guard_step")), "cheat does not duplicate a learned skill")
+	_check(not Global.has_learned_skill("warrior_shield_shock", "warrior"), "cheat starts without target skill")
+	_check(bool(cheat.call("_grant_skill_by_id", "warrior_shield_shock")), "cheat grants selected skill")
+	_check(Global.has_learned_skill("warrior_shield_shock", "warrior"), "cheat granted skill is learned")
+	_check(not bool(cheat.call("_grant_skill_by_id", "warrior_shield_shock")), "cheat does not duplicate a learned skill")
 	cheat.call("_grant_all_current_skills")
 	for skill_id in SkillCatalog.profession_skills("warrior"):
 		_check(Global.has_learned_skill(skill_id, "warrior"), "cheat grants all warrior skill %s" % skill_id)
@@ -155,14 +155,14 @@ func _check_cheat_skill_grants() -> void:
 	TestJump.set("selected_profession", "warrior")
 	TestJump.call("_refresh_skill_choices")
 	var test_picker: OptionButton = TestJump.get("skill_picker")
-	_check(test_picker != null and test_picker.get_item_count() == 14, "Tab test menu lists 14 profession skills")
+	_check(test_picker != null and test_picker.get_item_count() == 5, "Tab test menu lists 5 profession skills")
 	if test_picker != null:
 		for i in test_picker.get_item_count():
-			if str(test_picker.get_item_metadata(i)) == "warrior_guard_step":
+			if str(test_picker.get_item_metadata(i)) == "warrior_shield_shock":
 				test_picker.select(i)
 				break
 		TestJump.call("_grant_selected_skill")
-		_check(Global.has_learned_skill("warrior_guard_step", "warrior"), "Tab test menu grants selected skill")
+		_check(Global.has_learned_skill("warrior_shield_shock", "warrior"), "Tab test menu grants selected skill")
 	TestJump.call("_grant_all_skills")
 	for skill_id in SkillCatalog.profession_skills("warrior"):
 		_check(Global.has_learned_skill(skill_id, "warrior"), "Tab test menu grants all warrior skill %s" % skill_id)
@@ -207,13 +207,22 @@ func _check_armor_and_migration() -> void:
 	Global.import_skill_state(exported, "warrior")
 	_check(Global.has_learned_skill("warrior_breach_charge", "warrior"), "skill state round-trip preserves learned skills")
 	_check(Global.skill_slots["warrior"].size() == 4, "skill slots always have four entries")
+	Global.import_skill_state({
+		"learned": {"warrior": ["warrior_guard_step", "warrior_counter_stance"], "ranger": [], "mage": [], "weapon": []},
+		"slots": {"warrior": ["warrior_counter_stance", "", "", ""], "ranger": ["", "", "", ""], "mage": ["", "", "", ""], "weapon": ["", "", "", ""]},
+		"grants": {"warrior": true, "ranger": false, "mage": false},
+		"contribution_points": 3,
+	}, "warrior")
+	_check(not Global.has_learned_skill("warrior_guard_step", "warrior"), "removed legacy skill is discarded on load")
+	_check(Global.has_learned_skill("warrior_counter_stance", "warrior"), "kept skill survives old-save migration")
+	_check(Global.guild_contribution_points == 9, "removed legacy skill refunds contribution points once")
 	var exchange := (load("res://scenes/ui/skill_exchange.tscn") as PackedScene).instantiate() as Control
 	add_child(exchange)
 	await get_tree().process_frame
 	_check(exchange.get("list_box") != null, "guild skill exchange scene builds")
 	exchange.call("open_library", player)
 	_check(str(exchange.get("title_label").text).contains("技能库"), "skill library mode opens")
-	_check(exchange.get("list_box").get_child_count() == 14, "skill library lists all 14 profession skills")
+	_check(exchange.get("list_box").get_child_count() == 5, "skill library lists all 5 profession skills")
 	exchange.call("close")
 	_check(not get_tree().paused, "skill library closes without leaving the game paused")
 	exchange.queue_free()
@@ -227,9 +236,9 @@ func _check_statuses_and_boss_stability() -> void:
 	for skill_id in SkillCatalog.profession_skills("mage"):
 		Global.learn_skill(skill_id, true)
 	Global.set_skill_slot("mage", 0, "mage_ember_sigil")
-	Global.set_skill_slot("mage", 1, "mage_elemental_affinity")
+	Global.set_skill_slot("mage", 1, "mage_blink")
 	Global.set_skill_slot("mage", 2, "mage_frost_nova")
-	Global.set_skill_slot("mage", 3, "mage_fire_wall")
+	Global.set_skill_slot("mage", 3, "mage_meteor")
 	runtime.call("initialize", "mage")
 	runtime.call("clear_skill_effects")
 	var effect_node := Node2D.new()
@@ -253,13 +262,13 @@ func _check_statuses_and_boss_stability() -> void:
 	var burn_stack_one := int(runtime.get("statuses")[normal.get_instance_id()].get("burn_stacks", 0))
 	runtime.call("_apply_burn", normal, 2.0, ["火焰"], 1)
 	var burn_stack_two := int(runtime.get("statuses")[normal.get_instance_id()].get("burn_stacks", 0))
-	_check(burn_stack_one == 1 and burn_stack_two == 2, "elemental affinity allows burn stacking")
+	_check(burn_stack_one == 1 and burn_stack_two == 1, "burn duration refreshes without removed elemental affinity")
 	var damage_before := int(normal.get("damage_taken"))
 	await get_tree().create_timer(0.7).timeout
 	_check(int(normal.get("damage_taken")) > damage_before, "burn deals periodic damage")
 	var mark_before := int(normal.get("damage_taken"))
 	runtime.call("_apply_defense_break", normal, 0.2, 3.0)
-	runtime.call("_deal_damage", normal, 10, "mage_arcane_bolt", ["奥术"])
+	runtime.call("_deal_damage", normal, 10, "mage_charged_orb", ["奥术"])
 	_check(int(normal.get("damage_taken")) - mark_before >= 12, "defense break increases incoming damage")
 
 	var boss := Node2D.new()

@@ -335,6 +335,7 @@ func import_skill_state(data: Dictionary, fallback_profession: String = "") -> v
 		if not fallback_profession.is_empty():
 			set_profession(fallback_profession, true)
 		return
+	var legacy_refund := 0
 	var saved_learned = data.get("learned", {})
 	if saved_learned is Dictionary:
 		for profession_id in PROFESSION_IDS:
@@ -343,7 +344,9 @@ func import_skill_state(data: Dictionary, fallback_profession: String = "") -> v
 				for value in entries:
 					var skill_id := str(value)
 					var info := SkillCatalog.get_skill(skill_id)
-					if not info.is_empty() and str(info.get("profession_id", "")) == profession_id and not has_learned_skill(skill_id, profession_id):
+					if info.is_empty():
+						legacy_refund += SkillCatalog.legacy_refund_for(skill_id)
+					elif str(info.get("profession_id", "")) == profession_id and not has_learned_skill(skill_id, profession_id):
 						learned_skills[profession_id].append(skill_id)
 	var saved_slots = data.get("slots", {})
 	if saved_slots is Dictionary:
@@ -358,7 +361,7 @@ func import_skill_state(data: Dictionary, fallback_profession: String = "") -> v
 	if saved_grants is Dictionary:
 		for profession_id in PROFESSION_IDS:
 			initial_skill_grants[profession_id] = bool(saved_grants.get(profession_id, false))
-	guild_contribution_points = maxi(int(data.get("contribution_points", 0)), 0)
+	guild_contribution_points = maxi(int(data.get("contribution_points", 0)), 0) + legacy_refund
 	if not fallback_profession.is_empty():
 		set_profession(fallback_profession, true)
 	skill_state_changed.emit()

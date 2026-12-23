@@ -80,7 +80,7 @@ func on_scene_ready() -> void:
 	set_tutorial("沿道路或出口继续探索")
 	if map_id == "sacred_valley" and not Global.sacred_valley_intro_seen and Global.profession.is_empty():
 		Global.sacred_valley_intro_seen = true
-		hud.call("show_dialog", "旁白", "触摸职业石碑，选择战士、游侠或法师。离开山谷前可以重新选择一次。")
+		hud.call("show_dialog", "旁白", "触摸职业石碑，选择战士、游侠或法师。你可以反复回到石碑重新选择职业。")
 
 
 func on_scene_process(_delta: float) -> void:
