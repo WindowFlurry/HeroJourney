@@ -11,6 +11,8 @@ const GRAVESTONE: Texture2D = preload("res://graphics/monastery/gravestone.png")
 const FENCE: Texture2D = preload("res://graphics/monastery/iron_fence.png")
 const ALTAR: Texture2D = preload("res://graphics/monastery/altar.png")
 const GLASS: Texture2D = preload("res://graphics/monastery/stained_glass.png")
+const TOWER_WINDOW: Texture2D = preload("res://graphics/monastery/tower_window.png")
+const EAST_WINDOW: Texture2D = preload("res://graphics/monastery/east_window.png")
 const BANNER: Texture2D = preload("res://graphics/monastery/banner.png")
 const DEAD_TREE: Texture2D = preload("res://graphics/monastery/dead_tree.png")
 const RUBBLE: Texture2D = preload("res://graphics/monastery/rubble.png")
@@ -729,12 +731,13 @@ func _light_candle(index: int) -> void:
 
 
 func _build_bell_event() -> void:
-	_prop(GLASS, Vector2(1440, 585), 2.0)
-	_glow(Vector2(1440, 585), Color(0.45, 0.65, 1.0, 0.22), 2.2)
+	# 钟楼双窗：北墙塔窗 + 东墙彩窗，均嵌在墙体边界内，不再放在地面。
+	var north_window := _prop(TOWER_WINDOW, Vector2(1592, 438), 1.0)
+	north_window.modulate = Color(1.5, 1.45, 1.15)
+	var east_window := add_sprite(EAST_WINDOW, Vector2(1776, 520), 1.0)
+	east_window.z_index = 1
+	east_window.modulate = Color(1.5, 1.45, 1.15)
 	add_world_label("彩窗：中 → 左 → 右", Vector2(1340, 590), 7, Color(0.8, 0.86, 1.0))
-	_prop(GLASS, Vector2(1592, 620), 1.6)
-	_glow(Vector2(1592, 620), Color(0.45, 0.65, 1.0, 0.2), 1.8)
-	add_world_label("塔窗", Vector2(1545, 585), 7, Color(0.78, 0.84, 1.0))
 	for i in BELL_POSITIONS.size():
 		var bell := Node2D.new()
 		bell.set_script(BELL_NODE_SCRIPT)
