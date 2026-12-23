@@ -6,6 +6,7 @@ const SHADER_PATHS := [
 	"res://scenes/visual/shaders/grass_sway.gdshader",
 	"res://scenes/visual/shaders/fog_scroll.gdshader",
 	"res://scenes/visual/shaders/grass_ground.gdshader",
+	"res://scenes/visual/shaders/moon_beam.gdshader",
 ]
 
 var failures: Array[String] = []

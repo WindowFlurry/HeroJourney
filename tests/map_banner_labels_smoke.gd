@@ -79,7 +79,7 @@ func _test_map_titles_and_labels() -> void:
 	# 失誓修道院
 	_prepare()
 	await _load("res://scenes/maps/oathbreak_abbey_overworld.tscn", "失誓修道院")
-	_check_labels("monastery", ["礼拜堂", "圣物室", "钟楼", "回廊花园", "钟楼庭院"], ["← 圣物室", "钟楼 →", "补给", "老骑士手记", "存档点", "彩窗：中 → 左 → 右", "塔窗"])
+	_check_labels("monastery", ["礼拜堂", "圣物室", "钟楼", "回廊花园", "钟楼庭院", "塔窗"], ["← 圣物室", "钟楼 →", "补给", "老骑士手记", "存档点", "彩窗：中 → 左 → 右"])
 
 	# 赤烬驿道
 	_prepare()

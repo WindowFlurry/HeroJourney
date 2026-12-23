@@ -19,6 +19,7 @@ const STATS := {
 		"ranged": true,
 		"color": Color(0.55, 0.72, 1.0),
 		"size": Vector2(40, 40),
+		"scale": 0.85,
 		"aggro": 185.0,
 		"deaggro": 380.0,
 	},
@@ -31,6 +32,7 @@ const STATS := {
 		"ranged": false,
 		"color": Color(1.0, 0.68, 0.42),
 		"size": Vector2(48, 40),
+		"scale": 0.85,
 		"aggro": 165.0,
 		"deaggro": 340.0,
 	},
@@ -43,6 +45,7 @@ const STATS := {
 		"ranged": true,
 		"color": Color(1.0, 0.42, 0.18),
 		"size": Vector2(48, 48),
+		"scale": 1.0,
 		"aggro": 215.0,
 		"deaggro": 430.0,
 	},
@@ -61,6 +64,7 @@ var attack_cooldown := 2.1
 var is_ranged := true
 var projectile_color := Color(0.55, 0.72, 1.0)
 var frame_size := Vector2(40, 40)
+var visual_scale := 1.0
 var base_tint := Color.WHITE
 var aggro_range := 185.0
 var deaggro_range := 380.0
@@ -108,28 +112,31 @@ func _ready() -> void:
 
 func _build_visual() -> void:
 	var sheet: Texture2D = SHEETS.get(enemy_kind, SHEETS["mourner"])
+	var stats: Dictionary = STATS.get(enemy_kind, STATS["mourner"])
+	visual_scale = float(stats.get("scale", 1.0))
 	frame_size = sheet.get_size() / Vector2(3, 2)
 	sprite = Sprite2D.new()
 	sprite.texture = sheet
 	sprite.hframes = 3
 	sprite.vframes = 2
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.position = Vector2(0, 3.0 - frame_size.y * 0.5)
+	sprite.scale = Vector2.ONE * visual_scale
+	sprite.position = Vector2(0, 3.0 - frame_size.y * visual_scale * 0.5)
 	sprite.z_index = 3
 	add_child(sprite)
 
 	body_shape = CollisionShape2D.new()
 	var capsule := CapsuleShape2D.new()
-	capsule.radius = 8.0
-	capsule.height = 16.0
-	body_shape.shape = capsule
-	body_shape.position = Vector2(0, -9)
-	add_child(body_shape)
 	if enemy_kind == "ember_crown":
-		capsule.radius = 11.0
+		capsule.radius = 10.0
 		capsule.height = 22.0
-		body_shape.position = Vector2(0, -12)
-		scale = Vector2(1.12, 1.12)
+		body_shape.position = Vector2(0, -11)
+	else:
+		capsule.radius = 8.0
+		capsule.height = 18.0
+		body_shape.position = Vector2(0, -9)
+	body_shape.shape = capsule
+	add_child(body_shape)
 
 
 func _configure_stats() -> void:
@@ -349,10 +356,11 @@ func _update_frame(column: int) -> void:
 
 
 func get_hit_boxes() -> Array:
-	var top := global_position.y + 3.0 - frame_size.y
+	var top := global_position.y + 3.0 - frame_size.y * visual_scale
 	return [
 		{
-			"rect": Rect2(global_position.x - frame_size.x * 0.42, top, frame_size.x * 0.84, frame_size.y - 3.0),
+			"rect": Rect2(global_position.x - frame_size.x * visual_scale * 0.42, top,
+				frame_size.x * visual_scale * 0.84, frame_size.y * visual_scale - 3.0),
 			"multiplier": 1.0,
 			"region": "body",
 		},
@@ -380,7 +388,7 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 		return
 	awake = true
 	health = maxi(health - amount, 0)
-	Global.spawn_damage_number(global_position + Vector2(0, -frame_size.y * 0.75), amount)
+	Global.spawn_damage_number(global_position + Vector2(0, -frame_size.y * visual_scale * 0.85), amount)
 	sprite.modulate = Color.WHITE
 	attack_flash = 0.12
 	if health <= 0:

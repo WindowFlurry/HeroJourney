@@ -22,6 +22,7 @@ const EXIT_ZONE := Rect2(284.0, 330.0, 72.0, 72.0)
 var beam: Line2D
 var pedestal_glow: Sprite2D
 var fence_gate: Node2D
+var lock_label: Label
 var guards: Array = []
 var guards_remaining := 0
 
@@ -106,6 +107,8 @@ func _build_props() -> void:
 	objects.add_child(fence_gate)
 	fence_gate.call("setup", Vector2(320, 200), 400.0, 44.0,
 		Global.coast_lighthouse_guards_defeated or Global.coast_lighthouse_lit)
+	if not Global.coast_lighthouse_guards_defeated and not Global.coast_lighthouse_lit:
+		lock_label = add_world_label("只有击败全部灯室守卫才能开启围栏", Vector2(320 - 55, 164), 6, Color(1.0, 0.78, 0.46))
 
 	beam = Line2D.new()
 	beam.points = PackedVector2Array([PEDESTAL_POS + Vector2(0, -30), Vector2(320, -240)])
@@ -148,9 +151,11 @@ func _on_guard_died() -> void:
 		return
 	Global.coast_lighthouse_guards_defeated = true
 	SaveGame.save_game("灯塔灯室")
+	if lock_label != null and is_instance_valid(lock_label):
+		lock_label.visible = false
 	if fence_gate != null and is_instance_valid(fence_gate):
 		fence_gate.call("open")
-	hud.call("show_notice", "灯室守卫倒下了，围栏打开了")
+	hud.call("show_notice", "灯室守卫倒下了，围栏打开，可以操作灯座了")
 	_refresh_objective()
 	Sfx.play("craft", 1.0, 1.5)
 
@@ -158,7 +163,7 @@ func _on_guard_died() -> void:
 func _refresh_objective() -> void:
 	if not Global.coast_lighthouse_guards_defeated and not Global.coast_lighthouse_lit:
 		set_objective("击败灯室守卫")
-		set_tutorial("灯座就在围栏后面，击败守卫才能打开围栏")
+		set_tutorial("灯座就在围栏后面，只有击败全部灯室守卫才能打开围栏")
 	elif not Global.coast_lens_found:
 		set_objective("灯塔缺少透镜")
 		set_tutorial("透镜还在沉船里，先回海岸去沉船")
@@ -167,10 +172,10 @@ func _refresh_objective() -> void:
 		set_tutorial("走到灯室中央，把透镜放回灯座")
 	elif not Global.coast_beam_aligned:
 		set_objective("返回海岸，校准三面铜镜")
-		set_tutorial("崖顶、海蚀洞、沉船桅杆各有一面铜镜")
+		set_tutorial("崖顶、海蚀洞、沉船桅杆各有一面铜镜，只有击败守卫才能转动铜镜")
 	elif not Global.coast_tide_key:
 		set_objective("返回海岸，取得潮门钥匙")
-		set_tutorial("高台上的熔岩蛇蜥持有潮门钥匙")
+		set_tutorial("只有击败高台上的守关怪物熔岩蛇蜥，才能取得潮门钥匙")
 	else:
 		set_objective("灯塔已点亮")
 		set_tutorial("返回海岸，潮门已经打开")
@@ -186,7 +191,7 @@ func on_scene_process(_delta: float) -> void:
 			travel_to("res://scenes/maps/red_ash_coast_overworld.tscn", "lighthouse_exit")
 		return
 	if not Global.coast_lighthouse_guards_defeated and not Global.coast_lighthouse_lit and player.global_position.distance_to(Vector2(320, 200)) <= 46.0:
-		hud.call("show_interaction", "围栏锁着：击败灯室守卫")
+		hud.call("show_interaction", "围栏锁着：只有击败全部灯室守卫才能开启围栏")
 		return
 
 	if player.global_position.distance_to(PEDESTAL_POS) <= 48.0 and (Global.coast_lighthouse_guards_defeated or Global.coast_lighthouse_lit):

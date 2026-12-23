@@ -21,6 +21,13 @@ const NORMAL_STATS := {
 	"ranged": {"health": 16, "damage": 1, "speed": 38.0, "range": 132.0, "tint": Color(1.0, 0.38, 0.2)},
 	"elite": {"health": 46, "damage": 1, "speed": 44.0, "range": 23.0, "tint": Color(0.95, 0.24, 0.16)},
 }
+# 与通用敌人 enemy.gd 使用同一套体型标准：普通怪约玩家 1 倍（高约 20px），精英高约 36px。
+const NORMAL_VISUAL_SCALES := {"melee": 1.55, "ranged": 1.4, "elite": 1.75}
+const NORMAL_HITBOX := {
+	"melee": {"size": Vector2(29.0, 26.0), "center_y": -19.5},
+	"ranged": {"size": Vector2(32.0, 26.0), "center_y": -20.8},
+	"elite": {"size": Vector2(36.0, 38.0), "center_y": -25.0},
+}
 
 @export var enemy_kind := "melee"
 @export var is_boss := false
@@ -68,8 +75,13 @@ func _configure_visual() -> void:
 			TEX_RANGED if enemy_kind == "ranged" else TEX_MELEE
 		)
 	)
-	sprite.position = Vector2(0, -72) if is_boss else Vector2(0, -18)
-	sprite.scale = Vector2(0.94, 0.94) if is_boss else Vector2(1.4, 1.4)
+	if is_boss:
+		sprite.position = Vector2(0, -69)
+		sprite.scale = Vector2(0.8, 0.8)
+	else:
+		var visual_scale := float(NORMAL_VISUAL_SCALES.get(enemy_kind, 1.1))
+		sprite.position = Vector2(0, -18)
+		sprite.scale = Vector2(visual_scale, visual_scale)
 	sprite.frame = 0
 	normal_shape.disabled = is_boss
 	boss_shape.disabled = not is_boss
@@ -92,8 +104,21 @@ func _configure_stats() -> void:
 	attack_range = float(stats["range"])
 	base_tint = stats["tint"]
 	sprite.modulate = base_tint
-	if enemy_kind == "elite":
-		sprite.scale = Vector2(1.75, 1.75)
+	var capsule := CapsuleShape2D.new()
+	match enemy_kind:
+		"elite":
+			capsule.radius = 10.0
+			capsule.height = 24.0
+			normal_shape.position = Vector2(0, -12)
+		"ranged":
+			capsule.radius = 8.0
+			capsule.height = 18.0
+			normal_shape.position = Vector2(0, -9)
+		_:
+			capsule.radius = 7.0
+			capsule.height = 16.0
+			normal_shape.position = Vector2(0, -9)
+	normal_shape.shape = capsule
 
 
 func _physics_process(delta: float) -> void:
@@ -341,8 +366,16 @@ func _update_animation(delta: float) -> void:
 
 
 func is_hit_by_attack(attacker_pos: Vector2, dir: Vector2, reach: float) -> bool:
-	var center := global_position + (Vector2(0, -66) if is_boss else Vector2(0, -11))
-	var extents := Vector2(26, 46) if is_boss else Vector2(9, 12)
+	var center: Vector2
+	var extents: Vector2
+	if is_boss:
+		center = global_position + Vector2(0, -57)
+		extents = Vector2(22, 58)
+	else:
+		var config: Dictionary = NORMAL_HITBOX.get(enemy_kind, NORMAL_HITBOX["melee"])
+		var size: Vector2 = config["size"]
+		center = global_position + Vector2(0, float(config["center_y"]))
+		extents = size * 0.5
 	var local := attacker_pos - center
 	if absf(local.x) <= extents.x and absf(local.y) <= extents.y:
 		return true
@@ -361,7 +394,7 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 	if dead:
 		return
 	health = maxi(health - amount, 0)
-	Global.spawn_damage_number(global_position + Vector2(0, -120 if is_boss else -28), amount)
+	Global.spawn_damage_number(global_position + Vector2(0, -124 if is_boss else (-50.0 if enemy_kind == "elite" else (-40.0 if enemy_kind == "ranged" else -38.0))), amount)
 	if not is_boss:
 		var tween := create_tween()
 		sprite.modulate = Color.WHITE

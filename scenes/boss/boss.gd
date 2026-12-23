@@ -516,9 +516,9 @@ func _update_anim(delta: float) -> void:
 func get_hit_boxes() -> Array:
 	var base := global_position
 	return [
-		{"rect": Rect2(base + Vector2(-30, -178), Vector2(60, 54)), "multiplier": 1.35, "region": "head"},
-		{"rect": Rect2(base + Vector2(-44, -124), Vector2(88, 76)), "multiplier": 1.0, "region": "body"},
-		{"rect": Rect2(base + Vector2(-40, -48), Vector2(80, 48)), "multiplier": 0.75, "region": "feet"},
+		{"rect": Rect2(base + Vector2(-36, -148), Vector2(72, 42)), "multiplier": 1.35, "region": "head"},
+		{"rect": Rect2(base + Vector2(-50, -106), Vector2(100, 72)), "multiplier": 1.0, "region": "body"},
+		{"rect": Rect2(base + Vector2(-42, -34), Vector2(84, 40)), "multiplier": 0.75, "region": "feet"},
 	]
 
 
@@ -541,7 +541,7 @@ func take_damage(amount: int) -> void:
 		_activate()
 	health = maxi(health - amount, 0)
 	_update_ui()
-	Global.spawn_damage_number(global_position + Vector2(randf_range(-10.0, 10.0), -108.0), amount)
+	Global.spawn_damage_number(global_position + Vector2(randf_range(-10.0, 10.0), -160.0), amount)
 	if health > 0 and summon_count < SUMMON_THRESHOLDS.size():
 		var threshold := int(max_health * float(SUMMON_THRESHOLDS[summon_count]))
 		if health <= threshold:

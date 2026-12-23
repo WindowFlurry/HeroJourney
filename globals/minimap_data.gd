@@ -101,7 +101,17 @@ func build_markers(region_id: String, boss_info: Dictionary) -> Array[Dictionary
 			var marker: Dictionary = (raw as Dictionary).duplicate(true)
 			if _marker_condition_ok(marker):
 				if marker.has("flag"):
-					marker["active"] = _flag_value(str(marker["flag"]))
+					var flag_value := _flag_value(str(marker["flag"]))
+					marker["active"] = flag_value
+					marker["completed"] = flag_value
+					marker["has_state"] = true
+				if marker.has("complete_flag"):
+					marker["completed"] = _flag_value(str(marker["complete_flag"]))
+					marker["has_state"] = true
+				if str(marker.get("kind", "")) in ["mirror", "key"]:
+					marker["has_state"] = true
+					if not marker.has("completed"):
+						marker["completed"] = bool(marker.get("active", false))
 				if region_id == "white_deer_town" and str(marker.get("id", "")) == "forge":
 					var claimable := WeaponForge.has_claimable_weapon(WeaponForge.current_profession())
 					var flashing := WeaponForge.is_forge_marker_flashing()
@@ -126,12 +136,14 @@ func build_markers(region_id: String, boss_info: Dictionary) -> Array[Dictionary
 	if boss_raw is Dictionary and not (boss_raw as Dictionary).is_empty():
 		var boss: Dictionary = (boss_raw as Dictionary).duplicate(true)
 		var defeat_flag := str(boss.get("defeat_flag", ""))
-		if defeat_flag.is_empty() or not _flag_value(defeat_flag):
-			boss["kind"] = "boss"
-			boss["active"] = boss_active
-			boss["phase"] = int(boss_info.get("phase", 1))
-			boss["category"] = "Boss / 危险区"
-			markers.append(boss)
+		var defeated := not defeat_flag.is_empty() and _flag_value(defeat_flag)
+		boss["kind"] = "boss"
+		boss["active"] = boss_active and not defeated
+		boss["completed"] = defeated
+		boss["has_state"] = true
+		boss["phase"] = int(boss_info.get("phase", 1))
+		boss["category"] = "已击败" if defeated else "Boss / 危险区"
+		markers.append(boss)
 	_append_bounty_markers(region_id, region, markers, boss_active)
 	_apply_last_safe_marker(region_id, markers)
 	return markers
@@ -389,36 +401,24 @@ func _build_regions() -> Dictionary:
 		"bounds": Rect2(0, 0, 960, 540),
 		"local_width": 360.0,
 		"base": "land",
-		"land": [PackedVector2Array([
-			Vector2(8, 8), Vector2(952, 8), Vector2(952, 532), Vector2(8, 532),
-		])],
-		"roads": [
-			{"pts": PackedVector2Array([Vector2(300, 20), Vector2(300, 140), Vector2(360, 250), Vector2(700, 300), Vector2(946, 304)]), "width": 22.0},
-			{"pts": PackedVector2Array([Vector2(360, 250), Vector2(168, 250), Vector2(168, 302)]), "width": 15.0},
-			{"pts": PackedVector2Array([Vector2(360, 250), Vector2(420, 370), Vector2(435, 406)]), "width": 15.0},
-			{"pts": PackedVector2Array([Vector2(360, 250), Vector2(560, 250), Vector2(740, 215)]), "width": 14.0},
-			{"pts": PackedVector2Array([Vector2(560, 250), Vector2(620, 305)]), "width": 12.0},
-		],
-		"blocks": [
-			Rect2(92, 200, 150, 92),
-			Rect2(300, 150, 170, 91),
-			Rect2(360, 374, 150, 82),
-			Rect2(650, 160, 178, 96),
-		],
+		"terrain_texture": "res://graphics/ui/minimap/grayfir_village.png",
+		"land": [],
+		"roads": [],
+		"blocks": [],
 		"exits": [
-			{"id": "north", "kind": "exit", "pos": Vector2(300, 24), "name": "北门 · 101 神谕山径", "category": "区域出口"},
-			{"id": "east", "kind": "exit", "pos": Vector2(946, 304), "name": "东门 · 110 灰鹿古道", "category": "区域出口"},
+			{"id": "north", "kind": "exit", "pos": Vector2(300, 38), "name": "北门 · 101 神谕山径", "category": "区域出口"},
+			{"id": "east", "kind": "exit", "pos": Vector2(902, 308), "name": "东门 · 110 灰鹿古道", "category": "区域出口"},
 		],
 		"safes": [
 			{"id": "home", "kind": "safe", "pos": Vector2(167, 246), "name": "主角住宅", "category": "存档 / 休整", "radius": 95.0},
 			{"id": "plaza_fire", "kind": "safe", "pos": Vector2(560, 249), "name": "广场篝火", "category": "存档 / 休整", "radius": 28.0},
 		],
 		"facilities": [
-			{"id": "gareth", "kind": "facility", "pos": Vector2(385, 270), "name": "加雷斯爵士", "category": "任务"},
+			{"id": "gareth", "kind": "facility", "pos": Vector2(385, 270), "name": "加雷斯爵士", "category": "任务", "complete_flag": "gareth_talked"},
 			{"id": "smith", "kind": "facility", "pos": Vector2(435, 419), "name": "铁匠铺 · 奥托", "category": "补给"},
 			{"id": "shop", "kind": "facility", "pos": Vector2(739, 208), "name": "村庄商店", "category": "补给"},
 			{"id": "dummy", "kind": "facility", "pos": Vector2(646, 318), "name": "训练木桩", "category": "训练"},
-			{"id": "chest", "kind": "facility", "pos": Vector2(760, 300), "name": "新手补给箱", "category": "补给"},
+			{"id": "chest", "kind": "facility", "pos": Vector2(760, 300), "name": "新手补给箱", "category": "补给", "complete_flag": "prologue_chest_opened"},
 		],
 		"unknowns": [
 			{"pos": Vector2(806, 444), "name": "未知地点"},
@@ -435,21 +435,15 @@ func _build_regions() -> Dictionary:
 		"bounds": Rect2(0, 0, 700, 450),
 		"local_width": 360.0,
 		"base": "land",
-		"land": [PackedVector2Array([
-			Vector2(8, 8), Vector2(692, 8), Vector2(692, 442), Vector2(8, 442),
-		])],
-		"roads": [
-			{"pts": PackedVector2Array([Vector2(160, 400), Vector2(305, 300), Vector2(350, 120), Vector2(555, 240), Vector2(660, 330)]), "width": 22.0},
-		],
-		"blocks": [
-			Rect2(70, 110, 150, 120), Rect2(520, 100, 110, 120),
-			Rect2(290, 30, 120, 78), Rect2(70, 300, 100, 100),
-		],
+		"terrain_texture": "res://graphics/ui/minimap/grayfir_hub.png",
+		"land": [],
+		"roads": [],
+		"blocks": [],
 		"exits": [
-			{"id": "home", "kind": "exit", "pos": Vector2(145, 240), "name": "玩家住宅", "category": "区域出口"},
-			{"id": "gareth", "kind": "exit", "pos": Vector2(560, 240), "name": "加雷斯的屋子", "category": "区域出口"},
-			{"id": "plaza", "kind": "exit", "pos": Vector2(350, 90), "name": "中央广场", "category": "区域出口"},
-			{"id": "smith", "kind": "exit", "pos": Vector2(165, 390), "name": "铁匠铺", "category": "区域出口"},
+			{"id": "home", "kind": "exit", "pos": Vector2(125, 218), "name": "玩家住宅", "category": "区域出口"},
+			{"id": "gareth", "kind": "exit", "pos": Vector2(586, 218), "name": "加雷斯的屋子", "category": "区域出口"},
+			{"id": "plaza", "kind": "exit", "pos": Vector2(354, 92), "name": "中央广场", "category": "区域出口"},
+			{"id": "smith", "kind": "exit", "pos": Vector2(128, 392), "name": "铁匠铺", "category": "区域出口"},
 			{"id": "gate", "kind": "exit", "pos": Vector2(665, 330), "name": "东门", "category": "区域出口"},
 		],
 		"safes": [
@@ -464,14 +458,15 @@ func _build_regions() -> Dictionary:
 		"gareth_house", "加雷斯的屋子", Rect2(0, 0, 576, 360), Vector2(330, 318), Vector2(330, 276), "加雷斯宅休整点"
 	)
 	regions["gareth_house"]["facilities"] = [
-		{"id": "gareth", "kind": "facility", "pos": Vector2(238, 155), "name": "加雷斯爵士", "category": "任务"},
+		{"id": "gareth", "kind": "facility", "pos": Vector2(238, 155), "name": "加雷斯爵士", "category": "任务", "complete_flag": "gareth_talked"},
 	]
 	regions["blacksmith"] = _interior_region(
 		"blacksmith", "铁匠铺", Rect2(0, 0, 576, 360), Vector2(425, 318), Vector2(295, 206), "铁匠铺补给点"
 	)
+	regions["blacksmith"]["safes"] = []
 	regions["blacksmith"]["facilities"] = [
 		{"id": "otto", "kind": "facility", "pos": Vector2(180, 150), "name": "铁匠 · 奥托", "category": "补给"},
-		{"id": "chest", "kind": "facility", "pos": Vector2(295, 206), "name": "补给箱", "category": "补给"},
+		{"id": "chest", "kind": "facility", "pos": Vector2(295, 206), "name": "补给箱", "category": "补给", "complete_flag": "prologue_chest_opened"},
 	]
 
 	regions["plaza"] = {
@@ -480,11 +475,9 @@ func _build_regions() -> Dictionary:
 		"bounds": Rect2(0, 0, 600, 360),
 		"local_width": 360.0,
 		"base": "interior",
-		"land_rects": [Rect2(28, 26, 544, 286)],
-		"roads": [
-			{"pts": PackedVector2Array([Vector2(300, 330), Vector2(300, 210), Vector2(300, 120)]), "width": 24.0},
-			{"pts": PackedVector2Array([Vector2(185, 125), Vector2(300, 153), Vector2(415, 125)]), "width": 12.0},
-		],
+		"terrain_texture": "res://graphics/ui/minimap/plaza.png",
+		"land_rects": [],
+		"roads": [],
 		"exits": [
 			{"id": "village", "kind": "exit", "pos": Vector2(300, 330), "name": "返回灰杉村", "category": "区域出口"},
 		],
@@ -504,16 +497,13 @@ func _build_regions() -> Dictionary:
 		"bounds": Rect2(0, 0, 800, 360),
 		"local_width": 400.0,
 		"base": "land",
-		"land": [PackedVector2Array([
-			Vector2(8, 8), Vector2(792, 8), Vector2(792, 352), Vector2(8, 352),
-		])],
-		"roads": [
-			{"pts": PackedVector2Array([Vector2(55, 180), Vector2(420, 180), Vector2(750, 180)]), "width": 28.0},
-		],
-		"blocks": [Rect2(650, 40, 26, 280)],
+		"terrain_texture": "res://graphics/ui/minimap/east_gate.png",
+		"land": [],
+		"roads": [],
+		"blocks": [],
 		"exits": [
 			{"id": "village", "kind": "exit", "pos": Vector2(55, 180), "name": "返回灰杉村", "category": "区域出口"},
-			{"id": "route_110", "kind": "exit", "pos": Vector2(745, 180), "name": "110 灰鹿古道", "category": "区域出口"},
+			{"id": "route_110", "kind": "exit", "pos": Vector2(735, 180), "name": "110 灰鹿古道", "category": "区域出口"},
 		],
 		"safes": [
 			{"id": "gate", "kind": "safe", "pos": Vector2(105, 180), "name": "东门集结处", "category": "存档 / 休整", "radius": 30.0},
@@ -535,9 +525,14 @@ func _build_regions() -> Dictionary:
 		[{"id": "stele", "kind": "facility", "pos": Vector2(558, 300), "name": "山径石碑", "category": "设施"}],
 		[{"pos": Vector2(345, 82), "name": "未知地点"}],
 	)
-	regions["route_101"]["roads"].append(
-		{"pts": PackedVector2Array([Vector2(480, 220), Vector2(558, 300)]), "width": 12.0}
-	)
+	regions["route_101"]["terrain_texture"] = "res://graphics/ui/minimap/route_101.png"
+	regions["route_101"]["land"] = []
+	regions["route_101"]["roads"] = []
+	regions["route_101"]["blocks"] = []
+	regions["route_101"]["exits"] = [
+		{"id": "south", "kind": "exit", "pos": Vector2(480, 440), "name": "灰杉村", "category": "区域出口"},
+		{"id": "north", "kind": "exit", "pos": Vector2(480, 88), "name": "神谕山谷", "category": "区域出口"},
+	]
 
 	regions["sacred_valley"] = {
 		"id": "sacred_valley",
@@ -545,22 +540,11 @@ func _build_regions() -> Dictionary:
 		"bounds": Rect2(0, 0, 960, 540),
 		"local_width": 380.0,
 		"base": "land",
-		"land": [PackedVector2Array([
-			Vector2(40, 34), Vector2(280, 18), Vector2(520, 40), Vector2(760, 22),
-			Vector2(926, 82), Vector2(940, 260), Vector2(910, 430), Vector2(760, 520),
-			Vector2(520, 532), Vector2(250, 516), Vector2(72, 446), Vector2(24, 260),
-		])],
-		"water": [PackedVector2Array([
-			Vector2(570, 274), Vector2(610, 254), Vector2(658, 260), Vector2(688, 286),
-			Vector2(686, 318), Vector2(650, 340), Vector2(600, 336), Vector2(570, 312),
-		])],
-		"roads": [
-			{"pts": PackedVector2Array([Vector2(470, 534), Vector2(470, 360), Vector2(480, 300), Vector2(700, 180)]), "width": 24.0},
-			{"pts": PackedVector2Array([Vector2(480, 300), Vector2(600, 288), Vector2(700, 370)]), "width": 18.0},
-			{"pts": PackedVector2Array([Vector2(480, 300), Vector2(760, 296)]), "width": 18.0},
-			{"pts": PackedVector2Array([Vector2(835, 40), Vector2(825, 250), Vector2(835, 520)]), "width": 20.0, "kind": "water"},
-		],
-		"blocks": [Rect2(760, 250, 90, 88), Rect2(540, 166, 20, 180)],
+		"terrain_texture": "res://graphics/ui/minimap/sacred_valley.png",
+		"land": [],
+		"water": [],
+		"roads": [],
+		"blocks": [],
 		"exits": [
 			{"id": "south", "kind": "exit", "pos": Vector2(470, 520), "name": "南门 · 101 神谕山径", "category": "区域出口"},
 		],
@@ -596,6 +580,10 @@ func _build_regions() -> Dictionary:
 		{"pts": PackedVector2Array([Vector2(478, 0), Vector2(478, 248)]), "width": 54.0, "kind": "water"},
 		{"pts": PackedVector2Array([Vector2(478, 352), Vector2(478, 540)]), "width": 54.0, "kind": "water"},
 	])
+	regions["route_110"]["terrain_texture"] = "res://graphics/ui/minimap/route_110.png"
+	regions["route_110"]["land"] = []
+	regions["route_110"]["roads"] = []
+	regions["route_110"]["blocks"] = []
 	regions["route_110"]["encounter_anchor"] = Vector2(610, 316)
 
 	regions["white_deer_town"] = {
@@ -604,19 +592,10 @@ func _build_regions() -> Dictionary:
 		"bounds": Rect2(0, 0, 960, 540),
 		"local_width": 360.0,
 		"base": "land",
-		"land": [PackedVector2Array([
-			Vector2(8, 8), Vector2(952, 8), Vector2(952, 532), Vector2(8, 532),
-		])],
-		"roads": [
-			{"pts": PackedVector2Array([Vector2(0, 300), Vector2(470, 300), Vector2(960, 300)]), "width": 30.0},
-			{"pts": PackedVector2Array([Vector2(470, 0), Vector2(470, 540)]), "width": 28.0},
-			{"pts": PackedVector2Array([Vector2(470, 300), Vector2(690, 214)]), "width": 16.0},
-			{"pts": PackedVector2Array([Vector2(470, 300), Vector2(860, 455)]), "width": 16.0},
-		],
-		"blocks": [
-			Rect2(100, 82, 175, 69), Rect2(335, 80, 160, 72), Rect2(610, 82, 220, 72),
-			Rect2(120, 350, 170, 58), Rect2(650, 350, 180, 58),
-		],
+		"terrain_texture": "res://graphics/ui/minimap/white_deer_town.png",
+		"land": [],
+		"roads": [],
+		"blocks": [],
 		"exits": [
 			{"id": "west", "kind": "exit", "pos": Vector2(24, 300), "name": "110 灰鹿古道", "category": "区域出口"},
 			{"id": "north", "kind": "exit", "pos": Vector2(470, 24), "name": "130 失誓朝圣路", "category": "区域出口"},
@@ -628,7 +607,7 @@ func _build_regions() -> Dictionary:
 			{"id": "plaza", "kind": "safe", "pos": Vector2(470, 300), "name": "白鹿镇广场", "category": "存档 / 休整", "radius": 24.0},
 		],
 		"facilities": [
-			{"id": "guild", "kind": "facility", "pos": Vector2(690, 214), "name": "冒险者公会", "category": "任务 / 转职"},
+			{"id": "guild", "kind": "facility", "pos": Vector2(690, 214), "name": "冒险者公会", "category": "任务 / 转职", "complete_flag": "guild_registered"},
 			{"id": "forge", "kind": "facility", "pos": Vector2(740, 379), "name": "白鹿铁匠铺", "category": "锻造 / 补给"},
 			{"id": "shop", "kind": "facility", "pos": Vector2(205, 379), "name": "白鹿药铺", "category": "补给"},
 			{"id": "church", "kind": "facility", "pos": Vector2(415, 154), "name": "白鹿教堂", "category": "设施"},
@@ -643,11 +622,16 @@ func _build_regions() -> Dictionary:
 		"bounds": Rect2(0, 0, 480, 272),
 		"local_width": 320.0,
 		"base": "interior",
-		"land_rects": [Rect2(20, 34, 440, 214)],
-		"roads": [
-			{"pts": PackedVector2Array([Vector2(240, 248), Vector2(240, 178), Vector2(292, 126)]), "width": 18.0},
+		"land_rects": [
+			Rect2(16, 80, 448, 160),
+			Rect2(228, 240, 24, 30),
 		],
-		"blocks": [Rect2(34, 86, 210, 96), Rect2(366, 166, 94, 72)],
+		"roads": [],
+		"blocks": [
+			Rect2(224, 112, 112, 32), Rect2(224, 80, 32, 32), Rect2(256, 64, 32, 32),
+			Rect2(60, 86, 48, 10), Rect2(110, 84, 64, 20), Rect2(400, 74, 64, 34),
+			Rect2(172, 182, 48, 36),
+		],
 		"exits": [
 			{"id": "town", "kind": "exit", "pos": Vector2(240, 246), "name": "白鹿镇", "category": "区域出口"},
 		],
@@ -655,7 +639,7 @@ func _build_regions() -> Dictionary:
 			{"id": "supply", "kind": "safe", "pos": Vector2(440, 212), "name": "补给角", "category": "存档 / 休整", "radius": 28.0},
 		],
 		"facilities": [
-			{"id": "mira", "kind": "facility", "pos": Vector2(292, 126), "name": "公会接待员 · 米拉", "category": "任务 / 转职"},
+			{"id": "mira", "kind": "facility", "pos": Vector2(292, 126), "name": "公会接待员 · 米拉", "category": "任务 / 转职", "complete_flag": "guild_registered"},
 			{"id": "board", "kind": "facility", "pos": Vector2(176, 76), "name": "委托板", "category": "悬赏"},
 		],
 		"unknowns": [],
@@ -678,6 +662,10 @@ func _build_regions() -> Dictionary:
 	regions["route_120"]["roads"].append(
 		{"pts": PackedVector2Array([Vector2(205, 0), Vector2(205, 540)]), "width": 54.0, "kind": "water"}
 	)
+	regions["route_120"]["terrain_texture"] = "res://graphics/ui/minimap/route_120.png"
+	regions["route_120"]["land"] = []
+	regions["route_120"]["roads"] = []
+	regions["route_120"]["blocks"] = []
 	regions["route_120"]["encounter_anchor"] = Vector2(470, 270)
 
 	regions["birch_woodland"] = {
@@ -686,28 +674,9 @@ func _build_regions() -> Dictionary:
 		"bounds": Rect2(-340, -240, 1680, 1820),
 		"local_width": 430.0,
 		"base": "water",
-		"land": [
-			PackedVector2Array([
-				Vector2(-330, -230), Vector2(540, -230), Vector2(558, 424),
-				Vector2(690, 460), Vector2(584, 628), Vector2(560, 1228),
-				Vector2(-40, 1228), Vector2(-158, 820), Vector2(-330, 560),
-			]),
-			PackedVector2Array([
-				Vector2(560, 470), Vector2(1330, 470), Vector2(1330, 1230), Vector2(560, 1230),
-			]),
-			PackedVector2Array([
-				Vector2(246, 1384), Vector2(302, 1316), Vector2(430, 1276),
-				Vector2(610, 1276), Vector2(738, 1316), Vector2(798, 1408),
-				Vector2(748, 1512), Vector2(612, 1564), Vector2(430, 1564),
-				Vector2(292, 1512),
-			]),
-		],
-		"roads": [
-			{"pts": PackedVector2Array([Vector2(88, -80), Vector2(190, 115), Vector2(395, 300), Vector2(520, 520), Vector2(520, 900), Vector2(466, 1122)]), "width": 28.0},
-			{"pts": PackedVector2Array([Vector2(466, 1122), Vector2(466, 1300)]), "width": 18.0, "kind": "bridge"},
-			{"pts": PackedVector2Array([Vector2(466, 1300), Vector2(520, 1400)]), "width": 16.0},
-			{"pts": PackedVector2Array([Vector2(600, 640), Vector2(800, 840), Vector2(1000, 930), Vector2(1180, 1030)]), "width": 20.0},
-		],
+		"terrain_texture": "res://graphics/ui/minimap/birch_woodland.png",
+		"land": [],
+		"roads": [],
 		"blocks": [Rect2(160, -82, 86, 72), Rect2(164, 1032, 86, 70)],
 		"exits": [
 			{"id": "town", "kind": "exit", "pos": Vector2(40, 90), "name": "返回白鹿镇 · 120 白桦径", "category": "区域出口"},
@@ -717,7 +686,7 @@ func _build_regions() -> Dictionary:
 			{"id": "outpost", "kind": "safe", "pos": Vector2(200, 1064), "name": "前哨营地", "category": "存档 / 休整", "radius": 34.0},
 		],
 		"facilities": [
-			{"id": "bridge", "kind": "facility", "pos": Vector2(466, 1122), "name": "前哨木桥", "category": "主线设施"},
+			{"id": "bridge", "kind": "facility", "pos": Vector2(466, 1122), "name": "前哨木桥", "category": "主线设施", "complete_flag": "bridge_repaired"},
 			{"id": "stele", "kind": "facility", "pos": Vector2(420, 1370), "name": "林地誓火", "category": "誓火石碑 · 击败莫尔并点燃后锻魂 +1", "flag": "first_stele_lit"},
 		],
 		"boss": {
@@ -746,6 +715,14 @@ func _build_regions() -> Dictionary:
 		],
 		[{"pos": Vector2(310, 150), "name": "未知地点"}],
 	)
+	regions["route_130"]["terrain_texture"] = "res://graphics/ui/minimap/route_130.png"
+	regions["route_130"]["land"] = []
+	regions["route_130"]["roads"] = []
+	regions["route_130"]["blocks"] = []
+	regions["route_130"]["exits"] = [
+		{"id": "south", "kind": "exit", "pos": Vector2(470, 516), "name": "白鹿镇", "category": "区域出口"},
+		{"id": "north", "kind": "exit", "pos": Vector2(470, 82), "name": "失誓修道院", "category": "区域出口"},
+	]
 	regions["route_130"]["encounter_anchor"] = Vector2(470, 270)
 
 	regions["monastery"] = {
@@ -755,15 +732,22 @@ func _build_regions() -> Dictionary:
 		"local_width": 680.0,
 		"base": "interior",
 		"land_rects": [
-			Rect2(608, 1216, 560, 112), Rect2(288, 928, 1200, 256),
+			Rect2(-300, 384, 348, 960),
 			Rect2(376, 64, 1024, 288), Rect2(504, 384, 768, 512),
-			Rect2(184, 512, 288, 288), Rect2(1304, 512, 288, 288),
-			Rect2(1272, 440, 520, 420), Rect2(-300, 384, 348, 960),
-			Rect2(1792, 384, 608, 800),
+			Rect2(184, 512, 288, 288), Rect2(1304, 440, 456, 420),
+			Rect2(1792, 512, 608, 384), Rect2(288, 928, 1200, 256),
+			Rect2(608, 1216, 560, 112),
+			Rect2(848, 352, 80, 32), Rect2(848, 896, 80, 32),
+			Rect2(848, 1184, 80, 32), Rect2(472, 608, 32, 64),
+			Rect2(48, 600, 136, 140), Rect2(1272, 608, 32, 64),
+			Rect2(1760, 600, 32, 140),
 		],
 		"roads": [
-			{"pts": PackedVector2Array([Vector2(888, 1230), Vector2(888, 850), Vector2(888, 368), Vector2(888, 110)]), "width": 26.0},
+			{"pts": PackedVector2Array([Vector2(888, 96), Vector2(888, 896)]), "width": 10.0, "kind": "carpet"},
 			{"pts": PackedVector2Array([Vector2(-280, 680), Vector2(80, 670), Vector2(500, 640), Vector2(888, 640), Vector2(1440, 650), Vector2(1900, 690), Vector2(2100, 720)]), "width": 12.0, "kind": "escort"},
+		],
+		"water_circles": [
+			{"center": Vector2(-160, 820), "radii": Vector2(90, 72)},
 		],
 		"exits": [
 			{"id": "town", "kind": "exit", "pos": Vector2(630, 1240), "name": "返回白鹿镇 · 130 失誓朝圣路", "category": "区域出口"},
@@ -772,10 +756,10 @@ func _build_regions() -> Dictionary:
 			{"id": "checkpoint", "kind": "safe", "pos": Vector2(888, 850), "name": "中殿休整点", "category": "存档 / 休整", "radius": 38.0},
 		],
 		"facilities": [
-			{"id": "chest", "kind": "facility", "pos": Vector2(330, 650), "name": "圣物室", "category": "探索", "visibility": "explored"},
-			{"id": "bell", "kind": "facility", "pos": Vector2(1440, 650), "name": "东侧钟楼", "category": "机关"},
-			{"id": "ilyne", "kind": "facility", "pos": Vector2(-220, 680), "name": "守墓人伊莲", "category": "护送"},
-			{"id": "escort_end", "kind": "facility", "pos": Vector2(2100, 720), "name": "钟楼庭院", "category": "护送终点"},
+			{"id": "chest", "kind": "facility", "pos": Vector2(330, 650), "name": "圣物室", "category": "探索", "visibility": "explored", "complete_flag": "monastery_chest_opened"},
+			{"id": "bell", "kind": "facility", "pos": Vector2(1440, 650), "name": "东侧钟楼", "category": "机关", "complete_flag": "monastery_right_seal"},
+			{"id": "ilyne", "kind": "facility", "pos": Vector2(-220, 680), "name": "守墓人伊莲", "category": "护送", "complete_flag": "monastery_escort_complete"},
+			{"id": "escort_end", "kind": "facility", "pos": Vector2(2100, 720), "name": "钟楼庭院", "category": "护送终点", "complete_flag": "monastery_escort_complete"},
 			{"id": "stele", "kind": "facility", "pos": Vector2(888, 110), "name": "誓约誓火", "category": "誓火石碑 · 击败罗兰并点燃后锻魂 +1", "flag": "second_stele_lit"},
 		],
 		"boss": {
@@ -811,6 +795,11 @@ func _build_regions() -> Dictionary:
 		Rect2(228, 168, 64, 24), Rect2(668, 368, 64, 24),
 		Rect2(458, 408, 64, 24), Rect2(768, 168, 64, 24),
 	]
+	regions["route_140"]["terrain_texture"] = "res://graphics/ui/minimap/route_140.png"
+	regions["route_140"]["land"] = []
+	regions["route_140"]["roads"] = []
+	regions["route_140"]["blocks"] = []
+	regions["route_140"]["hazards"] = []
 	regions["route_140"]["encounter_anchor"] = Vector2(480, 270)
 
 	regions["coast"] = {
@@ -819,21 +808,10 @@ func _build_regions() -> Dictionary:
 		"bounds": Rect2(64, 48, 2272, 1728),
 		"local_width": 760.0,
 		"base": "water",
-		"land": [PackedVector2Array([
-			Vector2(64, 48), Vector2(2336, 48), Vector2(2336, 1380),
-			Vector2(2040, 1420), Vector2(1760, 1460), Vector2(1260, 1460),
-			Vector2(920, 1560), Vector2(520, 1580), Vector2(64, 1580),
-		])],
-		"water": [PackedVector2Array([
-			Vector2(64, 1580), Vector2(2336, 1580), Vector2(2336, 1776), Vector2(64, 1776),
-		])],
-		"roads": [
-			{"pts": PackedVector2Array([Vector2(240, 1500), Vector2(500, 1080), Vector2(780, 860), Vector2(1100, 740), Vector2(1450, 850), Vector2(1730, 700), Vector2(2040, 720)]), "width": 24.0},
-			{"pts": PackedVector2Array([Vector2(780, 860), Vector2(700, 806)]), "width": 16.0},
-			{"pts": PackedVector2Array([Vector2(1100, 740), Vector2(1150, 260)]), "width": 18.0},
-			{"pts": PackedVector2Array([Vector2(780, 860), Vector2(360, 580)]), "width": 16.0},
-			{"pts": PackedVector2Array([Vector2(780, 860), Vector2(950, 1230), Vector2(950, 1455)]), "width": 18.0},
-		],
+		"terrain_texture": "res://graphics/ui/minimap/coast.png",
+		"land": [],
+		"water": [],
+		"roads": [],
 		"exits": [
 			{"id": "town", "kind": "exit", "pos": Vector2(130, 1500), "name": "返回白鹿镇 · 140 赤烬驿道", "category": "区域出口"},
 			{"id": "wreck", "kind": "exit", "pos": Vector2(950, 1455), "name": "沉船内部", "category": "区域出口"},
@@ -844,7 +822,7 @@ func _build_regions() -> Dictionary:
 			{"id": "checkpoint", "kind": "safe", "pos": Vector2(780, 860), "name": "海岸中转营地", "category": "存档 / 休整", "radius": 36.0},
 		],
 		"facilities": [
-			{"id": "lighthouse", "kind": "facility", "pos": Vector2(700, 800), "name": "赤烬灯塔", "category": "灯塔"},
+			{"id": "lighthouse", "kind": "facility", "pos": Vector2(700, 800), "name": "赤烬灯塔", "category": "灯塔", "complete_flag": "coast_lighthouse_lit"},
 			{"id": "mirror_cliff", "kind": "mirror", "pos": Vector2(1150, 260), "name": "崖顶铜镜", "category": "镜面机关", "flag": "coast_mirror_cliff"},
 			{"id": "mirror_cave", "kind": "mirror", "pos": Vector2(360, 580), "name": "海蚀洞铜镜", "category": "镜面机关", "flag": "coast_mirror_cave"},
 			{"id": "mirror_wreck", "kind": "mirror", "pos": Vector2(1035, 1230), "name": "沉船桅杆铜镜", "category": "镜面机关", "flag": "coast_mirror_wreck"},
@@ -874,7 +852,7 @@ func _build_regions() -> Dictionary:
 		],
 		"safes": [],
 		"facilities": [
-			{"id": "lens", "kind": "facility", "pos": Vector2(320, 150), "name": "灯塔透镜灯座", "category": "灯塔"},
+			{"id": "lens", "kind": "facility", "pos": Vector2(320, 150), "name": "灯塔透镜灯座", "category": "灯塔", "complete_flag": "coast_lighthouse_lit"},
 		],
 		"unknowns": [],
 	}
@@ -891,7 +869,7 @@ func _build_regions() -> Dictionary:
 		],
 		"safes": [],
 		"facilities": [
-			{"id": "lens", "kind": "facility", "pos": Vector2(320, 140), "name": "灯塔透镜", "category": "任务物品"},
+			{"id": "lens", "kind": "facility", "pos": Vector2(320, 140), "name": "灯塔透镜", "category": "任务物品", "complete_flag": "coast_lens_found"},
 		],
 		"unknowns": [],
 	}
@@ -905,20 +883,20 @@ func _build_regions() -> Dictionary:
 		"base": "water",
 		"land": [],
 		"land_circles": [
-			{"center": Vector2(300, 1500), "radii": Vector2(190, 140)},
+			{"center": Vector2(300, 1500), "radii": Vector2(190, 118)},
 			{"center": Vector2(6600, 2450), "radii": Vector2(250, 155)},
 		],
 		"reefs": [
-			{"center": Vector2(1250, 1650), "radius": 110.0},
-			{"center": Vector2(2050, 2210), "radius": 125.0},
-			{"center": Vector2(2650, 1040), "radius": 125.0},
-			{"center": Vector2(3050, 2240), "radius": 118.0},
-			{"center": Vector2(3800, 1540), "radius": 122.0},
-			{"center": Vector2(4460, 840), "radius": 112.0},
-			{"center": Vector2(4700, 2130), "radius": 126.0},
-			{"center": Vector2(5380, 1310), "radius": 118.0},
-			{"center": Vector2(5750, 2260), "radius": 124.0},
-			{"center": Vector2(6120, 1760), "radius": 96.0},
+			{"center": Vector2(1250, 1650), "radius": 185.0},
+			{"center": Vector2(2050, 2210), "radius": 215.0},
+			{"center": Vector2(2650, 1040), "radius": 220.0},
+			{"center": Vector2(3050, 2240), "radius": 205.0},
+			{"center": Vector2(3800, 1540), "radius": 210.0},
+			{"center": Vector2(4460, 840), "radius": 195.0},
+			{"center": Vector2(4700, 2130), "radius": 220.0},
+			{"center": Vector2(5380, 1310), "radius": 205.0},
+			{"center": Vector2(5750, 2260), "radius": 215.0},
+			{"center": Vector2(6120, 1760), "radius": 160.0},
 		],
 		"roads": [
 			{"pts": PackedVector2Array([Vector2(300, 1500), Vector2(6600, 2450)]), "width": 10.0, "kind": "route"},
@@ -945,8 +923,10 @@ func _build_regions() -> Dictionary:
 			{"center": Vector2(520, 1200), "radii": Vector2(490, 280)},
 		],
 		"blocks": [
-			Rect2(250, 1128, 56, 54), Rect2(700, 1112, 56, 54),
-			Rect2(360, 1030, 48, 46), Rect2(704, 1010, 48, 46),
+			Rect2(306, 1281, 57, 62), Rect2(678, 1267, 55, 62),
+			Rect2(359, 1057, 56, 62), Rect2(632, 1036, 56, 62),
+			Rect2(262, 1179, 47, 28), Rect2(731, 1193, 47, 28),
+			Rect2(416, 1375, 47, 28), Rect2(581, 1361, 47, 28),
 		],
 		"exits": [],
 		"safes": [
@@ -963,6 +943,10 @@ func _build_regions() -> Dictionary:
 	}
 
 	var ember: Dictionary = (regions["birch_woodland"] as Dictionary).duplicate(true)
+	ember["terrain_texture"] = "res://graphics/ui/minimap/ember_crown_island.png"
+	ember["land"] = []
+	ember["roads"] = []
+	ember["blocks"] = []
 	ember["id"] = "ember_crown_island"
 	ember["name"] = "烬冠岛"
 	ember["base"] = "volcano"
@@ -1006,9 +990,7 @@ func _interior_region(
 		"local_width": 360.0,
 		"base": "interior",
 		"land_rects": [Rect2(48, 55, 480, 250)],
-		"roads": [
-			{"pts": PackedVector2Array([exit_pos, Vector2(safe_pos.x, safe_pos.y + 36.0)]), "width": 18.0},
-		],
+		"roads": [],
 		"blocks": [Rect2(104, 108, 100, 72), Rect2(384, 108, 90, 78)],
 		"exits": [
 			{"id": "village", "kind": "exit", "pos": exit_pos, "name": "返回灰杉村", "category": "区域出口"},
