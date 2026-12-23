@@ -473,7 +473,7 @@ func _attack_as_profession() -> void:
 		var color := Color(0.95, 0.82, 0.38) if profession == "ranger" else Color(0.55, 0.8, 1.0)
 		var pierce := profession == "ranger" and oath_next_arrow_pierce > 0.0
 		if profession == "ranger":
-			pierce = pierce or bool(skill_runtime.call("consume_steady_aim_pierce")) or bool(skill_runtime.call("consume_focus_full_pierce"))
+			pierce = pierce or bool(skill_runtime.call("consume_focus_full_pierce"))
 		var area := 1.20 if oath_next_fireball_bonus else 1.0
 		# 发射音与命中音由弹道负责，这里只播起手。
 		Sfx.play("bow_release" if profession == "ranger" else "staff_cast")
