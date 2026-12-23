@@ -10,6 +10,12 @@ const FERN: Texture2D = preload("res://graphics/trees/white_birch/white_birch_fe
 const FLOWER: Texture2D = preload("res://graphics/trees/white_birch/white_birch_flower.png")
 const RUBBLE: Texture2D = preload("res://graphics/monastery/rubble.png")
 const PILLAR: Texture2D = preload("res://graphics/monastery/pillar.png")
+const MOON_BEAM_SHADER: Shader = preload("res://scenes/visual/shaders/moon_beam.gdshader")
+const TOWER_MOON_DIR := Vector2(-0.80, 0.58)
+const TOWER_MOON_BEAMS := [
+	{"name": "TowerMoonBeamNorth", "origin": Vector2(1592, 440), "half_start": 15.0, "half_end": 46.0, "length": 240.0, "intensity": 0.50, "phase": 0.0},
+	{"name": "TowerMoonBeamEast", "origin": Vector2(1760, 520), "half_start": 24.0, "half_end": 72.0, "length": 290.0, "intensity": 0.45, "phase": 1.7},
+]
 
 const FOCUS_POS := Vector2(888, 834)
 const FOCUS_COLOR := Color(1.0, 0.42, 0.14)
@@ -71,6 +77,7 @@ func _ready() -> void:
 	_add_occluders()
 	_add_particles()
 	_add_decor()
+	_add_tower_moonlight()
 	_add_ambience()
 
 
@@ -104,12 +111,15 @@ func _add_lights() -> void:
 	focus_glow = KIT.make_glow(self, FOCUS_POS + Vector2(0, 4), Color(1.0, 0.34, 0.08, 0.30), Vector2(2.2, 1.7), 6, true)
 	# 彩窗与关键烛火只用 additive glow 呼吸，不额外占用 Light2D。
 	var blue_windows := [
-		Vector2(600, 113), Vector2(888, 113), Vector2(1176, 113),
-		Vector2(1440, 609), Vector2(1592, 644),
+		{"pos": Vector2(600, 113), "scale": Vector2(2.3, 1.9), "alpha": 0.22},
+		{"pos": Vector2(888, 113), "scale": Vector2(2.3, 1.9), "alpha": 0.22},
+		{"pos": Vector2(1176, 113), "scale": Vector2(2.3, 1.9), "alpha": 0.22},
+		{"pos": Vector2(1592, 410), "scale": Vector2(2.3, 2.5), "alpha": 0.32},
+		{"pos": Vector2(1776, 520), "scale": Vector2(1.9, 2.4), "alpha": 0.28},
 	]
 	for i in blue_windows.size():
-		var glow := KIT.make_glow(self, blue_windows[i], Color(0.45, 0.65, 1.0, 0.22 if i < 3 else 0.18),
-			Vector2(2.3, 1.9) if i < 3 else Vector2(2.0, 1.7), 3, true)
+		var entry: Dictionary = blue_windows[i]
+		var glow := KIT.make_glow(self, entry["pos"], Color(0.45, 0.65, 1.0, float(entry["alpha"])), entry["scale"], 3, true)
 		flicker_glows.append({
 			"sprite": glow, "color": glow.modulate,
 			"speed": 1.1 + float(i) * 0.17, "phase": float(i) * 1.3, "depth": 0.22,
@@ -266,6 +276,67 @@ func _sprite(parent: Node2D, texture: Texture2D, pos: Vector2, sprite_scale: flo
 	parent.add_child(sprite)
 	return sprite
 
+
+
+func _add_tower_moonlight() -> void:
+	if get_node_or_null("TowerMoonlight") != null:
+		return
+	var moonlight := Node2D.new()
+	moonlight.name = "TowerMoonlight"
+	add_child(moonlight)
+	var dir := TOWER_MOON_DIR.normalized()
+	var perp := Vector2(-dir.y, dir.x)
+	for cfg in TOWER_MOON_BEAMS:
+		var origin: Vector2 = cfg["origin"]
+		var w0 := float(cfg["half_start"])
+		var w1 := float(cfg["half_end"])
+		var beam_end := origin + dir * float(cfg["length"])
+		var beam := Polygon2D.new()
+		beam.name = str(cfg["name"])
+		beam.polygon = PackedVector2Array([
+			origin - perp * w0, origin + perp * w0,
+			beam_end + perp * w1, beam_end - perp * w1,
+		])
+		beam.texture = KIT.GLOW_TEX
+		var tex_size := KIT.GLOW_TEX.get_size()
+		# Polygon2D 的 uv 以贴图像素为单位，之后会按贴图尺寸归一化到 0..1。
+		beam.uv = PackedVector2Array([
+			Vector2(0.0, 0.0), Vector2(0.0, tex_size.y),
+			Vector2(tex_size.x, tex_size.y), Vector2(tex_size.x, 0.0),
+		])
+		beam.color = Color(1.0, 1.0, 1.0, 1.0)
+		beam.z_index = 0
+		beam.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		var material := ShaderMaterial.new()
+		material.shader = MOON_BEAM_SHADER
+		material.set_shader_parameter("intensity", float(cfg["intensity"]))
+		material.set_shader_parameter("phase", float(cfg["phase"]))
+		beam.material = material
+		moonlight.add_child(beam)
+	# 光束落点的柔光（additive glow，不新增 Light2D）。
+	var pools := [
+		{"pos": Vector2(1400, 582), "scale": Vector2(2.7, 1.5), "alpha": 0.16},
+		{"pos": Vector2(1522, 690), "scale": Vector2(3.4, 2.0), "alpha": 0.14},
+	]
+	for pool in pools:
+		KIT.make_glow(moonlight, pool["pos"], Color(0.45, 0.64, 1.0, float(pool["alpha"])), pool["scale"], 0, true)
+	# 钟与柱在月光中的柔和落影，叠在光柱之上、道具之下。
+	var shadows := [
+		{"pos": Vector2(1339, 652), "radius": Vector2(17.0, 6.0), "alpha": 0.30},
+		{"pos": Vector2(1429, 652), "radius": Vector2(17.0, 6.0), "alpha": 0.30},
+		{"pos": Vector2(1519, 652), "radius": Vector2(17.0, 6.0), "alpha": 0.30},
+		{"pos": Vector2(1331, 483), "radius": Vector2(13.0, 5.0), "alpha": 0.24},
+		{"pos": Vector2(1731, 483), "radius": Vector2(13.0, 5.0), "alpha": 0.24},
+		{"pos": Vector2(1582, 448), "radius": Vector2(24.0, 5.0), "alpha": 0.16},
+	]
+	for shadow in shadows:
+		var radius: Vector2 = shadow["radius"]
+		var spr := KIT.make_contact_shadow(
+			moonlight, shadow["pos"],
+			Vector2(radius.x * 2.0 / 32.0, radius.y * 2.0 / 32.0),
+			float(shadow["alpha"]), 0
+		)
+		spr.name = "MoonShadow"
 
 
 func _add_ambience() -> void:
