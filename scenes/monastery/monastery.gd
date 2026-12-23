@@ -607,10 +607,20 @@ func _build_expansion_props() -> void:
 	pond_body.collision_layer = 1
 	pond_body.collision_mask = 0
 	var pond_shape := CollisionShape2D.new()
-	var pond_circle := CircleShape2D.new()
-	pond_circle.radius = 92.0
-	pond_shape.shape = pond_circle
-	pond_shape.position = Vector2(-160, 820)
+	# 按池面贴图 alpha 轮廓（150x100，缩放 1.2）生成碰撞，和显示水池位置、面积一致。
+	var pond_polygon := ConvexPolygonShape2D.new()
+	pond_polygon.points = PackedVector2Array([
+		Vector2(84.9, 0.0), Vector2(78.0, 20.9), Vector2(62.4, 36.0),
+		Vector2(45.4, 45.4), Vector2(29.7, 51.4), Vector2(14.4, 53.9),
+		Vector2(0.0, 54.9), Vector2(-14.4, 53.9), Vector2(-29.7, 51.4),
+		Vector2(-46.7, 46.7), Vector2(-63.4, 36.6), Vector2(-79.1, 21.2),
+		Vector2(-86.4, 0.0), Vector2(-80.3, -21.5), Vector2(-64.2, -37.1),
+		Vector2(-46.7, -46.7), Vector2(-30.5, -52.7), Vector2(-14.8, -55.1),
+		Vector2(0.0, -56.4), Vector2(14.8, -55.1), Vector2(30.5, -52.7),
+		Vector2(46.7, -46.7), Vector2(64.2, -37.1), Vector2(79.1, -21.2),
+	])
+	pond_shape.shape = pond_polygon
+	pond_shape.position = pond.position
 	pond_body.add_child(pond_shape)
 	add_child(pond_body)
 	for pos in [Vector2(-230, 820), Vector2(-80, 820), Vector2(-230, 880), Vector2(-80, 880)]:

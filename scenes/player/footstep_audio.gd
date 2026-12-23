@@ -77,8 +77,8 @@ const CLOTH_SCENES := [
 ]
 
 const MONASTERY_ZONES := [
-	# 西侧回廊花园水池及近水岸边（碰撞半径 92，泥水区略大于池面）。
-	{"type": "circle", "center": Vector2(-160, 820), "radius": 126.0, "terrain": "mud"},
+	# 西侧回廊花园水池及近水岸边（池面显示/碰撞中心约 (-160, 762)，池面半径约 86×56，泥水区略大于池面）。
+	{"type": "ellipse", "center": Vector2(-160, 762), "radius": Vector2(112, 82), "terrain": "mud"},
 ]
 
 const WHITE_DEER_ZONES := [
