@@ -26,16 +26,21 @@ const C_UNKNOWN := Color(0.5373, 0.4941, 0.4235, 1.0)
 const C_OPTIONAL := Color(0.5843, 0.5529, 0.5059, 1.0)
 const C_FACILITY := Color(0.8235, 0.6824, 0.3961, 1.0)
 const C_FOG := Color(0.0471, 0.0392, 0.0314, 1.0)
+const C_COMPLETED := Color(0.5608, 0.8588, 0.5529, 1.0)
+const C_COMPLETED_CHECK := Color(0.7451, 0.9608, 0.7098, 1.0)
+const C_CARPET := Color(0.4902, 0.1765, 0.1882, 1.0)
 
 var state: Dictionary = {}
 var is_full_map := false
 
 var _font: Font
 var _hover_candidates: Array[Dictionary] = []
+var _terrain_textures: Dictionary = {}
 
 
 func _ready() -> void:
 	_font = UISkin.body_font()
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	mouse_filter = Control.MOUSE_FILTER_STOP if is_full_map else Control.MOUSE_FILTER_IGNORE
 	queue_redraw()
 
@@ -95,6 +100,13 @@ func _draw_base(region: Dictionary) -> void:
 
 
 func _draw_terrain(region: Dictionary, xform: Dictionary) -> void:
+	var terrain_path := str(region.get("terrain_texture", ""))
+	if not terrain_path.is_empty():
+		var texture := _terrain_texture(terrain_path)
+		if texture != null:
+			var bounds: Rect2 = region.get("bounds", Rect2())
+			var top_left := _to_screen(bounds.position, xform)
+			draw_texture_rect(texture, Rect2(top_left, bounds.size * float(xform["scale"])), false)
 	var land_color: Color = region.get("land_color", C_LAND)
 	for polygon in region.get("land", []):
 		_draw_filled_polygon(polygon, xform, land_color, _alpha(C_ROAD_LIGHT, 0.30), 0.6)
@@ -139,6 +151,11 @@ func _draw_roads(region: Dictionary, xform: Dictionary) -> void:
 		if kind == "water":
 			draw_polyline(pts, _alpha(C_WATER, 0.95), width + 1.3, false)
 			draw_polyline(pts, C_WATER_LIGHT, width, false)
+			continue
+		if kind == "carpet":
+			draw_polyline(pts, Color(0.0784, 0.0549, 0.0431, 0.95), width + 1.2, false)
+			draw_polyline(pts, C_CARPET, width, false)
+			draw_polyline(pts, _alpha(C_ROAD_LIGHT, 0.72), maxf(width * 0.25, 0.65), false)
 			continue
 		var outline := _alpha(Color(0.0706, 0.0549, 0.0392, 1.0), 0.95)
 		draw_polyline(pts, outline, width + 1.4, false)
@@ -239,6 +256,73 @@ func _draw_danger_rects(region: Dictionary, xform: Dictionary) -> void:
 		_draw_dashed_rect(screen_encounter, color, 0.95 if locked else 0.6, 4.0, 2.6)
 
 
+func _terrain_texture(path: String) -> Texture2D:
+	if not _terrain_textures.has(path):
+		_terrain_textures[path] = load(path)
+	return _terrain_textures[path] as Texture2D
+
+
+func _draw_soft_glow(center: Vector2, radius: float, color: Color, k: float) -> void:
+	var r := radius * k
+	draw_circle(center, r * 2.05, _alpha(color, 0.10))
+	draw_circle(center, r * 1.55, _alpha(color, 0.16))
+
+
+func _draw_check_badge(center: Vector2, radius: float, k: float) -> void:
+	var r := radius * k
+	draw_circle(center, r * 1.15, Color(0.0784, 0.2196, 0.1216, 0.98))
+	draw_arc(center, r * 1.15, 0.0, TAU, 14, C_COMPLETED, maxf(0.7, 0.55 * k), false)
+	var check := PackedVector2Array([
+		center + Vector2(-r * 0.46, r * 0.04),
+		center + Vector2(-r * 0.12, r * 0.38),
+		center + Vector2(r * 0.50, -r * 0.36),
+	])
+	draw_polyline(check, C_COMPLETED_CHECK, maxf(0.8, 0.68 * k), true)
+
+
+func _draw_completed_task(center: Vector2, k: float) -> void:
+	_draw_soft_glow(center, 4.1, C_OBJECTIVE, k)
+	var r := 3.2 * k
+	draw_arc(center, r + 1.5 * k, 0.0, TAU, 18, _alpha(C_OBJECTIVE, 0.85), maxf(0.7, 0.75 * k), false)
+	var diamond := PackedVector2Array([
+		center + Vector2(0.0, -r), center + Vector2(r, 0.0),
+		center + Vector2(0.0, r), center + Vector2(-r, 0.0),
+	])
+	draw_colored_polygon(diamond, C_FACILITY)
+	draw_polyline(_closed(diamond), Color(1.0, 0.96, 0.84, 0.95), maxf(0.7, 0.75 * k), true)
+	_draw_check_badge(center + Vector2(r * 0.88, -r * 0.88), 2.0, k)
+
+
+func _draw_uncompleted_task(center: Vector2, k: float) -> void:
+	var r := 2.9 * k
+	var diamond := PackedVector2Array([
+		center + Vector2(0.0, -r), center + Vector2(r, 0.0),
+		center + Vector2(0.0, r), center + Vector2(-r, 0.0),
+	])
+	draw_colored_polygon(diamond, _alpha(C_FOG, 0.84))
+	draw_polyline(_closed(diamond), _alpha(C_FACILITY, 0.58), maxf(0.7, 0.8 * k), true)
+	draw_circle(center, maxf(0.8, 0.9 * k), _alpha(C_FACILITY, 0.45))
+
+
+func _draw_completed_circle(center: Vector2, color: Color, k: float) -> void:
+	_draw_soft_glow(center, 4.0, C_OBJECTIVE, k)
+	var r := 3.0 * k
+	draw_arc(center, r + 1.4 * k, 0.0, TAU, 18, _alpha(C_OBJECTIVE, 0.85), maxf(0.7, 0.75 * k), false)
+	draw_circle(center, r, color)
+	draw_arc(center, r, 0.0, TAU, 16, Color(0.94, 1.0, 1.0, 0.88), maxf(0.6, 0.6 * k), false)
+	draw_line(center + Vector2(-r * 0.42, 0.0), center + Vector2(r * 0.42, 0.0), Color(0.07, 0.2, 0.24, 0.95), maxf(0.7, 0.8 * k), false)
+	draw_line(center + Vector2(0.0, -r * 0.42), center + Vector2(0.0, r * 0.42), Color(0.07, 0.2, 0.24, 0.95), maxf(0.7, 0.8 * k), false)
+	_draw_check_badge(center + Vector2(r * 0.92, -r * 0.92), 2.0, k)
+
+
+func _draw_uncompleted_circle(center: Vector2, color: Color, k: float) -> void:
+	var r := 2.6 * k
+	draw_circle(center, r, _alpha(C_FOG, 0.72))
+	draw_arc(center, r, 0.0, TAU, 14, _alpha(color, 0.84), maxf(0.7, 0.8 * k), false)
+	draw_line(center + Vector2(-r * 0.48, 0.0), center + Vector2(r * 0.48, 0.0), _alpha(color, 0.78), maxf(0.6, 0.7 * k), false)
+	draw_line(center + Vector2(0.0, -r * 0.48), center + Vector2(0.0, r * 0.48), _alpha(color, 0.78), maxf(0.6, 0.7 * k), false)
+
+
 func _draw_all_markers(region: Dictionary, xform: Dictionary) -> void:
 	var markers: Array = state.get("markers", [])
 	var explored = state.get("explored", {})
@@ -278,7 +362,13 @@ func _draw_simple_marker(marker: Dictionary, xform: Dictionary, k: float) -> voi
 			draw_circle(screen_pos, 2.8 * k, _alpha(C_FOG, 0.92))
 			draw_arc(screen_pos, 2.8 * k, 0.0, TAU, 16, color, 1.1 * k, false)
 			draw_circle(screen_pos, 1.05 * k, color)
-		"mirror", "dock", "key":
+		"mirror", "key":
+			var completed := bool(marker.get("completed", marker.get("active", false)))
+			if completed:
+				_draw_completed_circle(screen_pos, C_PLAYER, k)
+			else:
+				_draw_uncompleted_circle(screen_pos, C_UNKNOWN, k)
+		"dock":
 			var active := bool(marker.get("active", false))
 			var color := C_PLAYER if active else C_UNKNOWN
 			draw_circle(screen_pos, 2.5 * k, _alpha(C_FOG, 0.88))
@@ -292,9 +382,16 @@ func _draw_simple_marker(marker: Dictionary, xform: Dictionary, k: float) -> voi
 			draw_arc(screen_pos, 2.6 * k, 0.0, TAU, 14, color, 0.9 * k, false)
 			_draw_centered_text(screen_pos + Vector2(0, 0.3 * k), "!", int(round(4.0 * k)), color)
 		_:
-			draw_circle(screen_pos, 1.9 * k, _alpha(C_FOG, 0.86))
-			draw_circle(screen_pos, 1.25 * k, C_FACILITY)
-			draw_circle(screen_pos, 0.52 * k, _alpha(C_FOG, 0.92))
+			if bool(marker.get("has_state", false)):
+				var completed := bool(marker.get("completed", false))
+				if completed:
+					_draw_completed_task(screen_pos, k)
+				else:
+					_draw_uncompleted_task(screen_pos, k)
+			else:
+				draw_circle(screen_pos, 1.9 * k, _alpha(C_FOG, 0.86))
+				draw_circle(screen_pos, 1.25 * k, C_FACILITY)
+				draw_circle(screen_pos, 0.52 * k, _alpha(C_FOG, 0.92))
 	_hover_candidates.append({
 		"id": str(marker.get("id", "")),
 		"kind": kind,
@@ -317,9 +414,7 @@ func _draw_waypoint_marker(marker: Dictionary, xform: Dictionary, k: float) -> v
 		draw_rect(rect, C_EXIT, false, 1.0 * k)
 		draw_line(screen_pos + Vector2(0, -half), screen_pos + Vector2(0, half), C_EXIT, 0.8 * k, false)
 	else:
-		if bool(marker.get("is_last_safe", false)):
-			draw_arc(screen_pos, 4.4 * k, 0.0, TAU, 18, _alpha(C_OBJECTIVE, 0.92), 0.9 * k, false)
-		draw_circle(screen_pos, 3.2 * k, _alpha(C_FOG, 0.90))
+		var last_safe := bool(marker.get("is_last_safe", false))
 		var flame := PackedVector2Array([
 			screen_pos + Vector2(0.0, -3.4) * k,
 			screen_pos + Vector2(2.2, -0.2) * k,
@@ -327,9 +422,18 @@ func _draw_waypoint_marker(marker: Dictionary, xform: Dictionary, k: float) -> v
 			screen_pos + Vector2(-1.4, 2.6) * k,
 			screen_pos + Vector2(-2.2, -0.2) * k,
 		])
-		draw_colored_polygon(flame, C_SAFE)
-		draw_polyline(_closed(flame), C_OBJECTIVE, 0.65 * k, false)
-		draw_circle(screen_pos + Vector2(0.0, 0.9) * k, 0.65 * k, C_OBJECTIVE)
+		if last_safe:
+			_draw_soft_glow(screen_pos, 4.4, C_SAFE, k)
+			draw_arc(screen_pos, 4.4 * k, 0.0, TAU, 18, _alpha(C_OBJECTIVE, 0.92), 0.9 * k, false)
+			draw_circle(screen_pos, 3.2 * k, _alpha(C_FOG, 0.90))
+			draw_colored_polygon(flame, C_SAFE)
+			draw_polyline(_closed(flame), C_OBJECTIVE, 0.65 * k, false)
+			draw_circle(screen_pos + Vector2(0.0, 0.9) * k, 0.65 * k, C_OBJECTIVE)
+			_draw_check_badge(screen_pos + Vector2(3.0, -3.0) * k, 2.0, k)
+		else:
+			draw_circle(screen_pos, 3.1 * k, _alpha(C_FOG, 0.72))
+			draw_polyline(_closed(flame), _alpha(C_SAFE, 0.62), 0.75 * k, true)
+			draw_circle(screen_pos + Vector2(0.0, 0.9) * k, 0.6 * k, _alpha(C_SAFE, 0.55))
 	_hover_candidates.append({
 		"id": str(marker.get("id", "")),
 		"kind": kind,
@@ -342,6 +446,27 @@ func _draw_waypoint_marker(marker: Dictionary, xform: Dictionary, k: float) -> v
 
 func _draw_boss_marker(marker: Dictionary, xform: Dictionary, k: float) -> void:
 	var actual_screen := _to_screen(marker.get("pos", Vector2.ZERO), xform)
+	var completed := bool(marker.get("completed", false))
+	if completed:
+		if not _inside_map(actual_screen, 3.0) and not is_full_map:
+			return
+		_draw_soft_glow(actual_screen, 4.6, C_BOSS, k)
+		var done_color := _alpha(C_BOSS.darkened(0.32), 0.86)
+		var done_radius := 2.5 * k
+		draw_circle(actual_screen, done_radius, done_color)
+		draw_rect(Rect2(actual_screen + Vector2(-done_radius * 0.62, done_radius * 0.30), Vector2(done_radius * 1.24, done_radius * 0.85)), done_color, true)
+		draw_circle(actual_screen + Vector2(-done_radius * 0.40, -done_radius * 0.05), done_radius * 0.24, _alpha(C_FOG, 0.90))
+		draw_circle(actual_screen + Vector2(done_radius * 0.40, -done_radius * 0.05), done_radius * 0.24, _alpha(C_FOG, 0.90))
+		_draw_check_badge(actual_screen + Vector2(3.1, -3.1) * k, 2.1, k)
+		_hover_candidates.append({
+			"id": str(marker.get("id", "")),
+			"kind": "boss",
+			"name": str(marker.get("name", "")),
+			"category": "已击败",
+			"screen_pos": actual_screen,
+			"radius": maxf(5.2, 5.4 * k),
+		})
+		return
 	var active := bool(marker.get("active", false))
 	var screen_pos := actual_screen
 	var at_edge := not _inside_map(screen_pos, 3.0)
@@ -407,6 +532,12 @@ func _draw_objective(xform: Dictionary) -> void:
 		return
 	var actual_screen := _to_screen(target, xform)
 	var k := 1.62 if is_full_map else 1.0
+	if _is_boss_marker_target(target) and _inside_map(actual_screen, 9.0 * k):
+		var boss_pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
+		var boss_ring := (7.0 + boss_pulse * 1.6) * k
+		draw_circle(actual_screen, boss_ring * 1.25, _alpha(C_OBJECTIVE, 0.09 + 0.05 * (1.0 - boss_pulse)))
+		draw_arc(actual_screen, boss_ring, 0.0, TAU, 22, _alpha(C_OBJECTIVE, 0.72), maxf(0.8, 0.85 * k), false)
+		return
 	var player_screen := _to_screen(state.get("player_pos", target), xform)
 	var screen_pos := actual_screen
 	var edge_direction := Vector2.ZERO
@@ -422,6 +553,9 @@ func _draw_objective(xform: Dictionary) -> void:
 				away = edge_direction
 			screen_pos = _clamp_to_map_edge(screen_pos + away * 8.5 * k, objective_margin)
 	var radius := 3.7 * k
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
+	draw_circle(screen_pos, (radius + 2.6 + pulse * 1.2) * k, _alpha(C_OBJECTIVE, 0.08 + 0.05 * (1.0 - pulse)))
+	draw_arc(screen_pos, (radius + 1.4 + pulse * 1.1) * k, 0.0, TAU, 20, _alpha(C_OBJECTIVE, 0.34 + 0.34 * (1.0 - pulse)), maxf(0.7, 0.7 * k), false)
 	var diamond := PackedVector2Array([
 		screen_pos + Vector2(0, -radius),
 		screen_pos + Vector2(radius, 0),
@@ -457,11 +591,18 @@ func _draw_objective(xform: Dictionary) -> void:
 	})
 
 
-func _is_active_boss_target(target: Vector2) -> bool:
+func _is_boss_marker_target(target: Vector2) -> bool:
 	for marker in state.get("markers", []):
 		if marker is Dictionary and str(marker.get("kind", "")) == "boss":
-			return target.distance_to(marker.get("pos", Vector2.INF)) <= 18.0
+			if bool(marker.get("completed", false)):
+				continue
+			if target.distance_to(marker.get("pos", Vector2.INF)) <= 18.0:
+				return true
 	return false
+
+
+func _is_active_boss_target(target: Vector2) -> bool:
+	return _is_boss_marker_target(target)
 
 
 func _draw_player(xform: Dictionary) -> void:
