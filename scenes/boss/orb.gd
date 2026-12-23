@@ -105,11 +105,11 @@ func _explode() -> void:
 	ring.global_position = global_position
 	ring.z_index = 3
 	ring.modulate = Color(0.65, 0.45, 1.0, 0.85)
-	var tr := ring.create_tween()
-	tr.set_parallel(true)
-	tr.tween_property(ring, "scale", Vector2(2.0, 2.0), 0.4)
-	tr.tween_property(ring, "modulate:a", 0.0, 0.4)
-	tr.chain().tween_callback(ring.queue_free)
+	var ring_tween := ring.create_tween()
+	ring_tween.set_parallel(true)
+	ring_tween.tween_property(ring, "scale", Vector2(2.0, 2.0), 0.4)
+	ring_tween.tween_property(ring, "modulate:a", 0.0, 0.4)
+	ring_tween.chain().tween_callback(ring.queue_free)
 
 	_burst(global_position, Color(0.55, 0.35, 1.0, 0.9))
 	if player != null and is_instance_valid(player) and player.has_method("_shake_screen"):

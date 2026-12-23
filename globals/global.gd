@@ -3,6 +3,7 @@ extends Node
 enum Seeds {CORN, TOMATO, PUMPKIN}
 
 signal inventory_changed
+@warning_ignore("unused_signal")
 signal enemy_killed
 signal skill_state_changed
 
@@ -153,6 +154,9 @@ var valos_defeated := false
 var all_main_completed := false
 var final_route_unlocked := false
 var town_return_pending := false
+var explored_regions: Dictionary = {}
+var minimap_mode := "local"
+var last_safe_marker := ""
 
 
 func _ready() -> void:
@@ -640,6 +644,20 @@ func _clear_equipment(slot: String, return_to_inventory: bool) -> void:
 
 
 func apply_save_data(data: Dictionary) -> void:
+	explored_regions = {}
+	var saved_explored = data.get("explored_regions", {})
+	if saved_explored is Dictionary:
+		for region_key in saved_explored:
+			var saved_cells = saved_explored[region_key]
+			if saved_cells is Array:
+				var cells: Array[int] = []
+				for cell in saved_cells:
+					var index := int(cell)
+					if index >= 0:
+						cells.append(index)
+				explored_regions[str(region_key)] = cells
+	minimap_mode = "fixed" if str(data.get("minimap_mode", "local")) == "fixed" else "local"
+	last_safe_marker = str(data.get("last_safe_marker", ""))
 	var saved_inventory = data.get("inventory", {})
 	if saved_inventory is Dictionary:
 		for id in inventory:
@@ -853,6 +871,9 @@ func reset_state() -> void:
 	all_main_completed = false
 	final_route_unlocked = false
 	town_return_pending = false
+	explored_regions.clear()
+	minimap_mode = "local"
+	last_safe_marker = ""
 	if BountySystem != null:
 		BountySystem.reset_state(false)
 	inventory_changed.emit()

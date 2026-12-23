@@ -33,11 +33,11 @@ func _style(bg: Color, border: Color, radius: int = 3) -> StyleBoxFlat:
 	return s
 
 
-func _label(text: String, size: int, color: Color = Color(0.9, 0.86, 0.78)) -> Label:
+func _label(text: String, font_size: int, color: Color = Color(0.9, 0.86, 0.78)) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_override("font", _font_bold if size >= 10 else _font)
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_override("font", _font_bold if font_size >= 10 else _font)
+	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	l.add_theme_constant_override("outline_size", 2)
@@ -45,10 +45,10 @@ func _label(text: String, size: int, color: Color = Color(0.9, 0.86, 0.78)) -> L
 	return l
 
 
-func _button(text: String, size: int = 8) -> Button:
+func _button(text: String, font_size: int = 8) -> Button:
 	var b := Button.new()
 	b.text = text
-	UISkin.apply_button(b, size, size >= 10)
+	UISkin.apply_button(b, font_size, font_size >= 10)
 	b.custom_minimum_size = Vector2(0, 26)
 	return b
 

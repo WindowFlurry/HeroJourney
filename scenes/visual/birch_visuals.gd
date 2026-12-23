@@ -758,10 +758,10 @@ func _add_water_overlay() -> void:
 	water.scale = Vector2(rect.size.x / POND_TEX.get_width() * 1.02, rect.size.y / POND_TEX.get_height() * 1.02)
 	water.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	water.z_index = 2
-	var material := ShaderMaterial.new()
-	material.shader = WATER_SHADER
-	material.set_shader_parameter("shimmer", 0.8)
-	water.material = material
+	var water_material := ShaderMaterial.new()
+	water_material.shader = WATER_SHADER
+	water_material.set_shader_parameter("shimmer", 0.8)
+	water.material = water_material
 	layers.add_child(water)
 
 
@@ -785,18 +785,18 @@ func _add_particles(texture: Texture2D, amount: int, life: float, pos: Vector2, 
 	particles.visibility_rect = Rect2(-800, -500, 1800, 1500)
 	particles.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	particles.z_index = z
-	var material := ParticleProcessMaterial.new()
-	material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	material.emission_box_extents = Vector3(box.x, box.y, 1.0)
-	material.direction = Vector3(0, -1, 0)
-	material.spread = 35.0
-	material.initial_velocity_min = vel.x
-	material.initial_velocity_max = vel.y
-	material.gravity = Vector3(0, 0, 0)
-	material.scale_min = s_min
-	material.scale_max = s_max
-	material.color = color
-	particles.process_material = material
+	var particle_material := ParticleProcessMaterial.new()
+	particle_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	particle_material.emission_box_extents = Vector3(box.x, box.y, 1.0)
+	particle_material.direction = Vector3(0, -1, 0)
+	particle_material.spread = 35.0
+	particle_material.initial_velocity_min = vel.x
+	particle_material.initial_velocity_max = vel.y
+	particle_material.gravity = Vector3(0, 0, 0)
+	particle_material.scale_min = s_min
+	particle_material.scale_max = s_max
+	particle_material.color = color
+	particles.process_material = particle_material
 	if additive:
 		var canvas_material := CanvasItemMaterial.new()
 		canvas_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD

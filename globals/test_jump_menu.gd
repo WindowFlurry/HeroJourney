@@ -149,7 +149,7 @@ func _build_ui() -> void:
 	for i in MAPS.size():
 		var data: Dictionary = MAPS[i]
 		var column := i % 2
-		var row := i / 2
+		var row := i >> 1
 		var button := _button(str(data["label"]), 7)
 		button.position = Vector2(14 + column * 172, map_y + row * 22)
 		button.size = Vector2(160, 18)

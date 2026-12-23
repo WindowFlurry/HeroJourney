@@ -29,12 +29,12 @@ static func melee(boxes: Array, attacker_pos: Vector2, dir: Vector2, reach: floa
 	return best
 
 
-static func point(boxes: Array, point: Vector2, radius: float) -> Dictionary:
+static func point(boxes: Array, hit_point: Vector2, radius: float) -> Dictionary:
 	var best := {}
 	var best_area := INF
 	for box in boxes:
 		var rect: Rect2 = box["rect"].grow(radius)
-		if not rect.has_point(point):
+		if not rect.has_point(hit_point):
 			continue
 		var area := rect.size.x * rect.size.y
 		if area < best_area:

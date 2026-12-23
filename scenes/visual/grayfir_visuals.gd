@@ -55,7 +55,7 @@ const FOG_CLOUD := preload("res://scenes/visual/assets/fog_cloud.png")
 
 var elapsed := 0.0
 var rng := RandomNumberGenerator.new()
-var world: Node2D
+var _world: Node2D
 var fire_light: PointLight2D
 var forge_light: PointLight2D
 var training_marker: Panel
@@ -68,10 +68,10 @@ const BIRCHES := [BIRCH_A, BIRCH_B, BIRCH_C, BIRCH_D, BIRCH_E]
 
 func _ready() -> void:
 	rng.seed = 20261205
-	world = get_parent().get_node_or_null("World") as Node2D
-	if world == null:
+	_world = get_parent().get_node_or_null("World") as Node2D
+	if _world == null:
 		return
-	_hide_npc_labels(world)
+	_hide_npc_labels(_world)
 	_add_ground()
 	_add_border()
 	_add_interior_trees()
@@ -80,12 +80,12 @@ func _ready() -> void:
 	_add_props()
 	_add_plaza()
 	_add_gates()
-	_replace_dummy(world)
-	_replace_chest(world)
+	_replace_dummy(_world)
+	_replace_chest(_world)
 	_add_nameplates()
 	_add_lights()
 	_add_atmosphere()
-	_add_actor_shadows(world)
+	_add_actor_shadows(_world)
 
 
 func _process(delta: float) -> void:
@@ -635,8 +635,8 @@ func _place_ysorted_texture(
 	sprite_scale: float = 1.0,
 ) -> Sprite2D:
 	var s := _place_texture(tex, base, anchor, 10, sprite_scale)
-	if world != null:
-		s.reparent(world, false)
+	if _world != null:
+		s.reparent(_world, false)
 		s.z_index = 10
 		s.add_to_group(group_name)
 	return s

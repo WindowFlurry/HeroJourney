@@ -1,0 +1,188 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/full_map.gd" id="1_fullmap"]
+[ext_resource type="Script" path="res://scenes/ui/minimap_canvas.gd" id="2_canvas"]
+
+[sub_resource type="SystemFont" id="SystemFont_body"]
+font_names = PackedStringArray("Microsoft YaHei", "KaiTi")
+
+[sub_resource type="SystemFont" id="SystemFont_bold"]
+font_names = PackedStringArray("Microsoft YaHei Bold", "Microsoft YaHei", "KaiTi")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_map_panel"]
+bg_color = Color(0.1216, 0.102, 0.0784, 0.985)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.7882, 0.6078, 0.3059, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+shadow_color = Color(0, 0, 0, 0.58)
+shadow_size = 9
+
+[node name="FullMap" type="Control"]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+script = ExtResource("1_fullmap")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.0196, 0.0157, 0.0118, 0.78)
+
+[node name="Panel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -208.0
+offset_top = -118.0
+offset_right = 208.0
+offset_bottom = 118.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_map_panel")
+
+[node name="TitleLabel" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 4.0
+offset_right = 260.0
+offset_bottom = 23.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.843, 0.714, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.016, 0.012, 0.95)
+theme_override_constants/outline_size = 1
+theme_override_fonts/font = SubResource("SystemFont_bold")
+theme_override_font_sizes/font_size = 10
+text = "地图"
+vertical_alignment = 1
+
+[node name="NorthLabel" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 286.0
+offset_top = 7.0
+offset_right = 326.0
+offset_bottom = 19.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.933, 0.792, 0.478, 1)
+theme_override_fonts/font = SubResource("SystemFont_bold")
+theme_override_font_sizes/font_size = 5
+text = "N ▲ 北"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="ModeLabel" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 332.0
+offset_top = 7.0
+offset_right = 404.0
+offset_bottom = 19.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.788, 0.608, 0.306, 1)
+theme_override_fonts/font = SubResource("SystemFont_body")
+theme_override_font_sizes/font_size = 5
+text = "局部跟随"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="HeaderLine" type="ColorRect" parent="Panel"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 26.0
+offset_right = 404.0
+offset_bottom = 27.0
+mouse_filter = 2
+color = Color(0.4, 0.2902, 0.1529, 0.9)
+
+[node name="MapCanvas" type="Control" parent="Panel"]
+clip_contents = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 29.0
+offset_right = 404.0
+offset_bottom = 199.0
+mouse_filter = 0
+script = ExtResource("2_canvas")
+
+[node name="FooterLine" type="ColorRect" parent="Panel"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 200.0
+offset_right = 404.0
+offset_bottom = 201.0
+mouse_filter = 2
+color = Color(0.4, 0.2902, 0.1529, 0.9)
+
+[node name="HoverInfo" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 203.0
+offset_right = 238.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.827, 0.788, 0.706, 1)
+theme_override_fonts/font = SubResource("SystemFont_body")
+theme_override_font_sizes/font_size = 6
+text = "移动鼠标到地图标记上查看名称"
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="ModeHint" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 232.0
+offset_top = 203.0
+offset_right = 404.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.72, 0.56, 0.3, 1)
+theme_override_fonts/font = SubResource("SystemFont_body")
+theme_override_font_sizes/font_size = 5
+text = "点击地图切换：固定区域图"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Legend" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 219.0
+offset_right = 314.0
+offset_bottom = 232.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.537, 0.494, 0.424, 1)
+theme_override_fonts/font = SubResource("SystemFont_body")
+theme_override_font_sizes/font_size = 4
+text = "◆ 主线目标    门 区域出口    火 存档/休整    ! Boss/危险    ? 未探索"
+vertical_alignment = 1
+
+[node name="CloseHint" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 322.0
+offset_top = 217.0
+offset_right = 404.0
+offset_bottom = 231.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.933, 0.792, 0.478, 1)
+theme_override_fonts/font = SubResource("SystemFont_bold")
+theme_override_font_sizes/font_size = 5
+text = "M / Esc 关闭"
+horizontal_alignment = 2
+vertical_alignment = 1

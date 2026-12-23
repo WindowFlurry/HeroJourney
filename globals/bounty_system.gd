@@ -226,12 +226,12 @@ func accepted_for_region(region_id: String) -> Dictionary:
 func report_kill(region_id: String, target_id: String, is_elite: bool) -> Dictionary:
 	var slot_index := -1
 	for i in slots.size():
-		var slot := slots[i]
-		if str(slot.get("state", "")) != STATE_ACTIVE:
+		var candidate: Dictionary = slots[i]
+		if str(candidate.get("state", "")) != STATE_ACTIVE:
 			continue
-		if str(slot.get("region_id", "")) != region_id:
+		if str(candidate.get("region_id", "")) != region_id:
 			continue
-		if str(slot.get("target_id", "")) != target_id:
+		if str(candidate.get("target_id", "")) != target_id:
 			continue
 		slot_index = i
 		break
@@ -338,15 +338,15 @@ func tracker_slot() -> Dictionary:
 	if tracked_slot >= 0 and tracked_slot < slots.size():
 		var state := str(slots[tracked_slot].get("state", ""))
 		if state == STATE_ACTIVE or state == STATE_READY:
-			var result := slots[tracked_slot].duplicate(true)
-			result["slot_index"] = tracked_slot
-			return result
+			var tracked_result := slots[tracked_slot].duplicate(true)
+			tracked_result["slot_index"] = tracked_slot
+			return tracked_result
 	tracked_slot = _first_non_available_slot()
 	if tracked_slot < 0:
 		return {}
-	var result := slots[tracked_slot].duplicate(true)
-	result["slot_index"] = tracked_slot
-	return result
+	var fallback_result := slots[tracked_slot].duplicate(true)
+	fallback_result["slot_index"] = tracked_slot
+	return fallback_result
 
 
 func tracker_line() -> String:

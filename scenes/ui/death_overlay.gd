@@ -122,11 +122,11 @@ func _on_revive_pressed() -> void:
 	revive_requested.emit()
 
 
-func _make_label(text: String, size: int, color: Color, outline_size: int = 2) -> Label:
+func _make_label(text: String, font_size: int, color: Color, outline_size: int = 2) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_override("font", _font_bold if size >= 10 else _font_body)
-	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_font_override("font", _font_bold if font_size >= 10 else _font_body)
+	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", OUTLINE)
 	label.add_theme_constant_override("outline_size", outline_size)

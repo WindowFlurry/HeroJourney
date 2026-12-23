@@ -28,6 +28,7 @@ const ACTIONS := [
 	{"action": "weapon_2", "label": "武器 2"},
 	{"action": "weapon_3", "label": "武器 3"},
 	{"action": "weapon_4", "label": "武器 4"},
+	{"action": "world_map", "label": "地图"},
 	{"action": "pause", "label": "暂停"},
 ]
 
@@ -64,6 +65,7 @@ func _ensure_default_actions() -> void:
 	_ensure_key_action("character_menu", KEY_E)
 	_ensure_key_action("quest_log", KEY_J)
 	_ensure_key_action("skill_exchange", KEY_K)
+	_ensure_key_action("world_map", KEY_M)
 	_ensure_key_action("slot_prev", KEY_LEFT)
 	_ensure_key_action("slot_next", KEY_RIGHT)
 	_ensure_mouse_action("weapon_skill", MOUSE_BUTTON_RIGHT)
@@ -273,8 +275,8 @@ func _deserialize_event(data: Dictionary) -> InputEvent:
 	match str(data.get("type", "")):
 		"key":
 			var key := InputEventKey.new()
-			key.keycode = int(data.get("keycode", 0))
-			key.physical_keycode = int(data.get("physical", 0))
+			key.keycode = int(data.get("keycode", 0)) as Key
+			key.physical_keycode = int(data.get("physical", 0)) as Key
 			key.unicode = int(data.get("unicode", 0))
 			key.ctrl_pressed = bool(data.get("ctrl", false))
 			key.alt_pressed = bool(data.get("alt", false))
@@ -283,6 +285,6 @@ func _deserialize_event(data: Dictionary) -> InputEvent:
 			return key
 		"mouse":
 			var mouse := InputEventMouseButton.new()
-			mouse.button_index = int(data.get("button", 1))
+			mouse.button_index = int(data.get("button", 1)) as MouseButton
 			return mouse
 	return null

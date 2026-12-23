@@ -153,7 +153,7 @@ func _add_decor() -> void:
 
 
 func _scatter_zone(parent: Node2D, rng: RandomNumberGenerator, rect: Rect2, tufts: int, rocks: int,
-		ferns: int, shells: int, tint_a: Color, tint_b: Color) -> void:
+		_ferns: int, shells: int, tint_a: Color, tint_b: Color) -> void:
 	var tuft_regions := [Rect2(0, 0, 16, 16), Rect2(16, 0, 16, 16), Rect2(32, 0, 16, 16), Rect2(48, 0, 16, 16)]
 	var rock_regions := [Rect2(0, 16, 16, 16), Rect2(16, 16, 16, 16), Rect2(32, 16, 16, 16), Rect2(48, 16, 16, 16)]
 	for i in tufts:

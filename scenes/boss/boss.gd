@@ -594,31 +594,31 @@ func _throw_cub(objects: Node, landing: Vector2) -> void:
 	if shape != null:
 		shape.set_deferred("disabled", true)
 
-	var warning := Sprite2D.new()
-	warning.texture = WARNING_SQUARE
-	warning.scale = Vector2(1.6, 1.6)
-	warning.modulate = Color(1.0, 0.35, 0.2, 0.75)
-	warning.z_index = 2
-	_ground_root().add_child(warning)
-	warning.global_position = landing
-	warning.add_to_group("BossEffects")
+	var landing_warning := Sprite2D.new()
+	landing_warning.texture = WARNING_SQUARE
+	landing_warning.scale = Vector2(1.6, 1.6)
+	landing_warning.modulate = Color(1.0, 0.35, 0.2, 0.75)
+	landing_warning.z_index = 2
+	_ground_root().add_child(landing_warning)
+	landing_warning.global_position = landing
+	landing_warning.add_to_group("BossEffects")
 
-	var sprite := enemy.get_node_or_null("Sprite2D") as Node2D
+	var enemy_sprite := enemy.get_node_or_null("Sprite2D") as Node2D
 	var t := create_tween()
 	t.tween_interval(0.45)
 	t.tween_property(enemy, "global_position", landing, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	if sprite != null:
-		t.parallel().tween_property(sprite, "rotation", TAU, 0.5)
+	if enemy_sprite != null:
+		t.parallel().tween_property(enemy_sprite, "rotation", TAU, 0.5)
 	t.chain().tween_callback(func() -> void:
-		if is_instance_valid(warning):
-			warning.queue_free()
+		if is_instance_valid(landing_warning):
+			landing_warning.queue_free()
 		if is_instance_valid(enemy):
 			enemy.process_mode = Node.PROCESS_MODE_INHERIT
 			var collider := enemy.get_node_or_null("CollisionShape2D") as CollisionShape2D
 			if collider != null:
 				collider.set_deferred("disabled", false)
-			if sprite != null and is_instance_valid(sprite):
-				sprite.rotation = 0.0
+			if enemy_sprite != null and is_instance_valid(enemy_sprite):
+				enemy_sprite.rotation = 0.0
 			_spawn_impact(landing)
 	)
 
@@ -679,9 +679,9 @@ func _finish_death() -> void:
 	var hud := get_tree().get_first_node_in_group("HUD")
 	if hud != null:
 		hud.call("show_banner", "裂牙格鲁姆倒下了", "岛上的誓火石碑显现了", 2.6)
-	var player := get_tree().get_first_node_in_group("Player")
-	if player != null and player.has_method("set_input_locked"):
-		player.call("set_input_locked", false)
+	var player_node := get_tree().get_first_node_in_group("Player")
+	if player_node != null and player_node.has_method("set_input_locked"):
+		player_node.call("set_input_locked", false)
 
 
 func _on_player_died() -> void:

@@ -63,6 +63,9 @@ func save_game(location: String) -> void:
 		"equipment": Global.equipment.duplicate(true),
 		"skills": Global.export_skill_state(),
 		"bounties": BountySystem.export_state(),
+		"explored_regions": Global.explored_regions.duplicate(true),
+		"minimap_mode": Global.minimap_mode,
+		"last_safe_marker": Global.last_safe_marker,
 		"flags": {
 			"bridge_repaired": Global.bridge_repaired,
 			"bridge_repair_stage": Global.bridge_repair_stage,

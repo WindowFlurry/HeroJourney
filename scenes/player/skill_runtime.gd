@@ -812,7 +812,7 @@ func _ranger_projectile_hit(_target: Node2D) -> void:
 	_gain_focus(7.0)
 
 
-func _apply_burn(target: Node2D, duration: float, tags: Array, amount: int = 1) -> void:
+func _apply_burn(target: Node2D, duration: float, _tags: Array, amount: int = 1) -> void:
 	if target == null or not is_instance_valid(target):
 		return
 	var entry := _status_entry(target)
@@ -1266,17 +1266,17 @@ func _build_hud() -> void:
 		row.add_child(slot)
 		var key := _make_hud_label("", Vector2(2, 0), Vector2(10, 8), 5, Color(1.0, 0.82, 0.46))
 		slot.add_child(key)
-		var name := _make_hud_label("", Vector2(11, 0), Vector2(31, 16), 5, Color(0.95, 0.9, 0.78))
-		name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		slot.add_child(name)
+		var skill_name := _make_hud_label("", Vector2(11, 0), Vector2(31, 16), 5, Color(0.95, 0.9, 0.78))
+		skill_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		skill_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		skill_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		slot.add_child(skill_name)
 		var cooldown := _make_hud_label("", Vector2(15, 15), Vector2(26, 10), 5, Color(0.55, 0.64, 0.72))
 		cooldown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		slot.add_child(cooldown)
 		_slot_panels.append(slot)
 		_slot_keys.append(key)
-		_slot_names.append(name)
+		_slot_names.append(skill_name)
 		_slot_cooldowns.append(cooldown)
 
 	_weapon_panel = Panel.new()

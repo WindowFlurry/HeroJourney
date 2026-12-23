@@ -3,6 +3,7 @@ extends CharacterBody2D
 signal health_changed(current: int, maximum: int)
 signal died
 signal training_action(action_name: String)
+@warning_ignore("unused_signal")
 signal profession_skill_unlocked
 
 const WEAPON_DATA := {
@@ -469,7 +470,7 @@ func _attack_as_profession() -> void:
 	_play_profession_attack_animation()
 	training_action.emit("attack")
 	if bool(data["ranged"]):
-		var speed := 245.0 if profession == "ranger" else 185.0
+		var projectile_speed := 245.0 if profession == "ranger" else 185.0
 		var color := Color(0.95, 0.82, 0.38) if profession == "ranger" else Color(0.55, 0.8, 1.0)
 		var pierce := profession == "ranger" and oath_next_arrow_pierce > 0.0
 		if profession == "ranger":
@@ -480,7 +481,7 @@ func _attack_as_profession() -> void:
 		_fire_prologue_projectile(
 			mouse_direction,
 			attack_damage,
-			speed,
+			projectile_speed,
 			color,
 			3.0,
 			false,
@@ -1168,14 +1169,13 @@ func switch_weapon(weapon: String) -> bool:
 		return false
 	if not WEAPON_DATA.has(weapon):
 		return false
+	var hud := get_tree().get_first_node_in_group("HUD")
 	if not has_weapon(weapon):
-		var hud := get_tree().get_first_node_in_group("HUD")
 		if hud != null:
 			hud.call("show_notice", "还没有%s" % WEAPON_DATA[weapon]["name"])
 		return false
 	current_weapon = weapon
 	_apply_weapon_animations()
-	var hud := get_tree().get_first_node_in_group("HUD")
 	if hud != null:
 		hud.call("_refresh_weapon_bar")
 		hud.call("_refresh_stats")

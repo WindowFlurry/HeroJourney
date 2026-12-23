@@ -55,9 +55,9 @@ func _ready() -> void:
 	var frame := get_node_or_null("Frame")
 	if frame is Control:
 		UISkin.apply_panel(frame, "frame")
-	var close := get_node_or_null("Close")
-	if close is Button:
-		UISkin.apply_button(close, 7, true)
+	var close_button := get_node_or_null("Close")
+	if close_button is Button:
+		UISkin.apply_button(close_button, 7, true)
 	_hide_inventory_page()
 	_setup_skill_board()
 	Global.inventory_changed.connect(_on_inventory_changed)
@@ -141,11 +141,11 @@ func _style(bg: Color, border: Color, _radius: int = 3) -> StyleBoxFlat:
 	return style
 
 
-func _label(text: String, size: int, color: Color = Color(0.92, 0.88, 0.78)) -> Label:
+func _label(text: String, font_size: int, color: Color = Color(0.92, 0.88, 0.78)) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_override("font", font)
-	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.01, 0.95))
 	label.add_theme_constant_override("outline_size", 2)
@@ -153,17 +153,17 @@ func _label(text: String, size: int, color: Color = Color(0.92, 0.88, 0.78)) -> 
 	return label
 
 
-func _button(text: String, size: int = 7) -> Button:
+func _button(text: String, font_size: int = 7) -> Button:
 	var button := Button.new()
 	button.text = text
-	UISkin.apply_button(button, size, size >= 10)
+	UISkin.apply_button(button, font_size, font_size >= 10)
 	return button
 
 
-func _panel(parent: Node, pos: Vector2, size: Vector2, accent: Color = Color(0.48, 0.37, 0.2)) -> Panel:
+func _panel(parent: Node, pos: Vector2, panel_size: Vector2, accent: Color = Color(0.48, 0.37, 0.2)) -> Panel:
 	var panel := Panel.new()
 	panel.position = pos
-	panel.size = size
+	panel.size = panel_size
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_theme_stylebox_override("panel", _style(Color(0.045, 0.035, 0.025, 0.98), accent))
 	parent.add_child(panel)
@@ -439,7 +439,7 @@ func _build_skill_grid(parent: Control) -> void:
 	for index in ids.size():
 		var skill_id := ids[index]
 		var col := index % 7
-		var row := index / 7
+		var row := floori(float(index) / 7.0)
 		var data := SkillCatalog.get_skill(skill_id)
 		var cell := _make_skill_button(Vector2(54, 50))
 		cell.name = "Cell_" + skill_id
@@ -755,9 +755,9 @@ func _refresh_inventory() -> void:
 	for i in 16:
 		if i < entries.size():
 			var entry: Dictionary = entries[i]
-			var name := str(Global.ITEM_NAMES.get(entry["id"], entry["id"]))
+			var item_name := str(Global.ITEM_NAMES.get(entry["id"], entry["id"]))
 			bag_slots[i].call("setup", str(entry["id"]))
-			bag_labels[i].text = "%s\n×%d" % [_short_name(name), int(entry["count"])]
+			bag_labels[i].text = "%s\n×%d" % [_short_name(item_name), int(entry["count"])]
 			bag_labels[i].add_theme_color_override("font_color", Color(0.92, 0.84, 0.68))
 			bag_slots[i].add_theme_stylebox_override("panel", _style(Color(0.11, 0.075, 0.04, 0.98), Color(0.62, 0.45, 0.22), 2))
 		else:

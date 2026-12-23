@@ -157,7 +157,7 @@ func add_tile_area(
 	texture: Texture2D,
 	tile_choices: Array[Vector2i],
 	tile_scale: int = 2,
-	seed: int = 1,
+	rng_seed: int = 1,
 	offset: Vector2i = Vector2i.ZERO,
 ) -> TileMapLayer:
 	var tile_source := TileSetAtlasSource.new()
@@ -173,7 +173,7 @@ func add_tile_area(
 	layer.scale = Vector2(tile_scale, tile_scale)
 	layer.z_index = 0
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
+	rng.seed = rng_seed
 	var cols := ceili(rect.size.x / (16.0 * tile_scale))
 	var rows := ceili(rect.size.y / (16.0 * tile_scale))
 	for y in rows:

@@ -35,11 +35,11 @@ func _style(bg: Color, border: Color) -> StyleBoxFlat:
 	return s
 
 
-func _label(text: String, size: int, color: Color = Color(0.9, 0.86, 0.78)) -> Label:
+func _label(text: String, font_size: int, color: Color = Color(0.9, 0.86, 0.78)) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_override("font", _font_bold if size >= 10 else _font)
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_override("font", _font_bold if font_size >= 10 else _font)
+	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
 	return l
 
@@ -109,6 +109,7 @@ func _refresh() -> void:
 		["选中消耗品：按住左键使用", []],
 		["切换选中物品", ["slot_prev", "slot_next"]],
 		["任务日志", ["quest_log"]],
+		["地图", ["world_map"]],
 		["技能配置", ["character_menu"]],
 		["技能兑换", ["skill_exchange"]],
 		["暂停", ["pause"]],

@@ -74,8 +74,6 @@ var heal_panel: Panel
 var heal_fill: ColorRect
 var heal_key_label: Label
 var heal_text_label: Label
-var _heal_flash := 0.0
-var _heal_used_prev := false
 var consumable_panel: Control
 var death_overlay: Control
 var death_panel: Control
@@ -143,11 +141,11 @@ func _panel_style(bg: Color, border: Color, _radius: int = 3) -> StyleBoxFlat:
 	return s
 
 
-func _make_label(text: String, size: int, color: Color) -> Label:
+func _make_label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_override("font", ui_font_bold if size >= 10 else ui_font)
-	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_font_override("font", ui_font_bold if font_size >= 10 else ui_font)
+	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	label.add_theme_constant_override("outline_size", 2)
@@ -241,15 +239,13 @@ func _build_guidance_panels() -> void:
 	add_child(notice_panel)
 	if notice_label.get_parent() != null:
 		notice_label.get_parent().remove_child(notice_label)
+	notice_label.free()
+	notice_label = _make_label("", 7, Color(1.0, 0.87, 0.55))
+	notice_label.name = "NoticeLabel"
 	notice_panel.add_child(notice_label)
 	notice_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notice_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	notice_label.add_theme_font_override("font", ui_font)
-	notice_label.add_theme_font_size_override("font_size", 7)
-	notice_label.add_theme_color_override("font_color", Color(1.0, 0.87, 0.55))
-	notice_label.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.01, 0.95))
-	notice_label.add_theme_constant_override("outline_size", 2)
 	notice_label.visible = false
 
 
@@ -270,12 +266,12 @@ func _build_area_label() -> void:
 	add_child(area_label)
 
 
-func _spaced_name(name: String) -> String:
+func _spaced_name(value: String) -> String:
 	var out := ""
-	for i in name.length():
+	for i in value.length():
 		if i > 0:
 			out += "  "
-		out += name[i]
+		out += value[i]
 	return out
 
 
@@ -307,11 +303,11 @@ func _area_display_name() -> String:
 func _update_area_label() -> void:
 	if player == null or area_label == null:
 		return
-	var name := _area_display_name()
-	if name == "" or name == _area_name:
+	var area_text := _area_display_name()
+	if area_text == "" or area_text == _area_name:
 		return
-	_area_name = name
-	area_label.text = _spaced_name(name)
+	_area_name = area_text
+	area_label.text = _spaced_name(area_text)
 	area_label.visible = true
 	area_label.modulate.a = 0.0
 	if _area_tween != null and _area_tween.is_valid():
@@ -686,9 +682,9 @@ func _refresh_vitals() -> void:
 	if player == null or health_panel == null:
 		return
 	if vitals_name_label != null:
-		var name := str(player.call("get_profession_name"))
-		if vitals_name_label.text != name:
-			vitals_name_label.text = name
+		var profession_name := str(player.call("get_profession_name"))
+		if vitals_name_label.text != profession_name:
+			vitals_name_label.text = profession_name
 	var runtime = player.get_node_or_null("SkillRuntime")
 	if runtime == null:
 		return

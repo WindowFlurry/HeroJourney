@@ -116,8 +116,6 @@ var heal_panel: Panel
 var heal_fill: ColorRect
 var heal_key_label: Label
 var heal_text_label: Label
-var _heal_flash := 0.0
-var _heal_used_prev := false
 var consumable_panel: Control
 
 
@@ -198,7 +196,7 @@ func _process(delta: float) -> void:
 	_refresh_objective_tip()
 
 
-func _style(bg: Color, border: Color, radius: int = 3) -> StyleBoxFlat:
+func _style(bg: Color, border: Color, _radius: int = 3) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = bg
 	style.border_color = border
@@ -207,11 +205,11 @@ func _style(bg: Color, border: Color, radius: int = 3) -> StyleBoxFlat:
 	return style
 
 
-func _label(text: String, size: int, color: Color = Color(0.94, 0.9, 0.82)) -> Label:
+func _label(text: String, font_size: int, color: Color = Color(0.94, 0.9, 0.82)) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_override("font", ui_font_bold if size >= 10 else ui_font)
-	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_font_override("font", ui_font_bold if font_size >= 10 else ui_font)
+	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", Color(0.06, 0.035, 0.02, 0.95))
 	label.add_theme_constant_override("outline_size", 2)
@@ -219,10 +217,10 @@ func _label(text: String, size: int, color: Color = Color(0.94, 0.9, 0.82)) -> L
 	return label
 
 
-func _button(text: String, size: int = 7) -> Button:
+func _button(text: String, font_size: int = 7) -> Button:
 	var button := Button.new()
 	button.text = text
-	UISkin.apply_button(button, size, size >= 10)
+	UISkin.apply_button(button, font_size, font_size >= 10)
 	return button
 
 

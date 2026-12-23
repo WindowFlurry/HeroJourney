@@ -72,8 +72,8 @@ func _load_region_config() -> void:
 	var config: Dictionary = REGION_CONFIG.get(region_id, {})
 	if not config.is_empty():
 		encounter_bounds = config.get("bounds", Rect2())
-		for position in config.get("anchors", []):
-			anchors.append(position)
+		for anchor_pos in config.get("anchors", []):
+			anchors.append(anchor_pos)
 	if encounter_bounds.size == Vector2.ZERO:
 		encounter_bounds = Rect2(32, 32, 896, 476)
 	if anchors.is_empty():
@@ -155,7 +155,7 @@ func _spawn_enemy(profile: Dictionary, elite: bool, anchor_index: int) -> Node:
 	enemy.call("configure_bounty", profile, region_id, elite)
 	enemy.set("encounter_bounds", encounter_bounds)
 	enemy.set("hit_aggro_time", 5.0)
-	enemy.set("region_tier", clampi(int(profile.get("level_index", 0)) / 2, 0, 2))
+	enemy.set("region_tier", clampi(int(profile.get("level_index", 0)) >> 1, 0, 2))
 	enemy.connect("died_with_context", _on_enemy_died)
 	var spawn_position := _valid_anchor(anchor_index)
 	if spawn_position == Vector2.INF:
@@ -383,9 +383,9 @@ func _show_elite_warning() -> void:
 	ring.polygon = points
 	ring.color = Color(0.75, 0.08, 0.04, 0.24)
 	ring.z_index = 1
-	var position: Vector2 = player.global_position if player != null else global_position
+	var spawn_center: Vector2 = player.global_position if player != null else global_position
 	_enemy_container().add_child(ring)
-	ring.global_position = position
+	ring.global_position = spawn_center
 	var tween := ring.create_tween()
 	tween.tween_property(ring, "modulate:a", 0.0, 1.3)
 	tween.tween_callback(ring.queue_free)

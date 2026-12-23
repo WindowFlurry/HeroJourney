@@ -192,7 +192,7 @@ class ArenaRibFrame extends Node2D:
 			hi.append(p + Vector2(-1, -2))
 		draw_polyline(hi, light, maxf(1.0, width * 0.22), false)
 		for i in range(1, 4):
-			var p: Vector2 = pts[int(i * 32 / 4)]
+			var p: Vector2 = pts[i * 8]
 			draw_circle(p, width * 0.65, bone)
 			draw_circle(p - Vector2(1, 1), width * 0.3, light)
 

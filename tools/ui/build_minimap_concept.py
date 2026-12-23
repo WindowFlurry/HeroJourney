@@ -1,0 +1,262 @@
+from __future__ import annotations
+
+import math
+import random
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+
+ROOT = Path(r"C:\Users\26601\Desktop\11.finish")
+OUT = ROOT / "docs" / "minimap_design"
+OUT.mkdir(parents=True, exist_ok=True)
+
+SCREENSHOT = ROOT / "docs" / "visual" / "captures" / "profession_stone_bond.png"
+FONT_BODY = r"C:\Windows\Fonts\msyh.ttc"
+FONT_BOLD = r"C:\Windows\Fonts\msyhbd.ttc"
+FONT_TITLE = r"C:\Windows\Fonts\FZSTK.TTF"
+
+BG = (22, 19, 15)
+PANEL = (31, 26, 20)
+PANEL_LIGHT = (48, 39, 28)
+PARCHMENT = (229, 215, 183)
+TEXT = (211, 201, 181)
+MUTED = (137, 126, 108)
+GOLD = (201, 155, 78)
+GOLD_LIGHT = (238, 202, 122)
+GOLD_DARK = (102, 74, 39)
+PLAYER = (112, 220, 235)
+TEAL = (77, 157, 167)
+GREEN = (104, 157, 89)
+RED = (193, 67, 49)
+PURPLE = (142, 102, 181)
+ORANGE = (230, 117, 47)
+
+
+def font(size: int, bold: bool = False):
+    return ImageFont.truetype(FONT_BOLD if bold else FONT_BODY, size)
+
+
+def title_font(size: int):
+    return ImageFont.truetype(FONT_TITLE, size)
+
+
+def rounded(draw, box, radius, fill, outline=None, width=1):
+    draw.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
+
+
+def marker_circle(draw, xy, radius, fill, outline, width=3):
+    x, y = xy
+    draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=fill, outline=outline, width=width)
+
+
+def draw_diamond(draw, xy, radius, fill, outline=None, width=2):
+    x, y = xy
+    points = [(x, y - radius), (x + radius, y), (x, y + radius), (x - radius, y)]
+    draw.polygon(points, fill=fill)
+    if outline:
+        draw.line(points + [points[0]], fill=outline, width=width, joint="curve")
+
+
+def draw_arrow(draw, xy, angle, size, fill, outline):
+    x, y = xy
+    pts = [(size, 0), (-size * 0.72, -size * 0.62), (-size * 0.40, 0), (-size * 0.72, size * 0.62)]
+    rotated = []
+    for dx, dy in pts:
+        rotated.append((
+            x + dx * math.cos(angle) - dy * math.sin(angle),
+            y + dx * math.sin(angle) + dy * math.cos(angle),
+        ))
+    draw.polygon(rotated, fill=fill)
+    draw.line(rotated + [rotated[0]], fill=outline, width=3, joint="curve")
+
+
+def make_minimap(scale: float = 1.0) -> Image.Image:
+    """A reusable 360x252 HUD minimap concept for the Sacred Valley."""
+    base_w, base_h = 360, 252
+    image = Image.new("RGBA", (base_w, base_h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+
+    # Frame.
+    rounded(draw, (2, 2, base_w - 3, base_h - 3), 11, (*PANEL, 246), (*GOLD, 255), 3)
+    rounded(draw, (8, 8, base_w - 9, base_h - 9), 7, None, (89, 65, 38, 230), 2)
+    draw.line((14, 42, base_w - 15, 42), fill=(*GOLD_DARK, 235), width=2)
+
+    # Header.
+    draw.text((18, 12), "神谕山谷", font=font(16, True), fill=PARCHMENT)
+    draw.text((base_w - 68, 14), "局部", font=font(11), fill=MUTED)
+    # North marker.
+    nx, ny = base_w - 26, 20
+    draw.polygon([(nx, ny - 9), (nx - 6, ny + 5), (nx, ny + 2), (nx + 6, ny + 5)], fill=GOLD_LIGHT)
+    draw.text((nx - 4, ny + 4), "N", font=font(8, True), fill=GOLD_LIGHT)
+
+    # Map field, clipped visually by a rounded inner panel.
+    map_box = (15, 50, base_w - 16, base_h - 36)
+    rounded(draw, map_box, 7, (36, 53, 37, 255), (88, 72, 46, 255), 2)
+    draw.rectangle((22, 57, base_w - 23, base_h - 43), fill=(47, 65, 46, 255))
+
+    # Uneven valley silhouette and cliffs.
+    land = [
+        (45, 79), (88, 64), (132, 74), (170, 62), (209, 76), (251, 67),
+        (302, 83), (322, 116), (306, 151), (325, 184), (285, 205),
+        (244, 193), (205, 207), (165, 194), (126, 205), (86, 193),
+        (54, 171), (67, 139), (43, 112),
+    ]
+    draw.polygon(land, fill=(59, 76, 51, 255), outline=(114, 102, 66, 230))
+    draw.line(land + [land[0]], fill=(154, 131, 77, 115), width=2, joint="curve")
+
+    # Stream.
+    stream = [(267, 57), (258, 86), (264, 113), (253, 143), (259, 180), (251, 208)]
+    draw.line(stream, fill=(18, 45, 50, 255), width=13, joint="curve")
+    draw.line(stream, fill=(71, 139, 144, 255), width=6, joint="curve")
+
+    # Paths.
+    path = [(177, 209), (182, 178), (177, 149), (182, 116), (177, 79)]
+    draw.line(path, fill=(28, 23, 17, 255), width=12, joint="curve")
+    draw.line(path, fill=(176, 137, 77, 255), width=6, joint="curve")
+    draw.line(path, fill=(227, 190, 113, 100), width=2, joint="curve")
+    draw.line([(180, 152), (222, 147), (246, 134)], fill=(121, 94, 56, 210), width=3)
+
+    # Sacred pool and altar.
+    draw.ellipse((105, 92, 183, 141), fill=(35, 78, 82, 235), outline=(83, 146, 144, 220), width=2)
+    draw.ellipse((132, 102, 166, 133), fill=(75, 57, 35, 255), outline=(*GOLD_LIGHT, 255), width=3)
+    draw.ellipse((145, 111, 154, 124), fill=(*ORANGE, 255))
+
+    # Trees as tiny map dots.
+    for x, y in [(72, 92), (88, 170), (110, 185), (293, 95), (298, 170), (116, 65)]:
+        draw.ellipse((x - 6, y - 6, x + 6, y + 6), fill=(37, 75, 45, 255), outline=(22, 48, 33, 255), width=1)
+
+    # Three profession stones.
+    for x, y, color in [(122, 146, RED), (180, 170, GREEN), (229, 143, PURPLE)]:
+        marker_circle(draw, (x, y), 10, (31, 27, 22, 255), (*color, 255), 3)
+        draw.ellipse((x - 3, y - 3, x + 3, y + 3), fill=(*color, 255))
+
+    # South exit from 101 road.
+    draw.rectangle((165, 205, 194, 215), fill=(22, 18, 14, 255), outline=(*GREEN, 255), width=2)
+    draw.line((180, 204, 180, 215), fill=(*GREEN, 255), width=2)
+
+    # Save / rest marker.
+    sx, sy = 223, 181
+    draw.polygon([(sx, sy - 10), (sx + 7, sy + 4), (sx + 2, sy + 9), (sx - 3, sy + 9), (sx - 8, sy + 4)], fill=(*ORANGE, 255), outline=(*GOLD_LIGHT, 255))
+
+    # Main quest marker at the altar.
+    draw_diamond(draw, (180, 117), 12, (40, 31, 19, 245), (*GOLD_LIGHT, 255), 3)
+    draw_diamond(draw, (180, 117), 5, (*GOLD_LIGHT, 255))
+
+    # Player arrow.
+    draw.ellipse((171, 178, 189, 196), fill=(*PLAYER, 40))
+    draw_arrow(draw, (180, 187), -math.pi / 2, 11, PLAYER, (24, 71, 81))
+
+    # Fog / unknown area on the east edge.
+    fog = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    fd = ImageDraw.Draw(fog)
+    fd.ellipse((275, 112, 343, 205), fill=(18, 16, 13, 165))
+    fog = fog.filter(ImageFilter.GaussianBlur(14))
+    image.alpha_composite(fog)
+    draw = ImageDraw.Draw(image)
+    draw.text((294, 161), "?", font=font(18, True), fill=(*MUTED, 220))
+
+    # Footer.
+    draw.line((15, base_h - 31, base_w - 16, base_h - 31), fill=(*GOLD_DARK, 220), width=1)
+    draw.text((18, base_h - 25), "南门 · 101道路", font=font(11), fill=MUTED)
+    draw.text((base_w - 96, base_h - 25), "M 放大地图", font=font(11, True), fill=GOLD)
+
+    if scale != 1.0:
+        image = image.resize((round(base_w * scale), round(base_h * scale)), Image.Resampling.NEAREST)
+    return image
+
+
+def make_game_mockup():
+    background = Image.open(SCREENSHOT).convert("RGBA")
+    if background.size != (1920, 1080):
+        background = background.resize((1920, 1080), Image.Resampling.NEAREST)
+
+    minimap = make_minimap(1.0)
+    x, y = 1540, 28
+
+    shadow = Image.new("RGBA", background.size, (0, 0, 0, 0))
+    sd = ImageDraw.Draw(shadow)
+    sd.rounded_rectangle((x - 8, y - 8, x + 368, y + 260), radius=18, fill=(0, 0, 0, 150))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(12))
+    background = Image.alpha_composite(background, shadow)
+    background.alpha_composite(minimap, (x, y))
+
+    background.convert("RGB").save(OUT / "小地图_游戏内效果.png", quality=96)
+
+
+def make_component_sheet():
+    image = Image.new("RGBA", (1920, 1080), (*BG, 255))
+    draw = ImageDraw.Draw(image)
+
+    # Subtle paper grain and contour lines.
+    rng = random.Random(140)
+    for _ in range(12000):
+        x, y = rng.randrange(1920), rng.randrange(1080)
+        v = rng.randrange(20, 38)
+        draw.point((x, y), fill=(v + 6, v + 2, v, 16))
+    for i in range(9):
+        draw.ellipse((-200 + i * 170, -180 + i * 90, 850 + i * 130, 540 + i * 70), outline=(92, 71, 44, 22), width=2)
+
+    draw.text((84, 46), "HUD 小地图设计", font=title_font(62), fill=PARCHMENT)
+    draw.text((88, 128), "固定方位 · 局部探索 · 任务与危险提示", font=font(21), fill=MUTED)
+    draw.line((86, 166, 1834, 166), fill=(*GOLD_DARK, 255), width=2)
+
+    # Large minimap.
+    map_large = make_minimap(2.0)
+    frame_x, frame_y = 88, 220
+    rounded(draw, (frame_x - 18, frame_y - 18, frame_x + map_large.width + 18, frame_y + map_large.height + 18), 18, (25, 22, 18, 255), (*GOLD_DARK, 255), 2)
+    image.alpha_composite(map_large, (frame_x, frame_y))
+    draw = ImageDraw.Draw(image)
+
+    # Right-hand spec cards.
+    panel_x, panel_y, panel_w = 900, 218, 910
+    rounded(draw, (panel_x, panel_y, panel_x + panel_w, panel_y + 680), 16, (*PANEL, 255), (*GOLD_DARK, 255), 3)
+    draw.text((panel_x + 34, panel_y + 26), "图例", font=font(28, True), fill=GOLD_LIGHT)
+
+    items = [
+        ("player", "玩家朝向", "青色箭头；固定北朝上，箭头跟随鼠标朝向", PLAYER),
+        ("quest", "主线目标", "金色菱形；目标超出范围时贴边显示方向", GOLD_LIGHT),
+        ("exit", "区域出口", "绿色门形标记；显示通往哪条道路或区域", GREEN),
+        ("save", "存档 / 休整点", "橙色火焰；经过后记录复活点", ORANGE),
+        ("boss", "Boss / 危险区", "红色骷髅或叹号；未进入时只在边缘提示", RED),
+        ("fog", "未探索区域", "低透明度云雾；进入后逐渐显露局部地形", MUTED),
+    ]
+    y = panel_y + 86
+    for idx, (kind, name, desc, color) in enumerate(items):
+        cx, cy = panel_x + 56, y + 24
+        marker_circle(draw, (cx, cy), 25, (30, 26, 21, 255), (*color, 255), 3)
+        if kind == "player":
+            draw_arrow(draw, (cx, cy), -math.pi / 2, 13, PLAYER, (24, 71, 81))
+        elif kind == "quest":
+            draw_diamond(draw, (cx, cy), 13, (39, 31, 20, 255), (*GOLD_LIGHT, 255), 3)
+            draw_diamond(draw, (cx, cy), 5, (*GOLD_LIGHT, 255))
+        elif kind == "exit":
+            draw.rectangle((cx - 12, cy - 11, cx + 12, cy + 12), outline=(*GREEN, 255), width=3)
+            draw.line((cx, cy - 10, cx, cy + 11), fill=(*GREEN, 255), width=3)
+        elif kind == "save":
+            draw.polygon([(cx, cy - 15), (cx + 9, cy + 3), (cx + 3, cy + 13), (cx - 3, cy + 13), (cx - 10, cy + 3)], fill=(*ORANGE, 255), outline=(*GOLD_LIGHT, 255))
+        elif kind == "boss":
+            draw.ellipse((cx - 12, cy - 14, cx + 12, cy + 10), fill=(*RED, 255))
+            draw.rectangle((cx - 8, cy + 6, cx + 8, cy + 15), fill=(*RED, 255))
+            draw.ellipse((cx - 7, cy - 5, cx - 2, cy), fill=(24, 18, 15, 255))
+            draw.ellipse((cx + 2, cy - 5, cx + 7, cy), fill=(24, 18, 15, 255))
+        else:
+            draw.text((cx - 7, cy - 14), "?", font=font(23, True), fill=(*MUTED, 255))
+        draw.text((panel_x + 104, y + 5), name, font=font(20, True), fill=PARCHMENT)
+        draw.text((panel_x + 270, y + 7), desc, font=font(17), fill=TEXT)
+        y += 92
+
+    # Interaction rules.
+    rules_x, rules_y = 900, 930
+    rounded(draw, (rules_x, rules_y, 1810, 1028), 12, (35, 29, 22, 255), (*GOLD_DARK, 255), 2)
+    draw.text((rules_x + 22, rules_y + 16), "交互", font=font(20, True), fill=GOLD_LIGHT)
+    draw.text((rules_x + 110, rules_y + 17), "M 展开完整地图  ·  点击小地图切换固定 / 跟随  ·  目标离屏时用边缘箭头提示", font=font(17), fill=TEXT)
+
+    image.convert("RGB").save(OUT / "小地图_组件与规则.png", quality=96)
+
+
+if __name__ == "__main__":
+    make_game_mockup()
+    make_component_sheet()
+    print(OUT / "小地图_游戏内效果.png")
+    print(OUT / "小地图_组件与规则.png")
