@@ -53,6 +53,14 @@ const STATS := {
 	},
 }
 
+# 统一体型：同类敌人跨关卡同尺寸，不再按 tier 变更大小。
+# 近战/远程可见高度约 20px（约玩家 1 倍），精英约 36px。
+const HITBOX_CONFIG := {
+	EnemyType.MELEE: {"size": Vector2(20.0, 18.0), "center_y": -1.0},
+	EnemyType.RANGED: {"size": Vector2(26.0, 20.0), "center_y": -2.0},
+	EnemyType.ELITE: {"size": Vector2(22.0, 24.0), "center_y": -4.0},
+}
+
 # 区域危险度：0 = 北（营地外围），1 = 中段，2 = 南（靠近 boss）
 const TIER_TINTS := [
 	Color(0.86, 1.0, 0.8),
@@ -502,12 +510,13 @@ func apply_stagger(duration: float) -> void:
 
 
 func get_hit_boxes() -> Array:
-	var frame := Vector2(48, 48)
-	var sx := sprite.scale.x
-	var size := frame * sx
+	var config: Dictionary = HITBOX_CONFIG.get(enemy_type, HITBOX_CONFIG[EnemyType.MELEE])
+	var visual_scale := sprite.scale.x
+	var size: Vector2 = config["size"] * visual_scale * 0.9
+	var center := global_position + Vector2(0.0, float(config["center_y"]) * visual_scale)
 	return [
 		{
-			"rect": Rect2(global_position - size * 0.5, size),
+			"rect": Rect2(center - size * 0.5, size),
 			"multiplier": 1.0,
 			"region": "body",
 		},
@@ -543,7 +552,7 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 		permanent_aggro = true
 	_update_health_bar()
 	_flash()
-	Global.spawn_damage_number(global_position + Vector2(0, -20), amount)
+	Global.spawn_damage_number(global_position + Vector2(0, -22.0 if enemy_type != EnemyType.ELITE else -32.0), amount)
 	if health <= 0:
 		_die()
 

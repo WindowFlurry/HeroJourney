@@ -19,42 +19,50 @@ const STATS := {
 	"ash_feather": {
 		"health": 32, "damage": 1, "speed": 52.0, "range": 190.0, "cooldown": 1.4,
 		"ranged": true, "color": Color(0.62, 0.68, 0.74), "aggro": 210.0, "deaggro": 390.0,
-		"scale": 1.0, "elite": false, "special": "",
+		"scale": 0.9, "elite": false, "special": "",
+		"hit_size": Vector2(32.0, 25.0), "hit_y": -20.9,
 	},
 	"dragonfire_digger": {
 		"health": 66, "damage": 1, "speed": 74.0, "range": 34.0, "cooldown": 1.8,
 		"ranged": false, "color": Color(1.0, 0.58, 0.24), "aggro": 175.0, "deaggro": 345.0,
 		"scale": 1.0, "elite": false, "special": "",
+		"hit_size": Vector2(36.0, 36.0), "hit_y": -28.5,
 	},
 	"slag_skink": {
 		"health": 38, "damage": 1, "speed": 102.0, "range": 30.0, "cooldown": 0.9,
 		"ranged": false, "color": Color(1.0, 0.38, 0.16), "aggro": 180.0, "deaggro": 370.0,
-		"scale": 1.0, "elite": false, "special": "",
+		"scale": 0.76, "elite": false, "special": "",
+		"hit_size": Vector2(27.0, 25.0), "hit_y": -15.7,
 	},
 	"ferry_strangler": {
 		"health": 96, "damage": 1, "speed": 52.0, "range": 38.0, "cooldown": 1.8,
 		"ranged": false, "color": Color(0.38, 0.64, 0.48), "aggro": 165.0, "deaggro": 330.0,
 		"scale": 1.05, "elite": false, "special": "",
+		"hit_size": Vector2(39.0, 37.0), "hit_y": -31.2,
 	},
 	"gamehound": {
 		"health": 34, "damage": 1, "speed": 108.0, "range": 30.0, "cooldown": 0.9,
 		"ranged": false, "color": Color(0.82, 0.68, 0.48), "aggro": 195.0, "deaggro": 390.0,
-		"scale": 1.0, "elite": false, "special": "",
+		"scale": 0.85, "elite": false, "special": "",
+		"hit_size": Vector2(25.0, 25.0), "hit_y": -20.4,
 	},
 	"menhir_golem": {
 		"health": 230, "damage": 1, "speed": 38.0, "range": 46.0, "cooldown": 0.95,
 		"ranged": false, "color": Color(0.66, 0.64, 0.58), "aggro": 190.0, "deaggro": 380.0,
-		"scale": 1.2, "elite": true, "special": "slam",
+		"scale": 1.0, "elite": true, "special": "slam",
+		"hit_size": Vector2(50.0, 50.0), "hit_y": -29.0,
 	},
 	"lava_span_basilisk": {
 		"health": 170, "damage": 1, "speed": 44.0, "range": 185.0, "cooldown": 0.95,
 		"ranged": true, "color": Color(1.0, 0.42, 0.12), "aggro": 235.0, "deaggro": 430.0,
-		"scale": 1.15, "elite": true, "special": "fan",
+		"scale": 1.35, "elite": true, "special": "fan",
+		"hit_size": Vector2(60.0, 50.0), "hit_y": -47.7,
 	},
 	"cinder_falcon": {
 		"health": 145, "damage": 1, "speed": 74.0, "range": 210.0, "cooldown": 0.9,
 		"ranged": true, "color": Color(1.0, 0.6, 0.18), "aggro": 240.0, "deaggro": 440.0,
-		"scale": 1.15, "elite": true, "special": "fan",
+		"scale": 1.4, "elite": true, "special": "fan",
+		"hit_size": Vector2(64.0, 44.0), "hit_y": -49.5,
 	},
 }
 
@@ -442,14 +450,16 @@ func _update_frame(column: int) -> void:
 
 
 func get_hit_boxes() -> Array:
-	var top := global_position.y + 3.0 - frame_size.y * visual_scale
+	var stats: Dictionary = STATS.get(enemy_kind, STATS["gamehound"])
+	var size: Vector2 = stats.get("hit_size", Vector2(frame_size.x * visual_scale * 0.8, frame_size.y * visual_scale - 3.0))
+	var center_y := float(stats.get("hit_y", -size.y * 0.5))
 	return [
 		{
 			"rect": Rect2(
-				global_position.x - frame_size.x * visual_scale * 0.42,
-				top,
-				frame_size.x * visual_scale * 0.84,
-				frame_size.y * visual_scale - 3.0
+				global_position.x - size.x * 0.5,
+				global_position.y + center_y - size.y * 0.5,
+				size.x,
+				size.y
 			),
 			"multiplier": 1.0,
 			"region": "body",
@@ -478,7 +488,7 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 		return
 	awake = true
 	health = maxi(health - amount, 0)
-	Global.spawn_damage_number(global_position + Vector2(0, -frame_size.y * visual_scale * 0.75), amount)
+	Global.spawn_damage_number(global_position + Vector2(0, 3.0 - frame_size.y * visual_scale - 4.0), amount)
 	sprite.modulate = Color.WHITE
 	attack_flash = 0.12
 	if health <= 0:

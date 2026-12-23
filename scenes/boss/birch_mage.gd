@@ -13,7 +13,10 @@ const GLOW_TEX: Texture2D = preload("res://graphics/fx/glow_white.png")
 
 const ARENA := Rect2(300.0, 1340.0, 350.0, 110.0)
 const HOME_POS := Vector2(520.0, 1400.0)
-const STAFF_OFFSET := Vector2(-8.0, -116.0)
+const STAFF_OFFSET := Vector2(-6.0, -87.0)
+# 统一 Boss 体型：莫尔可见高度约 120px，内容底边贴地锚定。
+const VISUAL_SCALE := 0.75
+const SPRITE_BOTTOM_OFFSET := 80.0
 const COOLDOWNS := {"volley": 2.4, "beam": 4.2, "bell": 4.6, "curse": 4.2, "blink": 4.2}
 const WINDUP := {"volley": 0.62, "beam": 0.9, "bell": 0.75, "curse": 0.85}
 
@@ -68,6 +71,8 @@ func _ready() -> void:
 	arena_curtain = get_parent().get_node_or_null("ArenaCurtain")
 	home_position = global_position
 	health = max_health
+	sprite.scale = Vector2.ONE * VISUAL_SCALE
+	sprite.position = Vector2(0, -SPRITE_BOTTOM_OFFSET * VISUAL_SCALE)
 	_build_ui()
 	_update_frame(0)
 	if player != null and not player_connected:
@@ -558,7 +563,7 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 		_activate()
 	health = maxi(health - amount, 0)
 	_update_ui()
-	Global.spawn_damage_number(global_position + Vector2(0, -124), amount)
+	Global.spawn_damage_number(global_position + Vector2(0, -128), amount)
 	sprite.modulate = Color(0.65, 0.82, 1.0)
 	var t := create_tween()
 	t.tween_property(sprite, "modulate", Color.WHITE, 0.12)
@@ -575,9 +580,9 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 func get_hit_boxes() -> Array:
 	var base := global_position
 	return [
-		{"rect": Rect2(base + Vector2(-28, -154), Vector2(56, 42)), "multiplier": 1.35, "region": "head"},
-		{"rect": Rect2(base + Vector2(-40, -112), Vector2(80, 92)), "multiplier": 1.0, "region": "body"},
-		{"rect": Rect2(base + Vector2(-30, -22), Vector2(60, 32)), "multiplier": 0.75, "region": "feet"},
+		{"rect": Rect2(base + Vector2(-22, -120), Vector2(44, 34)), "multiplier": 1.35, "region": "head"},
+		{"rect": Rect2(base + Vector2(-34, -86), Vector2(68, 62)), "multiplier": 1.0, "region": "body"},
+		{"rect": Rect2(base + Vector2(-26, -24), Vector2(52, 26)), "multiplier": 0.75, "region": "feet"},
 	]
 
 

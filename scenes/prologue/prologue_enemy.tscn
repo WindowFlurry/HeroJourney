@@ -11,7 +11,7 @@ radius = 7.0
 height = 16.0
 
 [sub_resource type="RectangleShape2D" id="Rectangle_boss"]
-size = Vector2(42, 52)
+size = Vector2(36, 44)
 
 [node name="PrologueEnemy" type="CharacterBody2D" groups=["Enemies"]]
 collision_layer = 4
@@ -31,16 +31,16 @@ position = Vector2(0, -9)
 shape = SubResource("Capsule_normal")
 
 [node name="BossShape" type="CollisionShape2D" parent="."]
-position = Vector2(0, -38)
+position = Vector2(0, -22)
 disabled = true
 shape = SubResource("Rectangle_boss")
 
 [node name="BossBar" type="ColorRect" parent="."]
 visible = false
 offset_left = -25.0
-offset_top = -149.0
+offset_top = -130.0
 offset_right = 25.0
-offset_bottom = -145.0
+offset_bottom = -126.0
 color = Color(0.12, 0.05, 0.03, 0.9)
 
 [node name="BossFill" type="ColorRect" parent="BossBar"]

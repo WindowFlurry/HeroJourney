@@ -8,6 +8,9 @@ const WARNING_SQUARE: Texture2D = preload("res://graphics/boss/warning_square.pn
 const WARNING_LINE: Texture2D = preload("res://graphics/boss/warning_line.png")
 const LAVA_POOL_SCENE: PackedScene = preload("res://scenes/coast/lava_pool.tscn")
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/prologue/prologue_projectile.tscn")
+# 统一 Boss 体型：斯卡可见高度约 108px（宽约 136px），内容底边贴地。
+const VISUAL_SCALE := 1.35
+const CONTENT_BOTTOM_OFFSET := 30.0
 
 @export var max_health := 540
 @export var move_speed := 44.0
@@ -71,14 +74,15 @@ func _build_visual() -> void:
 	sprite.hframes = 3
 	sprite.vframes = 2
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.position = Vector2(0, 3.0 - frame_size.y * 0.5)
+	sprite.scale = Vector2.ONE * VISUAL_SCALE
+	sprite.position = Vector2(0, -CONTENT_BOTTOM_OFFSET * VISUAL_SCALE)
 	sprite.z_index = 5
 	add_child(sprite)
 	body_shape = CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
-	rect.size = Vector2(58, 34)
+	rect.size = Vector2(72, 42)
 	body_shape.shape = rect
-	body_shape.position = Vector2(0, -16)
+	body_shape.position = Vector2(0, -21)
 	add_child(body_shape)
 	_update_frame(0)
 
@@ -452,9 +456,9 @@ func _update_frame(column: int) -> void:
 func get_hit_boxes() -> Array:
 	var base := global_position
 	return [
-		{"rect": Rect2(base + Vector2(-46, -124), Vector2(92, 42)), "multiplier": 1.35, "region": "head"},
-		{"rect": Rect2(base + Vector2(-62, -84), Vector2(124, 62)), "multiplier": 1.0, "region": "body"},
-		{"rect": Rect2(base + Vector2(-54, -24), Vector2(108, 28)), "multiplier": 0.75, "region": "feet"},
+		{"rect": Rect2(base + Vector2(-56, -108), Vector2(112, 40)), "multiplier": 1.35, "region": "head"},
+		{"rect": Rect2(base + Vector2(-68, -68), Vector2(136, 44)), "multiplier": 1.0, "region": "body"},
+		{"rect": Rect2(base + Vector2(-56, -24), Vector2(112, 25)), "multiplier": 0.75, "region": "feet"},
 	]
 
 
@@ -481,7 +485,7 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 		activate()
 	health = maxi(health - amount, 0)
 	_update_ui()
-	Global.spawn_damage_number(global_position + Vector2(0, -92), amount)
+	Global.spawn_damage_number(global_position + Vector2(0, -116), amount)
 	sprite.modulate = Color.WHITE
 	var tween := create_tween()
 	tween.tween_property(sprite, "modulate", Color(1.0, 0.78, 0.62) if phase == 2 else Color.WHITE, 0.12)
