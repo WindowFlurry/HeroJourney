@@ -1,61 +1,57 @@
 extends Node2D
 
-# 白桦林地环境美化：保留原木台、入口、篝火和所有碰撞/任务逻辑。
-# 隐藏出生点的占位砖地，露出下面的草地，再补岸线、营地细节与氛围。
+# 林地整图只替换显示，地块和碰撞继续用于寻路与交互。
 
 const LIGHT_TEX: Texture2D = preload("res://graphics/camp/light_radial.png")
-const POND_TEX: Texture2D = preload("res://scenes/lookdev/assets/pond_water.png")
+const POND_TEX := preload("res://scenes/visual/assets/birch/pond.png")
 const FOG_TEX: Texture2D = preload("res://graphics/fx/fog_particle_light.png")
 const GLOW_TEX: Texture2D = preload("res://graphics/fx/glow_white.png")
 const DECOR_TEX: Texture2D = preload("res://graphics/tilesets/decoration.png")
-const BIRCH_A: Texture2D = preload("res://graphics/trees/white_birch/white_birch_a_single.png")
-const BIRCH_B: Texture2D = preload("res://graphics/trees/white_birch/white_birch_b_twin.png")
-const BIRCH_C: Texture2D = preload("res://graphics/trees/white_birch/white_birch_c_young.png")
-const BIRCH_D: Texture2D = preload("res://graphics/trees/white_birch/white_birch_d_broad.png")
+const BIRCH_A := preload("res://scenes/visual/assets/birch/tree_0.png")
+const BIRCH_B := preload("res://scenes/visual/assets/birch/tree_1.png")
+const BIRCH_C := preload("res://scenes/visual/assets/birch/tree_2.png")
+const BIRCH_D := preload("res://scenes/visual/assets/birch/tree_3.png")
+const BIRCH_E := preload("res://scenes/visual/assets/birch/tree_4.png")
+const STYLES := [BIRCH_A, BIRCH_B, BIRCH_C, BIRCH_D, BIRCH_E]
+const FIRE := preload("res://scenes/visual/assets/birch/fire.png")
+const KIT := preload("res://scenes/visual/atmosphere_kit.gd")
+const BROKEN := preload("res://scenes/visual/assets/birch/bridge_broken.png")
+const WHOLE := preload("res://scenes/visual/assets/birch/bridge_whole.png")
+const WATER_GLINT := preload("res://scenes/visual/shaders/shore_glint.gdshader")
 const FERN: Texture2D = preload("res://graphics/trees/white_birch/white_birch_fern.png")
 const FLOWER: Texture2D = preload("res://graphics/trees/white_birch/white_birch_flower.png")
 const SIGN: Texture2D = preload("res://graphics/trees/white_birch/white_birch_sign.png")
-const TENT: Texture2D = preload("res://graphics/coast/tent.png")
+const TENT := preload("res://scenes/visual/assets/birch/tent.png")
 const BARREL: Texture2D = preload("res://graphics/coast/barrel.png")
-const CRATE: Texture2D = preload("res://graphics/coast/crate.png")
-const LANTERN: Texture2D = preload("res://graphics/coast/lantern_post.png")
+const CRATE := preload("res://scenes/visual/assets/birch/crate.png")
+const LANTERN := preload("res://scenes/visual/assets/birch/lamp.png")
 const SEA_ROCK: Texture2D = preload("res://graphics/coast/sea_rock.png")
 const DIRT_PATCH: Texture2D = preload("res://scenes/visual/assets/dirt_patch.png")
 const SHORELINE: Texture2D = preload("res://scenes/visual/assets/shoreline.png")
-const SPAWN_GROUND: Texture2D = preload("res://scenes/visual/assets/spawn_ground.png")
+const SPAWN_GROUND := preload("res://scenes/visual/assets/birch/woodland.png")
 const GATE_CLOSED: Texture2D = preload("res://scenes/visual/assets/gate_birch_closed.png")
 const GATE_OPEN: Texture2D = preload("res://scenes/visual/assets/gate_birch_open.png")
-const COAST_BANK: Texture2D = preload("res://scenes/visual/assets/coast_bank.png")
+const COAST_BANK := preload("res://scenes/visual/assets/birch/bank.png")
 const WATER_SHADER: Shader = preload("res://scenes/visual/shaders/water.gdshader")
 const WATER_FLAT_SHADER: Shader = preload("res://scenes/visual/shaders/water_flat.gdshader")
 const WATER_SURFACE_SHADER: Shader = preload("res://scenes/visual/shaders/water_surface.gdshader")
-const GRASS_SHADER: Shader = preload("res://scenes/visual/shaders/grass_ground.gdshader")
-const DIRT_SHADER: Shader = preload("res://scenes/visual/shaders/dirt_ground.gdshader")
 const WATER_SHEET: Texture2D = preload("res://scenes/visual/assets/water_sheet.png")
 
 var layers: Node2D
 var player: Node2D
 var campfire_light: PointLight2D
-var ground_material: ShaderMaterial
-var dirt_material: ShaderMaterial
+var canopies: Array[Sprite2D] = []
 var elapsed := 0.0
 
 
 func _ready() -> void:
 	layers = get_parent().get_node_or_null("Layers")
 	player = get_tree().get_first_node_in_group("Player")
-	ground_material = ShaderMaterial.new()
-	ground_material.shader = GRASS_SHADER
-	ground_material.set_shader_parameter("tint_strength", 0.55)
-	ground_material.set_shader_parameter("saturation", 0.68)
-	ground_material.set_shader_parameter("grain_strength", 0.014)
-	dirt_material = ShaderMaterial.new()
-	dirt_material.shader = DIRT_SHADER
 	_hide_brick_camp_floor()
 	_clear_spawn_water()
 	_remove_camp_gate()
-	_tint_ground()
-	call_deferred("_tint_ground")
+	get_parent().get_node("Objects").child_entered_tree.connect(_tree_entered)
+	call_deferred("_finish_forest")
 	_add_spawn_ground()
 	_add_spawn_pond()
 	_add_campfire_light()
@@ -75,23 +71,25 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
-	if Engine.get_process_frames() % 20 == 0:
-		_tint_ground()
+	if is_instance_valid(player):
+		var focus := player.global_position - Vector2(0, 10)
+		for canopy in canopies:
+			if not is_instance_valid(canopy):
+				continue
+			var local := focus - canopy.global_position
+			var behind := absf(local.x) < 35 and local.y > -55 and local.y < 44
+			canopy.self_modulate.a = move_toward(canopy.self_modulate.a, 0.32 if behind else 1.0, delta * 6.0)
 	if campfire_light != null:
 		campfire_light.energy = 1.55 * (0.93 + sin(elapsed * 11.0) * 0.045 + sin(elapsed * 17.0) * 0.025)
 
 
 func _hide_brick_camp_floor() -> void:
-	# 出生点原来是一整片占位砖地；下面的 GrassLayer 已经覆盖同一批格子，
-	# 隐藏砖地后露出的就是草地，不改碰撞和地图结构。
+	# 出生点地表由整张林地底图提供，原砖地的碰撞保持不变。
 	if layers == null:
 		return
 	var camp_floor := layers.get_node_or_null("CampFloor")
 	if camp_floor != null:
 		camp_floor.visible = false
-	# Keep the original water visible outside the spawn overlay; the rebuilt
-	# ground sits above it and blends at its edges, so the island still reads
-	# correctly if the player walks away from the camp.
 
 
 func _clear_spawn_water() -> void:
@@ -127,21 +125,19 @@ func _build_camp_boundary() -> void:
 	boundary.name = "CampBoundary"
 	layers.add_child(boundary)
 	var spots: Array[Vector2] = []
-	for x in range(-170, 251, 20):
+	for x in range(-170, 251, 32):
 		spots.append(Vector2(x, -145))
-	for y in range(-140, 31, 20):
+	for y in range(-140, 31, 32):
 		spots.append(Vector2(-175, y))
 		spots.append(Vector2(255, y))
 	# South posts frame the wide opening without blocking it.
 	spots.append(Vector2(-165, 40))
 	spots.append(Vector2(245, 40))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 20261209
 	for i in spots.size():
-		var tex: Texture2D = [BIRCH_D, BIRCH_B, BIRCH_A, BIRCH_C][i % 4]
+		var tex: Texture2D = STYLES[i % STYLES.size()]
 		var p: Vector2 = spots[i]
 		_contact_shadow(boundary, p, 1.4, 0.34)
-		var tree := _sprite(tex, p, rng.randf_range(0.95, 1.15), 0)
+		var tree := _sprite(tex, p + Vector2(0, 6), 1.0, 0)
 		boundary.add_child(tree)
 	# One continuous collision wall per side, hidden inside the tree line.
 	_boundary_wall(boundary, Vector2(42, -145), Vector2(440, 10))
@@ -375,8 +371,11 @@ func _add_spawn_ground() -> void:
 	ground.name = "SpawnGround"
 	ground.texture = SPAWN_GROUND
 	ground.centered = false
-	ground.position = Vector2(-300, -350)
-	ground.z_index = 0
+	ground.position = Vector2(-656, -368)
+	ground.z_index = -1
+	var material := ShaderMaterial.new()
+	material.shader = WATER_GLINT
+	ground.material = material
 	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	layers.add_child(ground)
 
@@ -391,10 +390,10 @@ func _add_spawn_pond() -> void:
 	pond.position = Vector2(300, -130)
 	pond.scale = Vector2(126.0 / POND_TEX.get_width(), 96.0 / POND_TEX.get_height())
 	pond.z_index = 3
-	pond.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pond.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var mat := ShaderMaterial.new()
 	mat.shader = WATER_SHADER
-	mat.set_shader_parameter("shimmer", 0.9)
+	mat.set_shader_parameter("shimmer", 0.42)
 	pond.material = mat
 	layers.add_child(pond)
 
@@ -500,25 +499,46 @@ func _add_horizon_trees() -> void:
 		layers.add_child(reed)
 
 
-func _tint_ground() -> void:
-	if layers == null or ground_material == null:
+func _finish_forest() -> void:
+	# Keep the tile data and physics alive for pathfinding and interaction checks.
+	for path in ["WaterWorld", "GrassLayer", "LandExtension", "BarrenGround", "EastLand", "DirtPath",
+			"Pond", "SeamCover", "BossIsland/Ground", "SecondSafeHouse/Platform", "SecondSafeHouse/CampFloor"]:
+		var layer := layers.get_node_or_null(path) as TileMapLayer
+		if layer != null:
+			layer.visible = false
+	layers.get_node("BrokenBridge/Broken").texture = BROKEN
+	layers.get_node("BrokenBridge/Repaired").texture = WHOLE
+	for node in get_parent().get_node("Objects").get_children():
+		if node.is_in_group("Trees") and not node.is_queued_for_deletion():
+			_skin_tree(node, BIRCH_E, 13.0)
+
+
+func _tree_entered(node: Node) -> void:
+	if node.is_in_group("WhiteBirches"):
+		call_deferred("_skin_tree", node, STYLES[clampi(node.get("style_index"), 0, 4)], 0.0)
+
+
+func _skin_tree(tree: Node2D, texture: Texture2D, foot: float) -> void:
+	if not is_instance_valid(tree) or tree.is_queued_for_deletion():
 		return
-	for layer_name in ["GrassLayer", "LandExtension", "EastLand"]:
-		var layer := layers.get_node_or_null(layer_name) as TileMapLayer
-		if layer != null and layer.material != ground_material:
-			layer.material = ground_material
-	var path := layers.get_node_or_null("DirtPath") as TileMapLayer
-	if path != null and dirt_material != null and path.material != dirt_material:
-		path.material = dirt_material
+	var sprite := tree.get_node("Sprite2D") as Sprite2D
+	sprite.hframes = 1
+	sprite.texture = texture
+	# Cancel the visual scale only. The body retains its original collision transform.
+	sprite.scale = Vector2.ONE / tree.scale
+	sprite.position = Vector2(0, foot - 50.0 / tree.scale.y)
+	canopies.append(sprite)
 
 
 func _add_campfire_light() -> void:
 	var campfire := get_parent().get_node_or_null("Objects/Campfire") as Node2D
 	if campfire == null:
 		return
-	var fire_sprite := campfire.get_node_or_null("Sprite2D") as Sprite2D
-	if fire_sprite != null:
-		fire_sprite.scale = Vector2(1.45, 1.45)
+	for path in ["Objects/Campfire/Sprite2D", "Objects/CraftCampfire/Sprite2D"]:
+		var fire_sprite := get_parent().get_node(path) as Sprite2D
+		fire_sprite.texture = FIRE
+		fire_sprite.offset = Vector2(0, -13)
+		fire_sprite.z_index = 5
 	campfire_light = PointLight2D.new()
 	campfire_light.name = "CampfireLight"
 	campfire_light.texture = LIGHT_TEX
@@ -529,15 +549,11 @@ func _add_campfire_light() -> void:
 	campfire_light.position = campfire.global_position + Vector2(0, -18)
 	add_child(campfire_light)
 
-	var glow := Sprite2D.new()
-	glow.name = "CampfireGlow"
-	glow.texture = GLOW_TEX
-	glow.centered = true
-	glow.position = campfire.global_position + Vector2(0, -20)
-	glow.scale = Vector2(2.4, 1.8)
-	glow.modulate = Color(1.0, 0.30, 0.05, 0.38)
-	glow.z_index = 6
-	add_child(glow)
+	for pos in [Vector2(120, -59), Vector2(200, 1039)]:
+		KIT.make_glow(self, pos, Color(2.3, 0.95, 0.12, 0.68), Vector2(3.2, 2.8), 6)
+		KIT.make_glow(self, pos, Color(2.0, 1.3, 0.22, 0.64), Vector2(1.2, 1.3), 6)
+	for pos in [Vector2(34, -103), Vector2(358, 1114), Vector2(153, 1005)]:
+		KIT.make_glow(self, pos, Color(2.0, 1.0, 0.28, 0.45), Vector2(1.4, 1.2), 8)
 
 
 
@@ -579,9 +595,13 @@ func _rect_occluder(size: Vector2) -> OccluderPolygon2D:
 func _add_camp_decor() -> void:
 	var camp := Node2D.new()
 	camp.name = "CampDecor"
-	camp.z_index = 5
+	camp.z_index = 2
 	add_child(camp)
-	camp.add_child(_sprite(TENT, Vector2(-112, 14), 1.3, 5))
+	camp.add_child(_sprite(TENT, Vector2(-97, 12), 1.0, 5))
+	camp.add_child(_sprite(CRATE, Vector2(-16, 30), 1.0, 5))
+	camp.add_child(_sprite(LANTERN, Vector2(352, 1149), 1.0, 4))
+	camp.add_child(_sprite(LANTERN, Vector2(147, 1040), 1.0, 4))
+	camp.add_child(_sprite(TENT, Vector2(1244, 1067), 1.0, 3))
 	camp.add_child(_sprite(BARREL, Vector2(-52, 30), 1.0, 5))
 	camp.add_child(_sprite(CRATE, Vector2(-32, 32), 1.0, 5))
 	camp.add_child(_sprite(LANTERN, Vector2(28, -68), 1.0, 5))
@@ -621,7 +641,7 @@ func _add_wild_decor() -> void:
 		var tex: Texture2D = [BIRCH_D, BIRCH_B, BIRCH_A, BIRCH_C][i % 4]
 		var pos: Vector2 = camp_tree_spots[i]
 		_contact_shadow(layers, pos, 1.5, 0.38)
-		var tree := _sprite(tex, pos, 1.1, 0)
+		var tree := _sprite(tex, pos, 1.0, 0)
 		if pos.y < -190.0:
 			tree.modulate = Color(0.50, 0.58, 0.62)
 		elif pos.y < -160.0:
@@ -639,7 +659,7 @@ func _add_wild_decor() -> void:
 	for i in tree_spots.size():
 		var tex: Texture2D = [BIRCH_D, BIRCH_B, BIRCH_A, BIRCH_C][i % 4]
 		_contact_shadow(layers, tree_spots[i], 1.4, 0.34)
-		wild.add_child(_sprite(tex, tree_spots[i], 1.05, 1))
+		wild.add_child(_sprite(tex, tree_spots[i], 1.0, 1))
 
 	var fern_spots := [
 		Vector2(-190, 260), Vector2(380, 300), Vector2(570, 420),
@@ -704,10 +724,10 @@ func _add_camp_details(parent: Node2D) -> void:
 		parent.add_child(_sprite(SEA_ROCK, p, 0.75, 0))
 
 	# 前景树冠：只露出底部一截，压住画面边缘。
-	var fg1 := _sprite(BIRCH_D, Vector2(-20, 78), 1.7, 20)
+	var fg1 := _sprite(BIRCH_D, Vector2(-108, 119), 1.0, 5)
 	fg1.modulate = Color(0.50, 0.55, 0.58)
 	parent.add_child(fg1)
-	var fg2 := _sprite(BIRCH_B, Vector2(320, 82), 1.7, 20)
+	var fg2 := _sprite(BIRCH_B, Vector2(217, 123), 1.0, 5)
 	fg2.modulate = Color(0.50, 0.55, 0.58)
 	parent.add_child(fg2)
 

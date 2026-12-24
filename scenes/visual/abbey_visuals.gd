@@ -9,19 +9,30 @@ const DECOR_TEX: Texture2D = preload("res://graphics/tilesets/decoration.png")
 const FERN: Texture2D = preload("res://graphics/trees/white_birch/white_birch_fern.png")
 const FLOWER: Texture2D = preload("res://graphics/trees/white_birch/white_birch_flower.png")
 const RUBBLE: Texture2D = preload("res://graphics/monastery/rubble.png")
-const PILLAR: Texture2D = preload("res://graphics/monastery/pillar.png")
+const PILLAR := preload("res://scenes/visual/assets/abbey/pillar.png")
+const BANNER := preload("res://scenes/visual/assets/abbey/banner.png")
+const IVY := preload("res://scenes/visual/assets/abbey/ivy.png")
+const SHRUB := preload("res://scenes/visual/assets/abbey/shrub.png")
+const FOLIAGE := preload("res://scenes/visual/assets/abbey/foliage.png")
+const VOTIVES := preload("res://scenes/visual/assets/abbey/votives.png")
+const POND_CENTER := Vector2(-160, 762)
 const MOON_BEAM_SHADER: Shader = preload("res://scenes/visual/shaders/moon_beam.gdshader")
 const TOWER_MOON_DIR := Vector2(-0.80, 0.58)
-const TOWER_MOON_BEAMS := [
+const MOON_BEAMS := [
+	{"name": "GateMoon", "origin": Vector2(1016, 1150), "half_start": 17.0, "half_end": 65.0, "length": 220.0, "intensity": 0.30, "phase": 0.2},
+	{"name": "NaveMoon", "origin": Vector2(1060, 728), "half_start": 16.0, "half_end": 56.0, "length": 245.0, "intensity": 0.28, "phase": 0.4},
+	{"name": "GardenMoon", "origin": Vector2(18, 607), "half_start": 12.0, "half_end": 58.0, "length": 246.0, "intensity": 0.26, "phase": 0.7},
+	{"name": "ReliquaryMoon", "origin": Vector2(448, 514), "half_start": 16.0, "half_end": 42.0, "length": 196.0, "intensity": 0.29, "phase": 0.9},
+	{"name": "RoseMoon", "origin": Vector2(888, 80), "half_start": 18.0, "half_end": 52.0, "length": 185.0, "intensity": 0.25, "phase": 1.2},
 	{"name": "TowerMoonBeamNorth", "origin": Vector2(1592, 440), "half_start": 15.0, "half_end": 46.0, "length": 240.0, "intensity": 0.50, "phase": 0.0},
 	{"name": "TowerMoonBeamEast", "origin": Vector2(1760, 520), "half_start": 24.0, "half_end": 72.0, "length": 290.0, "intensity": 0.45, "phase": 1.7},
 ]
 
-const FOCUS_POS := Vector2(888, 834)
+const FOCUS_POS := Vector2(888, 806)
 const FOCUS_COLOR := Color(1.0, 0.42, 0.14)
 const FOCUS_ENERGY := 1.3
 const FOCUS_SCALE := 2.5
-const ACCENT_POS := Vector2(888, 138)
+const ACCENT_POS := Vector2(888, 107)
 const ACCENT_COLOR := Color(1.0, 0.55, 0.24)
 const ACCENT_ENERGY := 0.55
 const ACCENT_SCALE := 2.6
@@ -111,9 +122,9 @@ func _add_lights() -> void:
 	focus_glow = KIT.make_glow(self, FOCUS_POS + Vector2(0, 4), Color(1.0, 0.34, 0.08, 0.30), Vector2(2.2, 1.7), 6, true)
 	# 彩窗与关键烛火只用 additive glow 呼吸，不额外占用 Light2D。
 	var blue_windows := [
-		{"pos": Vector2(600, 113), "scale": Vector2(2.3, 1.9), "alpha": 0.22},
-		{"pos": Vector2(888, 113), "scale": Vector2(2.3, 1.9), "alpha": 0.22},
-		{"pos": Vector2(1176, 113), "scale": Vector2(2.3, 1.9), "alpha": 0.22},
+		{"pos": Vector2(600, 42), "scale": Vector2(2.3, 1.9), "alpha": 0.22},
+		{"pos": Vector2(888, 50), "scale": Vector2(3.0, 2.7), "alpha": 0.34},
+		{"pos": Vector2(1176, 42), "scale": Vector2(2.3, 1.9), "alpha": 0.22},
 		{"pos": Vector2(1592, 410), "scale": Vector2(2.3, 2.5), "alpha": 0.32},
 		{"pos": Vector2(1776, 520), "scale": Vector2(1.9, 2.4), "alpha": 0.28},
 	]
@@ -125,18 +136,20 @@ func _add_lights() -> void:
 			"speed": 1.1 + float(i) * 0.17, "phase": float(i) * 1.3, "depth": 0.22,
 		})
 	var warm_candles := [
+		Vector2(864, 798), Vector2(912, 798), Vector2(864, 98), Vector2(912, 98),
+		Vector2(828, 905), Vector2(948, 905), Vector2(330, 631),
 		Vector2(790, 1258), Vector2(986, 1258),
 		Vector2(560, 592), Vector2(1216, 592),
 		Vector2(400, 582), Vector2(1580, 582),
 		Vector2(1320, 690), Vector2(1696, 690),
 	]
 	for i in warm_candles.size():
-		var glow := KIT.make_glow(self, warm_candles[i], Color(1.0, 0.58, 0.24, 0.20), Vector2(1.3, 1.05), 3, true)
+		var glow := KIT.make_glow(self, warm_candles[i], Color(1.85, 0.72, 0.20, 0.39), Vector2(1.6, 1.4), 3, true)
 		flicker_glows.append({
 			"sprite": glow, "color": glow.modulate,
 			"speed": 5.5 + float(i % 3) * 0.7, "phase": float(i) * 2.1, "depth": 0.26,
 		})
-	var pond_glow := KIT.make_glow(self, Vector2(-160, 806), Color(0.45, 0.72, 0.72, 0.12), Vector2(2.2, 1.5), 2, true)
+	var pond_glow := KIT.make_glow(self, POND_CENTER, Color(0.45, 0.72, 0.72, 0.12), Vector2(2.2, 1.5), 2, true)
 	flicker_glows.append({
 		"sprite": pond_glow, "color": pond_glow.modulate,
 		"speed": 0.9, "phase": 0.4, "depth": 0.18,
@@ -157,6 +170,22 @@ func _add_particles() -> void:
 
 
 func _add_decor() -> void:
+	# Keep the doorway clear; the paired pillars sit over the existing south wall.
+	for side in [-1, 1]:
+		var x: int = 888 + side * 78
+		_sprite(self, PILLAR, Vector2(x, 926), 1.0).z_index = 1
+		_sprite(self, BANNER, Vector2(x, 917), 1.0).z_index = 2
+		_sprite(self, VOTIVES, Vector2(888 + side * 60, 924), 1.0).z_index = 2
+		_sprite(self, BANNER, Vector2(888 + side * 64, 1207), 1.0).z_index = 2
+		for offset in [126, 192, 258]:
+			var vines := _sprite(self, IVY, Vector2(888 + side * offset, 1240), 1.0)
+			vines.flip_h = side < 0
+			_sprite(self, SHRUB, Vector2(888 + side * offset, 956), 1.0)
+	for x in [-250, -150, 0]:
+		for y in [500, 900, 1100, 1260]:
+			_sprite(self, IVY, Vector2(x, y - 31), 1.0).z_index = 2
+	for x in [686, 773, 1006, 1090]:
+		_sprite(self, FOLIAGE, Vector2(x, 1314), 1.0)
 	var decor := Node2D.new()
 	decor.name = "AbbeyDecorScatter"
 	decor.z_index = 0
@@ -177,19 +206,19 @@ func _add_decor() -> void:
 	# 池塘岸边：芦苇与石头（不放进水面）。
 	for i in 10:
 		var angle := TAU * float(i) / 10.0 + 0.4
-		var p := Vector2(-160, 820) + Vector2(cos(angle) * 128.0, sin(angle) * 94.0)
+		var p := POND_CENTER + Vector2(cos(angle) * 96.0, sin(angle) * 65.0)
 		var reed := _sprite(decor, FERN, p, rng.randf_range(0.75, 0.95), Color(0.48, 0.56, 0.46, 0.9))
 		reed.flip_h = rng.randf() < 0.5
 	for i in 4:
 		var angle := TAU * float(i) / 4.0 + 0.9
-		var p := Vector2(-160, 820) + Vector2(cos(angle) * 110.0, sin(angle) * 80.0)
+		var p := POND_CENTER + Vector2(cos(angle) * 98.0, sin(angle) * 68.0)
 		_sprite(decor, RUBBLE, p, 0.75, Color(0.62, 0.66, 0.66, 0.9))
 	# 残烛周围的一圈浅烛泪。
 	for pos in CANDLE_WAX_SPOTS:
 		KIT.make_glow(decor, pos, Color(0.92, 0.80, 0.56, 0.16), Vector2(0.55, 0.20), 0, false)
 	# 入口前景：深色石柱剪影压住画面下缘（z=19，玩家 z=10，交互文字 z=20 在其上）。
 	for pos in [Vector2(548, 1348), Vector2(1228, 1348)]:
-		var fg := _sprite(self, PILLAR, pos, 2.8, Color(0.08, 0.09, 0.15, 0.88))
+		var fg := _sprite(self, PILLAR, pos, 2.0, Color(0.35, 0.40, 0.52, 0.88))
 		fg.z_index = 19
 
 
@@ -242,7 +271,7 @@ func _pick_scatter_spot(rng: RandomNumberGenerator, rect: Rect2, exclude_rects: 
 
 
 func _in_pond_ellipse(pos: Vector2, rx: float = 104.0, ry: float = 78.0) -> bool:
-	var d := (pos - Vector2(-160, 820)) / Vector2(rx, ry)
+	var d := (pos - POND_CENTER) / Vector2(rx, ry)
 	return d.length() < 1.0
 
 
@@ -286,7 +315,7 @@ func _add_tower_moonlight() -> void:
 	add_child(moonlight)
 	var dir := TOWER_MOON_DIR.normalized()
 	var perp := Vector2(-dir.y, dir.x)
-	for cfg in TOWER_MOON_BEAMS:
+	for cfg in MOON_BEAMS:
 		var origin: Vector2 = cfg["origin"]
 		var w0 := float(cfg["half_start"])
 		var w1 := float(cfg["half_end"])

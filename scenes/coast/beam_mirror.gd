@@ -1,6 +1,8 @@
 extends Node2D
 
 const GLOW: Texture2D = preload("res://graphics/fx/glow_white.png")
+const MIRROR := preload("res://scenes/visual/assets/coast/mirror_off.png")
+const ALIGNED := preload("res://scenes/visual/assets/coast/mirror_on.png")
 
 var facing := 0
 var aligned := false
@@ -9,9 +11,10 @@ var glow: Sprite2D
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	beam = Line2D.new()
 	beam.width = 3.0
-	beam.z_index = 1
+	beam.z_index = -1
 	add_child(beam)
 	glow = Sprite2D.new()
 	glow.texture = GLOW
@@ -58,11 +61,11 @@ func _refresh() -> void:
 
 
 func _draw() -> void:
-	var bronze := Color(0.95, 0.74, 0.3) if aligned else Color(0.56, 0.46, 0.28)
-	draw_rect(Rect2(-6, -12, 12, 12), bronze.darkened(0.35))
-	draw_circle(Vector2(0, -28), 12.0, bronze)
-	draw_circle(Vector2(0, -28), 7.0, bronze.darkened(0.18))
+	draw_texture(ALIGNED if aligned else MIRROR, Vector2(-22, -50))
 	var dir := _direction()
-	draw_line(Vector2(0, -28), Vector2(0, -28) + dir * 15.0, Color(0.95, 0.9, 0.7, 0.85), 2.0)
-	if aligned:
-		draw_arc(Vector2(0, -28), 17.0, 0.0, TAU, 24, Color(1.0, 0.9, 0.5, 0.55), 1.5)
+	var origin := Vector2(0, -28)
+	var tip := origin + dir * 23.0
+	var arrow := Color(1.5, 1.24, 0.56) if aligned else Color(0.78, 1.25, 1.6)
+	draw_line(origin, tip, arrow, 2.0)
+	for signum in [-1, 1]:
+		draw_line(tip, tip - dir * 5.0 + dir.orthogonal() * 4.0 * signum, arrow, 2.0)

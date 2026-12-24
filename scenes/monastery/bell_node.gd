@@ -1,5 +1,8 @@
 extends Node2D
 
+const BRONZE := preload("res://scenes/visual/assets/abbey/bell.png")
+const GOLD := preload("res://scenes/visual/assets/abbey/bell_gold.png")
+
 var bell_index := 0
 var highlighted := false
 var active := false
@@ -12,10 +15,7 @@ func set_state(is_highlighted: bool, is_active: bool) -> void:
 
 
 func _draw() -> void:
-	var color := Color(0.92, 0.72, 0.28) if highlighted or active else Color(0.48, 0.4, 0.27)
-	draw_circle(Vector2(0, -18), 12.0, color)
-	draw_rect(Rect2(-14, -14, 28, 14), color)
-	draw_rect(Rect2(-3, -32, 6, 12), color.darkened(0.25))
-	draw_line(Vector2(-10, 2), Vector2(10, 2), color.darkened(0.35), 2.0)
+	var tint := Color(1.7, 1.42, 1.0) if highlighted else Color.WHITE
+	draw_texture(GOLD if highlighted or active else BRONZE, Vector2(-32, -88), tint)
 	if highlighted:
-		draw_arc(Vector2(0, -18), 17.0, 0.0, TAU, 24, Color(1.0, 0.9, 0.5, 0.6), 1.5)
+		draw_arc(Vector2(0, -25), 29.0, 3.55, 5.88, 24, Color(1.6, 1.35, 0.7), 1.0)

@@ -1,26 +1,40 @@
 extends "res://scenes/prologue/prologue_scene_base.gd"
 
-const FLOOR: Texture2D = preload("res://graphics/monastery/floor.png")
-const WALL: Texture2D = preload("res://graphics/monastery/wall.png")
-const GRAVEYARD: Texture2D = preload("res://graphics/monastery/graveyard.png")
-const CARPET: Texture2D = preload("res://graphics/monastery/carpet.png")
-const PILLAR: Texture2D = preload("res://graphics/monastery/pillar.png")
-const PEW: Texture2D = preload("res://graphics/monastery/pew.png")
-const CANDLE: Texture2D = preload("res://graphics/monastery/candle.png")
-const GRAVESTONE: Texture2D = preload("res://graphics/monastery/gravestone.png")
+const ENTRANCE_ART := preload("res://scenes/visual/assets/abbey/entrance.png")
+const CHURCHYARD := preload("res://scenes/visual/assets/abbey/churchyard.png")
+const CHAPEL := preload("res://scenes/visual/assets/abbey/chapel.png")
+const RELIC := preload("res://scenes/visual/assets/abbey/relic.png")
+const TOWER := preload("res://scenes/visual/assets/abbey/tower.png")
+const COURT := preload("res://scenes/visual/assets/abbey/court.png")
+const GARDEN := preload("res://scenes/visual/assets/abbey/garden.png")
+const STEPS := preload("res://scenes/visual/assets/abbey/steps.png")
+const PASSAGE := preload("res://scenes/visual/assets/abbey/passage.png")
+const WALL := preload("res://scenes/visual/assets/abbey/wall.png")
+const BUTTRESS := preload("res://scenes/visual/assets/abbey/buttress.png")
+const CHAPEL_GATE := preload("res://scenes/visual/assets/abbey/chapel_gate.png")
+const ROSE := preload("res://scenes/visual/assets/abbey/rose.png")
+const PLINTH := preload("res://scenes/visual/assets/abbey/plinth.png")
+const NAVE := preload("res://scenes/visual/assets/abbey/nave.png")
+const PILLAR := preload("res://scenes/visual/assets/abbey/pillar.png")
+const PEW := preload("res://scenes/visual/assets/abbey/pew.png")
+const VOTIVES := preload("res://scenes/visual/assets/abbey/votives.png")
+const CANDLE := preload("res://scenes/visual/assets/abbey/candle_off.png")
+const CANDLE_LIT := preload("res://scenes/visual/assets/abbey/candle_on.png")
+const OUTSKIRTS := preload("res://scenes/visual/assets/abbey/outskirts.png")
+const GRAVESTONE := preload("res://scenes/visual/assets/abbey/grave.png")
 const FENCE: Texture2D = preload("res://graphics/monastery/iron_fence.png")
-const ALTAR: Texture2D = preload("res://graphics/monastery/altar.png")
-const GLASS: Texture2D = preload("res://graphics/monastery/stained_glass.png")
+const ALTAR := preload("res://scenes/visual/assets/abbey/altar.png")
+const GLASS := preload("res://scenes/visual/assets/abbey/lancet.png")
 const TOWER_WINDOW: Texture2D = preload("res://graphics/monastery/tower_window.png")
 const EAST_WINDOW: Texture2D = preload("res://graphics/monastery/east_window.png")
-const BANNER: Texture2D = preload("res://graphics/monastery/banner.png")
-const DEAD_TREE: Texture2D = preload("res://graphics/monastery/dead_tree.png")
+const BANNER := preload("res://scenes/visual/assets/abbey/banner.png")
+const DEAD_TREE := preload("res://scenes/visual/assets/abbey/tree.png")
 const RUBBLE: Texture2D = preload("res://graphics/monastery/rubble.png")
-const RELIQUARY: Texture2D = preload("res://graphics/monastery/reliquary.png")
+const RELIQUARY := preload("res://scenes/visual/assets/abbey/chest.png")
 const GLOW: Texture2D = preload("res://graphics/fx/glow_white.png")
 const ESCORT_SHEET: Texture2D = preload("res://graphics/characters/npc_elaine_sheet.png")
 const ESCORT_KEEPER_SCRIPT: Script = preload("res://scenes/monastery/escort_keeper.gd")
-const POND: Texture2D = preload("res://scenes/lookdev/assets/pond_water.png")
+const POND := preload("res://scenes/visual/assets/abbey/water.png")
 const FLOWER: Texture2D = preload("res://graphics/trees/white_birch/white_birch_flower.png")
 
 const ENEMY_SCENE: PackedScene = preload("res://scenes/monastery/monastery_enemy.tscn")
@@ -30,12 +44,6 @@ const RETURN_GATE_SCRIPT: Script = preload("res://scenes/level/town_return_gate.
 const BELL_NODE_SCRIPT: Script = preload("res://scenes/monastery/bell_node.gd")
 const ABBEY_VISUALS_SCRIPT: Script = preload("res://scenes/visual/abbey_visuals.gd")
 const WATER_SHADER: Shader = preload("res://scenes/visual/shaders/water.gdshader")
-
-const TILE_CHOICES: Array[Vector2i] = [
-	Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0),
-	Vector2i(4, 0), Vector2i(5, 0), Vector2i(6, 0), Vector2i(7, 0),
-]
-const CARPET_CHOICES: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0)]
 
 const NAV_CELL := 32
 const NAV_MIN := Vector2(-300, 0)
@@ -92,6 +100,9 @@ const BELL_INNER_SPAWNS: Array[Vector2] = [
 
 
 class CourtyardGateVisual extends Node2D:
+	const LEAF := preload("res://scenes/visual/assets/abbey/gate_leaf.png")
+	const LOCK := preload("res://scenes/visual/assets/abbey/gate_lock.png")
+
 	var open_progress := 0.0:
 		set(value):
 			open_progress = clampf(value, 0.0, 1.0)
@@ -101,34 +112,12 @@ class CourtyardGateVisual extends Node2D:
 		if open_progress >= 0.999:
 			return
 		var fade := clampf(1.0 - open_progress, 0.0, 1.0)
-		var slide := open_progress * 58.0
-		# 门框底衬
-		draw_rect(Rect2(-16, -70, 32, 140), Color(0.06, 0.05, 0.07, 0.92 * fade))
-		_draw_leaf(Vector2(0, -slide), -1.0, fade)
-		_draw_leaf(Vector2(0, slide), 1.0, fade)
+		var slide := roundf(open_progress * 58.0)
+		var tint := Color(1, 1, 1, fade)
+		draw_texture(LEAF, Vector2(-16, -69 - slide), tint)
+		draw_texture(LEAF, Vector2(-16, 1 + slide), tint)
 		if open_progress < 0.8:
-			var lock_alpha := clampf(1.0 - open_progress / 0.8, 0.0, 1.0)
-			draw_rect(Rect2(-10, -9, 20, 18), Color(0.12, 0.08, 0.04, 0.95 * lock_alpha))
-			draw_rect(Rect2(-8, -7, 16, 14), Color(0.96, 0.74, 0.28, lock_alpha))
-			draw_rect(Rect2(-7, -6, 14, 4), Color(1.0, 0.86, 0.45, lock_alpha))
-			draw_rect(Rect2(-2, -2, 4, 5), Color(0.22, 0.12, 0.04, lock_alpha))
-
-	func _draw_leaf(offset: Vector2, dir: float, fade: float) -> void:
-		draw_set_transform(offset, 0.0, Vector2.ONE)
-		var y0 := -68.0 if dir < 0.0 else 2.0
-		var leaf_h := 66.0
-		draw_rect(Rect2(-14, y0, 28, leaf_h), Color(0.10, 0.09, 0.11, 0.95 * fade))
-		draw_rect(Rect2(-12, y0 + 2, 4, leaf_h - 4), Color(0.52, 0.56, 0.68, fade))
-		draw_rect(Rect2(8, y0 + 2, 4, leaf_h - 4), Color(0.52, 0.56, 0.68, fade))
-		draw_rect(Rect2(-12, y0 + 2, 2, leaf_h - 4), Color(0.78, 0.82, 0.94, 0.8 * fade))
-		draw_rect(Rect2(8, y0 + 2, 2, leaf_h - 4), Color(0.78, 0.82, 0.94, 0.8 * fade))
-		for i in 3:
-			var by := y0 + 8.0 + float(i) * 20.0
-			draw_rect(Rect2(-13, by, 26, 5), Color(0.40, 0.44, 0.56, fade))
-			draw_rect(Rect2(-13, by, 26, 2), Color(0.74, 0.78, 0.9, 0.85 * fade))
-		var edge_y := y0 + leaf_h - 4.0 if dir < 0.0 else y0
-		draw_rect(Rect2(-13, edge_y, 26, 4), Color(0.82, 0.62, 0.28, fade))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			draw_texture(LOCK, Vector2(-14, -20), Color(1, 1, 1, 1.0 - open_progress / 0.8))
 
 
 var boss
@@ -364,36 +353,25 @@ func _direction_arrow(delta: Vector2) -> String:
 	return "↖"
 
 
-func _draw() -> void:
-	draw_rect(Rect2(-300, 0, 2700, 1400), Color(0.045, 0.05, 0.07))
-
-
 func build_monastery() -> void:
 	objects.y_sort_enabled = true
+	_surface(OUTSKIRTS, NAV_MIN - Vector2(240, 135), NAV_MAX - NAV_MIN + Vector2(480, 270), -3)
 	# 场景氛围（CanvasModulate / 主光 / 补光 / 后期）统一由 abbey_visuals.gd 的 Mood 提供。
 
-	# 南侧入口庭院
-	_floor(Rect2(608, 1216, 560, 112), GRAVEYARD, 700)
-	# 墓地
-	_floor(Rect2(288, 928, 1200, 256), GRAVEYARD, 701)
-	# 礼拜堂、中殿、左右侧室
-	_floor(Rect2(376, 64, 1024, 288), FLOOR, 702)
-	_floor(Rect2(504, 384, 768, 512), FLOOR, 703)
-	_floor(Rect2(184, 512, 288, 288), FLOOR, 704)
-	_floor(Rect2(1304, 512, 288, 288), FLOOR, 705)
-	# 门洞地面
-	_floor(Rect2(848, 352, 80, 32), FLOOR, 706)
-	_floor(Rect2(848, 896, 80, 32), FLOOR, 707)
-	_floor(Rect2(848, 1184, 80, 32), FLOOR, 708)
-	_floor(Rect2(472, 608, 32, 64), FLOOR, 709)
-	_floor(Rect2(1272, 608, 32, 64), FLOOR, 710)
-	# 扩展区域：西侧回廊花园、东侧钟楼庭院
-	_floor(Rect2(-300, 384, 348, 960), GRAVEYARD, 720)
-	_floor(COURTYARD_RECT, FLOOR, 722)
-	_floor(Rect2(1272, 440, 520, 420), FLOOR, 723)
-	_floor(Rect2(48, 600, 136, 140), FLOOR, 724)
-	# 中央红毯
-	add_tile_area(Rect2(872, 96, 32, 800), CARPET, CARPET_CHOICES, 2, 711)
+	# Pixel art uses world units. Only the original blockers define navigation.
+	_surface(ENTRANCE_ART, Vector2(608, 1216))
+	_surface(CHURCHYARD, Vector2(288, 928))
+	_surface(CHAPEL, Vector2(376, 64))
+	_surface(NAVE, Vector2(504, 384))
+	_surface(RELIC, Vector2(184, 512))
+	_surface(TOWER, BELL_ROOM_RECT.position)
+	_surface(COURT, COURTYARD_RECT.position)
+	_surface(GARDEN, Vector2(-300, 384))
+	_surface(PASSAGE, Vector2(48, 600))
+	for y in [352, 896, 1184]:
+		_surface(STEPS, Vector2(848, y))
+	for x in [472, 1272]:
+		_surface(PASSAGE, Vector2(x, 608), Vector2(32, 64))
 
 	# 外墙
 	_wall(Rect2(48, 32, 1680, 16))
@@ -471,12 +449,19 @@ func _build_visuals() -> void:
 	add_child(visuals)
 
 
-func _floor(rect: Rect2, tex: Texture2D, seed: int) -> void:
-	add_tile_area(rect, tex, TILE_CHOICES, 2, seed)
+func _surface(tex: Texture2D, origin: Vector2, extent := Vector2.ZERO, depth := -2) -> void:
+	var surface := add_sprite(tex, origin)
+	surface.centered = false
+	surface.z_index = depth
+	if extent != Vector2.ZERO:
+		surface.region_enabled = true
+		surface.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		surface.region_rect = Rect2(Vector2.ZERO, extent)
 
 
 func _wall(rect: Rect2) -> void:
-	add_tile_area(rect, WALL, TILE_CHOICES, 2, int(rect.position.x + rect.position.y * 3))
+	var stone := WALL if rect.size.x > rect.size.y else BUTTRESS
+	_surface(stone, rect.position, rect.size, -1)
 	add_blocker(rect)
 
 
@@ -500,7 +485,7 @@ func _add_contact_shadow(pos: Vector2, width: float, alpha: float = 0.34) -> voi
 
 
 func _glow(pos: Vector2, color: Color, glow_scale: float = 2.0) -> void:
-	var sprite := add_sprite(GLOW, pos + Vector2(0, -24), glow_scale)
+	var sprite := add_sprite(GLOW, pos + Vector2(0, -16), glow_scale)
 	sprite.modulate = color
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	sprite.z_index = 2
@@ -508,15 +493,15 @@ func _glow(pos: Vector2, color: Color, glow_scale: float = 2.0) -> void:
 
 func _build_props() -> void:
 	# 入口庭院
-	_prop(PILLAR, Vector2(824, 1216), 2.2)
-	_prop(PILLAR, Vector2(952, 1216), 2.2)
+	_prop(PILLAR, Vector2(824, 1216), 1.0)
+	_prop(PILLAR, Vector2(952, 1216), 1.0)
 	_prop(FENCE, Vector2(1040, 1250), 2.0, false)
-	_prop(DEAD_TREE, Vector2(650, 1258), 2.0, true)
-	_prop(DEAD_TREE, Vector2(1126, 1258), 2.0, false)
+	_prop(DEAD_TREE, Vector2(650, 1258), 1.0, true)
+	_prop(DEAD_TREE, Vector2(1126, 1258), 1.0, false)
 	_prop(RUBBLE, Vector2(700, 1296), 1.5)
 	_prop(RUBBLE, Vector2(1076, 1296), 1.5)
 	for pos in [Vector2(790, 1276), Vector2(986, 1276)]:
-		_prop(CANDLE, pos, 2.0)
+		_prop(VOTIVES, pos, 1.0)
 		_glow(pos, Color(1.0, 0.55, 0.2, 0.35), 1.8)
 
 	# 墓地
@@ -525,60 +510,58 @@ func _build_props() -> void:
 		Vector2(1100, 980), Vector2(1260, 1020), Vector2(1400, 980),
 		Vector2(420, 1120), Vector2(1080, 1120), Vector2(1330, 1130),
 	]:
-		_prop(GRAVESTONE, pos, 1.8, pos.x > 888.0)
+		_prop(GRAVESTONE, pos, 1.0, pos.x > 888.0)
 	for pos in [Vector2(320, 1150), Vector2(1450, 1150), Vector2(600, 1150)]:
 		_prop(FENCE, pos, 2.0, false)
-	_prop(DEAD_TREE, Vector2(300, 950), 2.2, true)
-	_prop(DEAD_TREE, Vector2(1470, 950), 2.2, false)
-	_prop(DEAD_TREE, Vector2(760, 1150), 2.0, true)
-	_prop(DEAD_TREE, Vector2(1010, 1150), 2.0, false)
+	_prop(DEAD_TREE, Vector2(300, 950), 1.0, true)
+	_prop(DEAD_TREE, Vector2(1470, 950), 1.0, false)
+	_prop(DEAD_TREE, Vector2(760, 1150), 1.0, true)
+	_prop(DEAD_TREE, Vector2(1010, 1150), 1.0, false)
 	_prop(RUBBLE, Vector2(640, 1080), 1.5)
 	_prop(RUBBLE, Vector2(1180, 1080), 1.5)
 	_prop(RUBBLE, Vector2(900, 1120), 1.5)
 
 	# 中殿
 	for pos in [Vector2(620, 430), Vector2(620, 850), Vector2(1156, 430), Vector2(1156, 850)]:
-		_prop(PILLAR, pos, 2.0)
+		_prop(PILLAR, pos, 1.0)
 		add_blocker(Rect2(pos.x - 8, pos.y - 18, 16, 18))
 	for y in [430, 470, 540, 700, 770, 830]:
 		for x in [690, 1086]:
-			_prop(PEW, Vector2(x, y), 2.0, x > 888.0)
+			_prop(PEW, Vector2(x, y), 1.0, x > 888.0)
 			add_blocker(Rect2(x - 28, y - 8, 56, 14))
-	_prop(BANNER, Vector2(560, 430), 2.0)
-	_prop(BANNER, Vector2(1216, 430), 2.0, true)
+	_prop(BANNER, Vector2(560, 430), 1.0)
+	_prop(BANNER, Vector2(1216, 430), 1.0, true)
 	for pos in [Vector2(560, 610), Vector2(1216, 610)]:
-		_prop(CANDLE, pos, 2.0)
+		_prop(VOTIVES, pos, 1.0)
 		_glow(pos, Color(1.0, 0.55, 0.2, 0.35), 1.8)
 
 	# 侧室
-	_prop(RELIQUARY, CHEST_POS, 1.6)
-	add_world_label("补给", CHEST_POS + Vector2(-24, -34), 7, Color(1.0, 0.84, 0.5))
-	_prop(GRAVESTONE, LORE_POS, 1.5)
-	add_world_label("老骑士手记", LORE_POS + Vector2(-38, -34), 7, Color(0.86, 0.82, 0.7))
+	_prop(RELIQUARY, CHEST_POS, 1.0)
+	add_world_label("补给", CHEST_POS + Vector2(-55, -52), 7, Color(1.0, 0.84, 0.5))
+	_prop(GRAVESTONE, LORE_POS, 1.0)
+	add_world_label("老骑士手记", LORE_POS + Vector2(-55, 0), 7, Color(0.86, 0.82, 0.7))
 	for pos in [Vector2(400, 600), Vector2(1580, 600)]:
-		_prop(CANDLE, pos, 2.0)
+		_prop(VOTIVES, pos, 1.0)
 		_glow(pos, Color(1.0, 0.55, 0.2, 0.35), 1.8)
 	add_world_label("← 圣物室", Vector2(510, 584), 7, Color(0.82, 0.78, 0.66))
 	add_world_label("钟楼 →", Vector2(1168, 584), 7, Color(0.82, 0.86, 1.0))
 
 	# 存档点
-	_prop(ALTAR, CHECKPOINT, 1.2)
-	_prop(CANDLE, CHECKPOINT + Vector2(-18, 10), 1.8)
-	_prop(CANDLE, CHECKPOINT + Vector2(18, 10), 1.8)
-	_glow(CHECKPOINT, Color(1.0, 0.62, 0.25, 0.4), 2.2)
-	add_world_label("存档点", CHECKPOINT + Vector2(-30, -38), 7, Color(1.0, 0.86, 0.55))
+	_prop(ALTAR, CHECKPOINT, 1.0)
+	add_world_label("存档点", CHECKPOINT + Vector2(-55, -79), 7, Color(1.0, 0.86, 0.55))
 
 	# 礼拜堂
-	_prop(ALTAR, Vector2(888, 150), 2.0)
+	_prop(ALTAR, Vector2(888, 150), 1.0)
 	for pos in [Vector2(470, 200), Vector2(470, 310), Vector2(1306, 200), Vector2(1306, 310)]:
-		_prop(PILLAR, pos, 2.0)
-	for pos in [Vector2(600, 65), Vector2(888, 65), Vector2(1176, 65)]:
-		_prop(GLASS, pos, 2.0)
+		_prop(PILLAR, pos, 1.0)
+	_prop(ROSE, Vector2(888, 92), 1.0)
+	for pos in [Vector2(600, 82), Vector2(1176, 82)]:
+		_prop(GLASS, pos, 1.0)
 		_glow(pos + Vector2(0, 24), Color(0.45, 0.65, 1.0, 0.25), 2.4)
 	for pos in [Vector2(440, 110), Vector2(1336, 110)]:
-		_prop(BANNER, pos, 2.0, pos.x > 888.0)
+		_prop(BANNER, pos, 1.0, pos.x > 888.0)
 	for pos in [Vector2(500, 320), Vector2(1276, 320), Vector2(700, 300), Vector2(1076, 300)]:
-		_prop(CANDLE, pos, 2.0)
+		_prop(VOTIVES, pos, 1.0)
 		_glow(pos, Color(1.0, 0.55, 0.2, 0.35), 1.8)
 
 	_build_candles()
@@ -589,27 +572,27 @@ func _build_expansion_props() -> void:
 	# 西侧回廊花园：石柱、长椅、残烛、花坛边线。
 	for x in [-250, -200, -150, 0]:
 		for y in [500, 700, 900, 1100, 1260]:
-			_prop(PILLAR, Vector2(x, y), 1.4)
+			_prop(PILLAR, Vector2(x, y), 1.0)
 	for pos in [Vector2(-210, 620), Vector2(-80, 620), Vector2(-210, 980), Vector2(-80, 980)]:
-		_prop(PEW, pos, 1.8)
+		_prop(PEW, pos, 1.0)
 	for pos in [Vector2(-240, 460), Vector2(-80, 460), Vector2(-240, 1290), Vector2(-80, 1290)]:
-		_prop(DEAD_TREE, pos, 1.8)
+		_prop(DEAD_TREE, pos, 1.0)
 	for pos in [Vector2(-220, 760), Vector2(-70, 1080)]:
-		_prop(CANDLE, pos, 1.8)
+		_prop(VOTIVES, pos, 1.0)
 		_glow(pos, Color(1.0, 0.56, 0.24, 0.30), 1.6)
-	var pond := _prop(POND, Vector2(-160, 820), 1.2)
-	pond.modulate = Color(0.52, 0.68, 0.74, 0.95)
-	pond.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var pond := _prop(POND, Vector2(-160, 820), 1.0)
+	pond.z_index = -1
+	_prop(PLINTH, Vector2(-220, 768), 1.0).z_index = 0
 	var pond_material := ShaderMaterial.new()
 	pond_material.shader = WATER_SHADER
-	pond_material.set_shader_parameter("shimmer", 0.8)
+	pond_material.set_shader_parameter("shimmer", 0.38)
 	pond.material = pond_material
-	_glow(Vector2(-160, 820), Color(0.45, 0.72, 0.72, 0.16), 2.4)
+	_glow(pond.position, Color(0.45, 0.72, 0.72, 0.16), 2.4)
 	var pond_body := StaticBody2D.new()
 	pond_body.collision_layer = 1
 	pond_body.collision_mask = 0
 	var pond_shape := CollisionShape2D.new()
-	# 按池面贴图 alpha 轮廓（150x100，缩放 1.2）生成碰撞，和显示水池位置、面积一致。
+	# The 180x120 texture keeps the original 150x100 at 1.2x footprint and anchor.
 	var pond_polygon := ConvexPolygonShape2D.new()
 	pond_polygon.points = PackedVector2Array([
 		Vector2(84.9, 0.0), Vector2(78.0, 20.9), Vector2(62.4, 36.0),
@@ -626,7 +609,7 @@ func _build_expansion_props() -> void:
 	pond_body.add_child(pond_shape)
 	add_child(pond_body)
 	for pos in [Vector2(-230, 820), Vector2(-80, 820), Vector2(-230, 880), Vector2(-80, 880)]:
-		_prop(PEW, pos, 1.5)
+		_prop(PEW, pos, 1.0)
 	for pos in [Vector2(-250, 560), Vector2(-60, 560), Vector2(-250, 1220), Vector2(-60, 1220)]:
 		_prop(FLOWER, pos, 1.4)
 	for pos in [Vector2(-190, 880), Vector2(-130, 880), Vector2(-190, 940), Vector2(-130, 940)]:
@@ -635,39 +618,39 @@ func _build_expansion_props() -> void:
 	# 东侧钟楼庭院（已缩小约一半，仅保留庭院边缘装饰，中央留给护送终点）。
 	for x in [1856, 2336]:
 		for y in [572, 836]:
-			_prop(PILLAR, Vector2(x, y), 1.4)
+			_prop(PILLAR, Vector2(x, y), 1.0)
 	for pos in [Vector2(1940, 560), Vector2(2260, 560)]:
-		_prop(BANNER, pos, 1.8)
+		_prop(BANNER, pos, 1.0)
 	for pos in [Vector2(1920, 828), Vector2(2280, 828)]:
-		_prop(CANDLE, pos, 2.0)
+		_prop(VOTIVES, pos, 1.0)
 		_glow(pos, Color(1.0, 0.56, 0.24, 0.30), 1.7)
 	for pos in [Vector2(1880, 790), Vector2(2310, 760)]:
 		_prop(RUBBLE, pos, 1.7)
 	for pos in [Vector2(2010, 580), Vector2(2160, 580), Vector2(2010, 826), Vector2(2160, 826)]:
-		_prop(GRAVESTONE, pos, 1.8)
+		_prop(GRAVESTONE, pos, 1.0)
 	for pos in [Vector2(2090, 560), Vector2(2240, 548)]:
-		_prop(DEAD_TREE, pos, 1.8)
-	_prop(BANNER, Vector2(2100, 594), 1.6)
+		_prop(DEAD_TREE, pos, 1.0)
+	_prop(BANNER, Vector2(2100, 594), 1.0)
 
 	# 钟楼内部补充装饰，保持钟位和三钟逻辑不动。
 	for x in [1340, 1740]:
 		for y in [480, 800]:
-			_prop(PILLAR, Vector2(x, y), 1.3)
+			_prop(PILLAR, Vector2(x, y), 1.0)
 	for pos in [Vector2(1380, 500), Vector2(1700, 500), Vector2(1380, 820), Vector2(1700, 820)]:
-		_prop(BANNER, pos, 1.5)
+		_prop(BANNER, pos, 1.0)
 	for pos in [Vector2(1320, 700), Vector2(1696, 700)]:
-		_prop(CANDLE, pos, 1.8)
+		_prop(VOTIVES, pos, 1.0)
 		_glow(pos, Color(1.0, 0.56, 0.24, 0.28), 1.5)
 	for pos in [Vector2(1400, 840), Vector2(1660, 840)]:
-		_prop(PEW, pos, 1.6)
+		_prop(PEW, pos, 1.0)
 
 
 func _build_candles() -> void:
 	candles.clear()
 	for i in CANDLE_POSITIONS.size():
 		var pos := CANDLE_POSITIONS[i]
-		var candle_sprite := _prop(CANDLE, pos, 2.4)
-		var glow := add_sprite(GLOW, pos + Vector2(0, -28), 1.9)
+		var candle_sprite := _prop(CANDLE, pos, 1.0)
+		var glow := add_sprite(GLOW, pos + Vector2(0, -39), 1.9)
 		glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		glow.z_index = 2
 		var label := add_world_label("残烛", pos + Vector2(-55, -60), 7, Color(0.78, 0.75, 0.68))
@@ -698,7 +681,8 @@ func _refresh_candle_visual(index: int) -> void:
 	var entry: Dictionary = candles[index]
 	var lit := _is_candle_lit(index)
 	var candle_sprite: Sprite2D = entry["sprite"]
-	candle_sprite.modulate = Color.WHITE if lit else Color(0.55, 0.55, 0.62)
+	candle_sprite.texture = CANDLE_LIT if lit else CANDLE
+	candle_sprite.modulate = Color(1.5, 1.3, 1.0) if lit else Color(0.8, 0.8, 0.85)
 	var glow: Sprite2D = entry["glow"]
 	glow.modulate = Color(1.0, 0.55, 0.2, 0.38) if lit else Color(0.0, 0.0, 0.0, 0.0)
 	var label: Label = entry["label"]
@@ -737,16 +721,17 @@ func _build_bell_event() -> void:
 	var east_window := add_sprite(EAST_WINDOW, Vector2(1776, 520), 1.0)
 	east_window.z_index = 1
 	east_window.modulate = Color(1.5, 1.45, 1.15)
-	add_world_label("彩窗：中 → 左 → 右", Vector2(1340, 590), 7, Color(0.8, 0.86, 1.0))
+	add_world_label("彩窗：中 → 左 → 右", Vector2(1385, 537), 7, Color(0.8, 0.86, 1.0))
 	for i in BELL_POSITIONS.size():
 		var bell := Node2D.new()
 		bell.set_script(BELL_NODE_SCRIPT)
 		bell.position = BELL_POSITIONS[i]
 		bell.z_index = 1
+		bell.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		objects.add_child(bell)
 		bell.set("bell_index", i)
 		bell_nodes.append(bell)
-		add_world_label(["左钟", "中钟", "右钟"][i], BELL_POSITIONS[i] + Vector2(-30, 12), 7, Color(0.86, 0.8, 0.62))
+		add_world_label(["左钟", "中钟", "右钟"][i], BELL_POSITIONS[i] + Vector2(-55, 6), 7, Color(0.86, 0.8, 0.62))
 
 	bell_ring = Line2D.new()
 	bell_ring.width = 2.0
@@ -992,7 +977,7 @@ func _clear_bell_enemies() -> void:
 
 func _build_chapel_door() -> void:
 	chapel_door = add_blocker(CHAPEL_DOOR_RECT)
-	chapel_door_visual = _prop(FENCE, Vector2(888, 382), 2.6)
+	chapel_door_visual = _prop(CHAPEL_GATE, Vector2(888, 382), 1.0)
 	chapel_door_visual.z_index = 2
 	var open := Global.monastery_chapel_open or Global.roland_defeated or Global.second_stele_lit
 	_set_chapel_door(open)
@@ -1018,6 +1003,7 @@ func _build_courtyard_gate() -> void:
 	courtyard_gate_root.position = COURTYARD_GATE_CENTER
 	objects.add_child(courtyard_gate_root)
 	courtyard_gate_visual = CourtyardGateVisual.new()
+	courtyard_gate_visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	courtyard_gate_visual.name = "GateVisual"
 	courtyard_gate_visual.z_index = 4
 	courtyard_gate_root.add_child(courtyard_gate_visual)

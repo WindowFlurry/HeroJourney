@@ -11,8 +11,8 @@ const DEAD_TREE: Texture2D = preload("res://graphics/monastery/dead_tree.png")
 
 const FOCUS_POS := Vector2(260, 1456)
 const FOCUS_COLOR := Color(1.0, 0.36, 0.08)
-const FOCUS_ENERGY := 1.5
-const FOCUS_SCALE := 2.3
+const FOCUS_ENERGY := 0.94
+const FOCUS_SCALE := 1.9
 const ACCENT_POS := Vector2(780, 850)
 const ACCENT_COLOR := Color(1.0, 0.62, 0.26)
 const ACCENT_ENERGY := 0.72
@@ -44,7 +44,8 @@ const OCCLUDER_SPOTS := [
 
 # 原 8 盏静态点光去掉真实 Light2D 后，其余 6 处用 additive glow 呼吸维持发光落点。
 const PULSE_GLOWS := [
-	{"pos": Vector2(700, 714), "color": Color(1.0, 0.74, 0.36, 0.24), "scale": Vector2(2.0, 1.8), "speed": 1.6},
+	{"pos": Vector2(929, 1414), "color": Color(1.8, 0.78, 0.23, 0.54), "scale": Vector2(1.8, 1.6), "speed": 1.6},
+	{"pos": Vector2(970, 1414), "color": Color(1.8, 0.78, 0.23, 0.54), "scale": Vector2(1.8, 1.6), "speed": 1.8},
 	{"pos": Vector2(845, 1348), "color": Color(1.0, 0.58, 0.24, 0.22), "scale": Vector2(1.6, 1.4), "speed": 1.9},
 	{"pos": Vector2(390, 660), "color": Color(0.42, 0.88, 0.82, 0.24), "scale": Vector2(1.8, 1.6), "speed": 1.1},
 	{"pos": Vector2(820, 300), "color": Color(1.0, 0.44, 0.16, 0.24), "scale": Vector2(1.8, 1.6), "speed": 1.3},
@@ -147,7 +148,7 @@ func _add_decor() -> void:
 	_scatter_zone(decor, rng, Rect2(312, 1042, 450, 140), 10, 8, 0, 0, path_tint, ash_dark)
 	_scatter_zone(decor, rng, Rect2(890, 722, 820, 86), 10, 8, 0, 0, path_tint, ash_dark)
 	# 入口前景：深色枯树剪影压住画面下缘（z=19）。
-	for pos in [Vector2(140, 1610), Vector2(390, 1615)]:
+	for pos in [Vector2(71, 1632), Vector2(458, 1635)]:
 		var fg := _sprite(self, DEAD_TREE, pos, 1.9, Color(0.09, 0.09, 0.13, 0.88))
 		fg.z_index = 19
 

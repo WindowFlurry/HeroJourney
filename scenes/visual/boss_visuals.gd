@@ -61,12 +61,11 @@ func _add_pillars() -> void:
 		var p: Vector2 = spots[i]
 		_contact_shadow(p)
 		var pillar := _sprite(PILLAR, p, 1.0, 1)
-		pillar.modulate = Color(0.72, 0.78, 0.80)
+		pillar.modulate = Color(1.5, 1.6, 1.45)
 	for p in [Vector2(350, 1440), Vector2(590, 1430), Vector2(470, 1510)]:
 		_contact_shadow(p)
-		var shard := _sprite(SHARD, p, 0.9, 1)
-		shard.modulate = Color(0.70, 0.76, 0.80)
-		shard.rotation = deg_to_rad(randf_range(-18.0, 18.0))
+		var shard := _sprite(SHARD, p, 1.0, 1)
+		shard.modulate = Color(1.4, 1.5, 1.4)
 
 
 func _add_lights() -> void:

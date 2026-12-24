@@ -11,20 +11,19 @@ const WET_SAND: Texture2D = preload("res://graphics/coast/wet_sand.png")
 const CHARRED: Texture2D = preload("res://graphics/coast/charred.png")
 const SEAWEED_GROUND: Texture2D = preload("res://graphics/coast/seaweed_ground.png")
 const STONE_PATH: Texture2D = preload("res://graphics/coast/stone_path.png")
-const CLIFF_WALL: Texture2D = preload("res://scenes/visual/assets/coast/cliff_wall_refined.png")
 const SHIP_WALL: Texture2D = preload("res://graphics/coast/ship_wall.png")
 const SHIPWRECK: Texture2D = preload("res://graphics/coast/shipwreck.png")
-const SHIPWRECK_MAIN: Texture2D = preload("res://scenes/visual/assets/coast/shipwreck_refined.png")
+const SHIPWRECK_MAIN := preload("res://scenes/visual/assets/coast/galleon.png")
 const SHIPWRECK_SMALL: Texture2D = preload("res://graphics/coast/shipwreck_small.png")
 const BROKEN_MAST: Texture2D = preload("res://graphics/coast/broken_mast.png")
 const TORN_SAIL: Texture2D = preload("res://graphics/coast/torn_sail.png")
-const PIER: Texture2D = preload("res://graphics/coast/pier.png")
-const TENT: Texture2D = preload("res://graphics/coast/tent.png")
-const CAMPFIRE: Texture2D = preload("res://graphics/coast/campfire.png")
+const PIER := preload("res://scenes/visual/assets/coast/jetty.png")
+const TENT := preload("res://scenes/visual/assets/coast/canvas_tent.png")
+const CAMPFIRE := preload("res://scenes/visual/assets/birch/fire.png")
 const SIGNPOST: Texture2D = preload("res://graphics/coast/signpost.png")
 const CARGO: Texture2D = preload("res://graphics/coast/cargo.png")
 const BARREL: Texture2D = preload("res://graphics/coast/barrel.png")
-const CRATE: Texture2D = preload("res://graphics/coast/crate.png")
+const CRATE := preload("res://scenes/visual/assets/birch/crate.png")
 const PLANKS: Texture2D = preload("res://graphics/coast/planks.png")
 const SEAWEED: Texture2D = preload("res://graphics/coast/seaweed.png")
 const TIDE_POOL: Texture2D = preload("res://graphics/coast/tide_pool.png")
@@ -33,8 +32,8 @@ const CAVE_MOUTH: Texture2D = preload("res://scenes/visual/assets/coast/cave_mou
 const CRYSTAL: Texture2D = preload("res://graphics/coast/crystal.png")
 const DRAGON_SKULL: Texture2D = preload("res://graphics/coast/dragon_skull.png")
 const RIBCAGE: Texture2D = preload("res://graphics/coast/ribcage.png")
-const BRAZIER: Texture2D = preload("res://graphics/coast/brazier.png")
-const LANTERN_POST: Texture2D = preload("res://graphics/coast/lantern_post.png")
+const BRAZIER := preload("res://scenes/visual/assets/final_island/brazier_refined.png")
+const LANTERN_POST := preload("res://scenes/visual/assets/birch/lamp.png")
 const KEEPER_HUT: Texture2D = preload("res://scenes/visual/assets/coast/keeper_hut_refined.png")
 const WHALE_BONES: Texture2D = preload("res://graphics/coast/whale_bones.png")
 const GULL: Texture2D = preload("res://graphics/coast/gull.png")
@@ -43,10 +42,10 @@ const SHELLS: Texture2D = preload("res://graphics/coast/shells.png")
 const ANCHOR: Texture2D = preload("res://graphics/coast/anchor.png")
 const PILGRIM: Texture2D = preload("res://graphics/coast/pilgrim.png")
 const LIGHTHOUSE: Texture2D = preload("res://graphics/coast/lighthouse.png")
-const LIGHTHOUSE_SHORT: Texture2D = preload("res://scenes/visual/assets/coast/lighthouse_refined.png")
-const DOOR: Texture2D = preload("res://graphics/coast/door_wood.png")
+const LIGHTHOUSE_SHORT := preload("res://scenes/visual/assets/coast/beacon_off.png")
+const DOOR := preload("res://scenes/visual/assets/coast/hatch.png")
 const TIDE_KEY: Texture2D = preload("res://graphics/coast/tide_key.png")
-const TIDE_GATE: Texture2D = preload("res://graphics/coast/tide_gate.png")
+const TIDE_GATE := preload("res://scenes/visual/assets/coast/lock.png")
 const DRAGONBONE: Texture2D = preload("res://graphics/coast/dragonbone.png")
 const BONE_PILE: Texture2D = preload("res://graphics/coast/bone_pile.png")
 const DRIFTWOOD: Texture2D = preload("res://graphics/coast/driftwood.png")
@@ -54,12 +53,12 @@ const LAVA_VENT: Texture2D = preload("res://graphics/coast/lava_vent.png")
 const ALTAR: Texture2D = preload("res://graphics/coast/altar.png")
 const CHEST: Texture2D = preload("res://graphics/coast/chest.png")
 const SEA_ROCK: Texture2D = preload("res://graphics/coast/sea_rock.png")
-const DEAD_TREE: Texture2D = preload("res://graphics/monastery/dead_tree.png")
+const DEAD_TREE := preload("res://scenes/visual/assets/abbey/tree.png")
 const RUBBLE: Texture2D = preload("res://graphics/monastery/rubble.png")
 const CANDLE: Texture2D = preload("res://graphics/monastery/candle.png")
 const GRAVESTONE: Texture2D = preload("res://graphics/monastery/gravestone.png")
 const GLOW: Texture2D = preload("res://graphics/fx/glow_white.png")
-const COAST_GROUND: Texture2D = preload("res://scenes/visual/assets/coast/ground_refined.png")
+const COAST_GROUND := preload("res://scenes/visual/assets/coast/salt_shore.png")
 const DECOR_BONE_POST: Texture2D = preload("res://scenes/visual/assets/coast/decor_bone_waypost.png")
 const DECOR_ROPE_POST: Texture2D = preload("res://scenes/visual/assets/coast/decor_rope_post.png")
 const DECOR_RIB_BONES: Texture2D = preload("res://scenes/visual/assets/coast/decor_rib_bones.png")
@@ -112,67 +111,11 @@ const ARENA_SAFE_RADIUS := 190.0
 const ARENA_OUTER_RADIUS := 250.0
 
 
-# 圆形黑曜石祭坛：圆形地面、同心刻线、符文安全环、中央法阵。
-class ArenaFloorDraw extends Node2D:
-	const SAFE_R := 190.0
-	const OUTER_R := 250.0
-
-	func _draw() -> void:
-		draw_rect(Rect2(-270, -300, 540, 600), Color(0.055, 0.05, 0.045))
-		draw_circle(Vector2.ZERO, OUTER_R, Color(0.115, 0.10, 0.09))
-		draw_circle(Vector2.ZERO, 200.0, Color(0.07, 0.09, 0.11))
-		for i in 6:
-			draw_arc(Vector2.ZERO, 38.0 + i * 26.0, 0.0, TAU, 72, Color(0.15, 0.20, 0.24), 1.0, false)
-		for i in 16:
-			var a := TAU * float(i) / 16.0
-			draw_line(Vector2(cos(a) * 36.0, sin(a) * 36.0),
-				Vector2(cos(a) * 192.0, sin(a) * 192.0), Color(0.13, 0.18, 0.22), 1.0, false)
-		# 骨白安全环
-		draw_arc(Vector2.ZERO, SAFE_R, 0.0, TAU, 128, Color(0.76, 0.70, 0.56), 2.0, false)
-		draw_arc(Vector2.ZERO, SAFE_R - 3.0, 0.0, TAU, 128, Color(0.46, 0.42, 0.34), 1.0, false)
-		for i in 12:
-			var a := TAU * float(i) / 12.0
-			var p := Vector2(cos(a) * SAFE_R, sin(a) * SAFE_R)
-			draw_rect(Rect2(p - Vector2(2, 1), Vector2(4, 2)), Color(0.86, 0.72, 0.42))
-			draw_rect(Rect2(p - Vector2(1, 3), Vector2(2, 6)), Color(0.86, 0.72, 0.42))
-		# 中央符文法阵
-		draw_arc(Vector2.ZERO, 70.0, 0.0, TAU, 96, Color(0.86, 0.66, 0.34), 2.0, false)
-		draw_arc(Vector2.ZERO, 58.0, 0.0, TAU, 96, Color(0.70, 0.52, 0.28), 1.0, false)
-		for i in 8:
-			var a := TAU * float(i) / 8.0 + PI / 8.0
-			var p := Vector2(cos(a) * 64.0, sin(a) * 64.0)
-			draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), Color(0.94, 0.78, 0.46))
-		# 裂纹 / 熔岩缝
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 913
-		for i in 70:
-			var a := rng.randf() * TAU
-			var r := rng.randf_range(40.0, 192.0)
-			var p := Vector2(cos(a) * r, sin(a) * r)
-			var ln := rng.randf_range(4.0, 14.0)
-			draw_line(p, p + Vector2(cos(a + rng.randf_range(-0.5, 0.5)) * ln, sin(a + rng.randf_range(-0.5, 0.5)) * ln),
-				Color(0.20, 0.25, 0.28), 1.0, false)
-		for i in 8:
-			var a := TAU * float(i) / 8.0 + 0.2
-			var p := Vector2(cos(a) * 186.0, sin(a) * 186.0)
-			draw_line(p, p + Vector2(cos(a) * 14.0, sin(a) * 14.0), Color(0.82, 0.28, 0.08), 2.0, false)
-			draw_line(p, p + Vector2(cos(a) * 14.0, sin(a) * 14.0), Color(1.0, 0.58, 0.20), 1.0, false)
-
-
-# 赤潮外环：只覆盖安全环到外缘，phase 2 渐显。
-class ArenaTideRing extends Node2D:
-	const SAFE_R := 190.0
-	const OUTER_R := 250.0
-
-	func _draw() -> void:
-		draw_arc(Vector2.ZERO, (SAFE_R + OUTER_R) * 0.5, 0.0, TAU, 160,
-			Color(0.43, 0.10, 0.06, 0.88), OUTER_R - SAFE_R, false)
-		draw_arc(Vector2.ZERO, OUTER_R - 2.0, 0.0, TAU, 160, Color(0.78, 0.24, 0.10, 0.9), 2.0, false)
-		draw_arc(Vector2.ZERO, SAFE_R + 2.0, 0.0, TAU, 160, Color(0.98, 0.42, 0.16, 0.9), 2.0, false)
-		for i in 40:
-			var a := TAU * float(i) / 40.0
-			var r := 208.0 + float(i % 3) * 10.0
-			draw_rect(Rect2(Vector2(cos(a) * r, sin(a) * r), Vector2(2, 1)), Color(0.93, 0.42, 0.18, 0.9))
+const BEACON_LIT := preload("res://scenes/visual/assets/coast/beacon_on.png")
+const BEACON_ORIGIN := Vector2(700, 679)
+const BONE_INLAY := preload("res://scenes/visual/assets/coast/bone_inlay.png")
+const RED_TIDE := preload("res://scenes/visual/assets/coast/red_tide.png")
+const SHORE_GLINT := preload("res://scenes/visual/shaders/shore_glint.gdshader")
 
 
 # 巨型分段肋骨：左右和上方围合，作为竞技场尺度框架。
@@ -304,6 +247,7 @@ var nav_astar: AStarGrid2D
 var boss_tide_overlays: Array = []
 
 var lighthouse_glow: Sprite2D
+var lighthouse_sprite: Sprite2D
 var beam: Line2D
 var key_sprite: Sprite2D
 var key_glow: Sprite2D
@@ -485,10 +429,7 @@ func _build_visuals() -> void:
 
 func _build_arena_visuals() -> void:
 	# 圆形黑曜石祭坛 + 肋骨拱 + 潮汐骨柱（旧的中央龙骷髅不再生成）。
-	var floor_draw := ArenaFloorDraw.new()
-	floor_draw.position = ARENA_CENTER
-	floor_draw.z_index = 0
-	objects.add_child(floor_draw)
+	add_sprite(BONE_INLAY, ARENA_CENTER)
 	var ribs := ArenaRibFrame.new()
 	ribs.position = ARENA_CENTER
 	ribs.z_index = 0
@@ -514,7 +455,8 @@ func _floor_z(_rect: Rect2, _tex: Texture2D, _seed: int, _z: int) -> void:
 
 
 func _wall(rect: Rect2) -> void:
-	_wall_z(rect, CLIFF_WALL, 0)
+	# Cliff faces and wave crests are painted into the ground at the same bounds.
+	add_blocker(rect)
 
 
 func _wall_z(rect: Rect2, tex: Texture2D, z: int) -> void:
@@ -547,8 +489,11 @@ func _add_refined_ground() -> void:
 	var ground := Sprite2D.new()
 	ground.name = "CoastGroundRefined"
 	ground.texture = COAST_GROUND
+	var shore := ShaderMaterial.new()
+	shore.shader = SHORE_GLINT
+	ground.material = shore
 	ground.centered = false
-	ground.position = Vector2(48, 32)
+	ground.position = Vector2(48, 32) - Vector2(256, 144)
 	ground.z_index = 0
 	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	objects.add_child(ground)
@@ -584,8 +529,10 @@ func _add_reworked_details() -> void:
 	# 岸线白浪：2 帧交替，沿岸线连续铺设。
 	for x in range(64, 2336, 64):
 		var a := add_sprite(DECOR_FOAM_A, Vector2(x + 32, 1584), 1.0, Color(0.94, 0.96, 0.94))
+		a.position.y += roundf(4.0 * sin(x / 43.0))
+		a.modulate.a = 0.44
 		a.z_index = 3
-		var b := add_sprite(DECOR_FOAM_B, Vector2(x + 32, 1584), 1.0, Color(0.94, 0.96, 0.94))
+		var b := add_sprite(DECOR_FOAM_B, a.position, 1.0, a.modulate)
 		b.z_index = 3
 		b.visible = false
 		foam_nodes_a.append(a)
@@ -640,28 +587,30 @@ func _build_return_gate() -> void:
 
 func _build_gate() -> void:
 	gate = add_blocker(BOSS_GATE_RECT)
-	gate_visual = _prop(TIDE_GATE, Vector2(1740, 750), 1.4)
+	gate_visual = _prop(TIDE_GATE, Vector2(1740, 748), 1.0)
 	gate_visual.z_index = 3
 	gate_visual.set_meta("home", gate_visual.position)
-	add_world_label("潮门", Vector2(1820, 636), 7, Color(0.9, 0.72, 0.48))
+	add_world_label("潮门", Vector2(1685, 626), 7, Color(0.9, 0.72, 0.48))
 
 
 func _build_boss_tide_overlays() -> void:
 	boss_tide_overlays.clear()
-	var ring := ArenaTideRing.new()
-	ring.position = ARENA_CENTER
-	ring.z_index = 0
+	var ring := add_sprite(RED_TIDE, ARENA_CENTER)
 	ring.modulate.a = 0.0
-	objects.add_child(ring)
 	boss_tide_overlays.append(ring)
 
 
 func _build_props() -> void:
 	# 入口营地：帐篷、篝火、路牌、朝圣者、断栈桥、小舟
-	_prop(PIER, Vector2(170, 1596), 1.0)
+	_prop(PIER, Vector2(170, 1626), 1.0)
+	_prop(preload("res://graphics/coast/rowboat.png"), Vector2(99, 1610), 1.0)
 	_prop(TENT, Vector2(360, 1442), 1.0)
 	add_blocker(Rect2(324, 1430, 72, 12))
-	_prop(CAMPFIRE, Vector2(260, 1472), 1.2)
+	var campfire := add_sprite(CAMPFIRE, Vector2(260, 1459))
+	campfire.hframes = 3
+	campfire.z_index = 1
+	var flames := campfire.create_tween().set_loops()
+	flames.tween_property(campfire, "frame", 2, 0.35).from(0)
 	_glow(Vector2(260, 1472), Color(1.0, 0.55, 0.2, 0.3), 1.6)
 	_prop(SIGNPOST, Vector2(378, 1520), 1.0)
 	_prop(PILGRIM, PILGRIM_POS, 1.0)
@@ -701,25 +650,28 @@ func _build_props() -> void:
 		Vector2(1102, 1362), Vector2(1096, 1386), Vector2(1070, 1408), Vector2(1022, 1424),
 		Vector2(956, 1432), Vector2(888, 1428), Vector2(838, 1414), Vector2(808, 1394),
 	]))
-	var wreck_door := _prop(DOOR, Vector2(950, 1436), 1.2)
+	var wreck_door := _prop(DOOR, Vector2(950, 1436), 1.0)
 	wreck_door.z_index = 4
-	add_world_label("沉船入口", Vector2(895, 1398), 7, Color(1.0, 0.84, 0.5))
+	add_world_label("沉船入口", Vector2(895, 1386), 7, Color(1.0, 0.84, 0.5))
 
 	# 灯塔、守塔人小屋、石板路和灯柱（重绘资产，碰撞按可见底脚）
 	_soft_shadow(Vector2(708, 800), Vector2(1.1, 0.42), 0.42)
 	_soft_shadow(Vector2(610, 800), Vector2(1.3, 0.40), 0.42)
-	_prop(LIGHTHOUSE_SHORT, LIGHTHOUSE_POS, 1.0)
+	lighthouse_sprite = _prop(LIGHTHOUSE_SHORT, LIGHTHOUSE_POS, 1.0)
 	add_blocker(Rect2(670, 776, 62, 26))
-	var lighthouse_door := _prop(DOOR, Vector2(700, 802), 1.1)
+	var lighthouse_door := _prop(DOOR, Vector2(700, 802), 1.0)
 	lighthouse_door.z_index = 4
-	lighthouse_glow = add_sprite(GLOW, Vector2(700, 712), 2.2)
+	lighthouse_glow = add_sprite(GLOW, BEACON_ORIGIN, 3.4)
+	var halo := CanvasItemMaterial.new()
+	halo.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	lighthouse_glow.material = halo
 	lighthouse_glow.modulate = Color(1.0, 0.72, 0.3, 0.0)
 	lighthouse_glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	lighthouse_glow.z_index = 2
 	add_world_label("灯塔", Vector2(645, 720), 8, Color(1.0, 0.84, 0.55))
 	_prop(KEEPER_HUT, Vector2(600, 800), 1.0)
 	add_blocker(Rect2(552, 784, 96, 18))
-	add_world_label("守塔人小屋", Vector2(600, 760), 7, Color(0.86, 0.8, 0.68))
+	add_world_label("守塔人小屋", Vector2(545, 746), 7, Color(0.86, 0.8, 0.68))
 	for pos in [Vector2(520, 1080), Vector2(700, 1030), Vector2(540, 930), Vector2(860, 900)]:
 		_prop(LANTERN_POST, pos, 1.0)
 		_glow(pos, Color(1.0, 0.7, 0.28, 0.28), 1.3)
@@ -732,14 +684,14 @@ func _build_props() -> void:
 	add_world_label("灯塔营地", CHECKPOINT + Vector2(-55, -38), 7, Color(1.0, 0.86, 0.55))
 
 	beam = Line2D.new()
-	beam.points = PackedVector2Array([Vector2(700, 712), Vector2(1740, 690)])
+	beam.points = PackedVector2Array([BEACON_ORIGIN, Vector2(1740, 690)])
 	beam.width = 7.0
 	beam.default_color = Color(1.0, 0.76, 0.34, 0.16)
 	beam.z_index = 3
 	beam.visible = false
 	objects.add_child(beam)
 	var beam_core := Line2D.new()
-	beam_core.points = PackedVector2Array([Vector2(700, 712), Vector2(1740, 690)])
+	beam_core.points = beam.points
 	beam_core.width = 2.0
 	beam_core.default_color = Color(1.0, 0.9, 0.55, 0.65)
 	beam_core.z_index = 4
@@ -840,7 +792,7 @@ func _build_props() -> void:
 		_prop(SEA_ROCK, pos, 1.3, pos.x > 900.0)
 		add_blocker(Rect2(pos.x - 12, pos.y - 14, 24, 14))
 	for pos in [Vector2(860, 640), Vector2(1160, 820), Vector2(1480, 620)]:
-		_prop(DEAD_TREE, pos, 1.5, pos.x > 1000.0)
+		_prop(DEAD_TREE, pos, 1.0, pos.x > 1000.0)
 		add_blocker(Rect2(pos.x - 6, pos.y - 12, 12, 12))
 	for pos in [Vector2(380, 1080), Vector2(1260, 1100), Vector2(1660, 1080)]:
 		_prop(RUBBLE, pos, 1.2)
@@ -874,11 +826,11 @@ func _build_props() -> void:
 	for pos in [Vector2(400, 260), Vector2(700, 200), Vector2(1000, 260), Vector2(1300, 200), Vector2(1600, 260)]:
 		_prop(BASALT_COLUMN, pos, 1.0)
 		add_blocker(Rect2(pos.x - 10, pos.y - 14, 20, 14))
-	_prop(DEAD_TREE, Vector2(520, 320), 1.6, true)
+	_prop(DEAD_TREE, Vector2(520, 320), 1.0, true)
 	add_blocker(Rect2(514, 308, 12, 12))
-	_prop(DEAD_TREE, Vector2(1120, 340), 1.4, false)
+	_prop(DEAD_TREE, Vector2(1120, 340), 1.0, false)
 	add_blocker(Rect2(1114, 328, 12, 12))
-	_prop(DEAD_TREE, Vector2(1520, 300), 1.3, true)
+	_prop(DEAD_TREE, Vector2(1520, 300), 1.0, true)
 	add_blocker(Rect2(1514, 288, 12, 12))
 	_prop(DRAGONBONE, Vector2(1000, 300), 1.0)
 	add_blocker(Rect2(970, 288, 60, 12))
@@ -914,6 +866,7 @@ func _apply_progress_visuals() -> void:
 		vault_chest_label.visible = false
 		vault_chest_sprite = null
 	if Global.coast_lighthouse_lit:
+		lighthouse_sprite.texture = BEACON_LIT
 		_refresh_beam_visual()
 		lighthouse_glow.modulate.a = 0.8
 	if (Global.coast_lighthouse_lit and Global.coast_beam_aligned and Global.coast_tide_key) or Global.ska_defeated:
@@ -1419,7 +1372,7 @@ func _talk_pilgrim() -> void:
 	elif not Global.ska_defeated:
 		text = "潮门开了。斯卡就在龙骨祭坛里，它能掀起赤潮。待在场地中央，别被边缘的熔岩吞掉。"
 	else:
-		text = "赤潮终于退了。去点燃第三座誓火石碑吧，那是这片海岸最后的事了。"
+		text = "赤潮终于退了。去点燃这片海岸的誓火石碑吧，白鹿镇的公会还在等着你的消息。"
 	hud.call("show_dialog", "迷途的朝圣者", text)
 	pilgrim_talked = true
 
