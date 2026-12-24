@@ -21,6 +21,11 @@ var _state: Dictionary = {}
 var _state_clock := 0.0
 var _fog_clock := 0.0
 var _full_map_open := false
+var _full_map_level := "closed"
+var _world_state: Dictionary = {}
+var _detail_state: Dictionary = {}
+var _selected_world_id := ""
+var _selected_region_id := ""
 var _paused_before_map := false
 var _music_paused_for_map := false
 
@@ -36,7 +41,7 @@ func _ready() -> void:
 	minimap_view = MINIMAP_SCENE.instantiate() as Control
 	local_layer.add_child(minimap_view)
 	minimap_view.visible = false
-	minimap_view.connect("toggle_requested", Callable(self, "toggle_mode"))
+	minimap_view.connect("open_full_map_requested", Callable(self, "open_full_map"))
 
 	full_map_layer = CanvasLayer.new()
 	full_map_layer.name = "FullMapLayer"
@@ -46,7 +51,8 @@ func _ready() -> void:
 	full_map_view = FULL_MAP_SCENE.instantiate() as Control
 	full_map_layer.add_child(full_map_view)
 	full_map_view.visible = false
-	full_map_view.connect("mode_toggle_requested", Callable(self, "toggle_mode"))
+	full_map_view.connect("back_requested", Callable(self, "back_to_overview"))
+	full_map_view.connect("world_clicked", Callable(self, "_on_world_clicked"))
 
 
 func _input(event: InputEvent) -> void:
@@ -60,7 +66,14 @@ func _input(event: InputEvent) -> void:
 		toggle_full_map()
 		return
 	if _full_map_open and key_event.pressed and not key_event.echo:
-		if key_event.is_action_pressed("pause") or key_event.is_action_pressed("ui_cancel"):
+		if key_event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			if _full_map_level == "detail":
+				back_to_overview()
+			else:
+				close_full_map()
+			return
+		if key_event.is_action_pressed("pause"):
 			get_viewport().set_input_as_handled()
 			close_full_map()
 
@@ -85,6 +98,10 @@ func _on_scene_changed(scene: Node) -> void:
 		scene_path = scene.scene_file_path
 	current_region_id = MinimapData.region_id_for_scene(scene_path, scene)
 	_state = {}
+	_world_state = {}
+	_detail_state = {}
+	_selected_world_id = ""
+	_selected_region_id = ""
 	_state_clock = 0.0
 	_fog_clock = 0.0
 	if current_region_id.is_empty():
@@ -140,6 +157,7 @@ func _refresh_state(force_reveal: bool) -> void:
 			"pos": Vector2(2100, 720),
 			"name": "护送伊莲至钟楼庭院",
 			"category": "主线目标",
+			"target_world_id": "monastery",
 		}
 	var boss_present := false
 	for marker in markers:
@@ -162,7 +180,6 @@ func _refresh_state(force_reveal: bool) -> void:
 		if not encounter_locked:
 			var locked_regions = BountySystem.locked_regions()
 			encounter_locked = locked_regions is Array and locked_regions.has(current_region_id)
-	var fixed_view := Global.minimap_mode == "fixed"
 	var safe_zone := MinimapData.is_safe_region(current_region_id)
 	if not safe_zone and player_visible:
 		for zone in get_tree().get_nodes_in_group("SafeZones"):
@@ -176,8 +193,6 @@ func _refresh_state(force_reveal: bool) -> void:
 		"player_dir": player_dir,
 		"player_visible": player_visible,
 		"player_dead": player_dead,
-		"fixed_view": fixed_view,
-		"mode": "fixed" if fixed_view else "local",
 		"markers": markers,
 		"objective": objective,
 		"boss_active": bool(boss_info.get("active", false)),
@@ -194,8 +209,9 @@ func _refresh_state(force_reveal: bool) -> void:
 	}
 	minimap_view.visible = not _full_map_open
 	minimap_view.call("set_state", _state)
-	if _full_map_open:
-		full_map_view.call("set_state", _state)
+	if _full_map_open and _full_map_level == "detail" and _selected_region_id == current_region_id:
+		_detail_state = MinimapData.build_region_detail_state(current_region_id, _state)
+		full_map_view.call("set_detail_state", _detail_state)
 
 
 func _read_boss_info() -> Dictionary:
@@ -302,6 +318,11 @@ func open_full_map() -> void:
 	_refresh_state(false)
 	if _state.is_empty():
 		return
+	_world_state = MinimapData.build_world_overview_state(current_region_id, _state.get("objective", {}))
+	_detail_state = {}
+	_selected_world_id = ""
+	_selected_region_id = ""
+	_full_map_level = "overview"
 	_full_map_open = true
 	minimap_view.visible = false
 	_paused_before_map = get_tree().paused
@@ -311,13 +332,17 @@ func open_full_map() -> void:
 		if Music != null and Music.has_method("set_ui_paused"):
 			Music.set_ui_paused(true)
 			_music_paused_for_map = true
-	full_map_view.call("open", _state)
+	full_map_view.call("open", _world_state)
 
 
 func close_full_map() -> void:
 	if not _full_map_open:
 		return
 	_full_map_open = false
+	_full_map_level = "closed"
+	_selected_world_id = ""
+	_selected_region_id = ""
+	_detail_state = {}
 	full_map_view.call("close")
 	minimap_view.visible = not current_region_id.is_empty()
 	if not _paused_before_map:
@@ -328,9 +353,115 @@ func close_full_map() -> void:
 	_music_paused_for_map = false
 
 
-func toggle_mode() -> void:
-	Global.minimap_mode = "fixed" if Global.minimap_mode == "local" else "local"
-	_refresh_state(true)
+func back_to_overview() -> void:
+	if not _full_map_open or _full_map_level != "detail":
+		return
+	_world_state = MinimapData.build_world_overview_state(current_region_id, _state.get("objective", {}))
+	_detail_state = {}
+	_selected_world_id = ""
+	_selected_region_id = ""
+	_full_map_level = "overview"
+	full_map_view.call("set_overview_state", _world_state)
+
+
+func show_region_detail(world_id: String) -> bool:
+	if not _full_map_open or _full_map_level != "overview":
+		return false
+	var area: Dictionary = MinimapData.get_world_area(world_id)
+	if area.is_empty():
+		return false
+	var area_name := str(area.get("name", "地区"))
+	var current_world_id := MinimapData.world_area_id_for_region(current_region_id)
+	if world_id != current_world_id and not MinimapData.is_world_area_unlocked(world_id):
+		full_map_view.call("show_notice", "%s · 未解锁 · 完成三处誓火后开放" % area_name)
+		return false
+	if world_id != current_world_id and not MinimapData.is_world_area_visited(world_id):
+		full_map_view.call("show_notice", "%s · 尚未到访" % area_name)
+		return false
+	var region_id := MinimapData.detail_region_for_world(world_id, current_region_id)
+	if region_id.is_empty():
+		return false
+	var detail_state: Dictionary = MinimapData.build_region_detail_state(region_id, _state)
+	if detail_state.is_empty():
+		return false
+	_detail_state = detail_state
+	_selected_world_id = world_id
+	_selected_region_id = region_id
+	_full_map_level = "detail"
+	full_map_view.call("set_detail_state", _detail_state)
+	return true
+
+
+func show_route_detail(route_id: String) -> bool:
+	if not _full_map_open or _full_map_level != "overview":
+		return false
+	if route_id.is_empty() or route_id != MinimapData.route_id_for_region(current_region_id):
+		return false
+	var detail_state: Dictionary = MinimapData.build_region_detail_state(route_id, _state)
+	if detail_state.is_empty():
+		return false
+	_detail_state = detail_state
+	_selected_world_id = ""
+	_selected_region_id = route_id
+	_full_map_level = "detail"
+	full_map_view.call("set_detail_state", _detail_state)
+	return true
+
+
+func handle_region_click(local_position: Vector2) -> bool:
+	if not _full_map_open or _full_map_level != "overview":
+		return false
+	var raw = full_map_view.call("world_node_at", local_position)
+	if not (raw is Dictionary) or (raw as Dictionary).is_empty():
+		return false
+	var area: Dictionary = raw
+	var world_id := str(area.get("id", ""))
+	var area_name := str(area.get("name", "地区"))
+	var is_current := bool(area.get("current", false))
+	if not is_current and not bool(area.get("unlocked", false)):
+		full_map_view.call("show_notice", "%s · 未解锁 · 完成三处誓火后开放" % area_name)
+		return false
+	if not bool(area.get("clickable", false)):
+		full_map_view.call("show_notice", "%s · 尚未到访" % area_name)
+		return false
+	return show_region_detail(world_id)
+
+
+func handle_current_route_click(local_position: Vector2 = Vector2(-1.0, -1.0)) -> bool:
+	if not _full_map_open or _full_map_level != "overview":
+		return false
+	var current_route_id := MinimapData.route_id_for_region(current_region_id)
+	if current_route_id.is_empty():
+		return false
+	if local_position.x >= 0.0 and local_position.y >= 0.0:
+		var raw = full_map_view.call("world_route_at", local_position)
+		if not (raw is Dictionary) or (raw as Dictionary).is_empty():
+			return false
+		var route: Dictionary = raw
+		if str(route.get("id", "")) != current_route_id or not bool(route.get("current", false)):
+			return false
+	return show_route_detail(current_route_id)
+
+
+func _on_world_clicked(local_position: Vector2) -> void:
+	if not _full_map_open or _full_map_level != "overview":
+		return
+	var raw_area = full_map_view.call("world_node_at", local_position)
+	if raw_area is Dictionary and not (raw_area as Dictionary).is_empty():
+		handle_region_click(local_position)
+		return
+	var raw_route = full_map_view.call("world_route_at", local_position)
+	if not (raw_route is Dictionary) or (raw_route as Dictionary).is_empty():
+		return
+	var route: Dictionary = raw_route
+	if bool(route.get("current", false)):
+		handle_current_route_click(local_position)
+		return
+	var state_text := "未解锁" if not bool(route.get("unlocked", true)) else "未到达"
+	full_map_view.call("show_notice", "路线 · %s · 仅当前道路可查看细节（%s）" % [
+		str(route.get("label", "")),
+		state_text,
+	])
 
 
 func refresh_now() -> void:
@@ -347,3 +478,23 @@ func get_state() -> Dictionary:
 
 func is_full_map_open() -> bool:
 	return _full_map_open
+
+
+func get_full_map_level() -> String:
+	return _full_map_level
+
+
+func get_selected_world_id() -> String:
+	return _selected_world_id
+
+
+func get_selected_region_id() -> String:
+	return _selected_region_id
+
+
+func get_world_state() -> Dictionary:
+	return _world_state
+
+
+func get_detail_state() -> Dictionary:
+	return _detail_state

@@ -3,6 +3,8 @@ extends SceneTree
 const SAVE_PATH := "user://savegame.json"
 const SAVE_BACKUP := "user://minimap_smoke_save_backup.json"
 const GRAYFIR := "res://scenes/maps/grayfir_village_overworld.tscn"
+const WHITE_DEER := "res://scenes/maps/white_deer_town_overworld.tscn"
+const ROUTE_101 := "res://scenes/maps/route_101_overworld.tscn"
 const BIRCH_WOODLAND := "res://scenes/maps/birch_woodland_overworld.tscn"
 
 var failures: Array[String] = []
@@ -13,6 +15,7 @@ var minimap_data
 var controller
 var settings
 var bounty_system
+var music
 
 
 func _initialize() -> void:
@@ -27,15 +30,20 @@ func _run() -> void:
 	controller = root.get_node_or_null("MinimapController")
 	settings = root.get_node_or_null("Settings")
 	bounty_system = root.get_node_or_null("BountySystem")
+	music = root.get_node_or_null("Music")
 	_check(global != null, "Global autoload missing")
 	_check(save_game != null, "SaveGame autoload missing")
 	_check(minimap_data != null, "MinimapData autoload missing")
 	_check(controller != null, "MinimapController autoload missing")
 	_check(settings != null, "Settings autoload missing")
 	_check(bounty_system != null, "BountySystem autoload missing")
+	_check(music != null, "Music autoload missing")
 	if failures.is_empty():
 		_test_data_integrity()
+		_test_world_overview_data()
 		await _test_grayfir_runtime()
+		await _test_white_deer_details()
+		await _test_route_runtime()
 		await _test_birch_boss_state()
 	_finish()
 
@@ -65,7 +73,7 @@ func _test_data_integrity() -> void:
 			minimap_data.region_id_for_scene(path) == str(expected_regions[path]),
 			"scene maps to minimap region: %s" % path
 		)
-	_check(minimap_data.all_region_ids().size() >= 20, "minimap data covers all gameplay regions")
+	_check(minimap_data.all_region_ids().size() == 23, "minimap data covers all 23 local regions")
 	for region_id in minimap_data.all_region_ids():
 		var region: Dictionary = minimap_data.get_region(region_id)
 		var bounds: Rect2 = region.get("bounds", Rect2())
@@ -80,6 +88,11 @@ func _test_data_integrity() -> void:
 				clampf(objective_pos.y, bounds.position.y, bounds.end.y)
 			)
 			_check(nearest.distance_to(objective_pos) <= 0.01, "%s objective is inside region bounds" % region_id)
+			var target_world_id := str(objective.get("target_world_id", ""))
+			_check(
+				not target_world_id.is_empty() and not minimap_data.get_world_area(target_world_id).is_empty(),
+				"%s objective has a valid target_world_id" % region_id
+			)
 		var markers: Array[Dictionary] = minimap_data.build_markers(region_id, {"active": false, "phase": 1})
 		_check(not markers.is_empty(), "%s exposes navigation markers" % region_id)
 	_test_optional_bounty_markers()
@@ -108,6 +121,123 @@ func _test_optional_bounty_markers() -> void:
 	_check(optional.size() == 2, "only two optional bounty icons are shown")
 	_check(optional.size() > 0 and bool(optional[0].get("tracked", false)), "tracked bounty icon is highlighted")
 	bounty_system.reset_state(false)
+
+
+func _test_world_overview_data() -> void:
+	global.reset_state()
+	_check(minimap_data.WORLD_AREAS.size() == 7, "world overview defines 7 areas")
+	_check(minimap_data.WORLD_ROUTES.size() == 6, "world overview defines 6 routes")
+	var expected_names := {
+		"灰杉村": true, "神谕山谷": true, "白鹿镇": true, "白桦林地": true,
+		"失誓修道院": true, "赤烬海岸": true, "烬冠岛": true,
+	}
+	var actual_names := {}
+	var area_count := 0
+	var route_count := 0
+	for region_id in minimap_data.all_region_ids():
+		var world_id: String = minimap_data.world_area_id_for_region(region_id)
+		var route_id: String = minimap_data.route_id_for_region(region_id)
+		_check(world_id.is_empty() != route_id.is_empty(), "%s belongs to exactly one area or route" % region_id)
+		if not world_id.is_empty():
+			area_count += 1
+		if not route_id.is_empty():
+			route_count += 1
+	for raw in minimap_data.WORLD_AREAS:
+		var area: Dictionary = raw
+		actual_names[str(area.get("name", ""))] = true
+	_check(actual_names.size() == 7, "7 unique world area names exist")
+	for name in expected_names:
+		_check(actual_names.has(name), "world area exists: %s" % name)
+	_check(area_count == 17, "17 local regions belong to world areas")
+	_check(route_count == 6, "6 local regions are roads or sea routes")
+
+	var grayfir_pos: Vector2 = minimap_data.get_world_area("grayfir").get("pos", Vector2.ZERO)
+	var sacred_pos: Vector2 = minimap_data.get_world_area("sacred_valley").get("pos", Vector2.ZERO)
+	var white_deer_pos: Vector2 = minimap_data.get_world_area("white_deer").get("pos", Vector2.ZERO)
+	var birch_pos: Vector2 = minimap_data.get_world_area("birch_woodland").get("pos", Vector2.ZERO)
+	var monastery_pos: Vector2 = minimap_data.get_world_area("monastery").get("pos", Vector2.ZERO)
+	var coast_pos: Vector2 = minimap_data.get_world_area("coast").get("pos", Vector2.ZERO)
+	var final_pos: Vector2 = minimap_data.get_world_area("final_island").get("pos", Vector2.ZERO)
+
+	_check_route("route_101", "grayfir", "sacred_valley")
+	_check_route("route_110", "grayfir", "white_deer")
+	_check_route("route_120", "white_deer", "birch_woodland")
+	_check_route("route_130", "white_deer", "monastery")
+	_check_route("route_140", "white_deer", "coast")
+	_check_route("sea_route", "white_deer", "final_island")
+	_check(sacred_pos.y < grayfir_pos.y, "101 is north of grayfir")
+	_check(white_deer_pos.x > grayfir_pos.x, "110 runs east to white deer")
+	_check(birch_pos.y > white_deer_pos.y, "120 is south of white deer")
+	_check(monastery_pos.y < white_deer_pos.y, "130 is north of white deer")
+	_check(coast_pos.x > white_deer_pos.x, "140 is east of white deer")
+	_check(final_pos.x > coast_pos.x and final_pos.y > coast_pos.y, "final island sits offshore to the southeast")
+	var sea_route: Dictionary = minimap_data.get_world_route("sea_route")
+	_check(str(sea_route.get("kind", "")) == "sea", "sea route uses sea kind")
+	_check(str(sea_route.get("unlock_condition", "")) == "dock_unlocked", "sea route uses dock unlock condition")
+
+	_check(minimap_data.detail_region_for_world("grayfir", "blacksmith") == "blacksmith", "current interior opens actual local map")
+	_check(minimap_data.detail_region_for_world("grayfir", "white_deer_town") == "grayfir_village", "visited noncurrent area opens default ground map")
+	_check(minimap_data.detail_region_for_world("final_island", "ember_crown_island") == "ember_crown_island", "ember crown opens its current local map")
+
+	global.reset_state()
+	_check(not minimap_data.is_world_area_unlocked("final_island"), "final island starts locked")
+	_check(not minimap_data.is_world_area_visited("grayfir"), "world area starts unvisited")
+	global.explored_regions["blacksmith"] = []
+	_check(minimap_data.is_world_area_visited("grayfir"), "interior exploration marks world area visited")
+	global.final_route_unlocked = true
+	_check(minimap_data.is_world_area_unlocked("final_island"), "final route flag unlocks final island")
+
+	global.reset_state()
+	global.explored_regions["grayfir_village"] = [0]
+	var objective: Dictionary = minimap_data.objective_for("grayfir_village", Vector2.ZERO)
+	var world_state: Dictionary = minimap_data.build_world_overview_state("grayfir_village", objective)
+	_check(world_state.get("areas", []).size() == 7, "overview state contains 7 areas")
+	_check(world_state.get("routes", []).size() == 6, "overview state contains 6 routes")
+	_check(str(world_state.get("current_world_id", "")) == "grayfir", "overview identifies current world area")
+	_check(str(world_state.get("current_route_id", "")) == "", "region play has no current route")
+	_check(str(world_state.get("goal_world_id", "")) == "grayfir", "overview carries objective target world")
+	var grayfir_area := _find_area(world_state, "grayfir")
+	_check(bool(grayfir_area.get("current", false)), "current area is marked current")
+	_check(bool(grayfir_area.get("goal", false)), "goal world is marked goal")
+	_check(bool(grayfir_area.get("clickable", false)), "current area is clickable")
+	var final_area := _find_area(world_state, "final_island")
+	_check(not bool(final_area.get("unlocked", true)), "locked final island state is kept")
+	var locked_sea_route := _find_route(world_state, "sea_route")
+	_check(not bool(locked_sea_route.get("unlocked", true)), "locked sea route is shown as locked")
+	for route in world_state.get("routes", []):
+		_check(route.get("pts", PackedVector2Array()).size() >= 2, "route %s has world geometry" % str(route.get("id", "")))
+
+	var route_state: Dictionary = minimap_data.build_world_overview_state("route_101", {})
+	_check(str(route_state.get("current_world_id", "x")) == "", "road play does not mark an area current")
+	_check(str(route_state.get("current_route_id", "")) == "route_101", "road play marks current route")
+	var route_101 := _find_route(route_state, "route_101")
+	_check(bool(route_101.get("current", false)) and bool(route_101.get("clickable", false)), "current route is highlighted and clickable")
+	for area in route_state.get("areas", []):
+		_check(not bool(area.get("current", true)), "no world area is highlighted while on a road")
+	var final_current_state: Dictionary = minimap_data.build_world_overview_state("final_island", {})
+	var final_current_area := _find_area(final_current_state, "final_island")
+	_check(bool(final_current_area.get("current", false)), "current final island is highlighted even without unlock flag")
+	_check(bool(final_current_area.get("clickable", false)), "current final island stays clickable")
+
+	global.reset_state()
+	global.explored_regions["grayfir_village"] = [0]
+	var hub_objective: Dictionary = minimap_data.objective_for("grayfir_hub", Vector2.ZERO)
+	var hub_state := {
+		"region_id": "grayfir_hub",
+		"player_visible": true,
+		"objective": hub_objective,
+	}
+	var same_world_detail: Dictionary = minimap_data.build_region_detail_state("grayfir_village", hub_state)
+	_check(not bool(same_world_detail.get("player_visible", true)), "noncurrent detail hides player arrow")
+	_check(not (same_world_detail.get("objective", {}) as Dictionary).is_empty(), "noncurrent detail keeps objective for its own world")
+	_check(not bool(same_world_detail.get("boss_active", true)), "noncurrent detail hides live boss state")
+	_check(int(same_world_detail.get("boss_phase", 0)) == 1, "noncurrent detail resets boss phase")
+	var other_world_detail: Dictionary = minimap_data.build_region_detail_state("white_deer_town", hub_state)
+	_check((other_world_detail.get("objective", {}) as Dictionary).is_empty(), "noncurrent detail hides unrelated objective")
+	var current_detail: Dictionary = minimap_data.build_region_detail_state("grayfir_hub", hub_state)
+	_check(bool(current_detail.get("player_visible", false)), "current detail keeps player arrow")
+	_check(bool(current_detail.get("is_current_region", false)), "current detail identifies current region")
+	_check(not (current_detail.get("objective", {}) as Dictionary).is_empty(), "current detail keeps current objective")
 
 
 func _test_grayfir_runtime() -> void:
@@ -158,37 +288,91 @@ func _test_grayfir_runtime() -> void:
 	_check((controller.get_state().get("danger_rects", []) as Array).is_empty(), "cleared assault removes red danger square")
 
 	_check(global.minimap_mode == "local", "minimap defaults to local follow mode")
-	controller.minimap_view.emit_signal("toggle_requested")
-	_check(global.minimap_mode == "fixed", "clicking local minimap toggles follow/fixed mode")
-	controller.toggle_mode()
-	_check(global.minimap_mode == "local", "mode switches back to local follow")
+	_check(not controller.has_method("toggle_mode"), "old fixed/local toggle is removed")
+	_check(controller.minimap_view.has_signal("open_full_map_requested"), "HUD minimap requests the overview")
+	_check(not controller.minimap_view.has_signal("toggle_requested"), "HUD no longer toggles fixed mode")
+	var hud_mode := controller.minimap_view.get_node("ModeLabel") as Label
+	var hud_hint := controller.minimap_view.get_node("FooterHint") as Label
+	_check(hud_mode != null and hud_mode.text == "局部", "HUD always shows local follow")
+	_check(hud_hint != null and hud_hint.text == "M 地区总览", "HUD footer points to the world overview")
 
-	controller.open_full_map()
-	_check(controller.is_full_map_open(), "M/open opens full map")
+	controller.minimap_view.emit_signal("open_full_map_requested")
+	_check(controller.is_full_map_open(), "clicking HUD minimap opens the full map")
 	_check(paused, "full map pauses gameplay")
+	_check(bool((music.call("debug_state") as Dictionary).get("ui_paused", false)), "full map pauses UI music")
+	_check(controller.get_full_map_level() == "overview", "full map opens at world overview")
 	_check(controller.full_map_view.visible and not controller.minimap_view.visible, "full map replaces local minimap while open")
 	var mode_label := controller.full_map_view.get_node("Panel/ModeLabel") as Label
-	_check(mode_label != null and mode_label.text == "局部跟随", "full map shows current follow mode")
-	controller.full_map_view.emit_signal("mode_toggle_requested")
-	_check(mode_label != null and mode_label.text == "固定区域图", "full map click toggle updates fixed region mode")
-	controller.close_full_map()
-	_check(not paused, "closing full map restores running state")
-	_check(not controller.full_map_view.visible and controller.minimap_view.visible, "closing full map restores local minimap")
+	var title_label := controller.full_map_view.get_node("Panel/TitleLabel") as Label
+	var hover_info := controller.full_map_view.get_node("Panel/HoverInfo") as Label
+	var back_button := controller.full_map_view.get_node("Panel/BackButton") as Button
+	var detail_canvas := controller.full_map_view.get_node("Panel/MapCanvas") as Control
+	var world_canvas := controller.full_map_view.get_node("Panel/WorldMapCanvas") as Control
+	_check(mode_label != null and mode_label.text == "世界地区总览", "overview header uses overview mode text")
+	_check(world_canvas.visible and not detail_canvas.visible, "overview shows the world canvas")
+	_check(not back_button.visible, "back button is hidden on overview")
+	_check(not controller.full_map_view.has_signal("mode_toggle_requested"), "old full-map mode toggle signal is removed")
+	_check(not controller.get_state().has("fixed_view"), "legacy fixed_view is removed from HUD state")
+	_check(global.minimap_mode == "local", "opening overview never changes minimap_mode")
+
+	var grayfir_center: Vector2 = controller.full_map_view.call("get_world_node_center", "grayfir")
+	var grayfir_hit: Dictionary = controller.full_map_view.call("world_node_at", grayfir_center)
+	_check(str(grayfir_hit.get("id", "")) == "grayfir", "world canvas hit test finds current area")
+	_check(controller.handle_region_click(grayfir_center), "clicking current area opens its real local map")
+	_check(controller.get_full_map_level() == "detail", "current area switches to detail level")
+	_check(controller.get_selected_world_id() == "grayfir", "detail remembers selected world area")
+	_check(controller.get_selected_region_id() == "grayfir_village", "detail opens the current local region")
+	_check(mode_label.text == "灰杉村 · 地区细节", "detail header shows world area and level")
+	_check(title_label.text == "灰杉村", "detail title shows local region name")
+	_check(back_button.visible and detail_canvas.visible and not world_canvas.visible, "detail swaps canvases and shows back button")
+	_check(bool(controller.get_detail_state().get("player_visible", false)), "current detail keeps player arrow")
+
+	var detail_click := _mouse_click(Vector2(40, 40))
+	detail_canvas.emit_signal("gui_input", detail_click)
+	_check(controller.get_full_map_level() == "detail", "clicking detail canvas no longer toggles modes")
+
+	await _tap_key(KEY_ESCAPE)
+	_check(controller.is_full_map_open() and controller.get_full_map_level() == "overview", "Esc returns detail to overview")
+	_check(paused, "returning to overview keeps the map pause")
+
+	var white_deer_center: Vector2 = controller.full_map_view.call("get_world_node_center", "white_deer")
+	_check(not controller.handle_region_click(white_deer_center), "unvisited area cannot open detail")
+	_check(controller.get_full_map_level() == "overview", "unvisited click stays on overview")
+	_check(hover_info.text.contains("尚未到访"), "unvisited click explains the rejection")
+
+	var final_center: Vector2 = controller.full_map_view.call("get_world_node_center", "final_island")
+	_check(not controller.handle_region_click(final_center), "locked final island cannot open detail")
+	_check(hover_info.text.contains("未解锁"), "locked island explains unlock requirement")
+
+	_check(controller.handle_region_click(grayfir_center), "current area can be opened again")
+	back_button.emit_signal("pressed")
+	_check(controller.is_full_map_open() and controller.get_full_map_level() == "overview", "back button returns to overview")
+	_check(bool((music.call("debug_state") as Dictionary).get("ui_paused", false)), "level changes keep UI music paused")
 
 	await _tap_key(KEY_M)
-	_check(controller.is_full_map_open(), "M key opens the full map")
+	_check(not controller.is_full_map_open() and not paused, "M closes overview and restores running state")
+	_check(not bool((music.call("debug_state") as Dictionary).get("ui_paused", true)), "closing full map restores UI music")
+	_check(controller.minimap_view.visible, "closing full map restores local minimap")
 	await _tap_key(KEY_M)
-	_check(not controller.is_full_map_open() and not paused, "M key closes the full map")
+	_check(controller.is_full_map_open() and controller.get_full_map_level() == "overview", "M reopens at overview")
 	await _tap_key(KEY_M)
-	_check(controller.is_full_map_open(), "M key reopens the full map")
+	_check(not controller.is_full_map_open(), "M closes full map directly")
+	await _tap_key(KEY_M)
 	await _tap_key(KEY_ESCAPE)
-	_check(not controller.is_full_map_open() and not paused, "Esc closes the full map without opening pause menu")
+	_check(not controller.is_full_map_open() and not paused, "Esc closes overview without opening pause menu")
 
 	paused = true
 	controller.open_full_map()
 	controller.close_full_map()
 	_check(paused, "closing full map preserves an existing pause state")
+	_check(not bool((music.call("debug_state") as Dictionary).get("ui_paused", true)), "pre-paused game does not toggle UI music")
 	paused = false
+
+	global.minimap_mode = "fixed"
+	controller.refresh_now()
+	_check(not controller.get_state().has("fixed_view"), "legacy minimap_mode cannot enable fixed view")
+	_check(hud_mode.text == "局部", "legacy fixed save still renders local HUD")
+	global.minimap_mode = "local"
 
 	var saved_state := {
 		"inventory": global.inventory.duplicate(true),
@@ -204,14 +388,128 @@ func _test_grayfir_runtime() -> void:
 	_check(parsed is Dictionary, "save file is valid JSON")
 	if parsed is Dictionary:
 		_check(parsed.has("explored_regions"), "save stores explored_regions")
-		_check(str(parsed.get("minimap_mode", "")) == "fixed", "save stores minimap_mode")
+		_check(str(parsed.get("minimap_mode", "")) == "local", "save writes compatible local minimap_mode")
 		_check(str(parsed.get("last_safe_marker", "")) == "grayfir_village:plaza_fire", "save stores last_safe_marker")
+		parsed["minimap_mode"] = "fixed"
+		var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+		if file != null:
+			file.store_string(JSON.stringify(parsed))
 	global.reset_state()
 	_check(global.explored_regions.is_empty() and global.minimap_mode == "local", "reset clears minimap state")
 	_check(save_game.load_into_global(), "minimap save round-trip loads")
 	_check(int(global.explored_regions.get("grayfir_village", []).size()) == 4, "explored grid restores from save")
-	_check(global.minimap_mode == "fixed", "minimap mode restores from save")
+	_check(global.minimap_mode == "local", "legacy fixed minimap_mode loads as local")
 	_check(global.last_safe_marker == "grayfir_village:plaza_fire", "last safe marker restores from save")
+
+
+func _test_white_deer_details() -> void:
+	global.reset_state()
+	global.prologue_intro_seen = true
+	global.prologue_completed = true
+	global.white_deer_intro_seen = true
+	global.guild_registered = true
+	global.first_stele_lit = false
+	global.explored_regions["grayfir_village"] = [0]
+	global.explored_regions["white_deer_town"] = [0]
+	var loaded: bool = await _load_scene(WHITE_DEER)
+	if not loaded:
+		return
+	await create_timer(0.3).timeout
+	controller.open_full_map()
+	var world_state: Dictionary = controller.get_world_state()
+	_check(str(world_state.get("current_world_id", "")) == "white_deer", "white deer overview highlights current town")
+	_check(str(world_state.get("goal_world_id", "")) == "birch_woodland", "overview goal follows current main objective target")
+	var birch_area := _find_area(world_state, "birch_woodland")
+	_check(bool(birch_area.get("goal", false)), "goal diamond is placed on birch woodland")
+	var final_area := _find_area(world_state, "final_island")
+	_check(str(final_area.get("name", "")) == "烬冠岛", "world overview names final island as ember crown island")
+	_check(not bool(final_area.get("unlocked", true)), "final island is locked before dock unlock")
+
+	_check(controller.show_region_detail("white_deer"), "current world node opens its local detail")
+	var current_detail: Dictionary = controller.get_detail_state()
+	_check(str(current_detail.get("region_id", "")) == "white_deer_town", "current white deer opens town map")
+	_check(bool(current_detail.get("player_visible", false)), "current white deer detail keeps player arrow")
+	_check(not (current_detail.get("objective", {}) as Dictionary).is_empty(), "current white deer detail keeps main objective")
+	var mode_label := controller.full_map_view.get_node("Panel/ModeLabel") as Label
+	_check(mode_label.text == "白鹿镇 · 地区细节", "white deer detail header uses world name")
+
+	var back_button := controller.full_map_view.get_node("Panel/BackButton") as Button
+	back_button.emit_signal("pressed")
+	_check(controller.get_full_map_level() == "overview", "white deer back button returns to overview")
+
+	_check(controller.show_region_detail("grayfir"), "visited noncurrent world area opens detail")
+	var other_detail: Dictionary = controller.get_detail_state()
+	_check(str(other_detail.get("region_id", "")) == "grayfir_village", "visited noncurrent area opens default ground map")
+	_check(not bool(other_detail.get("player_visible", true)), "visited noncurrent detail hides player arrow")
+	_check((other_detail.get("objective", {}) as Dictionary).is_empty(), "visited noncurrent detail hides unrelated objective")
+	_check(not bool(other_detail.get("boss_active", true)), "visited noncurrent detail hides live boss activation")
+	back_button.emit_signal("pressed")
+
+	var hover_info := controller.full_map_view.get_node("Panel/HoverInfo") as Label
+	_check(not controller.show_region_detail("final_island"), "locked final island detail is rejected")
+	_check(hover_info.text.contains("未解锁"), "locked detail rejection shows unlock message")
+
+	global.final_route_unlocked = true
+	controller.close_full_map()
+	controller.open_full_map()
+	world_state = controller.get_world_state()
+	final_area = _find_area(world_state, "final_island")
+	_check(bool(final_area.get("unlocked", false)), "dock unlock opens final island node")
+	_check(not bool(final_area.get("visited", true)), "unlocked but unvisited island is still not visited")
+	_check(not controller.show_region_detail("final_island"), "unvisited unlocked island detail is rejected")
+	_check(hover_info.text.contains("尚未到访"), "unvisited detail rejection explains requirement")
+
+	global.explored_regions["final_island"] = [0]
+	controller.close_full_map()
+	controller.open_full_map()
+	_check(controller.show_region_detail("final_island"), "visited final island opens detail")
+	var final_detail: Dictionary = controller.get_detail_state()
+	_check(str(final_detail.get("region_id", "")) == "final_island", "final island detail uses final_island region")
+	_check(not bool(final_detail.get("player_visible", true)), "final island detail viewed remotely hides player arrow")
+	var title_label := controller.full_map_view.get_node("Panel/TitleLabel") as Label
+	_check(title_label.text == "最终岛", "final island detail keeps its local scene name")
+	_check(mode_label.text.contains("烬冠岛"), "final island detail header uses world name ember crown")
+	controller.close_full_map()
+
+
+func _test_route_runtime() -> void:
+	global.reset_state()
+	global.prologue_intro_seen = true
+	global.prologue_completed = true
+	global.prologue_travel = false
+	global.prologue_scene_spawn = ""
+	global.gareth_talked = true
+	global.profession = "warrior"
+	var loaded: bool = await _load_scene(ROUTE_101)
+	if not loaded:
+		return
+	await create_timer(0.3).timeout
+	controller.open_full_map()
+	var world_state: Dictionary = controller.get_world_state()
+	_check(str(world_state.get("current_world_id", "x")) == "", "route overview does not highlight an area node")
+	_check(str(world_state.get("current_route_id", "")) == "route_101", "route overview identifies current road")
+	var current_route := _find_route(world_state, "route_101")
+	_check(bool(current_route.get("current", false)), "current road is blue-highlighted")
+
+	var route_center: Vector2 = controller.full_map_view.call("get_world_route_center", "route_101")
+	var route_hit: Dictionary = controller.full_map_view.call("world_route_at", route_center)
+	_check(str(route_hit.get("id", "")) == "route_101", "world canvas hit test finds current road")
+	var world_canvas := controller.full_map_view.get_node("Panel/WorldMapCanvas") as Control
+	world_canvas.emit_signal("gui_input", _mouse_click(route_center))
+	_check(controller.get_full_map_level() == "detail", "clicking current road opens road detail")
+	_check(controller.get_selected_region_id() == "route_101", "road detail selects route local region")
+	_check(bool(controller.get_detail_state().get("player_visible", false)), "current road detail keeps player arrow")
+	var mode_label := controller.full_map_view.get_node("Panel/ModeLabel") as Label
+	_check(mode_label.text == "当前道路 · 地区细节", "road detail header describes current road")
+
+	await _tap_key(KEY_M)
+	_check(not controller.is_full_map_open() and not paused, "M closes road detail directly")
+	controller.open_full_map()
+	_check(controller.show_route_detail("route_101"), "current road can be opened through controller")
+	await _tap_key(KEY_ESCAPE)
+	_check(controller.is_full_map_open() and controller.get_full_map_level() == "overview", "Esc returns road detail to overview")
+	await _tap_key(KEY_ESCAPE)
+	_check(not controller.is_full_map_open() and not paused, "second Esc closes overview")
 
 
 func _test_birch_boss_state() -> void:
@@ -239,6 +537,74 @@ func _test_birch_boss_state() -> void:
 	_check(str((state.get("objective", {}) as Dictionary).get("name", "")) == "灰袍守林人 · 莫尔", "birch objective points to active boss")
 	_check(not _has_kind(state, "optional"), "boss fight hides optional bounty markers")
 	_check(not _has_kind(state, "facility"), "boss fight hides side facility markers")
+
+	controller.open_full_map()
+	_check(controller.show_region_detail("birch_woodland"), "current birch opens detail")
+	var birch_detail: Dictionary = controller.get_detail_state()
+	_check(bool(birch_detail.get("boss_active", false)), "current birch detail keeps live boss state")
+	_check(bool(birch_detail.get("player_visible", false)), "current birch detail keeps player arrow")
+	global.explored_regions["coast"] = []
+	controller.back_to_overview()
+	_check(controller.show_region_detail("coast"), "visited coast opens noncurrent detail")
+	var coast_detail: Dictionary = controller.get_detail_state()
+	_check(not bool(coast_detail.get("boss_active", true)), "noncurrent detail does not leak live boss state")
+	_check(int(coast_detail.get("boss_phase", 0)) == 1, "noncurrent detail uses static boss phase")
+	_check(not bool(coast_detail.get("player_visible", true)), "noncurrent coast detail hides player arrow")
+	var coast_boss := _find_marker(coast_detail, "boss")
+	_check(not coast_boss.is_empty() and not bool(coast_boss.get("active", true)), "noncurrent boss marker remains static")
+	controller.close_full_map()
+
+
+func _check_route(route_id: String, from_id: String, to_id: String) -> void:
+	var route: Dictionary = minimap_data.get_world_route(route_id)
+	_check(not route.is_empty(), "world route exists: %s" % route_id)
+	if route.is_empty():
+		return
+	_check(str(route.get("from", "")) == from_id, "%s starts at %s" % [route_id, from_id])
+	_check(str(route.get("to", "")) == to_id, "%s ends at %s" % [route_id, to_id])
+
+
+func _find_area(world_state: Dictionary, world_id: String) -> Dictionary:
+	for raw in world_state.get("areas", []):
+		if raw is Dictionary and str((raw as Dictionary).get("id", "")) == world_id:
+			return raw
+	return {}
+
+
+func _find_route(world_state: Dictionary, route_id: String) -> Dictionary:
+	for raw in world_state.get("routes", []):
+		if raw is Dictionary and str((raw as Dictionary).get("id", "")) == route_id:
+			return raw
+	return {}
+
+
+func _find_marker(state: Dictionary, kind: String) -> Dictionary:
+	for raw in state.get("markers", []):
+		if raw is Dictionary and str((raw as Dictionary).get("kind", "")) == kind:
+			return raw
+	return {}
+
+
+func _has_marker(state: Dictionary, kind: String, marker_id: String) -> bool:
+	for marker in state.get("markers", []):
+		if marker is Dictionary and str(marker.get("kind", "")) == kind and str(marker.get("id", "")) == marker_id:
+			return true
+	return false
+
+
+func _has_kind(state: Dictionary, kind: String) -> bool:
+	for marker in state.get("markers", []):
+		if marker is Dictionary and str(marker.get("kind", "")) == kind:
+			return true
+	return false
+
+
+func _mouse_click(position: Vector2) -> InputEventMouseButton:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	event.position = position
+	return event
 
 
 func _load_scene(path: String) -> bool:
@@ -270,20 +636,6 @@ func _tap_key(keycode: Key) -> void:
 	Input.parse_input_event(release)
 	await process_frame
 	await process_frame
-
-
-func _has_marker(state: Dictionary, kind: String, marker_id: String) -> bool:
-	for marker in state.get("markers", []):
-		if marker is Dictionary and str(marker.get("kind", "")) == kind and str(marker.get("id", "")) == marker_id:
-			return true
-	return false
-
-
-func _has_kind(state: Dictionary, kind: String) -> bool:
-	for marker in state.get("markers", []):
-		if marker is Dictionary and str(marker.get("kind", "")) == kind:
-			return true
-	return false
 
 
 func _backup_save() -> void:

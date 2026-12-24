@@ -656,7 +656,8 @@ func apply_save_data(data: Dictionary) -> void:
 					if index >= 0:
 						cells.append(index)
 				explored_regions[str(region_key)] = cells
-	minimap_mode = "fixed" if str(data.get("minimap_mode", "local")) == "fixed" else "local"
+	# 旧存档里的 fixed/local 字段只保留兼容读取，不再驱动 HUD 行为。
+	minimap_mode = "local"
 	last_safe_marker = str(data.get("last_safe_marker", ""))
 	var saved_inventory = data.get("inventory", {})
 	if saved_inventory is Dictionary:

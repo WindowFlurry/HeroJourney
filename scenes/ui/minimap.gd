@@ -1,6 +1,6 @@
 extends Control
 
-signal toggle_requested
+signal open_full_map_requested
 
 const C_PANEL := Color(0.1216, 0.1020, 0.0784, 0.97)
 const C_BORDER := Color(0.7882, 0.6078, 0.3059, 1.0)
@@ -41,7 +41,7 @@ func set_state(value: Dictionary) -> void:
 		map_canvas.call("set_state", value)
 	var region: Dictionary = value.get("region", {})
 	title_label.text = str(region.get("name", "地图"))
-	mode_label.text = "固定" if bool(value.get("fixed_view", false)) else "局部"
+	mode_label.text = "局部"
 	footer_exit_label.text = str(value.get("footer_exit", ""))
 	var active := bool(value.get("boss_active", false))
 	_encounter_locked = bool(value.get("encounter_locked", false))
@@ -87,7 +87,7 @@ func _on_gui_input(event: InputEvent) -> void:
 		var mouse_event := event as InputEventMouseButton
 		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
 			accept_event()
-			toggle_requested.emit()
+			open_full_map_requested.emit()
 
 
 func _alpha(color: Color, alpha: float) -> Color:

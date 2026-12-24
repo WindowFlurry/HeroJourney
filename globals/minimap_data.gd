@@ -39,6 +39,118 @@ const SAFE_REGIONS := [
 	"white_deer_town", "guild_interior", "final_island",
 ]
 
+const WORLD_AREAS := [
+	{
+		"id": "grayfir",
+		"name": "灰杉村",
+		"local_regions": [
+			"grayfir_village", "grayfir_hub", "player_house", "gareth_house",
+			"blacksmith", "plaza", "east_gate",
+		],
+		"detail_region": "grayfir_village",
+		"pos": Vector2(200, 300),
+	},
+	{
+		"id": "sacred_valley",
+		"name": "神谕山谷",
+		"local_regions": ["sacred_valley"],
+		"detail_region": "sacred_valley",
+		"pos": Vector2(200, 140),
+	},
+	{
+		"id": "white_deer",
+		"name": "白鹿镇",
+		"local_regions": ["white_deer_town", "guild_interior"],
+		"detail_region": "white_deer_town",
+		"pos": Vector2(540, 300),
+	},
+	{
+		"id": "birch_woodland",
+		"name": "白桦林地",
+		"local_regions": ["birch_woodland"],
+		"detail_region": "birch_woodland",
+		"pos": Vector2(540, 445),
+	},
+	{
+		"id": "monastery",
+		"name": "失誓修道院",
+		"local_regions": ["monastery"],
+		"detail_region": "monastery",
+		"pos": Vector2(540, 130),
+	},
+	{
+		"id": "coast",
+		"name": "赤烬海岸",
+		"local_regions": ["coast", "lighthouse_interior", "wreck_interior"],
+		"detail_region": "coast",
+		"pos": Vector2(880, 300),
+	},
+	{
+		"id": "final_island",
+		"name": "烬冠岛",
+		"local_regions": ["final_island", "ember_crown_island"],
+		"detail_region": "final_island",
+		"pos": Vector2(1060, 425),
+	},
+]
+
+const WORLD_ROUTES := [
+	{
+		"id": "route_101",
+		"label": "101 神谕山径",
+		"from": "grayfir",
+		"to": "sacred_valley",
+		"kind": "land",
+		"via": [],
+		"unlock_condition": "",
+	},
+	{
+		"id": "route_110",
+		"label": "110 灰鹿古道",
+		"from": "grayfir",
+		"to": "white_deer",
+		"kind": "land",
+		"via": [],
+		"unlock_condition": "",
+	},
+	{
+		"id": "route_120",
+		"label": "120 白桦径",
+		"from": "white_deer",
+		"to": "birch_woodland",
+		"kind": "land",
+		"via": [],
+		"unlock_condition": "",
+	},
+	{
+		"id": "route_130",
+		"label": "130 失誓朝圣路",
+		"from": "white_deer",
+		"to": "monastery",
+		"kind": "land",
+		"via": [],
+		"unlock_condition": "",
+	},
+	{
+		"id": "route_140",
+		"label": "140 赤烬驿道",
+		"from": "white_deer",
+		"to": "coast",
+		"kind": "land",
+		"via": [],
+		"unlock_condition": "",
+	},
+	{
+		"id": "sea_route",
+		"label": "白鹿镇码头 · 海路",
+		"from": "white_deer",
+		"to": "final_island",
+		"kind": "sea",
+		"via": [Vector2(730, 365), Vector2(875, 392), Vector2(980, 425)],
+		"unlock_condition": "dock_unlocked",
+	},
+]
+
 var _regions: Dictionary = {}
 
 
@@ -72,6 +184,277 @@ func all_region_ids() -> Array[String]:
 		ids.append(str(key))
 	ids.sort()
 	return ids
+
+
+func all_world_area_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for raw in WORLD_AREAS:
+		if raw is Dictionary:
+			ids.append(str((raw as Dictionary).get("id", "")))
+	return ids
+
+
+func all_world_route_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for raw in WORLD_ROUTES:
+		if raw is Dictionary:
+			ids.append(str((raw as Dictionary).get("id", "")))
+	return ids
+
+
+func get_world_area(world_id: String) -> Dictionary:
+	for raw in WORLD_AREAS:
+		if raw is Dictionary and str((raw as Dictionary).get("id", "")) == world_id:
+			return raw
+	return {}
+
+
+func get_world_route(route_id: String) -> Dictionary:
+	for raw in WORLD_ROUTES:
+		if raw is Dictionary and str((raw as Dictionary).get("id", "")) == route_id:
+			return raw
+	return {}
+
+
+func world_area_name(world_id: String) -> String:
+	return str(get_world_area(world_id).get("name", ""))
+
+
+func world_area_id_for_region(region_id: String) -> String:
+	for raw in WORLD_AREAS:
+		if not (raw is Dictionary):
+			continue
+		var area: Dictionary = raw
+		var local_regions = area.get("local_regions", [])
+		if local_regions is Array and (local_regions as Array).has(region_id):
+			return str(area.get("id", ""))
+	return ""
+
+
+func route_id_for_region(region_id: String) -> String:
+	for raw in WORLD_ROUTES:
+		if raw is Dictionary and str((raw as Dictionary).get("id", "")) == region_id:
+			return region_id
+	return ""
+
+
+func detail_region_for_world(world_id: String, current_region_id: String) -> String:
+	var area := get_world_area(world_id)
+	if area.is_empty():
+		return ""
+	if world_area_id_for_region(current_region_id) == world_id:
+		return current_region_id
+	return str(area.get("detail_region", ""))
+
+
+func is_world_area_visited(world_id: String) -> bool:
+	var area := get_world_area(world_id)
+	if area.is_empty():
+		return false
+	var local_regions = area.get("local_regions", [])
+	if local_regions is Array:
+		for raw in local_regions:
+			if Global.explored_regions.has(str(raw)):
+				return true
+	return false
+
+
+func is_world_area_unlocked(world_id: String) -> bool:
+	if get_world_area(world_id).is_empty():
+		return false
+	if world_id == "final_island":
+		return dock_unlocked()
+	return true
+
+
+func build_world_overview_state(current_region_id: String, objective: Dictionary = {}) -> Dictionary:
+	var current_world_id := world_area_id_for_region(current_region_id)
+	var current_route_id := route_id_for_region(current_region_id)
+	var goal_world_id := ""
+	if objective is Dictionary:
+		var objective_dict: Dictionary = objective
+		goal_world_id = str(objective_dict.get("target_world_id", ""))
+		if not goal_world_id.is_empty() and get_world_area(goal_world_id).is_empty():
+			goal_world_id = ""
+
+	var areas: Array[Dictionary] = []
+	for raw in WORLD_AREAS:
+		if not (raw is Dictionary):
+			continue
+		var area: Dictionary = (raw as Dictionary).duplicate(true)
+		var area_id := str(area.get("id", ""))
+		var current := area_id == current_world_id
+		var unlocked := is_world_area_unlocked(area_id)
+		var visited := is_world_area_visited(area_id) or current
+		area["current"] = current
+		area["unlocked"] = unlocked
+		area["visited"] = visited
+		area["goal"] = area_id == goal_world_id
+		area["clickable"] = (unlocked or current) and visited
+		areas.append(area)
+
+	var routes: Array[Dictionary] = []
+	for raw in WORLD_ROUTES:
+		if not (raw is Dictionary):
+			continue
+		var route: Dictionary = (raw as Dictionary).duplicate(true)
+		var route_id := str(route.get("id", ""))
+		var current := route_id == current_route_id
+		route["current"] = current
+		route["unlocked"] = _world_route_unlocked(route) or current
+		route["clickable"] = current
+		route["pts"] = _world_route_points(route)
+		routes.append(route)
+
+	var player_pos := Vector2.ZERO
+	if not current_world_id.is_empty():
+		player_pos = get_world_area(current_world_id).get("pos", Vector2.ZERO)
+	elif not current_route_id.is_empty():
+		var current_route := get_world_route(current_route_id)
+		if not current_route.is_empty():
+			var route_pts := _world_route_points(current_route)
+			if route_pts.size() > 0:
+				player_pos = _polyline_midpoint(route_pts)
+
+	return {
+		"level": "overview",
+		"areas": areas,
+		"routes": routes,
+		"current_world_id": current_world_id,
+		"current_route_id": current_route_id,
+		"goal_world_id": goal_world_id,
+		"player_pos": player_pos,
+	}
+
+
+func build_region_detail_state(region_id: String, current_state: Dictionary = {}) -> Dictionary:
+	var region := get_region(region_id)
+	if region.is_empty():
+		return {}
+	var current_region_id := str(current_state.get("region_id", ""))
+	var is_current := region_id == current_region_id
+	var world_id := world_area_id_for_region(region_id)
+	var objective := {}
+	var current_objective = current_state.get("objective", {})
+	if current_objective is Dictionary and not (current_objective as Dictionary).is_empty():
+		var objective_dict: Dictionary = (current_objective as Dictionary).duplicate(true)
+		var target_world_id := str(objective_dict.get("target_world_id", ""))
+		if is_current:
+			if target_world_id.is_empty():
+				target_world_id = world_id
+			objective_dict["target_world_id"] = target_world_id
+			objective = objective_dict
+		elif not world_id.is_empty() and target_world_id == world_id:
+			objective = objective_dict
+
+	if is_current:
+		var current_copy: Dictionary = current_state.duplicate(true)
+		current_copy.erase("fixed_view")
+		current_copy.erase("mode")
+		current_copy["level"] = "detail"
+		current_copy["region_id"] = region_id
+		current_copy["region"] = region
+		current_copy["objective"] = objective
+		current_copy["player_visible"] = bool(current_state.get("player_visible", true))
+		current_copy["is_current_region"] = true
+		return current_copy
+
+	var markers: Array[Dictionary] = build_markers(region_id, {"active": false, "phase": 1})
+	var boss_present := false
+	for marker in markers:
+		if str(marker.get("kind", "")) == "boss":
+			boss_present = true
+			break
+	var bounds: Rect2 = region.get("bounds", Rect2())
+	return {
+		"level": "detail",
+		"is_current_region": false,
+		"region_id": region_id,
+		"region": region,
+		"player_pos": bounds.get_center(),
+		"player_dir": Vector2.DOWN,
+		"player_visible": false,
+		"player_dead": false,
+		"markers": markers,
+		"objective": objective,
+		"boss_active": false,
+		"boss_present": boss_present,
+		"boss_phase": 1,
+		"danger_rects": _static_danger_rects(region),
+		"danger_border": false,
+		"encounter_locked": false,
+		"explored": explored_lookup(region_id),
+		"escort_active": false,
+		"escort_complete": bool(Global.monastery_escort_complete),
+		"safe_zone": is_safe_region(region_id),
+		"footer_exit": str(region.get("name", "")),
+	}
+
+
+func explored_lookup(region_id: String) -> Dictionary:
+	var lookup := {}
+	var cells = Global.explored_regions.get(region_id, [])
+	if cells is Array:
+		for value in cells:
+			lookup[int(value)] = true
+	return lookup
+
+
+func _world_route_unlocked(route: Dictionary) -> bool:
+	if str(route.get("unlock_condition", "")) == "dock_unlocked":
+		return dock_unlocked()
+	return true
+
+
+func _world_route_points(route: Dictionary) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var from_area := get_world_area(str(route.get("from", "")))
+	var to_area := get_world_area(str(route.get("to", "")))
+	if from_area.is_empty() or to_area.is_empty():
+		return points
+	points.append(from_area.get("pos", Vector2.ZERO))
+	var via = route.get("via", [])
+	if via is Array:
+		for raw in via:
+			if raw is Vector2:
+				points.append(raw)
+	points.append(to_area.get("pos", Vector2.ZERO))
+	return points
+
+
+func _static_danger_rects(region: Dictionary) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	for raw in region.get("danger_rects", []):
+		if not (raw is Dictionary):
+			continue
+		var entry: Dictionary = raw
+		var required_flag := str(entry.get("flag", ""))
+		var clear_flag := str(entry.get("clear_flag", ""))
+		if (required_flag.is_empty() or _flag_value(required_flag)) and (clear_flag.is_empty() or not _flag_value(clear_flag)):
+			var value = entry.get("rect", null)
+			if value is Rect2:
+				rects.append(value)
+	return rects
+
+
+func _polyline_midpoint(points: PackedVector2Array) -> Vector2:
+	if points.is_empty():
+		return Vector2.ZERO
+	var total := 0.0
+	for index in range(points.size() - 1):
+		total += points[index].distance_to(points[index + 1])
+	if total <= 0.001:
+		return points[0]
+	var target := total * 0.5
+	var walked := 0.0
+	for index in range(points.size() - 1):
+		var segment_length := points[index].distance_to(points[index + 1])
+		if walked + segment_length >= target:
+			if segment_length <= 0.001:
+				return points[index]
+			return points[index].lerp(points[index + 1], (target - walked) / segment_length)
+		walked += segment_length
+	return points[points.size() - 1]
 
 
 func region_name(region_id: String) -> String:
@@ -218,18 +601,29 @@ func _flag_value(flag_name: String) -> bool:
 	return value != null and bool(value)
 
 
-func objective_for(region_id: String, _player_pos: Vector2) -> Dictionary:
+func objective_for(region_id: String, player_pos: Vector2) -> Dictionary:
+	var objective := _region_objective_for(region_id, player_pos)
+	if objective.is_empty():
+		return {}
+	var target_world_id := str(objective.get("target_world_id", ""))
+	if target_world_id.is_empty():
+		target_world_id = world_area_id_for_region(region_id)
+	objective["target_world_id"] = target_world_id
+	return objective
+
+
+func _region_objective_for(region_id: String, _player_pos: Vector2) -> Dictionary:
 	match region_id:
 		"grayfir_village":
 			if not Global.gareth_talked:
 				return _objective(Vector2(385, 270), "加雷斯爵士")
 			if Global.profession.is_empty():
-				return _objective(Vector2(300, 24), "北门 · 101 神谕山径")
+				return _objective(Vector2(300, 24), "北门 · 101 神谕山径", "sacred_valley")
 			if not Global.tutorial_attack_done or not Global.tutorial_weapon_skill_done:
 				return _objective(Vector2(646, 318), "训练木桩")
 			if not Global.prologue_chest_opened:
 				return _objective(Vector2(760, 300), "新手补给箱")
-			return _objective(Vector2(910, 304), "东门 · 110 灰鹿古道")
+			return _objective(Vector2(910, 304), "东门 · 110 灰鹿古道", "white_deer")
 		"grayfir_hub":
 			if not Global.gareth_talked:
 				return _objective(Vector2(560, 224), "加雷斯的屋子")
@@ -256,16 +650,16 @@ func objective_for(region_id: String, _player_pos: Vector2) -> Dictionary:
 			return _objective(Vector2(300, 330), "铁匠铺方向")
 		"east_gate":
 			if Global.east_gate_cleared:
-				return _objective(Vector2(705, 180), "110 灰鹿古道")
+				return _objective(Vector2(705, 180), "110 灰鹿古道", "white_deer")
 			return _objective(Vector2(735, 180), "东门防线")
 		"route_101":
-			return _objective(Vector2(480, 40), "神谕山谷")
+			return _objective(Vector2(480, 40), "神谕山谷", "sacred_valley")
 		"sacred_valley":
 			if Global.profession.is_empty():
 				return _objective(Vector2(590, 286), "职业石碑")
-			return _objective(Vector2(470, 520), "101 神谕山径")
+			return _objective(Vector2(470, 520), "101 神谕山径", "grayfir")
 		"route_110":
-			return _objective(Vector2(915, 300), "白鹿镇")
+			return _objective(Vector2(915, 300), "白鹿镇", "white_deer")
 		"white_deer_town":
 			return _white_deer_objective()
 		"guild_interior":
@@ -276,20 +670,20 @@ func objective_for(region_id: String, _player_pos: Vector2) -> Dictionary:
 			return _objective(Vector2(240, 230), "离开冒险者公会")
 		"route_120":
 			if Global.first_stele_lit:
-				return _objective(Vector2(470, 24), "白鹿镇")
-			return _objective(Vector2(470, 516), "白桦林地")
+				return _objective(Vector2(470, 24), "白鹿镇", "white_deer")
+			return _objective(Vector2(470, 516), "白桦林地", "birch_woodland")
 		"birch_woodland":
 			return _birch_objective()
 		"route_130":
 			if Global.second_stele_lit:
-				return _objective(Vector2(470, 500), "白鹿镇")
-			return _objective(Vector2(470, 64), "失誓修道院")
+				return _objective(Vector2(470, 500), "白鹿镇", "white_deer")
+			return _objective(Vector2(470, 64), "失誓修道院", "monastery")
 		"monastery":
 			return _monastery_objective()
 		"route_140":
 			if Global.third_stele_lit:
-				return _objective(Vector2(24, 290), "白鹿镇")
-			return _objective(Vector2(936, 290), "赤烬海岸")
+				return _objective(Vector2(24, 290), "白鹿镇", "white_deer")
+			return _objective(Vector2(936, 290), "赤烬海岸", "coast")
 		"coast":
 			return _coast_objective()
 		"lighthouse_interior":
@@ -301,14 +695,14 @@ func objective_for(region_id: String, _player_pos: Vector2) -> Dictionary:
 				return _objective(Vector2(320, 386), "返回赤烬海岸")
 			return _objective(Vector2(320, 140), "寻找灯塔透镜")
 		"sea_route":
-			return _objective(Vector2(6600, 2450), "最终岛")
+			return _objective(Vector2(6600, 2450), "最终岛", "final_island")
 		"final_island":
 			if not Global.valos_defeated:
 				return _objective(Vector2(520, 1340), "赤冠之龙 · 瓦洛斯")
 			return _objective(Vector2(520, 1410), "登岛点")
 		"ember_crown_island":
 			if Global.valos_defeated:
-				return _objective(Vector2(200, -60), "返回赤烬海岸")
+				return _objective(Vector2(200, -60), "返回赤烬海岸", "coast")
 			if not Global.bridge_repaired:
 				return _objective(Vector2(466, 1122), "前哨木桥")
 			return _objective(Vector2(520, 1400), "赤冠之龙 · 瓦洛斯")
@@ -321,14 +715,14 @@ func _white_deer_objective() -> Dictionary:
 	if Global.valos_defeated or Global.all_main_completed:
 		return _objective(Vector2(690, 214), "冒险者公会 · 米拉")
 	if not Global.first_stele_lit:
-		return _objective(Vector2(470, 516), "南门 · 白桦林地")
+		return _objective(Vector2(470, 516), "南门 · 白桦林地", "birch_woodland")
 	if not Global.second_stele_lit:
-		return _objective(Vector2(470, 24), "北门 · 失誓修道院")
+		return _objective(Vector2(470, 24), "北门 · 失誓修道院", "monastery")
 	if not Global.third_stele_lit:
-		return _objective(Vector2(936, 300), "东门 · 赤烬海岸")
+		return _objective(Vector2(936, 300), "东门 · 赤烬海岸", "coast")
 	if not Global.final_route_unlocked:
 		return _objective(Vector2(690, 214), "冒险者公会 · 米拉")
-	return _objective(Vector2(860, 455), "白鹿镇码头")
+	return _objective(Vector2(860, 455), "白鹿镇码头", "final_island")
 
 
 func _birch_objective() -> Dictionary:
@@ -344,7 +738,7 @@ func _birch_objective() -> Dictionary:
 		return _objective(Vector2(520, 1400), "灰袍守林人 · 莫尔")
 	if not Global.first_stele_lit:
 		return _objective(Vector2(420, 1370), "林地誓火")
-	return _objective(Vector2(40, 90), "返回白鹿镇")
+	return _objective(Vector2(40, 90), "返回白鹿镇", "white_deer")
 
 
 func _monastery_objective() -> Dictionary:
@@ -358,7 +752,7 @@ func _monastery_objective() -> Dictionary:
 		return _objective(Vector2(888, 230), "失誓骑士 · 罗兰")
 	if not Global.second_stele_lit:
 		return _objective(Vector2(888, 110), "誓约誓火")
-	return _objective(Vector2(630, 1240), "返回白鹿镇")
+	return _objective(Vector2(630, 1240), "返回白鹿镇", "white_deer")
 
 
 func _coast_objective() -> Dictionary:
@@ -380,16 +774,17 @@ func _coast_objective() -> Dictionary:
 		return _objective(Vector2(2040, 720), "赤烬龙裔 · 斯卡")
 	if not Global.third_stele_lit:
 		return _objective(Vector2(2040, 470), "海潮誓火")
-	return _objective(Vector2(130, 1500), "返回白鹿镇")
+	return _objective(Vector2(130, 1500), "返回白鹿镇", "white_deer")
 
 
-func _objective(pos: Vector2, label: String) -> Dictionary:
+func _objective(pos: Vector2, label: String, target_world_id: String = "") -> Dictionary:
 	return {
 		"id": "objective",
 		"kind": "objective",
 		"pos": pos,
 		"name": label,
 		"category": "主线目标",
+		"target_world_id": target_world_id,
 	}
 
 

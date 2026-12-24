@@ -1,15 +1,23 @@
 extends Control
 
-signal mode_toggle_requested
+signal back_requested
+signal world_clicked(local_position: Vector2)
 
 @onready var map_canvas: Control = $Panel/MapCanvas
+@onready var world_canvas: Control = $Panel/WorldMapCanvas
 @onready var title_label: Label = $Panel/TitleLabel
+@onready var breadcrumb_label: Label = $Panel/Breadcrumb
 @onready var mode_label: Label = $Panel/ModeLabel
 @onready var hover_info_label: Label = $Panel/HoverInfo
 @onready var mode_hint_label: Label = $Panel/ModeHint
+@onready var close_hint_label: Label = $Panel/CloseHint
+@onready var back_button: Button = $Panel/BackButton
 
-var _state: Dictionary = {}
+var _level := "closed"
+var _overview_state: Dictionary = {}
+var _detail_state: Dictionary = {}
 var _hovered: Dictionary = {}
+var _last_world_id := ""
 
 
 func _ready() -> void:
@@ -17,73 +25,218 @@ func _ready() -> void:
 	visible = false
 	map_canvas.set("is_full_map", true)
 	map_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
-	map_canvas.gui_input.connect(_on_canvas_gui_input)
-	map_canvas.mouse_exited.connect(_on_canvas_mouse_exited)
+	world_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
+	map_canvas.gui_input.connect(_on_detail_gui_input)
+	map_canvas.mouse_exited.connect(_on_detail_mouse_exited)
+	world_canvas.gui_input.connect(_on_world_gui_input)
+	world_canvas.mouse_exited.connect(_on_world_mouse_exited)
+	back_button.pressed.connect(_on_back_pressed)
+	UISkin.apply_button(back_button, 5, true)
+	back_button.focus_mode = Control.FOCUS_NONE
 
 
 func open(value: Dictionary) -> void:
 	visible = true
 	_hovered = {}
-	set_state(value)
+	_last_world_id = ""
+	set_overview_state(value)
 
 
 func close() -> void:
 	visible = false
 	_hovered = {}
+	_level = "closed"
 
 
 func set_state(value: Dictionary) -> void:
-	_state = value
-	map_canvas.call("set_state", value)
-	var region: Dictionary = value.get("region", {})
-	title_label.text = str(region.get("name", "地图"))
-	var local_follow := not bool(value.get("fixed_view", false))
-	mode_label.text = "局部跟随" if local_follow else "固定区域图"
-	mode_hint_label.text = "点击地图切换：固定区域图" if local_follow else "点击地图切换：局部跟随"
-	if not visible:
-		return
-	if _hovered.is_empty():
-		_show_default_info()
+	if value.has("areas") or str(value.get("level", "")) == "overview":
+		set_overview_state(value)
 	else:
-		hover_info_label.text = "%s  ·  %s" % [
-			str(_hovered.get("category", "")),
-			str(_hovered.get("name", "")),
-		]
+		set_detail_state(value)
 
 
-func _show_default_info() -> void:
-	var objective = _state.get("objective", {})
+func set_overview_state(world_state: Dictionary) -> void:
+	_level = "overview"
+	_overview_state = world_state
+	_detail_state = {}
+	_hovered = {}
+	map_canvas.visible = false
+	world_canvas.visible = true
+	world_canvas.call("set_state", world_state)
+	back_button.visible = false
+	title_label.text = "世界地区总览"
+	breadcrumb_label.text = "选择已到访地区查看细节 · 当前地区使用蓝色高亮"
+	mode_label.text = "世界地区总览"
+	mode_hint_label.text = "点击地区查看细节"
+	close_hint_label.text = "M / Esc 关闭"
+	_show_overview_default_info()
+
+
+func set_detail_state(detail_state: Dictionary) -> void:
+	_level = "detail"
+	_detail_state = detail_state
+	_hovered = {}
+	world_canvas.visible = false
+	map_canvas.visible = true
+	map_canvas.call("set_state", detail_state)
+	back_button.visible = true
+	var region: Dictionary = detail_state.get("region", {})
+	var region_name := str(region.get("name", "地图"))
+	var region_id := str(detail_state.get("region_id", ""))
+	var world_id := MinimapData.world_area_id_for_region(region_id)
+	var world_name := MinimapData.world_area_name(world_id)
+	if not world_id.is_empty():
+		_last_world_id = world_id
+	title_label.text = region_name
+	if not world_id.is_empty():
+		breadcrumb_label.text = "世界地区总览 / %s" % world_name
+		mode_label.text = "%s · 地区细节" % world_name
+	else:
+		breadcrumb_label.text = "世界地区总览 / 当前道路"
+		mode_label.text = "当前道路 · 地区细节"
+	mode_hint_label.text = "Esc 返回上一层"
+	close_hint_label.text = "M 关闭"
+	_show_detail_default_info()
+
+
+func show_notice(text: String) -> void:
+	hover_info_label.text = text
+
+
+func world_node_at(local_position: Vector2) -> Dictionary:
+	var found = world_canvas.call("world_node_at", local_position)
+	return found if found is Dictionary else {}
+
+
+func world_route_at(local_position: Vector2) -> Dictionary:
+	var found = world_canvas.call("world_route_at", local_position)
+	return found if found is Dictionary else {}
+
+
+func get_level() -> String:
+	return _level
+
+
+func get_overview_state() -> Dictionary:
+	return _overview_state
+
+
+func get_detail_state() -> Dictionary:
+	return _detail_state
+
+
+func get_world_node_center(world_id: String) -> Vector2:
+	return world_canvas.call("world_node_center", world_id)
+
+
+func get_world_route_center(route_id: String) -> Vector2:
+	return world_canvas.call("world_route_center", route_id)
+
+
+func _show_overview_default_info() -> void:
+	var area := _find_overview_area(_last_world_id)
+	if not area.is_empty():
+		hover_info_label.text = "上次查看 · %s" % _world_area_hover_text(area)
+		return
+	hover_info_label.text = "选择已到访地区查看细节"
+
+
+func _show_detail_default_info() -> void:
+	var objective = _detail_state.get("objective", {})
 	if objective is Dictionary and not (objective as Dictionary).is_empty():
 		hover_info_label.text = "◆ 主线目标  ·  %s" % str(objective.get("name", ""))
 	else:
 		hover_info_label.text = "移动鼠标到地图标记上查看名称"
 
 
-func _on_canvas_gui_input(event: InputEvent) -> void:
+func _on_world_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
 		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
 			accept_event()
-			mode_toggle_requested.emit()
+			world_clicked.emit(mouse_event.position)
 		return
 	if event is InputEventMouseMotion:
-		_update_hover((event as InputEventMouseMotion).position)
+		_update_world_hover((event as InputEventMouseMotion).position)
 
 
-func _on_canvas_mouse_exited() -> void:
+func _on_world_mouse_exited() -> void:
 	_hovered = {}
-	_show_default_info()
+	_show_overview_default_info()
 
 
-func _update_hover(local_position: Vector2) -> void:
-	var found: Dictionary = map_canvas.call("marker_at", local_position)
-	if found == _hovered:
+func _update_world_hover(local_position: Vector2) -> void:
+	var area := world_node_at(local_position)
+	if not area.is_empty():
+		_hovered = area
+		hover_info_label.text = _world_area_hover_text(area)
 		return
-	_hovered = found
+	var route := world_route_at(local_position)
+	if not route.is_empty():
+		_hovered = route
+		hover_info_label.text = _world_route_hover_text(route)
+		return
+	_hovered = {}
+	_show_overview_default_info()
+
+
+func _on_detail_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_update_detail_hover((event as InputEventMouseMotion).position)
+
+
+func _on_detail_mouse_exited() -> void:
+	_hovered = {}
+	_show_detail_default_info()
+
+
+func _update_detail_hover(local_position: Vector2) -> void:
+	var found = map_canvas.call("marker_at", local_position)
+	var hit: Dictionary = found if found is Dictionary else {}
+	if hit == _hovered:
+		return
+	_hovered = hit
 	if _hovered.is_empty():
-		_show_default_info()
+		_show_detail_default_info()
 	else:
 		hover_info_label.text = "%s  ·  %s" % [
 			str(_hovered.get("category", "")),
 			str(_hovered.get("name", "")),
 		]
+
+
+func _on_back_pressed() -> void:
+	back_requested.emit()
+
+
+func _find_overview_area(world_id: String) -> Dictionary:
+	var values = _overview_state.get("areas", [])
+	if values is Array:
+		for raw in values:
+			if raw is Dictionary and str((raw as Dictionary).get("id", "")) == world_id:
+				return raw
+	return {}
+
+
+func _world_area_hover_text(area: Dictionary) -> String:
+	var text := str(area.get("name", ""))
+	if bool(area.get("goal", false)):
+		text += " · 主线目标"
+	if not bool(area.get("current", false)) and not bool(area.get("unlocked", true)):
+		text += " · 未解锁 · 完成三处誓火后开放"
+	elif bool(area.get("current", false)):
+		text += " · 当前地区"
+	elif bool(area.get("visited", false)):
+		text += " · 已到访"
+	else:
+		text += " · 未到访"
+	return text
+
+
+func _world_route_hover_text(route: Dictionary) -> String:
+	var status := "未到达"
+	if bool(route.get("current", false)):
+		status = "当前道路"
+	elif not bool(route.get("unlocked", true)):
+		status = "未解锁"
+	return "路线 · %s · %s" % [str(route.get("label", "")), status]

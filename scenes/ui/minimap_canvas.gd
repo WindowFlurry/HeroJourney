@@ -663,7 +663,7 @@ func _transform_for(current_state: Dictionary) -> Dictionary:
 		bounds.position,
 		Vector2(maxf(bounds.size.x, 1.0), maxf(bounds.size.y, 1.0))
 	)
-	var fitted := is_full_map or bool(current_state.get("fixed_view", false))
+	var fitted := is_full_map
 	if fitted:
 		var fit_scale := minf(size.x / safe_bounds.size.x, size.y / safe_bounds.size.y)
 		var drawn_size := safe_bounds.size * fit_scale

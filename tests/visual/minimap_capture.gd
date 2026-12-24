@@ -3,7 +3,8 @@ extends SceneTree
 const SAVE_PATH := "user://savegame.json"
 const SAVE_BACKUP := "user://minimap_capture_save_backup.json"
 const GRAYFIR := "res://scenes/maps/grayfir_village_overworld.tscn"
-const SACRED_VALLEY := "res://scenes/maps/sacred_valley_overworld.tscn"
+const ROUTE_101 := "res://scenes/maps/route_101_overworld.tscn"
+const WHITE_DEER := "res://scenes/maps/white_deer_town_overworld.tscn"
 const TOUR_SCENES := [
 	["route_101", "res://scenes/maps/route_101_overworld.tscn"],
 	["route_110", "res://scenes/maps/route_110_overworld.tscn"],
@@ -21,6 +22,7 @@ const TOUR_SCENES := [
 
 var had_save := false
 var global
+var minimap_data
 var controller
 
 
@@ -31,38 +33,79 @@ func _initialize() -> void:
 func _run() -> void:
 	_backup_save()
 	global = root.get_node("Global")
+	minimap_data = root.get_node("MinimapData")
 	controller = root.get_node("MinimapController")
+
 	global.reset_state()
 	global.prologue_intro_seen = true
 	global.prologue_completed = true
 	global.gareth_talked = true
 	global.profession = "mage"
-	global.guild_registered = true
-	global.first_stele_lit = true
+	global.explored_regions["grayfir_village"] = [0, 1, 2]
 	await _load_scene(GRAYFIR)
 	var player := get_first_node_in_group("Player") as Node2D
 	if player != null:
 		player.global_position = Vector2(420, 270)
-	player.set("mouse_direction", Vector2(1.0, -0.35).normalized())
+		player.set("mouse_direction", Vector2(1.0, -0.35).normalized())
 	controller.refresh_now()
 	await _wait_frames(4)
 	await _capture("minimap_grayfir_local")
 	controller.open_full_map()
 	await _wait_frames(4)
-	await _capture("minimap_grayfir_full")
+	await _capture("overview_grayfir")
 	controller.close_full_map()
 
 	global.reset_state()
-	global.sacred_valley_intro_seen = true
-	await _load_scene(SACRED_VALLEY)
+	global.prologue_intro_seen = true
+	global.prologue_completed = true
+	global.gareth_talked = true
+	global.profession = "warrior"
+	await _load_scene(ROUTE_101)
+	controller.refresh_now()
+	controller.open_full_map()
+	await _wait_frames(4)
+	await _capture("overview_route_101")
+	controller.close_full_map()
+
+	global.reset_state()
+	global.prologue_intro_seen = true
+	global.prologue_completed = true
+	global.white_deer_intro_seen = true
+	global.guild_registered = true
+	global.first_stele_lit = false
+	global.final_route_unlocked = false
+	for region_id in ["grayfir_village", "sacred_valley", "white_deer_town", "birch_woodland", "monastery", "coast"]:
+		global.explored_regions[region_id] = [0, 1, 2]
+	await _load_scene(WHITE_DEER)
 	player = get_first_node_in_group("Player") as Node2D
 	if player != null:
-		player.global_position = Vector2(470, 310)
-	player.set("mouse_direction", Vector2(0.0, -1.0))
+		player.global_position = Vector2(470, 300)
+		player.set("mouse_direction", Vector2(0.0, -1.0))
 	controller.refresh_now()
+	controller.open_full_map()
 	await _wait_frames(4)
-	await _capture("minimap_sacred_local")
-	await _capture_after_toggle("minimap_sacred_full")
+	await _capture("overview_white_deer")
+	await _capture("overview_final_locked")
+
+	controller.show_region_detail("white_deer")
+	await _wait_frames(4)
+	await _capture("detail_current")
+	controller.back_to_overview()
+
+	controller.show_region_detail("grayfir")
+	await _wait_frames(4)
+	await _capture("detail_other_visited")
+	controller.back_to_overview()
+	controller.close_full_map()
+
+	global.final_route_unlocked = true
+	global.explored_regions["final_island"] = [0, 1, 2]
+	controller.open_full_map()
+	controller.show_region_detail("final_island")
+	await _wait_frames(4)
+	await _capture("detail_ember")
+	controller.close_full_map()
+
 	await _capture_tour()
 	_restore_save()
 	quit()
@@ -89,13 +132,6 @@ func _capture(file_name: String) -> void:
 	print("MINIMAP_SHOT ", file_name)
 
 
-func _capture_after_toggle(file_name: String) -> void:
-	controller.open_full_map()
-	await _wait_frames(4)
-	await _capture(file_name)
-	controller.close_full_map()
-
-
 func _capture_tour() -> void:
 	for entry in TOUR_SCENES:
 		var key := str(entry[0])
@@ -120,7 +156,15 @@ func _capture_tour() -> void:
 		if player != null:
 			player.set("mouse_direction", Vector2(1.0, -0.2).normalized())
 		controller.refresh_now()
+		var region_id: String = controller.get_current_region_id()
 		controller.open_full_map()
+		var route_id: String = minimap_data.route_id_for_region(region_id)
+		if not route_id.is_empty():
+			controller.show_route_detail(route_id)
+		else:
+			var world_id: String = minimap_data.world_area_id_for_region(region_id)
+			if not world_id.is_empty():
+				controller.show_region_detail(world_id)
 		await _wait_frames(3)
 		await _capture("minimap_tour_%s" % key)
 		controller.close_full_map()

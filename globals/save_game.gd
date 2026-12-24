@@ -104,7 +104,7 @@ func save_game(location: String) -> void:
 		"weapon_forge": WeaponForge.export_state(),
 		"bounties": BountySystem.export_state(),
 		"explored_regions": Global.explored_regions.duplicate(true),
-		"minimap_mode": Global.minimap_mode,
+		"minimap_mode": "local",
 		"last_safe_marker": Global.last_safe_marker,
 		"flags": {
 			"bridge_repaired": Global.bridge_repaired,

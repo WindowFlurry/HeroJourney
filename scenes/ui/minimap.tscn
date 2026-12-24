@@ -92,6 +92,6 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.788, 0.608, 0.306, 1)
 theme_override_fonts/font = SubResource("SystemFont_bold")
 theme_override_font_sizes/font_size = 4
-text = "M 放大地图"
+text = "M 地区总览"
 horizontal_alignment = 2
 vertical_alignment = 1
