@@ -3,6 +3,7 @@ extends Node2D
 # 白鹿镇视觉层：只负责画面，不改碰撞、四向出口、米拉/码头交互和存档。
 
 const GROUND := preload("res://scenes/visual/assets/white_deer/white_deer_ground.png")
+const STATUE_TEX := preload("res://scenes/visual/assets/white_deer/white_deer_statue.png")
 const DOCK_WATER_MASK := preload("res://scenes/visual/assets/white_deer/dock_water_mask.png")
 const WATER_SHADER := preload("res://scenes/visual/shaders/water.gdshader")
 const LIGHT_TEX := preload("res://graphics/camp/light_radial.png")
@@ -17,6 +18,7 @@ var run_once := false
 func _ready() -> void:
 	_hide_legacy()
 	_add_ground()
+	_add_statue()
 	_add_dock_water()
 	_add_lights()
 	_add_atmosphere()
@@ -77,6 +79,22 @@ func _add_ground() -> void:
 	ground.z_index = -20
 	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(ground)
+
+
+func _add_statue() -> void:
+	# Standalone statue sprite layered over the deerless baked fountain basin.
+	# Basin centre is world (470, 300); sprite texture is 96x168, opaque
+	# subject bbox x7-88, y2-161.
+	var statue := Sprite2D.new()
+	statue.name = "WhiteDeerStatue"
+	statue.texture = STATUE_TEX
+	statue.centered = false
+	var s := 0.55
+	statue.scale = Vector2(s, s)
+	statue.position = Vector2(470.0 - 96.0 * s / 2.0, 300.0 - 161.0 * s + 12.0)
+	statue.z_index = -10
+	statue.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(statue)
 
 
 func _add_dock_water() -> void:

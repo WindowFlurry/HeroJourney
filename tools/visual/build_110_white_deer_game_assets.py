@@ -56,7 +56,7 @@ def town_ground():
     q.building(im, 610, 82, 220, 72, "guild", "冒险者公会")
     q.building(im, 120, 350, 170, 58, "shop", "商店")
     q.building(im, 650, 350, 180, 58, "forge", "铁匠铺")
-    q.fountain(im)
+    q.fountain_deerless(im)
     q.town_gate(im, 42, 300, "", False)
     q.dock(im)
 

@@ -488,6 +488,25 @@ def fountain(im):
         d.rectangle([px + lx, py - 10, px + lx + 3, py - 4], fill=(216, 178, 108, 255))
 
 
+def fountain_deerless(im):
+    """Fountain basin only: no baked pedestal or deer statue.
+
+    The new standalone `white_deer_statue.png` sprite is layered on top at
+    runtime, so the baked ground must leave the basin and water clear.
+    """
+    x, y = 470, 300
+    px, py = P(x, y)
+    d = ImageDraw.Draw(im, "RGBA")
+    c.shadow(im, px + 4, py + 4, 52, 12, 50)
+    d.ellipse([px - 54, py - 20, px + 54, py + 24], fill=(132, 126, 112, 255))
+    d.ellipse([px - 48, py - 17, px + 48, py + 18], fill=(176, 168, 150, 255))
+    d.ellipse([px - 42, py - 14, px + 42, py + 12], fill=TOWN_WATER + (255,))
+    for i in range(3):
+        d.arc([px - 34 + i * 4, py - 10 + i * 3, px + 34 - i * 4, py + 8 - i * 2], 200, 340, fill=(123, 162, 158, 160), width=1)
+    for lx in (-2, 13):
+        d.rectangle([px + lx, py - 10, px + lx + 3, py - 4], fill=(216, 178, 108, 255))
+
+
 def dock(im):
     d = ImageDraw.Draw(im, "RGBA")
     # small harbour inlet with a soft shore, kept out of the four road exits
