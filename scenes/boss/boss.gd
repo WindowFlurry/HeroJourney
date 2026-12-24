@@ -609,8 +609,8 @@ func _throw_cub(objects: Node, landing: Vector2) -> void:
 	t.tween_property(enemy, "global_position", landing, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	if enemy_sprite != null:
 		t.parallel().tween_property(enemy_sprite, "rotation", TAU, 0.5)
-	var enemy_ref := weakref(enemy)
-	var warning_ref := weakref(landing_warning)
+	var enemy_ref: WeakRef = weakref(enemy)
+	var warning_ref: WeakRef = weakref(landing_warning)
 	var sprite_ref: WeakRef = weakref(enemy_sprite) if enemy_sprite != null else null
 	t.chain().tween_callback(func() -> void:
 		var warning := warning_ref.get_ref() as Node

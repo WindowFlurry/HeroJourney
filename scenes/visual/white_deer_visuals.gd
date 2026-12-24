@@ -267,7 +267,6 @@ func _fade(color: Color) -> Gradient:
 
 func _add_nameplates() -> void:
 	_nameplate("旅馆", Vector2(187, 62), 44, 9)
-	_nameplate("教会", Vector2(455, 62), 40, 9)
 	_nameplate("冒险者公会", Vector2(720, 62), 76, 9)
 	_nameplate("商店", Vector2(205, 330), 40, 9)
 	_nameplate("铁匠铺", Vector2(740, 330), 48, 9)

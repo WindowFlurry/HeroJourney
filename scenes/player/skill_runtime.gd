@@ -12,19 +12,18 @@ const BOSS_STABILITY_REGEN := 8.0
 const BOSS_BREAK_DURATION := 2.0
 const BOSS_BREAK_VULNERABILITY := 0.15
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/prologue/prologue_projectile.tscn")
+const ARMOR_REGEN_DELAY := 5.0
+const ARMOR_REGEN_RATE := 1.0
 
 const PROFESSION_STATS := {
 	"warrior": {
 		"mana": 60.0, "armor": 6.0, "cast_pause": 0.8,
-		"armor_regen": 12.0, "armor_delay": 3.0,
 	},
 	"ranger": {
 		"mana": 90.0, "armor": 4.0, "cast_pause": 0.6,
-		"armor_regen": 10.0, "armor_delay": 3.3,
 	},
 	"mage": {
 		"mana": 130.0, "armor": 2.0, "cast_pause": 0.5,
-		"armor_regen": 8.0, "armor_delay": 3.6,
 	},
 }
 
@@ -46,8 +45,8 @@ var base_armor_max := 60.0
 var base_armor := 60.0
 var temporary_armor := 0.0
 var temporary_armor_time := 0.0
-var armor_regen_rate := 12.0
-var armor_regen_delay := 3.0
+var armor_regen_rate := ARMOR_REGEN_RATE
+var armor_regen_delay := ARMOR_REGEN_DELAY
 var armor_regen_wait := 0.0
 var _armor_regen_progress := 0.0
 
@@ -111,8 +110,9 @@ func initialize(profession_value: String) -> void:
 	cast_pause = float(stats["cast_pause"])
 	base_armor_max = float(stats["armor"])
 	base_armor = base_armor_max
-	armor_regen_rate = float(stats["armor_regen"])
-	armor_regen_delay = float(stats["armor_delay"])
+	armor_regen_rate = ARMOR_REGEN_RATE
+	armor_regen_delay = ARMOR_REGEN_DELAY
+	armor_regen_wait = 0.0
 	_armor_regen_progress = 0.0
 	temporary_armor = 0.0
 	temporary_armor_time = 0.0
@@ -191,10 +191,14 @@ func _tick_timers(delta: float) -> void:
 func _tick_vitals(delta: float) -> void:
 	if bool(player.get("dead")):
 		return
-	armor_regen_wait = maxf(0.0, armor_regen_wait - delta)
-	if armor_regen_wait <= 0.0 and base_armor < base_armor_max:
-		# 护甲按整点恢复，避免出现半点护甲导致一次攻击同时扣护甲和血量。
-		_armor_regen_progress += armor_regen_rate * delta
+	var regen_delta := delta
+	if armor_regen_wait > 0.0:
+		var wait_used := minf(armor_regen_wait, delta)
+		armor_regen_wait = maxf(0.0, armor_regen_wait - delta)
+		regen_delta = maxf(0.0, delta - wait_used)
+	if armor_regen_wait <= 0.0 and base_armor < base_armor_max and regen_delta > 0.0:
+		# 脱战 5 秒后每秒恢复 1 格护甲，避免半格护甲导致一次攻击同时扣护甲和血量。
+		_armor_regen_progress += armor_regen_rate * regen_delta
 		var regained := false
 		while _armor_regen_progress >= 1.0 and base_armor < base_armor_max:
 			_armor_regen_progress -= 1.0
@@ -449,6 +453,7 @@ func cast_slot(slot_index: int) -> bool:
 	combat_time = 6.0
 	var ok := _execute_active(skill_id)
 	if ok:
+		note_combat_action()
 		skill_cast.emit(slot_index, skill_id)
 		player.emit_signal("training_action", "skill")
 	return ok
@@ -486,6 +491,7 @@ func use_weapon_skill() -> bool:
 		"weapon_bow_gale":
 			bow_gale_first_hit = true
 			_fire_projectile(_aim(), maxi(1, int(round(_weapon_damage() * 1.6))), 330.0, Color(0.75, 1.0, 0.55), 3.5, false, "arrow", true, false, 1.0, skill_id)
+	note_combat_action()
 	_notice(str(data.get("name", skill_id)))
 	return true
 
@@ -805,6 +811,7 @@ func on_projectile_wall(source_id: String) -> void:
 func _after_hit(target: Node2D, damage: int, source_id: String, tags: Array) -> void:
 	if damage <= 0 or target == null or not is_instance_valid(target):
 		return
+	note_combat_action()
 	combat_time = 6.0
 	if source_id == "normal_attack":
 		if profession_id == "warrior":
@@ -1206,6 +1213,7 @@ func try_counter_block() -> bool:
 func absorb_player_damage(amount: float) -> Dictionary:
 	if amount <= 0.0:
 		return {"hp": 0.0, "absorbed": 0.0}
+	note_combat_action()
 	# 按整点结算：每 1 点伤害最多消耗 1 点护甲，护甲耗尽后剩余点数才进入血量。
 	var remaining := int(ceil(amount))
 	var absorbed := 0.0
@@ -1220,9 +1228,7 @@ func absorb_player_damage(amount: float) -> Dictionary:
 			remaining -= 1
 		else:
 			break
-	armor_regen_wait = armor_regen_delay
 	if absorbed > 0.0:
-		_armor_regen_progress = 0.0
 		player.set("invulnerable_timer", maxf(float(player.get("invulnerable_timer")), 0.5))
 		armor_changed.emit(get_total_armor(), base_armor_max)
 	return {"hp": float(remaining), "absorbed": absorbed}
@@ -1252,6 +1258,7 @@ func _consume_armor(amount: float) -> bool:
 func on_player_damaged(hp_damage: float) -> void:
 	if hp_damage <= 0.0:
 		return
+	note_combat_action()
 	combat_time = 6.0
 	if has_war_intent:
 		_gain_war_intent(8.0)
@@ -1285,6 +1292,7 @@ func get_move_speed_multiplier() -> float:
 
 
 func on_normal_attack(hit_any: bool) -> void:
+	note_combat_action()
 	if not hit_any:
 		return
 	combat_time = 6.0
@@ -1317,6 +1325,11 @@ func _gain_focus(amount: float) -> void:
 func _gain_arcane(amount: float) -> void:
 	if has_arcane:
 		resource_value = minf(100.0, resource_value + amount)
+
+
+func note_combat_action() -> void:
+	armor_regen_wait = armor_regen_delay
+	_armor_regen_progress = 0.0
 
 
 func reset_combat_resources() -> void:

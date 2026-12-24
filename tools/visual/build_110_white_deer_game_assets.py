@@ -42,7 +42,6 @@ def town_ground():
     d.ellipse([q.P(330, 210)[0], q.P(330, 210)[1], q.P(610, 390)[0], q.P(610, 390)[1]], fill=255)
     for pts in [
         [q.P(470, 300), q.P(187, 270), q.P(187, 155)],
-        [q.P(470, 260), q.P(415, 220), q.P(415, 156)],
         [q.P(560, 280), q.P(680, 230), q.P(720, 160)],
         [q.P(470, 340), q.P(350, 390), q.P(205, 405)],
         [q.P(560, 340), q.P(660, 390), q.P(740, 405)],
@@ -54,7 +53,6 @@ def town_ground():
     q.paint_cobble(im, dock_path, 33)
 
     q.building(im, 100, 82, 175, 69, "hotel", "旅馆")
-    q.building(im, 335, 80, 160, 72, "church", "教会")
     q.building(im, 610, 82, 220, 72, "guild", "冒险者公会")
     q.building(im, 120, 350, 170, 58, "shop", "商店")
     q.building(im, 650, 350, 180, 58, "forge", "铁匠铺")

@@ -65,33 +65,25 @@ func _refresh() -> void:
 	var count_label := get_node("Count") as Label
 	var dead := bool(player.get("dead")) or bool(player.get("input_locked"))
 	var has_profession := not str(player.get("profession")).is_empty()
-	var usable := false
+	var highlighted := not dead
 
 	count_label.visible = selected_slot != 0
 	if selected_slot == 0:
 		icon.texture = _weapon_icon(player)
 		count_label.text = ""
-		usable = not dead
 	elif selected_slot == 1:
 		var item_id := "potion" if has_profession else "herb"
 		icon.texture = ICON_RED if has_profession else ICON_HERB
 		var count := Global.owned_item_count(item_id)
 		count_label.text = "×%d" % count
-		var health_full := int(player.get("health")) >= int(player.get("max_health"))
-		var red_cooldown := float(player.get("potion_cooldown_timer")) if has_profession else 0.0
-		usable = count > 0 and not dead and not health_full and red_cooldown <= 0.0
+		highlighted = not dead and count > 0
 	else:
 		icon.texture = ICON_BLUE
 		var mana_count := Global.owned_item_count("mana_potion")
 		count_label.text = "×%d" % mana_count
-		var runtime = player.get_node_or_null("SkillRuntime")
-		var mana_full := true
-		if runtime != null:
-			mana_full = float(runtime.get("mana")) >= float(runtime.get("max_mana")) - 0.01
-		var blue_cooldown := float(player.get("mana_potion_cooldown_timer"))
-		usable = has_profession and mana_count > 0 and not dead and not mana_full and blue_cooldown <= 0.0
+		highlighted = not dead and mana_count > 0
 
-	modulate = Color.WHITE if usable else Color(0.55, 0.55, 0.55, 0.76)
+	modulate = Color.WHITE if highlighted else Color(0.55, 0.55, 0.55, 0.76)
 	queue_redraw()
 
 

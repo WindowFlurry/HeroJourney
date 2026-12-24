@@ -14,7 +14,6 @@ var purchase_button: Button
 var title_label: Label
 var selected_skill_id := ""
 var _buttons: Dictionary = {}
-var library_mode := false
 var _was_paused := false
 var _player_was_locked := false
 
@@ -29,9 +28,8 @@ func _ready() -> void:
 	_build()
 
 
-func open(player_node: Node, read_only: bool = false) -> void:
+func open(player_node: Node) -> void:
 	player = player_node
-	library_mode = read_only
 	_was_paused = get_tree().paused
 	_player_was_locked = bool(player.get("input_locked")) if player != null else false
 	visible = true
@@ -40,10 +38,6 @@ func open(player_node: Node, read_only: bool = false) -> void:
 	if player != null:
 		player.call("set_input_locked", true)
 	get_tree().paused = true
-
-
-func open_library(player_node: Node) -> void:
-	open(player_node, true)
 
 
 func close() -> void:
@@ -57,7 +51,7 @@ func close() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	# 顶层页面优先吃掉 ESC：先关闭技能配置/技能库，而不是打开暂停菜单。
+	# 顶层页面优先吃掉 ESC：先关闭兑换界面，而不是打开暂停菜单。
 	if not visible:
 		return
 	if event.is_action_pressed("ui_cancel"):
@@ -129,11 +123,8 @@ func _refresh() -> void:
 		return
 	var profession_id := str(player.get("profession"))
 	profession_label.text = "当前职业：%s" % str(player.call("get_profession_name"))
-	title_label.text = "职业技能库 · 随时查看" if library_mode else "冒险者公会 · 技能兑换"
-	if library_mode:
-		points_label.text = "本职业已拥有 %d / %d" % [Global.learned_skills.get(profession_id, []).size(), SkillCatalog.profession_skills(profession_id).size()]
-	else:
-		points_label.text = "公会贡献点：%d · 兑换价为占位测试值" % Global.guild_contribution_points
+	title_label.text = "冒险者公会 · 技能兑换"
+	points_label.text = "公会贡献点：%d · 兑换价为占位测试值" % Global.guild_contribution_points
 	for child in list_box.get_children():
 		child.queue_free()
 	_buttons.clear()
@@ -169,7 +160,6 @@ func _show_skill_detail(skill_id: String) -> void:
 		extra = "\n法力 %d · 冷却 %.1f 秒" % [int(data.get("mana_cost", 0)), float(data.get("cooldown", 0.0))]
 	detail_body.text = str(data.get("description", "")) + extra + "\n资源规则：" + str(data.get("resource_rule", "无"))
 	var owned := Global.has_learned_skill(skill_id, str(data.get("profession_id", "")))
-	purchase_button.visible = not library_mode
 	purchase_button.disabled = owned or Global.guild_contribution_points < cost
 	purchase_button.text = "已拥有" if owned else "兑换 %d 点" % cost
 
@@ -177,10 +167,9 @@ func _show_skill_detail(skill_id: String) -> void:
 func _clear_detail() -> void:
 	detail_title.text = "选择技能"
 	detail_type.text = "公会提供本职业技能兑换"
-	detail_body.text = "左侧显示当前职业的完整技能库。兑换成功后技能进入技能库，并自动放入第一个空槽。"
+	detail_body.text = "左侧显示本职业可兑换技能。兑换成功后自动学会，并放入第一个空槽。"
 	purchase_button.disabled = true
 	purchase_button.text = "兑换"
-	purchase_button.visible = not library_mode
 
 
 func _purchase_selected() -> void:
@@ -196,7 +185,7 @@ func _purchase_selected() -> void:
 		var hud := get_tree().get_first_node_in_group("HUD")
 		if hud != null:
 			if slots_full:
-				hud.call("show_notice", "已加入技能库；四槽已满，可按 [E] 打开技能配置", 2.4)
+				hud.call("show_notice", "已学会该技能；四槽已满，可按 [E] 打开技能配置", 2.4)
 			else:
 				hud.call("show_notice", "已兑换 %s，消耗 %d 贡献点" % [str(data.get("name", selected_skill_id)), cost], 2.2)
 	else:

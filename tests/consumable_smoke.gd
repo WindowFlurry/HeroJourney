@@ -531,11 +531,15 @@ func _test_panel_states_and_input() -> void:
 	runtime.set("mana", 0.0)
 	panel.call("_refresh")
 	_check((panel.get_node("Icon") as TextureRect).texture == ICON_RED and (panel.get_node("Count") as Label).text == "×2", "professed health slot shows red potion count")
-	_check(panel.modulate != Color.WHITE, "red slot dims during red cooldown")
+	_check(panel.modulate == Color.WHITE, "red slot stays bright while potions are owned")
 	player.set("selected_slot", 2)
 	panel.call("_refresh")
 	_check((panel.get_node("Icon") as TextureRect).texture == ICON_BLUE and (panel.get_node("Count") as Label).text == "×3", "mana slot shows blue potion count")
 	_check(panel.modulate == Color.WHITE, "blue slot ignores red cooldown")
+	Global.inventory["potion"] = 0
+	player.set("selected_slot", 1)
+	panel.call("_refresh")
+	_check(panel.modulate != Color.WHITE, "red slot dims when no potions remain")
 
 	player.set("selected_slot", 0)
 	panel.call("_refresh")

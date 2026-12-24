@@ -3,7 +3,7 @@ extends SceneTree
 # 全局玩家数值一致性冒烟测试：
 # 1. 所有可游玩地图使用同一份存档数据进入时，玩家行走/奔跑速度、生命、防御、
 #    攻击、武器、职业属性、技能槽、武器技能、法力/护甲与冲刺数值完全一致。
-# 2. 白桦林地与烬冠岛也必须与其他地图一致（走路 78、奔跑 156）。
+# 2. 白桦林地与烬冠岛也必须与其他地图一致（基础速度 156、疾跑 312）。
 # 3. 重进地图（setup_profession(..., false)）保留已装备武器与武器技能。
 # 4. 位移技能结束后 dash_speed / dash_duration / dash_damage 恢复基础值。
 
@@ -28,7 +28,7 @@ const MAPS := [
 ]
 
 const EXPECTED := {
-	"speed": 78.0,
+	"speed": 156.0,
 	"max_health": 9,
 	"health": 9,
 	"defense": 5,
@@ -50,8 +50,8 @@ const EXPECTED := {
 	"cast_pause": 0.6,
 	"armor_max": 4.0,
 	"armor": 4.0,
-	"armor_regen_rate": 10.0,
-	"armor_regen_delay": 3.3,
+	"armor_regen_rate": 1.0,
+	"armor_regen_delay": 5.0,
 	"dash_speed": 390.0,
 	"dash_duration": 0.16,
 	"dash_damage": 6,
@@ -65,8 +65,8 @@ const EXPECTED := {
 	"pickup_radius": 40.0,
 }
 
-const CANONICAL_WALK_SPEED := 78.0
-const CANONICAL_RUN_SPEED := 156.0
+const CANONICAL_WALK_SPEED := 156.0
+const CANONICAL_RUN_SPEED := 312.0
 const CANONICAL_DASH_SPEED := 390.0
 const CANONICAL_DASH_DURATION := 0.16
 const CANONICAL_DASH_DAMAGE := 6

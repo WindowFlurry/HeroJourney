@@ -32,9 +32,6 @@ const TRACKS := {
 	"res://scenes/maps/white_deer_town_overworld.tscn": {"stream": HOMELAND, "loop": 10.0, "gain_db": 7.0, "loop_start": 5.2},
 	"res://scenes/town/guild_interior.tscn": {"stream": HOMELAND, "loop": 10.0, "gain_db": 7.0, "loop_start": 5.2},
 	"res://scenes/maps/route_110_overworld.tscn": {"stream": HOMELAND, "loop": 10.0, "gain_db": 7.0, "loop_start": 5.2},
-	"res://scenes/maps/road_110_graydeer_way.tscn": {"stream": HOMELAND, "loop": 10.0, "gain_db": 7.0, "loop_start": 5.2},
-	"res://scenes/maps/grayfir_region.tscn": {"stream": HOMELAND, "loop": 10.0, "gain_db": 7.0, "loop_start": 5.2},
-	"res://scenes/maps/white_deer_town_map.tscn": {"stream": HOMELAND, "loop": 10.0, "gain_db": 7.0, "loop_start": 5.2},
 	"res://scenes/prologue/grayfir_village.tscn": {"stream": HOMELAND, "loop": 10.0, "gain_db": 7.0, "loop_start": 5.2},
 	"res://scenes/prologue/white_deer_town.tscn": {"stream": HOMELAND, "loop": 10.0, "gain_db": 7.0, "loop_start": 5.2},
 	"res://scenes/prologue/player_house.tscn": {"stream": HOMELAND, "loop": 10.0, "gain_db": 7.0, "loop_start": 5.2},
@@ -44,19 +41,15 @@ const TRACKS := {
 	# 神谕
 	"res://scenes/maps/route_101_overworld.tscn": {"stream": SACRED, "loop": 6.0, "gain_db": -6.8},
 	"res://scenes/maps/sacred_valley_overworld.tscn": {"stream": SACRED, "loop": 6.0, "gain_db": -6.8},
-	"res://scenes/maps/road_101_sacred_path.tscn": {"stream": SACRED, "loop": 6.0, "gain_db": -6.8},
 	# 修道院
 	"res://scenes/maps/route_130_overworld.tscn": {"stream": ABBEY, "loop": 6.0, "gain_db": -2.2, "loop_start": 5.2},
 	"res://scenes/maps/oathbreak_abbey_overworld.tscn": {"stream": ABBEY, "loop": 6.0, "gain_db": -2.2, "loop_start": 5.2},
-	"res://scenes/maps/road_130_oath_way.tscn": {"stream": ABBEY, "loop": 6.0, "gain_db": -2.2, "loop_start": 5.2},
 	"res://scenes/monastery/monastery.tscn": {"stream": ABBEY, "loop": 6.0, "gain_db": -2.2, "loop_start": 5.2},
 	# 白桦
 	"res://scenes/maps/route_120_overworld.tscn": {"stream": BIRCH, "loop": 6.0, "gain_db": 4.4},
-	"res://scenes/maps/road_120_birch_trail.tscn": {"stream": BIRCH, "loop": 6.0, "gain_db": 4.4},
 	"res://scenes/maps/birch_woodland_overworld.tscn": {"stream": BIRCH, "loop": 6.0, "gain_db": 4.4},
 	# 海岸
 	"res://scenes/maps/route_140_overworld.tscn": {"stream": COAST, "loop": 6.0, "gain_db": -3.6},
-	"res://scenes/maps/road_140_ash_way.tscn": {"stream": COAST, "loop": 6.0, "gain_db": -3.6},
 	"res://scenes/maps/red_ash_coast_overworld.tscn": {"stream": COAST, "loop": 6.0, "gain_db": -3.6},
 	"res://scenes/coast/coast.tscn": {"stream": COAST, "loop": 6.0, "gain_db": -3.6},
 	"res://scenes/coast/wreck_interior.tscn": {"stream": COAST, "loop": 6.0, "gain_db": -3.6},

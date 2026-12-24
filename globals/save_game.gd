@@ -4,6 +4,45 @@ extends Node
 
 const PATH := "user://savegame.json"
 const CURRENT_VERSION := 6
+const DEFAULT_SCENE := "res://scenes/level/game.tscn"
+const LEGACY_SCENE_ALIASES := {
+	"res://scenes/maps/grayfir_region.tscn": "res://scenes/level/game.tscn",
+	"res://scenes/maps/road_101_sacred_path.tscn": "res://scenes/maps/route_101_overworld.tscn",
+	"res://scenes/maps/road_110_graydeer_way.tscn": "res://scenes/maps/route_110_overworld.tscn",
+	"res://scenes/maps/road_120_birch_trail.tscn": "res://scenes/maps/route_120_overworld.tscn",
+	"res://scenes/maps/road_130_oath_way.tscn": "res://scenes/maps/route_130_overworld.tscn",
+	"res://scenes/maps/road_140_ash_way.tscn": "res://scenes/maps/route_140_overworld.tscn",
+	"res://scenes/maps/white_deer_town_map.tscn": "res://scenes/maps/white_deer_town_overworld.tscn",
+	"res://scenes/maps/white_deer_town.tscn": "res://scenes/maps/white_deer_town_overworld.tscn",
+	"res://scenes/maps/birch_woodland.tscn": "res://scenes/maps/birch_woodland_overworld.tscn",
+	"res://scenes/maps/oathbreak_abbey.tscn": "res://scenes/maps/oathbreak_abbey_overworld.tscn",
+	"res://scenes/maps/red_ash_coast.tscn": "res://scenes/maps/red_ash_coast_overworld.tscn",
+	"res://scenes/maps/ember_crown_island.tscn": "res://scenes/maps/ember_crown_island_overworld.tscn",
+	"res://scenes/maps/sacred_valley.tscn": "res://scenes/maps/sacred_valley_overworld.tscn",
+	"res://scenes/prologue/white_deer_town.tscn": "res://scenes/maps/white_deer_town_overworld.tscn",
+}
+const CONTINUE_SCENES := {
+	"res://scenes/level/game.tscn": true,
+	"res://scenes/maps/grayfir_village_overworld.tscn": true,
+	"res://scenes/maps/route_101_overworld.tscn": true,
+	"res://scenes/maps/sacred_valley_overworld.tscn": true,
+	"res://scenes/maps/route_110_overworld.tscn": true,
+	"res://scenes/maps/white_deer_town_overworld.tscn": true,
+	"res://scenes/town/guild_interior.tscn": true,
+	"res://scenes/maps/route_120_overworld.tscn": true,
+	"res://scenes/maps/birch_woodland_overworld.tscn": true,
+	"res://scenes/maps/route_130_overworld.tscn": true,
+	"res://scenes/maps/oathbreak_abbey_overworld.tscn": true,
+	"res://scenes/monastery/monastery.tscn": true,
+	"res://scenes/maps/route_140_overworld.tscn": true,
+	"res://scenes/maps/red_ash_coast_overworld.tscn": true,
+	"res://scenes/coast/coast.tscn": true,
+	"res://scenes/coast/lighthouse_interior.tscn": true,
+	"res://scenes/coast/wreck_interior.tscn": true,
+	"res://scenes/coast/sea_route.tscn": true,
+	"res://scenes/coast/final_island.tscn": true,
+	"res://scenes/maps/ember_crown_island_overworld.tscn": true,
+}
 
 var pending_player_data: Dictionary = {}
 var pending_scene_path := ""
@@ -163,16 +202,24 @@ func load_into_global() -> bool:
 	QuestSystem.import_state(saved_quests)
 	WeaponForge.import_state(data.get("weapon_forge", {}), data.get("player", {}))
 	BountySystem.import_state(data.get("bounties", {}))
-	Global.prologue_travel = false
-	Global.prologue_scene_spawn = ""
 	Global.town_return_pending = false
 	pending_player_data = data.get("player", {})
-	pending_scene_path = str(data.get("scene", "res://scenes/level/game.tscn"))
-	if pending_scene_path.begins_with("res://scenes/prologue/"):
-		pending_scene_path = "res://scenes/level/game.tscn"
-	if pending_scene_path.is_empty() or not ResourceLoader.exists(pending_scene_path):
-		pending_scene_path = "res://scenes/level/game.tscn"
+	var saved_scene := str(data.get("scene", DEFAULT_SCENE))
+	pending_scene_path = resolve_continue_scene(saved_scene)
+	Global.prologue_travel = pending_scene_path != saved_scene
+	Global.prologue_scene_spawn = ""
 	return true
+
+
+func resolve_continue_scene(scene_path: String) -> String:
+	var path := scene_path.strip_edges()
+	if LEGACY_SCENE_ALIASES.has(path):
+		path = str(LEGACY_SCENE_ALIASES[path])
+	elif path.begins_with("res://scenes/prologue/"):
+		path = DEFAULT_SCENE
+	if path.is_empty() or not CONTINUE_SCENES.has(path) or not ResourceLoader.exists(path):
+		return DEFAULT_SCENE
+	return path
 
 
 func _read_save() -> Dictionary:

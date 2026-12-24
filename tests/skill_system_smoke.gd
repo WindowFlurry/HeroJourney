@@ -220,11 +220,11 @@ func _check_armor_and_migration() -> void:
 	add_child(exchange)
 	await get_tree().process_frame
 	_check(exchange.get("list_box") != null, "guild skill exchange scene builds")
-	exchange.call("open_library", player)
-	_check(str(exchange.get("title_label").text).contains("技能库"), "skill library mode opens")
-	_check(exchange.get("list_box").get_child_count() == 5, "skill library lists all 5 profession skills")
+	exchange.call("open", player)
+	_check(str(exchange.get("title_label").text).contains("技能兑换"), "guild skill exchange opens")
+	_check(exchange.get("list_box").get_child_count() == 5, "skill exchange lists all 5 profession skills")
 	exchange.call("close")
-	_check(not get_tree().paused, "skill library closes without leaving the game paused")
+	_check(not get_tree().paused, "skill exchange closes without leaving the game paused")
 	exchange.queue_free()
 
 

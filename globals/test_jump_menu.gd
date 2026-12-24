@@ -415,7 +415,7 @@ func _on_skill_selected(index: int) -> void:
 		return
 	skill_description.text = str(data.get("description", ""))
 	var learned := Global.has_learned_skill(skill_id, selected_profession)
-	skill_status.text = "已获得，可继续选择其他技能。" if learned else "点击“获得所选技能”直接加入技能库。"
+	skill_status.text = "已获得，可继续选择其他技能。" if learned else "点击“获得所选技能”直接学会。"
 
 
 func _selected_skill_id() -> String:

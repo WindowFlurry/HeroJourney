@@ -57,7 +57,7 @@ func _test_map_titles_and_labels() -> void:
 	# 白鹿镇
 	_prepare()
 	await _load("res://scenes/maps/white_deer_town_overworld.tscn", "白鹿镇")
-	_check_labels("white_deer", ["白鹿镇"], ["旅馆", "教会", "冒险者公会", "商店", "铁匠铺", "↑ 失誓修道院", "↓ 白桦林地", "赤烬海岸 →", "白鹿镇码头", "← 110 灰鹿古道"])
+	_check_labels("white_deer", ["白鹿镇", "教会"], ["旅馆", "冒险者公会", "商店", "铁匠铺", "↑ 失誓修道院", "↓ 白桦林地", "赤烬海岸 →", "白鹿镇码头", "← 110 灰鹿古道"])
 
 	# 白桦径
 	_prepare()

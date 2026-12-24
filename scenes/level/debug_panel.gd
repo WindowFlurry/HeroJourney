@@ -135,7 +135,7 @@ func _build_skill_cheat(parent: VBoxContainer) -> void:
 	parent.add_child(title)
 	parent.add_child(HSeparator.new())
 
-	var hint := _make_label("直接加入本职业已获得技能库", 7, Color(0.75, 0.72, 0.65))
+	var hint := _make_label("直接获得本职业技能", 7, Color(0.75, 0.72, 0.65))
 	parent.add_child(hint)
 
 	skill_picker = OptionButton.new()
@@ -209,7 +209,7 @@ func _on_skill_selected(index: int) -> void:
 		return
 	var learned := Global.has_learned_skill(skill_id, str(Global.profession))
 	skill_description.text = str(data.get("description", ""))
-	skill_status.text = "已获得，可重复点击检查状态。" if learned else "点击“获得所选”直接加入技能库。"
+	skill_status.text = "已获得，可重复点击检查状态。" if learned else "点击“获得所选”直接学会。"
 
 
 func _selected_skill_id() -> String:

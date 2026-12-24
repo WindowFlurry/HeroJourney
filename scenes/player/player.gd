@@ -17,7 +17,7 @@ const ATTACK_UPGRADE_CAP := 8
 const SLOT_COUNT := 3
 const CAMPFIRE_HEAL_RATE := 10.0
 # 全局玩家基准数值：所有地图共用，场景不得各自覆写。
-const BASE_MOVE_SPEED := 78.0
+const BASE_MOVE_SPEED := 156.0
 const RUN_SPEED_MULTIPLIER := 2.0
 const BASE_DASH_SPEED := 390.0
 const BASE_DASH_DURATION := 0.16
@@ -403,6 +403,7 @@ func _attack() -> void:
 		return
 	var data: Dictionary = WEAPON_DATA[current_weapon]
 	attack_cooldown = float(data["interval"])
+	skill_runtime.call("note_combat_action")
 	var reach := float(data["reach"])
 	var damage := get_weapon_damage()
 	var attack_dir := mouse_direction
@@ -467,6 +468,7 @@ func _attack_as_profession() -> void:
 	if profession == "ranger" and Global.has_oath("ska_ranger") and oath_haste_timer > 0.0:
 		interval *= 0.88
 	attack_cooldown = interval
+	skill_runtime.call("note_combat_action")
 	_play_profession_attack_animation()
 	training_action.emit("attack")
 	if bool(data["ranged"]):
@@ -647,6 +649,7 @@ func _use_profession_weapon_skill() -> void:
 		return
 	if weapon_skill_cd_timer > 0.0 or dead or input_locked:
 		return
+	skill_runtime.call("note_combat_action")
 	training_action.emit("weapon_skill")
 	_play_profession_attack_animation()
 	match profession:
@@ -1012,6 +1015,8 @@ func _dash_damage() -> void:
 			enemy_node.call("take_damage_from", dash_damage, global_position)
 		else:
 			enemy_node.call("take_damage", dash_damage)
+		if dash_damage > 0:
+			skill_runtime.call("note_combat_action")
 		if profession == "warrior" and enemy_node.has_method("apply_stagger"):
 			enemy_node.call("apply_stagger", 0.45)
 
@@ -1033,6 +1038,7 @@ func _spawn_dash_ghost() -> void:
 func take_damage(amount: int, from_boss: bool = false) -> void:
 	if dead or invulnerable_timer > 0.0 or dash_timer > 0.0 or _in_safe_zone():
 		return
+	skill_runtime.call("note_combat_action")
 	if bool(skill_runtime.call("try_counter_block")):
 		return
 	last_hit_from_boss = from_boss
@@ -1631,6 +1637,7 @@ func get_save_data() -> Dictionary:
 		"position": [spawn_position.x, spawn_position.y],
 		"health": health,
 		"max_health": max_health,
+		"mana": float(skill_runtime.get("mana")),
 		"has_axe": has_axe,
 		"has_sword": has_sword,
 		"current_weapon": current_weapon,
@@ -1672,6 +1679,11 @@ func apply_save_data(data: Dictionary) -> void:
 	equipped_weapon_item = saved_weapon_item if SkillCatalog.is_known_weapon_item(saved_weapon_item) else get_profession_weapon_item()
 	if not profession.is_empty():
 		skill_runtime.call("initialize", profession)
+		if data.has("mana"):
+			var mana_max := float(skill_runtime.get("max_mana"))
+			var saved_mana := clampf(float(data.get("mana", mana_max)), 0.0, mana_max)
+			skill_runtime.set("mana", saved_mana)
+			skill_runtime.emit_signal("mana_changed", saved_mana, mana_max)
 		if not has_weapon_skill():
 			Global.tutorial_weapon_skill_done = true
 	if not has_weapon(current_weapon):

@@ -216,8 +216,10 @@ func _on_continue() -> void:
 	if SaveGame.load_into_global():
 		var scene_path := SaveGame.pending_scene_path
 		if scene_path.is_empty():
-			scene_path = "res://scenes/level/game.tscn"
-		get_tree().change_scene_to_file(scene_path)
+			scene_path = SaveGame.DEFAULT_SCENE
+		var err := get_tree().change_scene_to_file(scene_path)
+		if err != OK and scene_path != SaveGame.DEFAULT_SCENE:
+			get_tree().change_scene_to_file(SaveGame.DEFAULT_SCENE)
 
 
 func _on_new_game() -> void:
@@ -234,7 +236,7 @@ func _start_new_game() -> void:
 	BountySystem.reset_state(false)
 	SaveGame.pending_player_data = {}
 	Global.prologue_started = true
-	get_tree().change_scene_to_file("res://scenes/level/game.tscn")
+	get_tree().change_scene_to_file(SaveGame.DEFAULT_SCENE)
 
 
 func _open_settings() -> void:

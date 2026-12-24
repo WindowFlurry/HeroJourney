@@ -610,7 +610,6 @@ func _build_regions() -> Dictionary:
 			{"id": "guild", "kind": "facility", "pos": Vector2(690, 214), "name": "冒险者公会", "category": "任务 / 转职", "complete_flag": "guild_registered"},
 			{"id": "forge", "kind": "facility", "pos": Vector2(740, 379), "name": "白鹿铁匠铺", "category": "锻造 / 补给"},
 			{"id": "shop", "kind": "facility", "pos": Vector2(205, 379), "name": "白鹿药铺", "category": "补给"},
-			{"id": "church", "kind": "facility", "pos": Vector2(415, 154), "name": "白鹿教堂", "category": "设施"},
 			{"id": "dock", "kind": "dock", "pos": Vector2(860, 455), "name": "白鹿镇码头", "category": "航线"},
 		],
 		"unknowns": [],

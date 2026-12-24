@@ -33,7 +33,6 @@ var skill_detail_title: Label
 var skill_detail_type: Label
 var skill_detail_body: Label
 var skill_clear_button: Button
-var skill_library_button: Button
 var slot_buttons: Array[Button] = []
 var skill_cells: Dictionary = {}
 var skill_cell_order: Array[String] = []
@@ -352,12 +351,6 @@ func _build_skills_page(parent: Control) -> void:
 	skills_heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	parent.add_child(skills_heading)
 
-	skill_library_button = _button("技能库", 5)
-	skill_library_button.position = Vector2(300, 1)
-	skill_library_button.size = Vector2(52, 14)
-	skill_library_button.pressed.connect(_open_skill_library)
-	parent.add_child(skill_library_button)
-
 	skill_clear_button = _button("清空", 5)
 	skill_clear_button.position = Vector2(356, 1)
 	skill_clear_button.size = Vector2(44, 14)
@@ -369,7 +362,6 @@ func _build_skills_page(parent: Control) -> void:
 		button.name = "Slot%d" % i
 		button.position = Vector2(14 + i * 98, 28)
 		button.pressed.connect(_select_slot.bind(i))
-		button.tooltip_text = "技能槽 %d（%s）" % [i + 1, Settings.binding_text(SKILL_KEY_ACTIONS[i])]
 		var key := _label(Settings.binding_text(SKILL_KEY_ACTIONS[i]), 6, UISkin.GOLD)
 		key.name = "Key"
 		key.position = Vector2(4, 1)
@@ -463,9 +455,6 @@ func _build_skill_grid(parent: Control) -> void:
 		cell.name = "Cell_" + skill_id
 		cell.position = Vector2(11 + col * 57, 70 + row * 54)
 		cell.pressed.connect(_assign_skill.bind(skill_id))
-		cell.mouse_entered.connect(_show_skill_detail.bind(skill_id))
-		cell.focus_entered.connect(_show_skill_detail.bind(skill_id))
-		cell.tooltip_text = str(data.get("name", skill_id))
 		var icon := TextureRect.new()
 		icon.name = "Icon"
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -618,19 +607,6 @@ func _show_skill_notice(text: String) -> void:
 	var hud := get_tree().get_first_node_in_group("HUD")
 	if hud != null and hud.has_method("show_notice"):
 		hud.call("show_notice", text, 2.0)
-
-
-func _open_skill_library() -> void:
-	if player == null:
-		return
-	var library := (load("res://scenes/ui/skill_exchange.tscn") as PackedScene).instantiate() as Control
-	library.z_index = 60
-	var hud := get_tree().get_first_node_in_group("HUD")
-	if hud != null and is_instance_valid(hud):
-		hud.add_child(library)
-	else:
-		add_child(library)
-	library.call("open_library", player)
 
 
 func _refresh() -> void:

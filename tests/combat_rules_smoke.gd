@@ -18,7 +18,9 @@ func _ready() -> void:
 	_test_normal_attack_mana_cost()
 	_test_no_mana_regeneration()
 	_test_bow_gale_mana_refund()
+	_test_armor_regen_rules()
 	_test_armor_absorbs_until_depleted()
+	_test_mana_persists_between_maps()
 	await _test_boss_unlocked_without_amulet()
 
 	if failures.is_empty():
@@ -43,6 +45,8 @@ func _test_scaled_profession_stats() -> void:
 		var runtime = player.get_node("SkillRuntime")
 		_check(int(player.get("max_health")) == int(expected[profession]["hp"]), "%s health is one tenth floored" % profession)
 		_check(is_equal_approx(float(runtime.get("base_armor_max")), float(expected[profession]["armor"])), "%s armor is one tenth floored" % profession)
+		_check(is_equal_approx(float(runtime.get("armor_regen_rate")), 1.0), "%s armor regenerates one point per second" % profession)
+		_check(is_equal_approx(float(runtime.get("armor_regen_delay")), 5.0), "%s armor regen delay is five seconds" % profession)
 
 
 func _test_normal_attack_mana_cost() -> void:
@@ -130,6 +134,47 @@ func _test_bow_gale_mana_refund() -> void:
 	target.queue_free()
 
 
+func _test_armor_regen_rules() -> void:
+	for profession in ["warrior", "ranger", "mage"]:
+		Global.reset_state()
+		Global.set_profession(profession, true)
+		player.call("setup_profession", profession)
+		player.set("dead", false)
+		var runtime = player.get_node("SkillRuntime")
+		var max_armor := float(runtime.get("base_armor_max"))
+		runtime.set("base_armor", max_armor - 3.0)
+		runtime.set("armor_regen_wait", 5.0)
+		runtime.set("_armor_regen_progress", 0.0)
+		runtime.call("_tick_vitals", 4.9)
+		_check(is_equal_approx(float(runtime.get("base_armor")), max_armor - 3.0), "%s armor waits five seconds after combat" % profession)
+		runtime.call("_tick_vitals", 0.1)
+		_check(is_equal_approx(float(runtime.get("base_armor")), max_armor - 3.0), "%s armor regen has no partial point at five seconds" % profession)
+		runtime.call("_tick_vitals", 0.9)
+		_check(is_equal_approx(float(runtime.get("base_armor")), max_armor - 3.0), "%s armor needs one full second per point" % profession)
+		runtime.call("_tick_vitals", 0.1)
+		_check(is_equal_approx(float(runtime.get("base_armor")), max_armor - 2.0), "%s armor regenerates one point per second" % profession)
+		runtime.call("_tick_vitals", 1.0)
+		_check(is_equal_approx(float(runtime.get("base_armor")), max_armor - 1.0), "%s armor continues regenerating one point per second" % profession)
+
+		runtime.set("base_armor", max_armor - 2.0)
+		runtime.set("armor_regen_wait", 0.0)
+		runtime.set("_armor_regen_progress", 0.5)
+		runtime.set("mana", runtime.get("max_mana"))
+		player.set("attack_cooldown", 0.0)
+		player.call("_attack_as_profession")
+		_check(is_equal_approx(float(runtime.get("armor_regen_wait")), 5.0), "%s attack resets armor regen delay" % profession)
+		_check(is_equal_approx(float(runtime.get("_armor_regen_progress")), 0.0), "%s attack clears armor regen progress" % profession)
+
+		runtime.set("base_armor", max_armor)
+		runtime.set("armor_regen_wait", 0.0)
+		runtime.set("_armor_regen_progress", 0.5)
+		player.set("invulnerable_timer", 0.0)
+		player.set("dash_timer", 0.0)
+		player.call("take_damage", 1)
+		_check(is_equal_approx(float(runtime.get("armor_regen_wait")), 5.0), "%s incoming hit resets armor regen delay" % profession)
+		_check(is_equal_approx(float(runtime.get("_armor_regen_progress")), 0.0), "%s incoming hit clears armor regen progress" % profession)
+
+
 func _test_armor_absorbs_until_depleted() -> void:
 	Global.reset_state()
 	Global.set_profession("warrior", true)
@@ -147,6 +192,23 @@ func _test_armor_absorbs_until_depleted() -> void:
 	player.call("take_damage", 30)
 	_check(float(runtime.call("get_total_armor")) <= 0.01, "armor is depleted before health damage")
 	_check(int(player.get("health")) < health_before, "health drops only after armor is depleted")
+
+
+func _test_mana_persists_between_maps() -> void:
+	Global.reset_state()
+	Global.set_profession("mage", true)
+	player.call("setup_profession", "mage")
+	var runtime = player.get_node("SkillRuntime")
+	runtime.set("mana", 37.0)
+	var payload: Dictionary = player.call("get_save_data")
+	_check(is_equal_approx(float(payload.get("mana", -1.0)), 37.0), "player data stores current mana")
+	SaveGame.pending_player_data = payload
+	var next_player = PLAYER_SCENE.instantiate()
+	add_child(next_player)
+	var next_runtime = next_player.get_node("SkillRuntime")
+	_check(is_equal_approx(float(next_runtime.get("mana")), 37.0), "scene transition restores current mana")
+	SaveGame.pending_player_data = {}
+	next_player.free()
 
 
 func _test_boss_unlocked_without_amulet() -> void:

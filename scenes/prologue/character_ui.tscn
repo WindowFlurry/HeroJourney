@@ -1440,7 +1440,7 @@ theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
 theme_override_constants/outline_size = 2
 theme_override_fonts/font = SubResource("SystemFont_gofi1")
 theme_override_font_sizes/font_size = 6
-text = "技能库"
+text = "技能详情"
 
 [node name="Title" type="Label" parent="Frame/SkillsPage/SkillDetail" unique_id=245894477]
 layout_mode = 0

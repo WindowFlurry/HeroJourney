@@ -583,7 +583,7 @@ func _on_profession_selected(profession_id: String) -> void:
 
 	# 2) 符印沿弧线飞向玩家（1.8s）
 	var travel := create_tween().set_parallel(true)
-	var sigil_ref := weakref(sigil)
+	var sigil_ref: WeakRef = weakref(sigil)
 	travel.tween_method(func(t: float) -> void:
 		var active_sigil := sigil_ref.get_ref() as Node2D
 		if active_sigil != null:
