@@ -13,11 +13,11 @@ const REWARDS := {
 }
 
 const REGIONS := {
-	"route_101": {"name": "101 神谕山径", "scene": "res://scenes/maps/route_101_overworld.tscn"},
-	"route_110": {"name": "110 灰鹿古道", "scene": "res://scenes/maps/route_110_overworld.tscn"},
-	"route_120": {"name": "120 白桦径", "scene": "res://scenes/maps/route_120_overworld.tscn"},
-	"route_130": {"name": "130 失誓朝圣路", "scene": "res://scenes/maps/route_130_overworld.tscn"},
-	"route_140": {"name": "140 赤烬驿道", "scene": "res://scenes/maps/route_140_overworld.tscn"},
+	"route_101": {"name": "101 · 神谕山径", "scene": "res://scenes/maps/route_101_overworld.tscn"},
+	"route_110": {"name": "110 · 灰鹿古道", "scene": "res://scenes/maps/route_110_overworld.tscn"},
+	"route_120": {"name": "120 · 白桦径", "scene": "res://scenes/maps/route_120_overworld.tscn"},
+	"route_130": {"name": "130 · 失誓朝圣路", "scene": "res://scenes/maps/route_130_overworld.tscn"},
+	"route_140": {"name": "140 · 赤烬驿道", "scene": "res://scenes/maps/route_140_overworld.tscn"},
 }
 
 const TEMPLATES := {

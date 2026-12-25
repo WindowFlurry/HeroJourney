@@ -400,7 +400,7 @@ func _compute_objective() -> String:
 	if Global.first_stele_lit:
 		return "白桦林地已净化"
 	if Global.boss_defeated:
-		return "点燃誓火石碑"
+		return "点燃林地誓火"
 	if Global.bridge_repaired:
 		return "击败灰袍守林人莫尔"
 	var stage := int(Global.bridge_repair_stage)

@@ -18,7 +18,7 @@ func on_scene_ready() -> void:
 		"white_deer": Vector2(840, 300),
 	})
 	player.set_spawn_position(DEFAULT_SPAWN)
-	set_objective("沿 110 灰鹿古道前往白鹿镇")
+	set_objective(QuestSystem.FREE_EXPLORE if QuestSystem.story_finished() else "沿 110 · 灰鹿古道前往白鹿镇")
 	set_tutorial("道路向西返回灰杉村，向东前往白鹿镇")
 
 

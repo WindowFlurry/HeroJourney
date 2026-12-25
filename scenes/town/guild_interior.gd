@@ -89,6 +89,13 @@ func on_scene_ready() -> void:
 	_player_at_exit = false
 	_fix_camera()
 	show_map_title("冒险者公会")
+	QuestSystem.state_changed.connect(_refresh_guidance)
+	Settings.bindings_changed.connect(_refresh_guidance)
+	_refresh_guidance()
+
+
+func _refresh_guidance() -> void:
+	QuestSystem.show_town_guidance(hud, true)
 
 
 func _draw() -> void:

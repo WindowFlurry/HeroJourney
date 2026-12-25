@@ -31,7 +31,7 @@ func _test_map_titles_and_labels() -> void:
 	# 灰杉村
 	_prepare()
 	await _load("res://scenes/level/game.tscn", "灰杉村")
-	_check_labels("grayfir", ["灰杉村", "主角住宅", "加雷斯宅", "铁匠铺", "村庄商店"], ["101 神谕山径", "110 灰鹿古道", "新手补给", "加雷斯爵士", "训练木桩"])
+	_check_labels("grayfir", ["灰杉村", "主角住宅", "加雷斯宅", "铁匠铺", "村庄商店"], ["101 · 神谕山径", "110 · 灰鹿古道", "新手补给", "加雷斯爵士", "训练木桩"])
 
 	# 灰杉村东门
 	_prepare()
@@ -46,7 +46,7 @@ func _test_map_titles_and_labels() -> void:
 	# 神谕山谷
 	_prepare()
 	await _load("res://scenes/maps/sacred_valley_overworld.tscn", "神谕山谷")
-	_check_labels("sacred_valley", ["神谕山谷", "↓ 101 神谕山径"], ["战士职业石碑", "游侠职业石碑", "法师职业石碑"])
+	_check_labels("sacred_valley", ["神谕山谷", "↓ 101 · 神谕山径"], ["战士职业石碑", "游侠职业石碑", "法师职业石碑"])
 
 	# 灰鹿古道
 	_prepare()
@@ -57,7 +57,7 @@ func _test_map_titles_and_labels() -> void:
 	# 白鹿镇
 	_prepare()
 	await _load("res://scenes/maps/white_deer_town_overworld.tscn", "白鹿镇")
-	_check_labels("white_deer", ["白鹿镇", "教会"], ["旅馆", "冒险者公会", "商店", "铁匠铺", "↑ 失誓修道院", "↓ 白桦林地", "赤烬海岸 →", "白鹿镇码头", "← 110 灰鹿古道"])
+	_check_labels("white_deer", ["白鹿镇", "教会"], ["旅馆", "冒险者公会", "商店", "铁匠铺", "↑ 失誓修道院", "↓ 白桦林地", "赤烬海岸 →", "白鹿镇码头", "← 110 · 灰鹿古道"])
 
 	# 白桦径
 	_prepare()

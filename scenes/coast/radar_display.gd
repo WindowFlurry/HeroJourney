@@ -95,7 +95,7 @@ func _draw() -> void:
 	# targets
 	var targets := [main_pos, final_pos]
 	var colors := [MAIN_COLOR, FINAL_COLOR]
-	var names := ["主岛", "最终岛"]
+	var names := ["白鹿镇码头", "烬冠岛"]
 	var max_distance := maxf(main_pos.distance_to(boat_pos), final_pos.distance_to(boat_pos))
 	if max_distance <= 1.0:
 		max_distance = 1.0
@@ -112,8 +112,11 @@ func _draw() -> void:
 		draw_circle(point, 4.0, colors[i])
 		draw_circle(point, 2.0, Color(1, 1, 1, 0.85))
 		draw_string(font, point + Vector2(9, -5), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 8, colors[i])
-	# title / legend
-	draw_string(font, center + Vector2(-radius, -radius - 24), "龙潮雷达", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, GREEN)
-	draw_string(font, center + Vector2(-radius, radius + 28), "绿点：主岛    红点：最终岛", HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(0.65, 0.92, 0.72, 0.9))
-	if not scanning:
-		draw_string(font, center + Vector2(-radius, radius + 40), "按 F 关闭", HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(0.65, 0.92, 0.72, 0.7))
+	# Keep the legend clear of the objective and skill bars.
+	var legend := Vector2(16, center.y - 24)
+	draw_string(font, legend, "龙潮雷达", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, GREEN)
+	for i in names.size():
+		var row := legend + Vector2(3, 15 + i * 13)
+		draw_circle(row, 2.5, colors[i])
+		draw_string(font, row + Vector2(7, 3), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 7, colors[i])
+	draw_string(font, legend + Vector2(0, 49), "按 [%s] 关闭" % Settings.binding_text("interact"), HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(0.76, 0.94, 0.8))

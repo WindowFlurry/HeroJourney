@@ -292,7 +292,7 @@ func _add_nameplates() -> void:
 	_nameplate("↓ 白桦林地", Vector2(430, 500), 78, 9)
 	_nameplate("赤烬海岸 →", Vector2(838, 286), 78, 9)
 	_nameplate("白鹿镇码头", Vector2(860, 420), 78, 9)
-	_nameplate("← 110 灰鹿古道", Vector2(42, 263), 92, 9)
+	_nameplate("← 110 · 灰鹿古道", Vector2(42, 263), 92, 9)
 
 
 func _nameplate(text_value: String, center: Vector2, width: float, font_size: int) -> void:

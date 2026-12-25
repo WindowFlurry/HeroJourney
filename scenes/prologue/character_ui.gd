@@ -639,6 +639,7 @@ func _refresh_skill_board() -> void:
 	var slots: Array = Global.skill_slots.get(profession, ["", "", "", ""])
 	for i in slot_buttons.size():
 		var button: Button = slot_buttons[i]
+		button.get_node("Key").text = Settings.binding_text(SKILL_KEY_ACTIONS[i])
 		button.add_theme_stylebox_override("normal", UISkin.slot_style(i == selected_slot, false))
 		var skill_id := str(slots[i]) if i < slots.size() else ""
 		var icon := button.get_node("Icon") as TextureRect
@@ -755,12 +756,11 @@ func _weapon_summary_header() -> String:
 		tier = 1
 	var stage_text := WeaponForge.roman_tier(tier) if tier > 0 else "初始"
 	var skill_id := SkillCatalog.weapon_skill_for(item_id)
-	var skill_text := SkillCatalog.skill_name(skill_id) if not skill_id.is_empty() else "无"
-	return "誓火锻魂 %s · %s %s · 右键 %s" % [
+	return "誓火锻魂 %s · %s %s · 武器特技：%s" % [
 		WeaponForge.rank_text(),
 		str(player.call("get_weapon_name")),
 		stage_text,
-		skill_text,
+		SkillCatalog.weapon_special_hint(skill_id),
 	]
 
 

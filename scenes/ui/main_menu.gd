@@ -223,7 +223,7 @@ func _refresh() -> void:
 		var stamp := str(info.get("timestamp", ""))
 		var time_text := stamp.substr(11, 5) if stamp.length() >= 16 else stamp
 		if outdated:
-			_save_info.text = "该存档属于已废弃剧情"
+			_save_info.text = "存档无法读取或版本不兼容"
 			_save_info.add_theme_color_override("font_color", Color(0.88, 0.48, 0.34))
 		else:
 			_save_info.text = "%s  ·  %s  ·  %s" % [location, rank, time_text]

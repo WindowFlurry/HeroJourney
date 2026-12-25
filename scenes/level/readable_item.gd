@@ -2,7 +2,7 @@ extends StaticBody2D
 
 @export var item_title := ""
 @export_multiline var item_text := ""
-@export var prompt := "按 F 阅读"
+@export var prompt := "[{interact}] 阅读"
 
 @onready var area: Area2D = $InteractArea
 
@@ -36,6 +36,6 @@ func _process(_delta: float) -> void:
 	if hud == null:
 		return
 	if not bool(hud.get("diary_open")):
-		hud.call("show_hint", prompt)
+		hud.call("show_hint", prompt.replace("{interact}", Settings.binding_text("interact")))
 		if Input.is_action_just_pressed("interact"):
 			hud.call("open_note", item_title, item_text)

@@ -47,19 +47,9 @@ func on_scene_ready() -> void:
 		guild_area.body_entered.connect(_on_guild_door_entered)
 		guild_area.body_exited.connect(_on_guild_door_exited)
 	_build_town_dock()
-	if Global.guild_registered and QuestSystem.chapter_states.get("chapter_2", "locked") == "active":
-		if QuestSystem.guardian_completed_count() < 3:
-			set_objective("沿道路前往三处誓火")
-			set_tutorial("向下：白桦林地  ·  向上：失誓修道院  ·  向右：赤烬海岸")
-		elif Global.final_route_unlocked:
-			set_objective("前往白鹿镇码头，乘船前往最终岛")
-			set_tutorial("雷达已选中：航行时按 F 扫描主岛与最终岛")
-		else:
-			set_objective("回公会向米拉复命")
-			set_tutorial("三座誓火已经共鸣")
-	else:
-		set_objective("前往冒险者公会，与米拉交谈")
-		set_tutorial("")
+	QuestSystem.state_changed.connect(_refresh_guidance)
+	Settings.bindings_changed.connect(_refresh_guidance)
+	_refresh_guidance()
 	show_map_title("白鹿镇")
 	var forge_notice := WeaponForge.consume_rank_up_notice()
 	if not forge_notice.is_empty():
@@ -68,6 +58,11 @@ func on_scene_ready() -> void:
 		Global.white_deer_intro_seen = true
 		hud.call("show_dialog", "旁白", "白鹿镇是白鹿地区的冒险者枢纽。先去镇中的公会找米拉登记，再选择三处誓火。")
 	SaveGame.save_game("白鹿镇")
+
+
+func _refresh_guidance() -> void:
+	QuestSystem.show_town_guidance(hud, false)
+	_clear_exit_prompt()
 
 
 func _build_town_dock() -> void:
@@ -126,7 +121,7 @@ func on_scene_process(_delta: float) -> void:
 			hud.call("show_interaction", "先与公会接待员米拉交谈")
 			exit_prompt_active = true
 		if Input.is_action_just_pressed("interact"):
-			hud.call("show_notice", "先与公会接待员米拉交谈，才能进入三关", 2.6)
+			hud.call("show_notice", "先与公会接待员米拉交谈，才能前往三处誓火所在的区域", 2.6)
 		return
 
 	var target := _stage_target(zone)

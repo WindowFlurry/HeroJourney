@@ -77,7 +77,7 @@ func _process(_delta: float) -> void:
 			notified = true
 			QuestSystem.notify_area_entered("white_deer_dock")
 		if Global.final_route_unlocked:
-			hud.call("show_interaction", "[%s] 上船，前往最终海域" % Settings.binding_text("interact"))
+			hud.call("show_interaction", "[%s] 上船，前往外海" % Settings.binding_text("interact"))
 			if Input.is_action_just_pressed("interact"):
 				_board()
 		else:

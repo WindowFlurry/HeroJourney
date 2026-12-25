@@ -121,19 +121,19 @@ const SKILLS := {
 
 	"weapon_sword_focus": {
 		"name": "剑·锐意", "profession": "武器", "profession_id": "weapon",
-		"type": "active", "tags": ["剑", "武器技能", "增益"], "cooldown": 18.0, "mana_cost": 12,
+		"type": "active", "tags": ["剑", "武器特技", "增益"], "cooldown": 18.0, "mana_cost": 12,
 		"resource_rule": "无", "contribution_cost": 0, "weapon": "sword",
 		"description": "激活后普通攻击附带破甲，并获得 1 点临时护甲。阶段越高，持续时间越长并追加剑气。",
 	},
 	"weapon_bow_gale": {
 		"name": "弓·风矢", "profession": "武器", "profession_id": "weapon",
-		"type": "active", "tags": ["弓", "武器技能"], "cooldown": 10.0, "mana_cost": 10,
+		"type": "active", "tags": ["弓", "武器特技"], "cooldown": 10.0, "mana_cost": 10,
 		"resource_rule": "无", "contribution_cost": 0, "weapon": "bow",
 		"description": "朝鼠标方向射出高速贯穿箭；命中敌人或障碍后返还 5 点法力。",
 	},
 	"weapon_staff_ember": {
 		"name": "法杖·余烬回响", "profession": "武器", "profession_id": "weapon",
-		"type": "passive", "tags": ["法杖", "武器技能", "火焰"], "cooldown": 0.0, "mana_cost": 0,
+		"type": "passive", "tags": ["法杖", "武器特技", "火焰"], "cooldown": 0.0, "mana_cost": 0,
 		"resource_rule": "无", "contribution_cost": 0, "weapon": "staff",
 		"description": "火焰技能命中时触发余烬爆炸与燃烧；阶段越高，爆炸范围、燃烧持续时间与连锁爆燃越强。",
 	},
@@ -219,6 +219,14 @@ func initial_skills(profession_id: String) -> Array[String]:
 
 func weapon_skill_for(weapon_item_id: String) -> String:
 	return str(WEAPON_SKILLS.get(weapon_item_id, ""))
+
+
+func weapon_special_hint(skill_id: String) -> String:
+	if skill_id.is_empty():
+		return "无"
+	if SKILLS[skill_id]["type"] == "passive":
+		return "%s（被动生效）" % skill_name(skill_id)
+	return "[%s] %s" % [Settings.binding_text("weapon_skill"), skill_name(skill_id)]
 
 
 func is_known_weapon_item(weapon_item_id: String) -> bool:

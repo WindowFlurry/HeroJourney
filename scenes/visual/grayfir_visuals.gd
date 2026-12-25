@@ -334,8 +334,8 @@ func _replace_chest(world: Node) -> void:
 
 # ---------------------------------------------------------------- nameplates
 func _add_nameplates() -> void:
-	_nameplate("101 神谕山径", Vector2(300, 30), 92, 9)
-	_nameplate("110 灰鹿古道", Vector2(912, 286), 92, 9)
+	_nameplate("101 · 神谕山径", Vector2(300, 30), 92, 9)
+	_nameplate("110 · 灰鹿古道", Vector2(912, 286), 92, 9)
 	_nameplate("新手补给", Vector2(760, 320), 48, 8)
 	_add_training_marker()
 

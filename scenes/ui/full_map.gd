@@ -68,7 +68,7 @@ func set_overview_state(world_state: Dictionary) -> void:
 	breadcrumb_label.text = "选择已到访地区查看细节 · 当前地区使用蓝色高亮"
 	mode_label.text = "世界地区总览"
 	mode_hint_label.text = "点击地区查看细节"
-	close_hint_label.text = "M / Esc 关闭"
+	close_hint_label.text = "%s / Esc 关闭" % Settings.binding_text("world_map")
 	_show_overview_default_info()
 
 
@@ -95,7 +95,7 @@ func set_detail_state(detail_state: Dictionary) -> void:
 		breadcrumb_label.text = "世界地区总览 / 当前道路"
 		mode_label.text = "当前道路 · 地区细节"
 	mode_hint_label.text = "Esc 返回上一层"
-	close_hint_label.text = "M 关闭"
+	close_hint_label.text = "%s 关闭" % Settings.binding_text("world_map")
 	_show_detail_default_info()
 
 

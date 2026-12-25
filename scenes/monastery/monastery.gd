@@ -185,6 +185,7 @@ func on_scene_ready() -> void:
 	bell_defense_timer = BELL_DEFENSE_TIME
 	_build_bell_event()
 	show_map_title("失誓修道院")
+	Settings.bindings_changed.connect(refresh_objective)
 	refresh_objective()
 	SaveGame.save_game("失誓修道院")
 	if Global.second_stele_lit:
@@ -207,7 +208,7 @@ func refresh_objective() -> void:
 		set_objective("失誓修道院已净化")
 		set_tutorial("祭坛旁的誓火石碑已经点燃")
 	elif Global.roland_defeated:
-		set_objective("点燃第二座誓火石碑")
+		set_objective("点燃誓约誓火")
 		set_tutorial("石碑在礼拜堂祭坛前")
 	elif boss_started:
 		set_objective("击败失誓骑士罗兰")
@@ -221,7 +222,7 @@ func refresh_objective() -> void:
 			set_tutorial("必须完成：保持在伊莲 120 步内；离她太远，护送会停下。")
 		else:
 			set_objective("前往西侧回廊花园，护送守墓人伊莲")
-			set_tutorial("守墓人在西侧回廊花园；靠近按 F 开始。礼拜堂大门会保持封闭，直到她抵达东侧钟楼庭院。路线：西侧花园 → 中殿 → 东侧钟楼庭院。")
+			set_tutorial("靠近伊莲按 [%s] 开始护送，经中殿到东侧钟楼庭院解锁礼拜堂" % Settings.binding_text("interact"))
 	elif Global.monastery_chapel_open:
 		set_objective("进入礼拜堂")
 		set_tutorial("穿过礼拜堂大门，面对失誓骑士罗兰")
@@ -235,7 +236,7 @@ func refresh_objective() -> void:
 			_sync_bell_task_bar(true)
 		else:
 			set_objective("回到钟楼重新守钟")
-			set_tutorial("在钟楼中央按交互键重新开始")
+			set_tutorial("在钟楼中央按 [%s] 重新开始" % Settings.binding_text("interact"))
 	elif Global.monastery_right_seal and not Global.monastery_chest_opened:
 		set_objective("前往圣物室解开封印")
 		set_tutorial("圣物室在礼拜堂左侧 · 残烛 %d/3" % lit)
@@ -940,7 +941,7 @@ func _fail_bell_defense() -> void:
 	bell_shown_leaving = false
 	_clear_bell_enemies()
 	_refresh_bell_visuals()
-	hud.call("show_notice", "离开钟楼太久，守钟失败；回到钟楼中央按交互键重新开始")
+	hud.call("show_notice", "离开钟楼太久，守钟失败；回到钟楼中央按 [%s] 重新开始" % Settings.binding_text("interact"))
 	refresh_objective()
 
 
@@ -1131,7 +1132,7 @@ func _build_stele() -> void:
 	stele.set("oath_boss_id", "roland")
 	stele.set("reveal_notice", "誓火石碑显现")
 	stele.set("lit_notice", "誓火石碑已点燃，失誓修道院得到净化")
-	stele.set("victory_title", "第二关完成")
+	stele.set("victory_title", "失誓修道院已净化")
 	stele.set("victory_location", "失誓修道院")
 	stele.set("reveal_delay", 2.0)
 	stele.position = Vector2(888, 110)
@@ -1143,7 +1144,7 @@ func _build_return_gate() -> void:
 	var gate := Node2D.new()
 	gate.set_script(RETURN_GATE_SCRIPT)
 	gate.position = RETURN_POS
-	gate.set("label_text", "返回白鹿镇 · 130失誓朝圣路")
+	gate.set("label_text", "返回白鹿镇 · 130 · 失誓朝圣路")
 	gate.set("interactive", false)
 	objects.add_child(gate)
 
@@ -1311,7 +1312,7 @@ func on_scene_process(delta: float) -> void:
 		return
 
 	if player_in_zone(RETURN_ZONE):
-		hud.call("show_interaction", "%s 返回白鹿镇 · 130失誓朝圣路" % interact_text)
+		hud.call("show_interaction", "%s 返回白鹿镇 · 130 · 失誓朝圣路" % interact_text)
 		if Input.is_action_just_pressed("interact"):
 			Global.return_to_white_deer_town()
 		return
@@ -1448,7 +1449,7 @@ func _create_escort() -> void:
 
 	escort_start_sign = add_world_label("护送起点", ESCORT_START + Vector2(-58, -125), 8, Color(0.76, 0.86, 1.0))
 	escort_end_sign = add_world_label("护送终点 · 钟楼庭院", Vector2(2010, 660), 8, Color(0.76, 0.86, 1.0))
-	hud.call("show_notice", "西侧回廊花园出现守墓人：靠近她，按 F 开始护送", 3.2)
+	hud.call("show_notice", "西侧回廊花园出现守墓人：靠近她，按 [%s] 开始护送" % Settings.binding_text("interact"), 3.2)
 
 func _start_escort() -> void:
 	if escort_npc == null or not is_instance_valid(escort_npc) or escort_active:

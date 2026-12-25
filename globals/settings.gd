@@ -1,5 +1,7 @@
 extends Node
 
+signal bindings_changed
+
 # 设置：音量、全屏、按键绑定。所有按键修改都会直接写入 InputMap 并持久化。
 
 const PATH := "user://settings.cfg"
@@ -11,12 +13,12 @@ const ACTIONS := [
 	{"action": "right", "label": "移动右"},
 	{"action": "up", "label": "移动上"},
 	{"action": "down", "label": "移动下"},
-	{"action": "action", "label": "攻击"},
+	{"action": "action", "label": "普通攻击 / 使用物品"},
 	{"action": "run", "label": "疾跑"},
-	{"action": "skill_1", "label": "技能 1"},
-	{"action": "skill_2", "label": "技能 2"},
-	{"action": "skill_3", "label": "技能 3"},
-	{"action": "skill_4", "label": "技能 4"},
+	{"action": "skill_1", "label": "职业技能 1"},
+	{"action": "skill_2", "label": "职业技能 2"},
+	{"action": "skill_3", "label": "职业技能 3"},
+	{"action": "skill_4", "label": "职业技能 4"},
 	{"action": "weapon_skill", "label": "武器特技"},
 	{"action": "interact", "label": "交互 / 拾取"},
 	{"action": "character_menu", "label": "技能配置"},
@@ -233,12 +235,14 @@ func find_conflict(action: String, event: InputEvent) -> String:
 func remove_event(action: String, event: InputEvent) -> void:
 	InputMap.action_erase_event(action, event)
 	_save_settings()
+	bindings_changed.emit()
 
 
 func rebind(action: String, event: InputEvent) -> void:
 	InputMap.action_erase_events(action)
 	InputMap.action_add_event(action, event)
 	_save_settings()
+	bindings_changed.emit()
 
 
 func _same_event(a: InputEvent, b: InputEvent) -> bool:

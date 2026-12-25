@@ -478,7 +478,7 @@ func use_weapon_skill() -> bool:
 	var skill_id := get_weapon_skill_id()
 	var data := SkillCatalog.get_skill(skill_id)
 	if data.is_empty():
-		_notice("当前武器没有武器技能")
+		_notice("当前武器没有武器特技")
 		return false
 	if str(data.get("type", "")) == "passive":
 		_notice("%s 是被动效果，已随武器自动生效" % str(data.get("name", skill_id)))
@@ -1431,7 +1431,8 @@ func _build_hud() -> void:
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.add_theme_stylebox_override("panel", _hud_style(Color(0.08, 0.06, 0.04, 0.96), Color(0.34, 0.27, 0.18)))
 		row.add_child(slot)
-		var key := _make_hud_label("", Vector2(2, 0), Vector2(10, 8), 5, Color(1.0, 0.82, 0.46))
+		var key := _make_hud_label("", Vector2(2, 0), Vector2(40, 8), 5, Color(1.0, 0.82, 0.46))
+		key.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		slot.add_child(key)
 		var skill_name := _make_hud_label("", Vector2(11, 0), Vector2(31, 16), 5, Color(0.95, 0.9, 0.78))
 		skill_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1491,7 +1492,12 @@ func _update_hud() -> void:
 			_config_hint.text = hint
 	for i in SLOT_COUNT:
 		var skill_id := get_slot_skill(i)
-		_slot_keys[i].text = Settings.binding_text("skill_%d" % (i + 1))
+		var key_text := Settings.binding_text("skill_%d" % (i + 1))
+		if _slot_keys[i].text != key_text:
+			_slot_keys[i].text = key_text
+			var wide := key_text.length() > 2
+			_slot_names[i].position = Vector2(1, 8) if wide else Vector2(11, 0)
+			_slot_names[i].size = Vector2(42, 9) if wide else Vector2(31, 16)
 		if skill_id.is_empty():
 			_slot_names[i].text = "空"
 			_slot_cooldowns[i].text = ""
@@ -1512,7 +1518,7 @@ func _update_hud() -> void:
 		var item_id := _equipped_weapon_item_id()
 		var tier := _equipped_weapon_tier(item_id) if WeaponForge.is_forged_item(item_id) else 0
 		var stage_text := " %s" % WeaponForge.roman_tier(tier) if tier > 0 else ""
-		_weapon_label.text = "右键 %s%s%s" % [str(weapon_data.get("name", weapon_id)), stage_text, " · 被动" if passive else ""]
+		_weapon_label.text = SkillCatalog.weapon_special_hint(weapon_id) + stage_text
 		_weapon_fill.visible = not passive
 		_weapon_fill.size.x = 86.0 * (1.0 - weapon_cooldown / maxf(weapon_cooldown_total, 0.01)) if not passive else 0.0
 

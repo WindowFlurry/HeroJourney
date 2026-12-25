@@ -24,6 +24,7 @@ var _font_body: SystemFont
 var _font_bold: SystemFont
 var _panel: Panel
 var _slot_label: Label
+var _key_hint: Label
 var _button: Button
 var _ember_canvas: Control
 var _embers: Array[Dictionary] = []
@@ -46,6 +47,7 @@ func _ready() -> void:
 
 
 func show_death(checkpoint_name: String = "") -> void:
+	_key_hint.text = "按 [%s] 或 Enter 确认" % Settings.binding_text("interact")
 	_reviving = false
 	_show_frame = Engine.get_process_frames()
 	if _slot_label != null:
@@ -284,11 +286,11 @@ func _build() -> void:
 	_button.pressed.connect(_on_revive_pressed)
 	_panel.add_child(_button)
 
-	var key_hint := _make_label("按 F / Enter 确认", 5, KEY_HINT_COLOR)
-	key_hint.name = "KeyHint"
-	key_hint.position = Vector2(0.0, 146.0)
-	key_hint.size = Vector2(PANEL_SIZE.x, 12.0)
-	_panel.add_child(key_hint)
+	_key_hint = _make_label("", 5, KEY_HINT_COLOR)
+	_key_hint.name = "KeyHint"
+	_key_hint.position = Vector2(0.0, 146.0)
+	_key_hint.size = Vector2(PANEL_SIZE.x, 12.0)
+	_panel.add_child(_key_hint)
 
 
 func _make_vignette_texture() -> Texture2D:

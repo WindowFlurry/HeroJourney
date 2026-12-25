@@ -309,9 +309,9 @@ func on_scene_ready() -> void:
 
 func refresh_objective() -> void:
 	if Global.third_stele_lit:
-		_apply_objective("赤烬海岸已净化", "第三座誓火石碑已经点燃")
+		_apply_objective("赤烬海岸已净化", "海潮誓火已经点燃")
 	elif Global.ska_defeated:
-		_apply_objective("点燃第三座誓火石碑", "石碑在龙骨祭坛后方")
+		_apply_objective("点燃海潮誓火", "石碑在龙骨祭坛后方")
 	elif boss_started:
 		if boss_phase >= 2:
 			_apply_objective("击败赤烬龙裔斯卡", "赤潮上涨，待在场地中央，躲开熔岩与火焰")
@@ -580,7 +580,7 @@ func _build_return_gate() -> void:
 	var gate_node := Node2D.new()
 	gate_node.set_script(RETURN_GATE_SCRIPT)
 	gate_node.position = RETURN_POS
-	gate_node.set("label_text", "返回白鹿镇 · 140赤烬驿道")
+	gate_node.set("label_text", "返回白鹿镇 · 140 · 赤烬驿道")
 	gate_node.set("interactive", false)
 	objects.add_child(gate_node)
 
@@ -1189,8 +1189,8 @@ func _build_stele() -> void:
 	stele.set("lit_flag", "third_stele_lit")
 	stele.set("oath_boss_id", "ska")
 	stele.set("reveal_notice", "誓火石碑显现")
-	stele.set("lit_notice", "第三座誓火石碑已点燃，赤烬海岸得到净化；龙骨山的方向传来龙吼")
-	stele.set("victory_title", "第三关完成")
+	stele.set("lit_notice", "海潮誓火已点燃，赤烬海岸得到净化；龙骨山的方向传来龙吼")
+	stele.set("victory_title", "赤烬海岸已净化")
 	stele.set("victory_location", "赤烬海岸")
 	stele.set("reveal_delay", 2.0)
 	stele.position = STELE_POS
@@ -1329,7 +1329,7 @@ func _quest_target() -> Dictionary:
 		var target: Vector2 = BOSS_POS if boss_started else Vector2(1720, 700)
 		return {"name": "龙骨祭坛", "target": target, "step": 4}
 	if not Global.third_stele_lit:
-		return {"name": "第三座石碑", "target": STELE_POS, "step": 5}
+		return {"name": "海潮誓火", "target": STELE_POS, "step": 5}
 	return {"name": "已完成", "target": player.global_position, "step": 6}
 
 
@@ -1426,7 +1426,7 @@ func on_scene_process(delta: float) -> void:
 	var interact_text := "[%s]" % Settings.binding_text("interact")
 
 	if player_in_zone(RETURN_ZONE):
-		hud.call("show_interaction", "%s 返回白鹿镇 · 140赤烬驿道" % interact_text)
+		hud.call("show_interaction", "%s 返回白鹿镇 · 140 · 赤烬驿道" % interact_text)
 		if Input.is_action_just_pressed("interact"):
 			Global.return_to_white_deer_town()
 		return

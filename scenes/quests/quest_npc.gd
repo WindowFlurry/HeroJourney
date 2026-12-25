@@ -63,7 +63,10 @@ func _process(_delta: float) -> void:
 			hud.call("clear_interaction")
 			was_near = false
 		return
-	var promotable := npc_id == "mira" and QuestSystem.is_promotion_available()
+	var story_turn_in := npc_id == "mira" and QuestSystem.town_goal() in [
+		QuestSystem.TownGoal.REGISTER, QuestSystem.TownGoal.REPORT, QuestSystem.TownGoal.EPILOGUE,
+	]
+	var promotable := npc_id == "mira" and not story_turn_in and QuestSystem.is_promotion_available()
 	if promotable != was_promotable:
 		was_promotable = promotable
 		if npc_id == "mira":
@@ -75,7 +78,7 @@ func _process(_delta: float) -> void:
 		if npc_id == "profession_stone":
 			prompt = "触摸职业石碑"
 		elif npc_id == "supply_chest":
-			prompt = "打开补给箱"
+			prompt = "查看补给箱" if Global.prologue_chest_opened else "打开补给箱"
 		elif npc_id == "mira" and promotable:
 			prompt = "完成冒险者阶级晋升"
 		elif npc_id == "mira" and Global.guild_registered:

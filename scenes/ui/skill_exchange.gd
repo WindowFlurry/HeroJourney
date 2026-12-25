@@ -124,7 +124,7 @@ func _refresh() -> void:
 	var profession_id := str(player.get("profession"))
 	profession_label.text = "当前职业：%s" % str(player.call("get_profession_name"))
 	title_label.text = "冒险者公会 · 技能兑换"
-	points_label.text = "公会贡献点：%d · 兑换价为占位测试值" % Global.guild_contribution_points
+	points_label.text = "公会贡献点：%d" % Global.guild_contribution_points
 	for child in list_box.get_children():
 		child.queue_free()
 	_buttons.clear()
@@ -185,7 +185,7 @@ func _purchase_selected() -> void:
 		var hud := get_tree().get_first_node_in_group("HUD")
 		if hud != null:
 			if slots_full:
-				hud.call("show_notice", "已学会该技能；四槽已满，可按 [E] 打开技能配置", 2.4)
+				hud.call("show_notice", "已学会该技能；四槽已满，按 [%s] 打开技能配置" % Settings.binding_text("character_menu"), 2.4)
 			else:
 				hud.call("show_notice", "已兑换 %s，消耗 %d 贡献点" % [str(data.get("name", selected_skill_id)), cost], 2.2)
 	else:

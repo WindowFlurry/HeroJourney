@@ -295,6 +295,20 @@ func _test_grayfir_runtime() -> void:
 	var hud_hint := controller.minimap_view.get_node("FooterHint") as Label
 	_check(hud_mode != null and hud_mode.text == "局部", "HUD always shows local follow")
 	_check(hud_hint != null and hud_hint.text == "M 地区总览", "HUD footer points to the world overview")
+	var bindings := InputMap.action_get_events("world_map")
+	var rebound := InputEventKey.new()
+	rebound.keycode = KEY_N
+	InputMap.action_erase_events("world_map")
+	InputMap.action_add_event("world_map", rebound)
+	settings.bindings_changed.emit()
+	_check(hud_hint.text == "N 地区总览", "minimap reflects a rebind without loading another map")
+	controller.open_full_map()
+	_check(controller.full_map_view.close_hint_label.text == "N / Esc 关闭", "overview reflects the map binding")
+	controller.close_full_map()
+	InputMap.action_erase_events("world_map")
+	for binding in bindings:
+		InputMap.action_add_event("world_map", binding)
+	settings.bindings_changed.emit()
 
 	controller.minimap_view.emit_signal("open_full_map_requested")
 	_check(controller.is_full_map_open(), "clicking HUD minimap opens the full map")
@@ -467,7 +481,7 @@ func _test_white_deer_details() -> void:
 	_check(str(final_detail.get("region_id", "")) == "final_island", "final island detail uses final_island region")
 	_check(not bool(final_detail.get("player_visible", true)), "final island detail viewed remotely hides player arrow")
 	var title_label := controller.full_map_view.get_node("Panel/TitleLabel") as Label
-	_check(title_label.text == "最终岛", "final island detail keeps its local scene name")
+	_check(title_label.text == "烬冠岛", "final island detail matches the world map and arrival banner")
 	_check(mode_label.text.contains("烬冠岛"), "final island detail header uses world name ember crown")
 	controller.close_full_map()
 

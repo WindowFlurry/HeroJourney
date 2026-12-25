@@ -8,6 +8,9 @@ signal state_changed
 signal adventure_rank_changed(rank_id: String)
 signal promotion_available_changed(available: bool)
 
+enum TownGoal { REGISTER, GUARDIANS, REPORT, SAIL, EPILOGUE, FREE }
+const FREE_EXPLORE := "主线已完成 · 自由探索"
+
 const CHAPTERS := {
 	"chapter_1": {
 		"number": 1,
@@ -28,18 +31,18 @@ const CHAPTERS := {
 
 const QUESTS := {
 	"C1-MQ01": {"chapter": "chapter_1", "title": "黎明之前", "objective": "与加雷斯交谈", "counts_for_rank": true, "minimum_rank": "novice"},
-	"C1-MQ02": {"chapter": "chapter_1", "title": "神的注视", "objective": "沿 101 神谕山径前往山谷并选择职业", "counts_for_rank": true, "minimum_rank": "novice"},
-	"C1-MQ03": {"chapter": "chapter_1", "title": "初次握剑", "objective": "完成攻击、特技与补给教学", "counts_for_rank": true, "minimum_rank": "novice"},
+	"C1-MQ02": {"chapter": "chapter_1", "title": "神的注视", "objective": "沿 101 · 神谕山径前往山谷并选择职业", "counts_for_rank": true, "minimum_rank": "novice"},
+	"C1-MQ03": {"chapter": "chapter_1", "title": "初次握剑", "objective": "完成普通攻击训练并领取补给", "counts_for_rank": true, "minimum_rank": "novice"},
 	"C1-MQ04": {"chapter": "chapter_1", "title": "翼兽来袭", "objective": "击退两波翼蜥并守住灰杉村东门", "counts_for_rank": true, "minimum_rank": "novice"},
-	"C1-MQ05": {"chapter": "chapter_1", "title": "前往白鹿镇", "objective": "沿 110 灰鹿古道抵达白鹿镇", "counts_for_rank": true, "minimum_rank": "novice"},
+	"C1-MQ05": {"chapter": "chapter_1", "title": "前往白鹿镇", "objective": "沿 110 · 灰鹿古道抵达白鹿镇", "counts_for_rank": true, "minimum_rank": "novice"},
 	"C2-MQ01": {"chapter": "chapter_2", "title": "白鹿镇的公会", "objective": "与米拉交谈，接受三碑调查任务", "counts_for_rank": true, "minimum_rank": "bronze"},
 	"C2-B01": {"chapter": "chapter_2", "title": "白桦林的守护者", "objective": "击败灰袍守林人莫尔并点燃林地誓火", "counts_for_rank": true, "minimum_rank": "bronze"},
 	"C2-B02": {"chapter": "chapter_2", "title": "修道院的守护者", "objective": "击败失誓骑士罗兰并点燃誓约誓火", "counts_for_rank": true, "minimum_rank": "bronze"},
-	"C2-B03": {"chapter": "chapter_2", "title": "海崖的守护者", "objective": "击败双首翼龙斯卡并点燃海潮誓火", "counts_for_rank": true, "minimum_rank": "bronze"},
+	"C2-B03": {"chapter": "chapter_2", "title": "海崖的守护者", "objective": "击败赤烬龙裔 · 斯卡并点燃海潮誓火", "counts_for_rank": true, "minimum_rank": "bronze"},
 	"C2-MQ02": {"chapter": "chapter_2", "title": "三碑共鸣", "objective": "返回白鹿镇与米拉交谈", "counts_for_rank": true, "minimum_rank": "silver"},
 	"C2-MQ03": {"chapter": "chapter_2", "title": "烬潮航线", "objective": "前往白鹿镇码头，准备最终航线", "counts_for_rank": true, "minimum_rank": "silver"},
-	"C3-MQ01": {"chapter": "chapter_3", "title": "向烬冠岛进发", "objective": "在赤烬海岸码头登船", "counts_for_rank": true, "minimum_rank": "silver"},
-	"C3-MQ02": {"chapter": "chapter_3", "title": "灰烬朝圣路", "objective": "穿过前哨、旧誓残碑与誓火大门", "counts_for_rank": true, "minimum_rank": "silver"},
+	"C3-MQ01": {"chapter": "chapter_3", "title": "向烬冠岛进发", "objective": "从白鹿镇码头出海，抵达烬冠岛", "counts_for_rank": true, "minimum_rank": "silver"},
+	"C3-MQ02": {"chapter": "chapter_3", "title": "灰烬朝圣路", "objective": "登上烬冠岛，进入龙巢", "counts_for_rank": true, "minimum_rank": "silver"},
 	"C3-MQ03": {"chapter": "chapter_3", "title": "赤冠之龙", "objective": "击败瓦洛斯第一阶段", "counts_for_rank": true, "minimum_rank": "gold"},
 	"C3-MQ04": {"chapter": "chapter_3", "title": "誓约终结", "objective": "击败瓦洛斯最终阶段", "counts_for_rank": true, "minimum_rank": "gold"},
 	"C3-MQ05": {"chapter": "chapter_3", "title": "灰烬之后", "objective": "返回白鹿镇与米拉交谈", "counts_for_rank": true, "minimum_rank": "gold"},
@@ -68,7 +71,7 @@ const GUARDIANS := {
 	},
 	"coast": {
 		"quest": "C2-B03",
-		"name": "双首翼龙斯卡",
+		"name": "赤烬龙裔 · 斯卡",
 		"boss_flag": "ska_defeated",
 		"oath_name": "海潮誓火",
 		"oath_flag": "third_stele_lit",
@@ -146,6 +149,7 @@ var _suppress_save := false
 var _ui_layer: CanvasLayer
 var _ui_root: Control
 var _quest_text: RichTextLabel
+var _log_close: Button
 var _stamp_label: Label
 var _font: SystemFont
 var _last_announced_chapter := ""
@@ -393,7 +397,7 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 				hud.call("open_profession_select", Global.profession, not Global.profession.is_empty())
 		"supply_chest":
 			if not Global.tutorial_weapon_skill_done:
-				_show_dialog(hud, "补给箱", "箱盖上的银誓封条尚未解除。先完成训练场的攻击与职业技能教学。")
+				_show_dialog(hud, "补给箱", "箱盖上的银誓封条尚未解除。" + _gareth_hint())
 			elif not Global.prologue_chest_opened:
 				Global.prologue_chest_opened = true
 				var player := get_tree().get_first_node_in_group("Player")
@@ -416,16 +420,19 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 					_show_dialog(
 						hud,
 						"补给箱",
-						"获得职业武器与补给。\n用 [%s] / [%s] 切换右下角物品；选中武器时左键攻击，选中消耗品时按住左键使用；Z/X/C/V 使用技能；右键仅在高阶武器提供武器技能时可用。" % [
+						"获得职业武器与补给。\n用 [%s] / [%s] 切换右下角物品。选中武器时按 [%s] 普通攻击，选中消耗品时长按同一按键使用。\n用 [%s] / [%s] / [%s] / [%s] 释放已装配的职业技能。" % [
 							Settings.binding_text("slot_prev"),
 							Settings.binding_text("slot_next"),
+							Settings.binding_text("action"),
+							Settings.binding_text("skill_1"), Settings.binding_text("skill_2"),
+							Settings.binding_text("skill_3"), Settings.binding_text("skill_4"),
 						],
 					)
 			else:
 				if not Global.tutorial_attack_done:
 					_show_dialog(hud, "补给箱", "补给已经领取。先回训练场击打训练木桩，完成攻击训练。")
-				elif not Global.tutorial_weapon_skill_done:
-					_show_dialog(hud, "补给箱", "补给已经领取。先在训练木桩旁完成职业技能训练。")
+				elif Global.east_gate_cleared:
+					_show_dialog(hud, "补给箱", "补给已经领取。")
 				else:
 					_show_dialog(hud, "补给箱", "补给已经领取。沿村庄道路前往东门。")
 		"mira":
@@ -468,12 +475,15 @@ func _on_training_action(action_name: String) -> void:
 			if Global.tutorial_attack_done:
 				Global.tutorial_weapon_skill_done = true
 	sync_from_flags()
+	if was_attack == Global.tutorial_attack_done and was_weapon_skill == Global.tutorial_weapon_skill_done:
+		return
+	if not _quest_done("C1-MQ03"):
+		# Picking up supplies is still pending, so the quest itself hasn't changed state.
+		state_changed.emit()
 	var hud := get_tree().get_first_node_in_group("HUD")
 	if hud != null:
-		if not was_attack and Global.tutorial_attack_done:
-			hud.call("show_notice", "基础攻击掌握：继续练习职业技能", 2.2)
-		elif not was_weapon_skill and Global.tutorial_weapon_skill_done:
-			hud.call("show_notice", "训练完成：前往新手补给箱领取装备", 2.6)
+		var next_step := "前往灰杉村东门" if Global.prologue_chest_opened else "前往新手补给箱领取装备"
+		hud.call("show_notice", "训练完成：%s" % next_step, 2.6)
 
 
 func open_profession_stone(profession_id: String, hud: Node = null) -> void:
@@ -508,10 +518,6 @@ func _on_profession_selected(profession_id: String) -> void:
 	SaveGame.save_game("神谕山谷")
 	var hud := get_tree().get_first_node_in_group("HUD")
 	var profession_name: String = str({"warrior": "战士", "ranger": "游侠", "mage": "法师"}.get(profession_id, "冒险者"))
-	var weapon_skill_name := str(player.call("get_weapon_skill_name"))
-	var guidance := "新手武器没有武器技能；装备提供技能的高阶武器后，右键技能才会启用。"
-	if not weapon_skill_name.is_empty():
-		guidance = "当前武器技能：%s，[%s] 可使用。" % [weapon_skill_name, Settings.binding_text("weapon_skill")]
 	if hud != null and hud.has_method("is_profession_animation_running") and bool(hud.call("is_profession_animation_running")):
 		await hud.profession_animation_finished
 		if not is_instance_valid(hud):
@@ -519,7 +525,7 @@ func _on_profession_selected(profession_id: String) -> void:
 	_show_dialog(
 		hud,
 		"%s职业石碑" % profession_name,
-		"你选择了%s之路。\n初始技能已进入技能槽。\n%s" % [profession_name, guidance],
+		"你选择了%s之路。\n初始职业技能已进入技能槽。" % profession_name,
 	)
 
 
@@ -553,17 +559,15 @@ func _talk_to_mira(hud: Node) -> void:
 		_show_dialog(
 			hud,
 			"米拉",
-			"三碑已经共鸣。这是龙潮雷达，航行时能指出最终岛的方向和距离。\n白鹿镇码头已经备好了小船，从码头出海，跟着雷达的方向走。",
+			"三碑已经共鸣。这是龙潮雷达，能指出烬冠岛的方向和距离。\n白鹿镇东南的码头已经备好了小船，出海后跟着雷达走。",
 		)
-		if hud != null:
-			hud.call("set_objective", "前往白鹿镇码头，乘船前往最终岛")
 		return
 	if Global.valos_defeated and not ending_complete:
 		ending_complete = true
 		Global.all_main_completed = true
 		sync_from_flags()
 		SaveGame.save_game("灰烬之后")
-		_show_dialog(hud, "米拉", "赤冠熄灭了。你完成了银誓的最后一条誓约。勇者，灰烬之后仍有路。")
+		_show_dialog(hud, "米拉", "赤冠熄灭了。你守住了三处誓火，也完成了银誓的最后一条誓约。\n我会把你的名字记进公会名册。往后的路，由你自己选。")
 		return
 	if is_promotion_available():
 		_open_promotion(hud)
@@ -572,23 +576,84 @@ func _talk_to_mira(hud: Node) -> void:
 
 
 func _gareth_hint() -> String:
+	if not Global.gareth_talked:
+		return "先去村中找加雷斯爵士。"
+	if story_finished():
+		return "你回来了。村里人一直盼着能当面向你道谢。"
+	if _quest_done("C1-MQ05"):
+		return "东门已经安全了。难得回来，去村里走走吧。"
 	if not _quest_done("C1-MQ02"):
-		return "沿村庄北面的 101 神谕山径前往山谷，职业石碑会回应你。"
+		return "沿村庄北面的 101 · 神谕山径前往山谷，职业石碑会回应你。"
 	if not _quest_done("C1-MQ03"):
-		return "回到训练场，完成攻击、职业技能与补给教学。"
+		return _training_objective() + "。"
 	if not _quest_done("C1-MQ04"):
 		return "东门正在告警。击退两波翼蜥，守住村庄。"
-	return "沿 110 灰鹿古道前往白鹿镇，把这里的消息带给冒险者公会。"
+	return "沿 110 · 灰鹿古道前往白鹿镇，把这里的消息带给冒险者公会。"
 
 
 func _mira_hint() -> String:
-	if chapter_states["chapter_2"] == "active":
-		if _all_done(["C2-B01", "C2-B02", "C2-B03"]):
-			return "三碑已共鸣。带好龙潮雷达，去白鹿镇码头上的小船，跟着雷达的方向前往最终岛。"
-		return "白鹿镇向南通往白桦林地，向北通往失誓修道院，向东通往赤烬海岸。守护者任务没有顺序限制，完成任意一组“击败 Boss + 点燃石碑”后回来查看进度。"
-	if chapter_states["chapter_3"] == "active":
-		return "烬冠岛上的龙巢就在岛屿深处。瓦洛斯的两个阶段都必须击败。"
+	match town_goal():
+		TownGoal.FREE:
+			return "誓约已经完成。想接新委托就去看看悬赏板，想出门走走也随时欢迎。"
+		TownGoal.SAIL:
+			return "带上龙潮雷达，从白鹿镇东南的码头出海，前往烬冠岛。"
+		TownGoal.GUARDIANS:
+			return "还有这些地方的誓火需要点燃：%s。三处誓火都点燃后，再回来找我。" % _remaining_regions()
 	return "暂无可接任务。"
+
+
+func story_finished() -> bool:
+	return ending_complete or Global.all_main_completed or _quest_done("C3-MQ05")
+
+
+# Shared by the two HUDs, Mira's prompt and the minimap. This does not advance quests.
+func town_goal() -> TownGoal:
+	if story_finished():
+		return TownGoal.FREE
+	if Global.valos_defeated:
+		return TownGoal.EPILOGUE
+	if not Global.guild_registered:
+		return TownGoal.REGISTER
+	if guardian_completed_count() < 3:
+		return TownGoal.GUARDIANS
+	if not chapter2_reported or not Global.final_route_unlocked:
+		return TownGoal.REPORT
+	return TownGoal.SAIL
+
+
+func _remaining_regions() -> String:
+	var regions: PackedStringArray = []
+	if not Global.first_stele_lit:
+		regions.append("南门 · 白桦林地")
+	if not Global.second_stele_lit:
+		regions.append("北门 · 失誓修道院")
+	if not Global.third_stele_lit:
+		regions.append("东门 · 赤烬海岸")
+	return "　".join(regions)
+
+
+func show_town_guidance(hud: Node, in_guild: bool) -> void:
+	var objective := ""
+	var tip := ""
+	match town_goal():
+		TownGoal.REGISTER:
+			objective = "与公会接待员米拉交谈" if in_guild else "前往冒险者公会，与米拉交谈"
+		TownGoal.GUARDIANS:
+			objective = "点燃三处誓火（%d/3）" % guardian_completed_count()
+			tip = _remaining_regions()
+		TownGoal.REPORT:
+			objective = "向米拉汇报三碑调查结果" if in_guild else "回公会向米拉复命"
+			tip = "三处誓火已经共鸣"
+		TownGoal.SAIL:
+			objective = "前往白鹿镇码头，乘船前往烬冠岛"
+			tip = "码头在镇子东南，出海后按 [%s] 开启龙潮雷达" % Settings.binding_text("interact")
+		TownGoal.EPILOGUE:
+			objective = "与米拉完成最后的誓约" if in_guild else "返回冒险者公会，与米拉交谈"
+			tip = "瓦洛斯已被击败"
+		TownGoal.FREE:
+			objective = FREE_EXPLORE
+	hud.call("set_objective", objective)
+	hud.call("show_tutorial", tip)
 
 
 func _show_dialog(hud: Node, speaker: String, text: String) -> void:
@@ -690,7 +755,7 @@ func notify_final_boss_phase(phase: int) -> void:
 	final_boss_phase = maxi(final_boss_phase, phase)
 	Global.valos_phase = final_boss_phase
 	sync_from_flags()
-	SaveGame.save_game("烬脊峰")
+	SaveGame.save_game("烬冠岛 · 龙巢")
 
 
 func notify_final_boss_defeated() -> void:
@@ -736,12 +801,18 @@ func current_chapter_title() -> String:
 
 
 func current_objective_text() -> String:
+	if story_finished():
+		return FREE_EXPLORE
+	if Global.valos_defeated:
+		return str(QUESTS["C3-MQ05"]["objective"])
 	var chapter_id := current_chapter_id()
 	for quest_id in QUEST_ORDER:
 		if str(QUESTS[quest_id]["chapter"]) != chapter_id:
 			continue
 		if quest_states.get(quest_id, "locked") == "active":
 			var objective := str(QUESTS[quest_id]["objective"])
+			if quest_id == "C1-MQ03":
+				return _training_objective()
 			if quest_id == "C2-B01" and Global.boss_defeated and not Global.first_stele_lit:
 				objective = "点燃林地誓火"
 			elif quest_id == "C2-B02" and Global.roland_defeated and not Global.second_stele_lit:
@@ -751,12 +822,7 @@ func current_objective_text() -> String:
 			return objective
 	if chapter_id == "chapter_2":
 		return "三碑守护者：%d / 3" % guardian_completed_count()
-	if chapter_id == "chapter_3" and Global.valos_defeated:
-		return "返回白鹿镇与米拉交谈"
-	for quest_id in QUEST_ORDER:
-		if quest_states.get(quest_id, "locked") != "completed":
-			continue
-	return "主线任务已完成"
+	return current_chapter_title()
 
 
 func quest_state(quest_id: String) -> String:
@@ -1120,6 +1186,8 @@ func _all_done(ids: Array) -> bool:
 
 
 func _announce_current_chapter() -> void:
+	if story_finished():
+		return
 	var chapter_id := current_chapter_id()
 	if _last_announced_chapter != chapter_id:
 		_announce_chapter(chapter_id)
@@ -1134,7 +1202,10 @@ func _announce_chapter(chapter_id: String, completed: bool = false) -> void:
 		return
 	_last_announced_chapter = chapter_id
 	var title := "章节完成 · 第%d章 %s" % [int(data["number"]), str(data["title"])] if completed else "第%d章 · %s" % [int(data["number"]), str(data["title"])]
-	hud.call("show_banner", title, str(data["subtitle"]), 2.8)
+	var subtitle := str(data["subtitle"])
+	if completed and chapter_id == "chapter_3":
+		subtitle = FREE_EXPLORE
+	hud.call("show_banner", title, subtitle, 2.8)
 
 
 func _request_autosave() -> void:
@@ -1276,11 +1347,11 @@ func _build_ui() -> void:
 	_quest_text.add_theme_font_size_override("normal_font_size", 7)
 	_quest_text.add_theme_color_override("default_color", Color(0.9, 0.86, 0.76))
 	panel.add_child(_quest_text)
-	var close_button := _button("关闭  [J / Esc]", 7)
-	close_button.position = Vector2(240, 160)
-	close_button.size = Vector2(68, 18)
-	close_button.pressed.connect(close_log)
-	panel.add_child(close_button)
+	_log_close = _button("关闭", 7)
+	_log_close.position = Vector2(196, 160)
+	_log_close.size = Vector2(112, 18)
+	_log_close.pressed.connect(close_log)
+	panel.add_child(_log_close)
 	_stamp_label = _label("", 16, Color(1.0, 0.78, 0.3))
 	_stamp_label.anchor_left = 0.5
 	_stamp_label.anchor_right = 0.5
@@ -1406,6 +1477,7 @@ func _can_open_log() -> bool:
 func open_log() -> void:
 	if not _can_open_log() or _ui_root == null:
 		return
+	_hide_stamp_label()
 	log_open = true
 	_refresh_ui()
 	_ui_root.visible = true
@@ -1431,6 +1503,7 @@ func _refresh_ui() -> void:
 	if _quest_text == null:
 		return
 	_quest_text.text = _build_log_text()
+	_log_close.text = "关闭  [%s / Esc]" % Settings.binding_text("quest_log")
 	_update_tracker()
 
 
@@ -1445,7 +1518,7 @@ func tracker_line() -> String:
 	if is_promotion_available():
 		progress += " · ★ 可晋升"
 	return "%s%s  [%s]" % [
-		current_chapter_title(),
+		"任务日志" if story_finished() else current_chapter_title(),
 		progress,
 		Settings.binding_text("quest_log"),
 	]
@@ -1504,7 +1577,9 @@ func _build_log_text() -> String:
 				var icon := "✓" if qstate == "completed" else "◆"
 				var color := "#83bd91" if qstate == "completed" else "#f0cf79"
 				var objective := str(QUESTS[quest_id]["objective"])
-				if quest_id == "C1-MQ03":
+				if qstate == "completed":
+					objective = "已完成"
+				elif quest_id == "C1-MQ03":
 					objective = _training_objective()
 				elif quest_id == "C2-B01" and Global.boss_defeated and not Global.first_stele_lit:
 					objective = "灰袍守林人莫尔已击败，等待点燃林地誓火"
@@ -1541,16 +1616,11 @@ func _build_log_text() -> String:
 
 
 func _training_objective() -> String:
-	var flags := [
-		Global.tutorial_attack_done,
-		Global.tutorial_weapon_skill_done,
-		Global.prologue_chest_opened,
-	]
-	var done := 0
-	for value in flags:
-		if value:
-			done += 1
-	return "基础教学与补给 %d / 3" % done
+	if not Global.tutorial_attack_done:
+		return "在训练木桩旁进行两次普通攻击"
+	if not Global.prologue_chest_opened:
+		return "打开训练场东侧的新手补给箱"
+	return "已完成普通攻击训练并领取补给"
 
 
 func _oath_mark(key: String) -> String:
@@ -1558,7 +1628,8 @@ func _oath_mark(key: String) -> String:
 
 
 func _show_chapter_stamp(chapter_id: String) -> void:
-	if _stamp_label == null:
+	# The epilogue already queues its completion banner behind the guild title.
+	if _stamp_label == null or chapter_id == "chapter_3":
 		return
 	var data: Dictionary = CHAPTERS.get(chapter_id, {})
 	if data.is_empty():

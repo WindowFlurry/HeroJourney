@@ -135,6 +135,7 @@ func _ready() -> void:
 	_apply_skin()
 	_build_death()
 	_sync_profession_cards_text()
+	Settings.bindings_changed.connect(_sync_profession_cards_text)
 	_build_vitals_bars()
 	_build_heal_hint()
 	_build_consumable_panel()
@@ -791,9 +792,6 @@ func _profession_card_body(card_data: Dictionary) -> String:
 			var key_text := Settings.binding_text("skill_%d" % (i + 1))
 			skill_parts.append("%s %s" % [key_text, SkillCatalog.skill_name(skill_ids[i])])
 		lines.append("  ".join(skill_parts))
-	if not weapon_item.is_empty() and SkillCatalog.has_weapon_skill(weapon_item):
-		var weapon_skill_id := SkillCatalog.weapon_skill_for(weapon_item)
-		lines.append("右键 %s" % SkillCatalog.skill_name(weapon_skill_id))
 	return "\n".join(lines)
 
 

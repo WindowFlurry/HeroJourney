@@ -28,8 +28,8 @@ func on_scene_ready() -> void:
 	})
 	player.set_spawn_position(DEFAULT_SPAWN)
 	_refresh_story_objective()
-	if not QuestSystem.quest_changed.is_connected(_on_quest_changed):
-		QuestSystem.quest_changed.connect(_on_quest_changed)
+	QuestSystem.state_changed.connect(_refresh_story_objective)
+	Settings.bindings_changed.connect(_refresh_story_objective)
 	if not hud.dialog_finished.is_connected(_on_dialog_finished):
 		hud.dialog_finished.connect(_on_dialog_finished)
 	if not Global.prologue_intro_seen and not loaded_from_save:
@@ -85,22 +85,22 @@ func _on_dialog_finished() -> void:
 	SaveGame.save_game("灰杉村")
 
 
-func _on_quest_changed(_quest_id: String) -> void:
-	_refresh_story_objective()
-
-
 func _refresh_story_objective() -> void:
 	set_objective(QuestSystem.current_objective_text())
-	if not Global.gareth_talked:
+	if QuestSystem.story_finished():
+		set_tutorial("")
+	elif not Global.gareth_talked:
 		set_tutorial("村庄中段的房屋旁站着加雷斯爵士")
 	elif Global.profession.is_empty():
-		set_tutorial("从村庄北门沿 101 神谕山径前往神谕山谷")
-	elif not Global.tutorial_attack_done or not Global.tutorial_weapon_skill_done:
-		set_tutorial("在训练木桩旁完成攻击与职业技能训练")
+		set_tutorial("从村庄北门沿 101 · 神谕山径前往神谕山谷")
+	elif not Global.tutorial_attack_done:
+		set_tutorial("选中武器，按 [%s] 进行普通攻击" % Settings.binding_text("action"))
 	elif not Global.prologue_chest_opened:
-		set_tutorial("打开训练场东侧的新手补给箱")
+		set_tutorial("靠近补给箱，按 [%s] 打开" % Settings.binding_text("interact"))
+	elif QuestSystem.quest_state("C1-MQ05") == "completed":
+		set_tutorial("")
 	else:
-		set_tutorial("沿 110 灰鹿古道前往白鹿镇" if Global.east_gate_cleared else "沿村庄道路向东前往东门")
+		set_tutorial("沿 110 · 灰鹿古道前往白鹿镇" if Global.east_gate_cleared else "沿村庄道路向东前往东门")
 
 
 func on_after_revive() -> void:

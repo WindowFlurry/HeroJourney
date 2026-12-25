@@ -48,18 +48,18 @@ func can_start_assault() -> bool:
 func refresh_ready_objective() -> void:
 	if can_start_assault():
 		set_objective("前往东门")
-		set_tutorial("检查东门，准备迎击龙类")
+		set_tutorial("检查东门，准备迎击翼蜥")
 	elif not Global.gareth_talked:
 		set_objective("返回村庄，拜访加雷斯")
 		set_tutorial("尚未获得出征许可")
 	elif Global.profession.is_empty():
-		set_objective("返回中央广场选择职业")
-		set_tutorial("先在中央广场完成职业选择")
+		set_objective("前往神谕山谷选择职业")
+		set_tutorial("从灰杉村北门沿 101 · 神谕山径前往山谷")
 	elif not Global.tutorial_weapon_skill_done:
-		set_objective("返回中央广场完成训练")
-		set_tutorial("尚未完成攻击与职业技能训练")
+		set_objective("返回灰杉村训练场")
+		set_tutorial("在训练木桩旁完成普通攻击训练")
 	else:
-		set_objective("返回铁匠铺领取补给")
+		set_objective("打开训练场东侧的新手补给箱")
 		set_tutorial("补给尚未领取")
 
 
@@ -192,8 +192,8 @@ func _on_dialog_finished() -> void:
 	if dialog_context == "victory":
 		dialog_context = ""
 		player.call("set_input_locked", false)
-		if Global.east_gate_cleared and player != null:
-			set_tutorial("[Z] 释放%s（可穿过敌人）；沿东侧道路离开灰杉村" % str(player.call("get_skill_name")))
+		if Global.east_gate_cleared:
+			set_tutorial("沿东侧道路离开灰杉村，前往白鹿镇")
 
 
 func on_scene_process(_delta: float) -> void:

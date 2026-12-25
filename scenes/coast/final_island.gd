@@ -55,11 +55,21 @@ func on_scene_ready() -> void:
 	_build_island()
 	resolve_spawn(SPAWN)
 	player.set_spawn_position(SPAWN)
-	set_objective("击败%s" % FINAL_BOSS_NAME)
-	set_tutorial("最终决战 · 避开俯冲，趁落地反击")
 	show_map_title("烬冠岛")
-	hud.call("show_dialog", "旁白", "龙骨上的余温还没散，银誓的锁链已开始崩裂。瓦洛斯升空后，先躲开龙焰和俯冲。等他落地，便是反击的时机。")
+	QuestSystem.state_changed.connect(_refresh_guidance)
+	_refresh_guidance()
+	if not Global.valos_defeated:
+		hud.call("show_dialog", "旁白", "龙骨上的余温还没散，银誓的锁链已开始崩裂。瓦洛斯升空后，先躲开龙焰和俯冲。等他落地，便是反击的时机。")
 	SaveGame.save_game("烬冠岛")
+
+
+func _refresh_guidance() -> void:
+	if Global.valos_defeated:
+		set_objective(QuestSystem.FREE_EXPLORE if QuestSystem.story_finished() else "瓦洛斯已被击败")
+		set_tutorial("")
+	else:
+		set_objective("击败%s" % FINAL_BOSS_NAME)
+		set_tutorial("最终决战 · 避开俯冲，趁落地反击")
 
 
 func on_scene_process(delta: float) -> void:

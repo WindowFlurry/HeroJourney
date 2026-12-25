@@ -214,10 +214,10 @@ func _show_detail(item_id: String) -> void:
 	var profession := str(info.get("profession", ""))
 	var tier := WeaponForge.get_tier(item_id)
 	var rank_value := WeaponForge.oath_forge_rank
-	var skill_name := str(info.get("skill_name", ""))
+	var special := SkillCatalog.weapon_special_hint(SkillCatalog.weapon_skill_for(item_id))
 	var stage_text := WeaponForge.roman_tier(tier) if tier > 0 else "初始"
 	detail_title.text = "%s · %s" % [str(info.get("name", item_id)), WeaponForge.profession_name(profession)]
-	detail_type.text = "当前阶段 %s / III · 右键 %s" % [stage_text, skill_name]
+	detail_type.text = "阶段 %s / III · 武器特技：%s" % [stage_text, special]
 	var lines: Array[String] = []
 	if tier > 0:
 		lines.append("当前：%s" % WeaponForge.tier_description(item_id, tier))

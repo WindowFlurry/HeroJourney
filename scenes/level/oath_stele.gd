@@ -13,7 +13,7 @@ signal contract_finished
 @export var lit_flag := "first_stele_lit"
 @export var reveal_notice := "守护者倒下了，誓火石碑显现"
 @export var lit_notice := "誓火石碑已点燃，白桦林地得到净化"
-@export var victory_title := "第一关完成"
+@export var victory_title := "白桦林地已净化"
 @export var victory_location := "白桦林地"
 @export var reveal_delay := 5.0
 @export var oath_boss_id := ""

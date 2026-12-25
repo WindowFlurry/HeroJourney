@@ -55,13 +55,22 @@ func on_scene_ready() -> void:
 	_select_radar_slot()
 	_build_sea()
 	_build_radar_ui()
-	set_objective("驾驶小船前往最终岛")
-	set_tutorial("WASD 操舵 · F 开启龙潮雷达（船会停下）")
+	set_objective("驾驶小船前往烬冠岛")
+	Settings.bindings_changed.connect(_refresh_radar_hint)
+	_refresh_radar_hint()
 	show_map_title("外海")
 	if not Global.sea_route_intro_seen:
 		Global.sea_route_intro_seen = true
-		hud.call("show_dialog", "船夫", "雷达会把主岛和龙巢连成一条线。WASD 操舵，按 F 打开龙潮雷达，船会停下；遇到黑礁就绕开。")
+		hud.call("show_dialog", "船夫", "雷达会标出白鹿镇码头和烬冠岛。用 %s 操舵，按 [%s] 打开龙潮雷达，船会停下；遇到黑礁就绕开。" % [_steering_keys(), Settings.binding_text("interact")])
 	SaveGame.save_game("外海")
+
+
+func _steering_keys() -> String:
+	return "%s / %s / %s / %s" % [Settings.binding_text("up"), Settings.binding_text("left"), Settings.binding_text("down"), Settings.binding_text("right")]
+
+
+func _refresh_radar_hint() -> void:
+	set_tutorial("%s 操舵 · [%s] 开关龙潮雷达（扫描时停船）" % [_steering_keys(), Settings.binding_text("interact")])
 
 
 func _input(event: InputEvent) -> void:
@@ -82,7 +91,6 @@ func on_scene_process(delta: float) -> void:
 		boat.position.y = 10.0 + sin(elapsed * 3.0) * 2.0
 
 	if radar_active:
-		hud.call("show_interaction", "雷达扫描中 · 按 F 关闭")
 		if Input.is_action_just_pressed("interact"):
 			_close_radar()
 		return
@@ -135,6 +143,7 @@ func _open_radar() -> void:
 	if radar_active or not _has_radar() or player == null:
 		return
 	radar_active = true
+	hud.call("clear_interaction")
 	player.call("set_input_locked", true)
 	player.velocity = Vector2.ZERO
 	radar_display.call("start_scan", player.global_position, START, END)
@@ -161,7 +170,7 @@ func _arrive() -> void:
 		return
 	arrived = true
 	player.call("set_input_locked", true)
-	hud.call("show_banner", "抵达最终岛", "船底撞上黑色的火山岸", 3.0)
+	hud.call("show_banner", "抵达烬冠岛", "船底撞上黑色的火山岸", 3.0)
 	await get_tree().create_timer(2.4, false).timeout
 	if not is_inside_tree():
 		return
@@ -202,8 +211,8 @@ func _build_sea() -> void:
 	for wreck in WRECKS:
 		var wreck_pos: Vector2 = wreck["pos"]
 		_add_wreck(wreck_pos, float(wreck["rotation"]), float(wreck["scale"]))
-	_add_island(START, 190.0, Color(0.24, 0.28, 0.2, 1.0), "主岛")
-	_add_island(END, FINAL_ISLAND_RADIUS, Color(0.16, 0.08, 0.07, 1.0), "最终岛")
+	_add_island(START, 190.0, Color(0.24, 0.28, 0.2, 1.0), "白鹿镇码头")
+	_add_island(END, FINAL_ISLAND_RADIUS, Color(0.16, 0.08, 0.07, 1.0), "烬冠岛")
 
 
 func _add_reef(pos: Vector2, radius: float, sprite_scale: float) -> void:
@@ -271,7 +280,7 @@ func _add_island(pos: Vector2, radius: float, color: Color, island_name: String)
 	island.position = pos
 	island.z_index = -1
 	add_child(island)
-	if island_name == "最终岛":
+	if pos == END:
 		var glow := Sprite2D.new()
 		glow.texture = GLOW
 		glow.modulate = Color(0.9, 0.25, 0.12, 0.32)

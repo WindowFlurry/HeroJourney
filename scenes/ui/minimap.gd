@@ -26,8 +26,18 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	gui_input.connect(_on_gui_input)
+	Settings.bindings_changed.connect(_refresh_map_hint)
+	_refresh_map_hint()
 	set_process(true)
 	queue_redraw()
+
+
+func _refresh_map_hint() -> void:
+	var hint: Label = $FooterHint
+	hint.text = "%s 地区总览" % Settings.binding_text("world_map")
+	var width := hint.get_theme_font("font").get_string_size(hint.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x
+	hint.offset_left = minf(58.0, hint.offset_right - ceilf(width) - 1.0)
+	footer_exit_label.offset_right = hint.offset_left - 1.0
 
 
 func _process(delta: float) -> void:

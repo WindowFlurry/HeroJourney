@@ -21,7 +21,7 @@ const MAP_DATA := {
 	"route_101": {
 		"default": Vector2(480, 380),
 		"spawns": {"south": Vector2(480, 380), "north": Vector2(480, 132)},
-		"objective": "穿过 101 神谕山径",
+		"objective": "穿过 101 · 神谕山径",
 		"exits": [
 			{"rect": Rect2(428.0, 394.0, 104.0, 72.0), "target": "res://scenes/maps/grayfir_village_overworld.tscn", "spawn": "route101"},
 			{"rect": Rect2(425.0, 54.0, 108.0, 68.0), "target": SACRED_VALLEY, "spawn": "south"},
@@ -38,7 +38,7 @@ const MAP_DATA := {
 	"route_120": {
 		"default": Vector2(470, 130),
 		"spawns": {"north": Vector2(470, 130), "south": Vector2(470, 490)},
-		"objective": "沿 120 白桦径前进",
+		"objective": "沿 120 · 白桦径前进",
 		"exits": [
 			{"rect": Rect2(426.0, 0.0, 88.0, 40.0), "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_120", "prompt": "前往白鹿镇"},
 			{"rect": Rect2(426.0, 500.0, 88.0, 40.0), "target": BIRCH_WOODLAND, "spawn": "north", "prompt": "前往白桦林地"},
@@ -47,7 +47,7 @@ const MAP_DATA := {
 	"route_130": {
 		"default": Vector2(470, 490),
 		"spawns": {"south": Vector2(470, 490), "north": Vector2(470, 132)},
-		"objective": "沿 130 失誓朝圣路前进",
+		"objective": "沿 130 · 失誓朝圣路前进",
 		"exits": [
 			{"rect": Rect2(426.0, 500.0, 88.0, 40.0), "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_130", "prompt": "前往白鹿镇"},
 			{"rect": Rect2(420.0, 40.0, 100.0, 82.0), "target": OATHBREAK_ABBEY, "spawn": "south", "prompt": "前往失誓修道院"},
@@ -56,7 +56,7 @@ const MAP_DATA := {
 	"route_140": {
 		"default": Vector2(76, 290),
 		"spawns": {"west": Vector2(76, 290), "east": Vector2(884, 290)},
-		"objective": "沿 140 赤烬驿道前进",
+		"objective": "沿 140 · 赤烬驿道前进",
 		"exits": [
 			{"rect": Rect2(0.0, 252.0, 42.0, 88.0), "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_140", "prompt": "前往白鹿镇"},
 			{"rect": Rect2(918.0, 252.0, 42.0, 88.0), "target": RED_ASH_COAST, "spawn": "west", "prompt": "前往赤烬海岸"},
@@ -76,11 +76,35 @@ func on_scene_ready() -> void:
 	var default_spawn: Vector2 = data["default"]
 	resolve_spawn(default_spawn, data.get("spawns", {}))
 	player.set_spawn_position(default_spawn)
-	set_objective(str(data["objective"]))
-	set_tutorial("沿道路或出口继续探索")
+	QuestSystem.state_changed.connect(_refresh_guidance)
+	_refresh_guidance()
 	if map_id == "sacred_valley" and not Global.sacred_valley_intro_seen and Global.profession.is_empty():
 		Global.sacred_valley_intro_seen = true
 		hud.call("show_dialog", "旁白", "触摸职业石碑，选择战士、游侠或法师。你可以反复回到石碑重新选择职业。")
+
+
+func _refresh_guidance() -> void:
+	var objective := str(MAP_DATA[map_id]["objective"])
+	var tip := "沿道路或出口继续探索"
+	if QuestSystem.story_finished():
+		objective = QuestSystem.FREE_EXPLORE
+		tip = ""
+	elif map_id == "sacred_valley":
+		if Global.profession.is_empty():
+			objective = "触摸职业石碑，选择职业"
+		else:
+			objective = "从南门返回 101 · 神谕山径"
+			tip = "职业石碑可供重新选择职业"
+	elif map_id == "route_101":
+		objective = "向北前往神谕山谷" if Global.profession.is_empty() else "向南返回灰杉村"
+	elif map_id == "route_120" and Global.first_stele_lit:
+		objective = "林地誓火已点燃，向北返回白鹿镇"
+	elif map_id == "route_130" and Global.second_stele_lit:
+		objective = "誓约誓火已点燃，向南返回白鹿镇"
+	elif map_id == "route_140" and Global.third_stele_lit:
+		objective = "海潮誓火已点燃，向西返回白鹿镇"
+	set_objective(objective)
+	set_tutorial(tip)
 
 
 func on_scene_process(_delta: float) -> void:

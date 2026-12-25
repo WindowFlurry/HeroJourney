@@ -61,5 +61,5 @@ func _process(_delta: float) -> void:
 		hint.visible = near
 		if near and not item_id.is_empty() and Global.is_item_full(item_id):
 			hint.text = "%s已满" % item_name
-		else:
-			hint.text = "按F拾取"
+		elif near:
+			hint.text = "按 [%s] 拾取" % Settings.binding_text("interact")

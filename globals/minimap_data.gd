@@ -97,7 +97,7 @@ const WORLD_AREAS := [
 const WORLD_ROUTES := [
 	{
 		"id": "route_101",
-		"label": "101 神谕山径",
+		"label": "101 · 神谕山径",
 		"from": "grayfir",
 		"to": "sacred_valley",
 		"kind": "land",
@@ -106,7 +106,7 @@ const WORLD_ROUTES := [
 	},
 	{
 		"id": "route_110",
-		"label": "110 灰鹿古道",
+		"label": "110 · 灰鹿古道",
 		"from": "grayfir",
 		"to": "white_deer",
 		"kind": "land",
@@ -115,7 +115,7 @@ const WORLD_ROUTES := [
 	},
 	{
 		"id": "route_120",
-		"label": "120 白桦径",
+		"label": "120 · 白桦径",
 		"from": "white_deer",
 		"to": "birch_woodland",
 		"kind": "land",
@@ -124,7 +124,7 @@ const WORLD_ROUTES := [
 	},
 	{
 		"id": "route_130",
-		"label": "130 失誓朝圣路",
+		"label": "130 · 失誓朝圣路",
 		"from": "white_deer",
 		"to": "monastery",
 		"kind": "land",
@@ -133,7 +133,7 @@ const WORLD_ROUTES := [
 	},
 	{
 		"id": "route_140",
-		"label": "140 赤烬驿道",
+		"label": "140 · 赤烬驿道",
 		"from": "white_deer",
 		"to": "coast",
 		"kind": "land",
@@ -613,17 +613,21 @@ func objective_for(region_id: String, player_pos: Vector2) -> Dictionary:
 
 
 func _region_objective_for(region_id: String, _player_pos: Vector2) -> Dictionary:
+	if QuestSystem.story_finished():
+		return {}
 	match region_id:
 		"grayfir_village":
 			if not Global.gareth_talked:
 				return _objective(Vector2(385, 270), "加雷斯爵士")
 			if Global.profession.is_empty():
-				return _objective(Vector2(300, 24), "北门 · 101 神谕山径", "sacred_valley")
+				return _objective(Vector2(300, 24), "北门 · 101 · 神谕山径", "sacred_valley")
 			if not Global.tutorial_attack_done or not Global.tutorial_weapon_skill_done:
 				return _objective(Vector2(646, 318), "训练木桩")
 			if not Global.prologue_chest_opened:
 				return _objective(Vector2(760, 300), "新手补给箱")
-			return _objective(Vector2(910, 304), "东门 · 110 灰鹿古道", "white_deer")
+			if not Global.east_gate_cleared:
+				return _objective(Vector2(910, 304), "灰杉村东门")
+			return _objective(Vector2(910, 304), "110 · 灰鹿古道", "white_deer")
 		"grayfir_hub":
 			if not Global.gareth_talked:
 				return _objective(Vector2(560, 224), "加雷斯的屋子")
@@ -650,22 +654,22 @@ func _region_objective_for(region_id: String, _player_pos: Vector2) -> Dictionar
 			return _objective(Vector2(300, 330), "铁匠铺方向")
 		"east_gate":
 			if Global.east_gate_cleared:
-				return _objective(Vector2(705, 180), "110 灰鹿古道", "white_deer")
+				return _objective(Vector2(705, 180), "110 · 灰鹿古道", "white_deer")
 			return _objective(Vector2(735, 180), "东门防线")
 		"route_101":
-			return _objective(Vector2(480, 40), "神谕山谷", "sacred_valley")
+			if not Global.profession.is_empty():
+				return _objective(Vector2(480, 440), "灰杉村", "grayfir")
+			return _objective(Vector2(480, 88), "神谕山谷", "sacred_valley")
 		"sacred_valley":
 			if Global.profession.is_empty():
 				return _objective(Vector2(590, 286), "职业石碑")
-			return _objective(Vector2(470, 520), "101 神谕山径", "grayfir")
+			return _objective(Vector2(470, 520), "101 · 神谕山径", "grayfir")
 		"route_110":
 			return _objective(Vector2(915, 300), "白鹿镇", "white_deer")
 		"white_deer_town":
 			return _white_deer_objective()
 		"guild_interior":
-			if not Global.guild_registered:
-				return _objective(Vector2(292, 126), "公会接待员 · 米拉")
-			if QuestSystem.guardian_completed_count() >= 3 and not Global.final_route_unlocked:
+			if QuestSystem.town_goal() in [QuestSystem.TownGoal.REGISTER, QuestSystem.TownGoal.REPORT, QuestSystem.TownGoal.EPILOGUE]:
 				return _objective(Vector2(292, 126), "公会接待员 · 米拉")
 			return _objective(Vector2(240, 230), "离开冒险者公会")
 		"route_120":
@@ -695,11 +699,11 @@ func _region_objective_for(region_id: String, _player_pos: Vector2) -> Dictionar
 				return _objective(Vector2(320, 386), "返回赤烬海岸")
 			return _objective(Vector2(320, 140), "寻找灯塔透镜")
 		"sea_route":
-			return _objective(Vector2(6600, 2450), "最终岛", "final_island")
+			return _objective(Vector2(6600, 2450), "烬冠岛", "final_island")
 		"final_island":
 			if not Global.valos_defeated:
 				return _objective(Vector2(520, 1340), "赤冠之龙 · 瓦洛斯")
-			return _objective(Vector2(520, 1410), "登岛点")
+			return {}
 		"ember_crown_island":
 			if Global.valos_defeated:
 				return _objective(Vector2(200, -60), "返回赤烬海岸", "coast")
@@ -710,19 +714,18 @@ func _region_objective_for(region_id: String, _player_pos: Vector2) -> Dictionar
 
 
 func _white_deer_objective() -> Dictionary:
-	if not Global.guild_registered:
-		return _objective(Vector2(690, 214), "冒险者公会 · 米拉")
-	if Global.valos_defeated or Global.all_main_completed:
-		return _objective(Vector2(690, 214), "冒险者公会 · 米拉")
+	match QuestSystem.town_goal():
+		QuestSystem.TownGoal.REGISTER, QuestSystem.TownGoal.REPORT, QuestSystem.TownGoal.EPILOGUE:
+			return _objective(Vector2(690, 214), "冒险者公会 · 米拉")
+		QuestSystem.TownGoal.SAIL:
+			return _objective(Vector2(860, 455), "白鹿镇码头", "final_island")
 	if not Global.first_stele_lit:
 		return _objective(Vector2(470, 516), "南门 · 白桦林地", "birch_woodland")
 	if not Global.second_stele_lit:
 		return _objective(Vector2(470, 24), "北门 · 失誓修道院", "monastery")
 	if not Global.third_stele_lit:
 		return _objective(Vector2(936, 300), "东门 · 赤烬海岸", "coast")
-	if not Global.final_route_unlocked:
-		return _objective(Vector2(690, 214), "冒险者公会 · 米拉")
-	return _objective(Vector2(860, 455), "白鹿镇码头", "final_island")
+	return {}
 
 
 func _birch_objective() -> Dictionary:
@@ -801,8 +804,8 @@ func _build_regions() -> Dictionary:
 		"roads": [],
 		"blocks": [],
 		"exits": [
-			{"id": "north", "kind": "exit", "pos": Vector2(300, 38), "name": "北门 · 101 神谕山径", "category": "区域出口"},
-			{"id": "east", "kind": "exit", "pos": Vector2(902, 308), "name": "东门 · 110 灰鹿古道", "category": "区域出口"},
+			{"id": "north", "kind": "exit", "pos": Vector2(300, 38), "name": "北门 · 101 · 神谕山径", "category": "区域出口"},
+			{"id": "east", "kind": "exit", "pos": Vector2(902, 308), "name": "东门 · 110 · 灰鹿古道", "category": "区域出口"},
 		],
 		"safes": [
 			{"id": "home", "kind": "safe", "pos": Vector2(167, 246), "name": "主角住宅", "category": "存档 / 休整", "radius": 95.0},
@@ -898,7 +901,7 @@ func _build_regions() -> Dictionary:
 		"blocks": [],
 		"exits": [
 			{"id": "village", "kind": "exit", "pos": Vector2(55, 180), "name": "返回灰杉村", "category": "区域出口"},
-			{"id": "route_110", "kind": "exit", "pos": Vector2(735, 180), "name": "110 灰鹿古道", "category": "区域出口"},
+			{"id": "route_110", "kind": "exit", "pos": Vector2(735, 180), "name": "110 · 灰鹿古道", "category": "区域出口"},
 		],
 		"safes": [
 			{"id": "gate", "kind": "safe", "pos": Vector2(105, 180), "name": "东门集结处", "category": "存档 / 休整", "radius": 30.0},
@@ -941,7 +944,7 @@ func _build_regions() -> Dictionary:
 		"roads": [],
 		"blocks": [],
 		"exits": [
-			{"id": "south", "kind": "exit", "pos": Vector2(470, 520), "name": "南门 · 101 神谕山径", "category": "区域出口"},
+			{"id": "south", "kind": "exit", "pos": Vector2(470, 520), "name": "南门 · 101 · 神谕山径", "category": "区域出口"},
 		],
 		"safes": [],
 		"facilities": [
@@ -992,10 +995,10 @@ func _build_regions() -> Dictionary:
 		"roads": [],
 		"blocks": [],
 		"exits": [
-			{"id": "west", "kind": "exit", "pos": Vector2(24, 300), "name": "110 灰鹿古道", "category": "区域出口"},
-			{"id": "north", "kind": "exit", "pos": Vector2(470, 24), "name": "130 失誓朝圣路", "category": "区域出口"},
-			{"id": "south", "kind": "exit", "pos": Vector2(470, 516), "name": "120 白桦径", "category": "区域出口"},
-			{"id": "east", "kind": "exit", "pos": Vector2(936, 300), "name": "140 赤烬驿道", "category": "区域出口"},
+			{"id": "west", "kind": "exit", "pos": Vector2(24, 300), "name": "110 · 灰鹿古道", "category": "区域出口"},
+			{"id": "north", "kind": "exit", "pos": Vector2(470, 24), "name": "130 · 失誓朝圣路", "category": "区域出口"},
+			{"id": "south", "kind": "exit", "pos": Vector2(470, 516), "name": "120 · 白桦径", "category": "区域出口"},
+			{"id": "east", "kind": "exit", "pos": Vector2(936, 300), "name": "140 · 赤烬驿道", "category": "区域出口"},
 		],
 		"safes": [
 			{"id": "inn", "kind": "safe", "pos": Vector2(188, 122), "name": "白鹿旅店", "category": "存档 / 休整", "radius": 32.0},
@@ -1073,7 +1076,7 @@ func _build_regions() -> Dictionary:
 		"roads": [],
 		"blocks": [Rect2(160, -82, 86, 72), Rect2(164, 1032, 86, 70)],
 		"exits": [
-			{"id": "town", "kind": "exit", "pos": Vector2(40, 90), "name": "返回白鹿镇 · 120 白桦径", "category": "区域出口"},
+			{"id": "town", "kind": "exit", "pos": Vector2(40, 90), "name": "返回白鹿镇 · 120 · 白桦径", "category": "区域出口"},
 		],
 		"safes": [
 			{"id": "camp", "kind": "safe", "pos": Vector2(88, -80), "name": "白桦营地", "category": "存档 / 休整", "radius": 34.0},
@@ -1144,7 +1147,7 @@ func _build_regions() -> Dictionary:
 			{"center": Vector2(-160, 820), "radii": Vector2(90, 72)},
 		],
 		"exits": [
-			{"id": "town", "kind": "exit", "pos": Vector2(630, 1240), "name": "返回白鹿镇 · 130 失誓朝圣路", "category": "区域出口"},
+			{"id": "town", "kind": "exit", "pos": Vector2(630, 1240), "name": "返回白鹿镇 · 130 · 失誓朝圣路", "category": "区域出口"},
 		],
 		"safes": [
 			{"id": "checkpoint", "kind": "safe", "pos": Vector2(888, 850), "name": "中殿休整点", "category": "存档 / 休整", "radius": 38.0},
@@ -1207,7 +1210,7 @@ func _build_regions() -> Dictionary:
 		"water": [],
 		"roads": [],
 		"exits": [
-			{"id": "town", "kind": "exit", "pos": Vector2(130, 1500), "name": "返回白鹿镇 · 140 赤烬驿道", "category": "区域出口"},
+			{"id": "town", "kind": "exit", "pos": Vector2(130, 1500), "name": "返回白鹿镇 · 140 · 赤烬驿道", "category": "区域出口"},
 			{"id": "wreck", "kind": "exit", "pos": Vector2(950, 1455), "name": "沉船内部", "category": "区域出口"},
 			{"id": "lighthouse", "kind": "exit", "pos": Vector2(700, 806), "name": "灯塔灯室", "category": "区域出口"},
 		],
@@ -1296,8 +1299,8 @@ func _build_regions() -> Dictionary:
 			{"pts": PackedVector2Array([Vector2(300, 1500), Vector2(6600, 2450)]), "width": 10.0, "kind": "route"},
 		],
 		"exits": [
-			{"id": "start", "kind": "exit", "pos": Vector2(300, 1500), "name": "主岛码头", "category": "航路起点"},
-			{"id": "final", "kind": "exit", "pos": Vector2(6600, 2450), "name": "最终岛", "category": "航路终点"},
+			{"id": "start", "kind": "exit", "pos": Vector2(300, 1500), "name": "白鹿镇码头", "category": "航路起点"},
+			{"id": "final", "kind": "exit", "pos": Vector2(6600, 2450), "name": "烬冠岛", "category": "航路终点"},
 		],
 		"safes": [
 			{"id": "start", "kind": "safe", "pos": Vector2(300, 1500), "name": "航行起点", "category": "存档 / 休整", "radius": 120.0},
@@ -1308,7 +1311,7 @@ func _build_regions() -> Dictionary:
 
 	regions["final_island"] = {
 		"id": "final_island",
-		"name": "最终岛",
+		"name": "烬冠岛",
 		"bounds": Rect2(0, 880, 1040, 620),
 		"local_width": 620.0,
 		"base": "water",
