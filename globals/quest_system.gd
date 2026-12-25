@@ -68,7 +68,7 @@ const QUEST_FLOW_HINTS := {
 	"C2-B03": "白鹿镇东门 → 140 赤烬驿道 → 进入赤烬海岸 → 点亮灯塔 → 取得透镜并校准铜镜 → 取得潮门钥匙 → 击败斯卡 → 点燃海潮誓火",
 	"C2-MQ02": "完成白桦林、修道院、赤烬海岸三处誓火 → 返回白鹿镇冒险者公会 → 向米拉汇报",
 	"C2-MQ03": "从公会出发 → 前往白鹿镇东南码头 → 确认最终航线出航条件",
-	"C3-MQ01": "带上龙潮雷达 → 从白鹿镇码头出海 → 跟随雷达抵达烬冠岛",
+	"C3-MQ01": "从白鹿镇东南码头出海 → 驾驶小船避开黑礁 → 抵达烬冠岛",
 	"C3-MQ02": "登上烬冠岛 → 穿过前哨与旧誓残碑 → 进入龙巢",
 	"C3-MQ03": "进入瓦洛斯战场 → 躲避爪击与龙焰 → 击败第一阶段",
 	"C3-MQ04": "进入第二阶段 → 利用黑曜石柱躲避攻击 → 击败瓦洛斯最终阶段",
@@ -114,42 +114,36 @@ const ADVENTURE_RANKS := {
 		"name": "见习冒险者",
 		"title": "灰杉村见习者",
 		"threshold": 0,
-		"skill_slots": 2,
 		"unlocks": ["基础任务", "序章任务"],
 	},
 	"bronze": {
 		"name": "青铜级冒险者",
 		"title": "灰杉村新晋者",
 		"threshold": 2,
-		"skill_slots": 2,
 		"unlocks": ["支线任务", "公会公告板", "普通道路悬赏"],
 	},
 	"silver": {
 		"name": "白银级冒险者",
 		"title": "白鹿镇守望者",
 		"threshold": 7,
-		"skill_slots": 3,
-		"unlocks": ["职业专属任务", "第三个主动技能槽", "高级装备配方"],
+		"unlocks": ["职业专属任务", "高级装备配方"],
 	},
 	"gold": {
 		"name": "黄金级冒险者",
 		"title": "三碑见证者",
 		"threshold": 13,
-		"skill_slots": 4,
-		"unlocks": ["第四个主动技能槽", "精英悬赏", "稀有装备", "烬冠岛后期委托"],
+		"unlocks": ["精英悬赏", "稀有装备", "烬冠岛后期委托"],
 	},
 	"mythril": {
 		"name": "秘银级冒险者",
 		"title": "烬冠猎手",
 		"threshold": 20,
-		"skill_slots": 4,
 		"unlocks": ["高难度区域任务", "挑战型悬赏", "特殊称号与徽章"],
 	},
 	"dragoncrown": {
 		"name": "龙冠级冒险者",
 		"title": "赤冠终结者",
 		"threshold": 0,
-		"skill_slots": 4,
 		"unlocks": ["通关称号", "龙冠徽章", "后期内容资格"],
 	},
 }
@@ -346,7 +340,7 @@ func _update_chapter_two() -> bool:
 	changed = _complete_if("C2-MQ02", chapter2_reported) or changed
 	if _quest_done("C2-MQ02"):
 		changed = _activate_quest("C2-MQ03") or changed
-	changed = _complete_if("C2-MQ03", visited_areas.get("white_deer_dock", false) or visited_areas.get("red_ash_dock", false)) or changed
+	changed = _complete_if("C2-MQ03", Global.final_route_unlocked and (visited_areas.get("white_deer_dock", false) or visited_areas.get("red_ash_dock", false))) or changed
 	if _all_done(["C2-MQ01", "C2-B01", "C2-B02", "C2-B03", "C2-MQ02", "C2-MQ03"]):
 		changed = _complete_chapter("chapter_2") or changed
 	return changed
@@ -458,12 +452,12 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 					_show_dialog(
 						hud,
 						"补给箱",
-						"获得职业武器与补给。\n用 [%s] / [%s] 切换右下角物品。选中武器时按 [%s] 普通攻击，选中消耗品时长按同一按键使用。\n用 [%s] / [%s] / [%s] / [%s] 释放已装配的职业技能。" % [
+						"获得职业武器与补给。\n用 [%s] / [%s] 切换右下角物品。选中武器时按 [%s] 普通攻击，选中消耗品时长按同一按键使用。\n用 [%s] / [%s] / [%s] 释放已装配的职业技能。" % [
 							Settings.binding_text("slot_prev"),
 							Settings.binding_text("slot_next"),
 							Settings.binding_text("action"),
 							Settings.binding_text("skill_1"), Settings.binding_text("skill_2"),
-							Settings.binding_text("skill_3"), Settings.binding_text("skill_4"),
+							Settings.binding_text("skill_3"),
 						],
 					)
 			else:
@@ -584,20 +578,14 @@ func _talk_to_mira(hud: Node) -> void:
 	if _all_done(["C2-B01", "C2-B02", "C2-B03"]) and (not chapter2_reported or not Global.final_route_unlocked):
 		chapter2_reported = true
 		Global.final_route_unlocked = true
-		if int(Global.inventory.get("radar", 0)) <= 0:
-			Global.add_item("radar", 1)
-		var radar_slot := 1
-		for i in Global.HOTBAR_SIZE:
-			if str(Global.hotbar[i]).is_empty():
-				radar_slot = i
-				break
-		Global.move_item_to_hotbar(radar_slot, {"kind": "inventory_item", "item_id": "radar"})
+		visited_areas.erase("white_deer_dock")
+		visited_areas.erase("red_ash_dock")
 		sync_from_flags()
 		SaveGame.save_game("白鹿镇公会")
 		_show_dialog(
 			hud,
 			"米拉",
-			"三碑已经共鸣。这是龙潮雷达，能指出烬冠岛的方向和距离。\n白鹿镇东南的码头已经备好了小船，出海后跟着雷达走。",
+			"三碑已经共鸣。白鹿镇东南的码头已经备好了小船，\n出海后驶向烬冠岛。",
 		)
 		return
 	if Global.valos_defeated and not ending_complete:
@@ -634,7 +622,7 @@ func _mira_hint() -> String:
 		TownGoal.FREE:
 			return "誓约已经完成。想接新委托就去看看悬赏板，想出门走走也随时欢迎。"
 		TownGoal.SAIL:
-			return "带上龙潮雷达，从白鹿镇东南的码头出海，前往烬冠岛。"
+			return "从白鹿镇东南码头出海，前往烬冠岛。"
 		TownGoal.GUARDIANS:
 			return "还有这些地方的誓火需要点燃：%s。三处誓火都点燃后，再回来找我。" % _remaining_regions()
 	return "暂无可接任务。"
@@ -684,7 +672,7 @@ func show_town_guidance(hud: Node, in_guild: bool) -> void:
 			tip = "三处誓火已经共鸣"
 		TownGoal.SAIL:
 			objective = "前往白鹿镇码头，乘船前往烬冠岛"
-			tip = "码头在镇子东南，出海后按 [%s] 开启龙潮雷达" % Settings.binding_text("interact")
+			tip = "码头在镇子东南，乘小船出海前往烬冠岛"
 		TownGoal.EPILOGUE:
 			objective = "与米拉完成最后的誓约" if in_guild else "返回冒险者公会，与米拉交谈"
 			tip = "瓦洛斯已被击败"
@@ -747,10 +735,7 @@ func _refresh_promotion_panel() -> void:
 		return
 	var target_data: Dictionary = rank_data(target)
 	_promotion_path.text = "%s  →  %s" % [rank_name(), str(target_data["name"])]
-	var task_progress := "特殊晋升" if target == "dragoncrown" else "%d / %d" % [
-		adventure_completed_count(),
-		int(target_data.get("threshold", 0)),
-	]
+	var task_progress := promotion_progress_text()
 	_promotion_progress.text = "冒险者资历  %s\n晋升条件    %s" % [
 		task_progress,
 		promotion_mainline_text(),
@@ -936,11 +921,11 @@ func has_adventure_task(task_id: String) -> bool:
 
 
 func skill_slot_capacity() -> int:
-	return int(rank_data().get("skill_slots", 2))
+	return Global.SKILL_SLOT_COUNT
 
 
 func is_skill_slot_unlocked(slot_number: int) -> bool:
-	return slot_number >= 1 and slot_number <= skill_slot_capacity()
+	return slot_number >= 1 and slot_number <= Global.SKILL_SLOT_COUNT
 
 
 func can_accept_task(quest_id_value: String) -> bool:
@@ -1024,6 +1009,19 @@ func promotion_remaining() -> int:
 	if target.is_empty():
 		return 0
 	return maxi(promotion_target_threshold() - adventure_completed_count(), 0)
+
+
+func promotion_progress_text() -> String:
+	var target := promotion_target_id()
+	if target.is_empty():
+		return ""
+	if target == "dragoncrown":
+		return "特殊晋升"
+	var threshold := promotion_target_threshold()
+	var completed := adventure_completed_count()
+	if completed >= threshold:
+		return "已满足晋升条件（资历 %d，要求 %d）" % [completed, threshold]
+	return "%d / %d" % [completed, threshold]
 
 
 func promotion_mainline_text() -> String:

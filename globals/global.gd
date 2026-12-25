@@ -16,7 +16,6 @@ const ITEM_NAMES := {
 	"material": "建材",
 	"potion": "初级生命药水",
 	"mana_potion": "初级法力药水",
-	"radar": "龙潮雷达",
 	"warrior_weapon": "旧铁长剑",
 	"ranger_weapon": "猎弓",
 	"mage_weapon": "见习法杖",
@@ -37,7 +36,7 @@ const ITEM_CAPS := {
 const RESTOCK_ITEMS := ["potion", "mana_potion"]
 const HOTBAR_SIZE := 4
 const EQUIPMENT_SLOTS := ["helmet", "chest", "pants", "shoes"]
-const SKILL_SLOT_COUNT := 4
+const SKILL_SLOT_COUNT := 3
 const PROFESSION_IDS := ["warrior", "ranger", "mage"]
 
 var inventory := {
@@ -49,7 +48,6 @@ var inventory := {
 	"material": 0,
 	"potion": 0,
 	"mana_potion": 0,
-	"radar": 0,
 	"warrior_weapon": 0,
 	"ranger_weapon": 0,
 	"mage_weapon": 0,
@@ -114,9 +112,9 @@ var learned_skills := {
 	"mage": [],
 }
 var skill_slots := {
-	"warrior": ["", "", "", ""],
-	"ranger": ["", "", "", ""],
-	"mage": ["", "", "", ""],
+	"warrior": ["", "", ""],
+	"ranger": ["", "", ""],
+	"mage": ["", "", ""],
 }
 var initial_skill_grants := {
 	"warrior": false,
@@ -374,7 +372,7 @@ func import_skill_state(data: Dictionary, fallback_profession: String = "") -> v
 func _reset_skill_state_only() -> void:
 	for profession_id in PROFESSION_IDS:
 		learned_skills[profession_id] = []
-		skill_slots[profession_id] = ["", "", "", ""]
+		skill_slots[profession_id] = ["", "", ""]
 		initial_skill_grants[profession_id] = false
 	guild_contribution_points = 0
 
@@ -765,11 +763,14 @@ func apply_save_data(data: Dictionary) -> void:
 		has_saved_hotbar = saved_hotbar.size() > 0
 	if has_saved_hotbar:
 		for i in mini(saved_hotbar.size(), HOTBAR_SIZE):
-			hotbar[i] = str(saved_hotbar[i])
+			var saved_id := str(saved_hotbar[i])
+			if not saved_id.is_empty() and not ITEM_NAMES.has(saved_id):
+				saved_id = ""
+			hotbar[i] = saved_id
 		var saved_counts = data.get("hotbar_counts", [])
 		if saved_counts is Array and not saved_counts.is_empty():
 			for i in mini(saved_counts.size(), HOTBAR_SIZE):
-				hotbar_counts[i] = int(saved_counts[i])
+				hotbar_counts[i] = int(saved_counts[i]) if not hotbar[i].is_empty() else 0
 		else:
 			for i in HOTBAR_SIZE:
 				if not hotbar[i].is_empty() and int(inventory.get(hotbar[i], 0)) > 0:

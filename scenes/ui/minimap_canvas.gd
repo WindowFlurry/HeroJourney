@@ -144,10 +144,6 @@ func _draw_roads(region: Dictionary, xform: Dictionary) -> void:
 		if pts.size() < 2:
 			continue
 		var width := maxf(float(road.get("width", 12.0)) * px_scale, 0.9)
-		if kind == "route":
-			_draw_dashed_polyline(pts, _alpha(C_PLAYER, 0.25), width + 1.4, 4.0, 3.0)
-			_draw_dashed_polyline(pts, _alpha(C_PLAYER, 0.78), maxf(width, 0.8), 3.2, 2.6)
-			continue
 		if kind == "water":
 			draw_polyline(pts, _alpha(C_WATER, 0.95), width + 1.3, false)
 			draw_polyline(pts, C_WATER_LIGHT, width, false)
@@ -550,6 +546,8 @@ func _draw_objective(xform: Dictionary) -> void:
 		var boss_ring := (7.0 + boss_pulse * 1.6) * k
 		draw_circle(actual_screen, boss_ring * 1.25, _alpha(C_OBJECTIVE, 0.09 + 0.05 * (1.0 - boss_pulse)))
 		draw_arc(actual_screen, boss_ring, 0.0, TAU, 22, _alpha(C_OBJECTIVE, 0.72), maxf(0.8, 0.85 * k), false)
+		return
+	if not bool(objective.get("clamp_to_edge", true)) and not _inside_map(actual_screen, 5.2 * k):
 		return
 	var player_screen := _to_screen(state.get("player_pos", target), xform)
 	var screen_pos := actual_screen

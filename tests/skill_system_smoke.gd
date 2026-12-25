@@ -16,6 +16,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_check(SkillCatalog.SKILLS.size() == 18, "catalog has 18 skills")
 	_check(SkillCatalog.validate_catalog(), "catalog validation passes")
+	_check(Global.SKILL_SLOT_COUNT == 3, "skill slots are fixed at three")
 	for profession_id in ["warrior", "ranger", "mage"]:
 		_check(SkillCatalog.active_skills(profession_id).size() == 4, "%s has 4 active skills" % profession_id)
 		_check(SkillCatalog.passive_skills(profession_id).size() == 1, "%s has 1 passive skill" % profession_id)
@@ -73,6 +74,8 @@ func _check_profession(profession_id: String) -> void:
 	for skill_id in SkillCatalog.profession_skills(profession_id):
 		Global.learn_skill(skill_id, true)
 		_check(Global.has_learned_skill(skill_id, profession_id), "%s learned %s" % [profession_id, skill_id])
+	var first_skill := str(SkillCatalog.profession_skills(profession_id)[0])
+	_check(not Global.set_skill_slot(profession_id, 3, first_skill), "%s rejects a fourth skill slot" % profession_id)
 	for skill_id in SkillCatalog.active_skills(profession_id):
 		Global.set_skill_slot(profession_id, 0, skill_id)
 		runtime.set("mana", runtime.get("max_mana"))
@@ -206,7 +209,7 @@ func _check_armor_and_migration() -> void:
 	var exported: Dictionary = Global.export_skill_state()
 	Global.import_skill_state(exported, "warrior")
 	_check(Global.has_learned_skill("warrior_breach_charge", "warrior"), "skill state round-trip preserves learned skills")
-	_check(Global.skill_slots["warrior"].size() == 4, "skill slots always have four entries")
+	_check(Global.skill_slots["warrior"].size() == 3, "skill slots are fixed to three entries")
 	Global.import_skill_state({
 		"learned": {"warrior": ["warrior_guard_step", "warrior_counter_stance"], "ranger": [], "mage": [], "weapon": []},
 		"slots": {"warrior": ["warrior_counter_stance", "", "", ""], "ranger": ["", "", "", ""], "mage": ["", "", "", ""], "weapon": ["", "", "", ""]},
@@ -238,7 +241,6 @@ func _check_statuses_and_boss_stability() -> void:
 	Global.set_skill_slot("mage", 0, "mage_ember_sigil")
 	Global.set_skill_slot("mage", 1, "mage_blink")
 	Global.set_skill_slot("mage", 2, "mage_frost_nova")
-	Global.set_skill_slot("mage", 3, "mage_meteor")
 	runtime.call("initialize", "mage")
 	runtime.call("clear_skill_effects")
 	var effect_node := Node2D.new()

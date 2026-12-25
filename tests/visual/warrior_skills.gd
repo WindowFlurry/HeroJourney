@@ -19,7 +19,7 @@ func _run() -> void:
 	var g := root.get_node("Global")
 	g.reset_state()
 	g.set_profession("warrior", true)
-	for i in SKILLS.size():
+	for i in mini(SKILLS.size(), 3):
 		g.learn_skill(SKILLS[i], true)
 		g.set_skill_slot("warrior", i, SKILLS[i])
 	root.get_node("SaveGame").pending_player_data = {}
@@ -47,7 +47,9 @@ func _run() -> void:
 	_audio(["hit_blunt", "hurt_shield"], "shield impact")
 	if not before:
 		_check(player.warrior_fx.shock_radius == 90 and skills.base_armor == 5, "expanded shield")
-	await _cast(3, "guard", 0.20)
+	g.set_skill_slot("warrior", 2, "warrior_counter_stance")
+	skills.refresh_loadout()
+	await _cast(2, "guard", 0.20)
 	_audio(["hurt_shield"], "raise shield")
 	var hp: int = player.health
 	player.invulnerable_timer = 0.0
@@ -130,7 +132,7 @@ func _verify() -> void:
 	_audio([], "no false parry")
 	var g := root.get_node("Global")
 	g.learn_skill("warrior_war_intent", true)
-	g.set_skill_slot("warrior", 3, "warrior_war_intent")
+	g.set_skill_slot("warrior", 2, "warrior_war_intent")
 	skills.refresh_loadout()
 	player.aim_direction = Vector2.RIGHT
 	player.mouse_direction = Vector2.RIGHT

@@ -584,11 +584,6 @@ func _jump_three_guardians() -> void:
 	Global.final_route_unlocked = false
 	Global.valos_defeated = false
 	Global.all_main_completed = false
-	Global.inventory["radar"] = 0
-	for i in Global.HOTBAR_SIZE:
-		if str(Global.hotbar[i]) == "radar":
-			Global.hotbar[i] = ""
-			Global.hotbar_counts[i] = 0
 	QuestSystem.chapter_states["chapter_1"] = "completed"
 	QuestSystem.chapter_states["chapter_2"] = "active"
 	QuestSystem.chapter_states["chapter_3"] = "locked"

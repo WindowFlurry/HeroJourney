@@ -11,7 +11,6 @@ const ROWBOAT: Texture2D = preload("res://graphics/coast/rowboat.png")
 const SEA_ROCK: Texture2D = preload("res://graphics/coast/sea_rock.png")
 const SHIPWRECK: Texture2D = preload("res://graphics/coast/shipwreck_small.png")
 const GLOW: Texture2D = preload("res://graphics/fx/glow_white.png")
-const RADAR_SCRIPT: Script = preload("res://scenes/coast/radar_display.gd")
 
 const REEFS := [
 	{"pos": Vector2(1250, 1650), "radius": 210.0, "scale": 4.0},
@@ -32,9 +31,6 @@ const WRECKS := [
 ]
 
 var boat: Sprite2D
-var radar_display: Control
-var radar_active := false
-var radar_seen := false
 var arrived := false
 var elapsed := 0.0
 
@@ -52,31 +48,18 @@ func on_scene_ready() -> void:
 	boat.z_index = -1
 	boat.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	player.add_child(boat)
-	_select_radar_slot()
 	_build_sea()
-	_build_radar_ui()
 	set_objective("驾驶小船前往烬冠岛")
-	Settings.bindings_changed.connect(_refresh_radar_hint)
-	_refresh_radar_hint()
+	set_tutorial("%s 操舵 · 避开黑礁与沉船，驶向烬冠岛" % _steering_keys())
 	show_map_title("外海")
 	if not Global.sea_route_intro_seen:
 		Global.sea_route_intro_seen = true
-		hud.call("show_dialog", "船夫", "雷达会标出白鹿镇码头和烬冠岛。用 %s 操舵，按 [%s] 打开龙潮雷达，船会停下；遇到黑礁就绕开。" % [_steering_keys(), Settings.binding_text("interact")])
+		hud.call("show_dialog", "船夫", "用 %s 操舵，避开黑礁与沉船，驶向烬冠岛。" % _steering_keys())
 	SaveGame.save_game("外海")
 
 
 func _steering_keys() -> String:
 	return "%s / %s / %s / %s" % [Settings.binding_text("up"), Settings.binding_text("left"), Settings.binding_text("down"), Settings.binding_text("right")]
-
-
-func _refresh_radar_hint() -> void:
-	set_tutorial("%s 操舵 · [%s] 开关龙潮雷达（扫描时停船）" % [_steering_keys(), Settings.binding_text("interact")])
-
-
-func _input(event: InputEvent) -> void:
-	if radar_active and event.is_action_pressed("pause"):
-		_close_radar()
-		get_viewport().set_input_as_handled()
 
 
 func on_scene_process(delta: float) -> void:
@@ -90,16 +73,6 @@ func on_scene_process(delta: float) -> void:
 			boat.flip_h = player.velocity.x < 0.0
 		boat.position.y = 10.0 + sin(elapsed * 3.0) * 2.0
 
-	if radar_active:
-		if Input.is_action_just_pressed("interact"):
-			_close_radar()
-		return
-
-	if _has_radar():
-		hud.call("show_interaction", "[%s] 开启龙潮雷达（船会停下）" % Settings.binding_text("interact"))
-		if Input.is_action_just_pressed("interact"):
-			_open_radar()
-			return
 	if _on_final_island(player.global_position):
 		_arrive()
 
@@ -115,54 +88,6 @@ func _on_final_island(pos: Vector2) -> bool:
 
 func on_after_revive() -> void:
 	player.global_position = START
-	_close_radar()
-
-
-func _select_radar_slot() -> void:
-	for i in Global.HOTBAR_SIZE:
-		if str(Global.hotbar[i]) == "radar" and int(Global.hotbar_counts[i]) > 0:
-			player.call("select_quick_slot", i)
-			return
-
-
-func _has_radar() -> bool:
-	for i in Global.HOTBAR_SIZE:
-		if str(Global.hotbar[i]) == "radar" and int(Global.hotbar_counts[i]) > 0:
-			return true
-	return int(Global.inventory.get("radar", 0)) > 0
-
-
-func show_radar() -> void:
-	if radar_active:
-		_close_radar()
-		return
-	_open_radar()
-
-
-func _open_radar() -> void:
-	if radar_active or not _has_radar() or player == null:
-		return
-	radar_active = true
-	hud.call("clear_interaction")
-	player.call("set_input_locked", true)
-	player.velocity = Vector2.ZERO
-	radar_display.call("start_scan", player.global_position, START, END)
-	Sfx.play("craft", 1.15, 1.0)
-
-
-func _close_radar() -> void:
-	if not radar_active:
-		return
-	radar_active = false
-	if not radar_seen:
-		radar_seen = true
-		if hud != null:
-			hud.call("show_notice", "雷达上的两个光点：一个是来路，一个是终点。", 4.0)
-	if radar_display != null:
-		radar_display.visible = false
-		radar_display.set_process(false)
-	if player != null:
-		player.call("set_input_locked", false)
 
 
 func _arrive() -> void:
@@ -302,15 +227,3 @@ func _add_island(pos: Vector2, radius: float, color: Color, island_name: String)
 	label.add_theme_constant_override("outline_size", 3)
 	label.z_index = 20
 	add_child(label)
-
-
-func _build_radar_ui() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 10
-	add_child(layer)
-	radar_display = Control.new()
-	radar_display.set_script(RADAR_SCRIPT)
-	radar_display.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	radar_display.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(radar_display)
-	radar_display.finished.connect(_close_radar)

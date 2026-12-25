@@ -18,7 +18,6 @@ const ACTIONS := [
 	{"action": "skill_1", "label": "职业技能 1"},
 	{"action": "skill_2", "label": "职业技能 2"},
 	{"action": "skill_3", "label": "职业技能 3"},
-	{"action": "skill_4", "label": "职业技能 4"},
 	{"action": "weapon_skill", "label": "武器特技"},
 	{"action": "interact", "label": "交互 / 拾取"},
 	{"action": "character_menu", "label": "技能配置"},
@@ -63,7 +62,6 @@ func _ensure_default_actions() -> void:
 	_ensure_key_action("skill_1", KEY_Z)
 	_ensure_key_action("skill_2", KEY_X)
 	_ensure_key_action("skill_3", KEY_C)
-	_ensure_key_action("skill_4", KEY_V)
 	_ensure_key_action("character_menu", KEY_E)
 	_ensure_key_action("quest_log", KEY_J)
 	_ensure_key_action("skill_exchange", KEY_K)

@@ -9,7 +9,7 @@ signal ranged_action(kind: StringName, direction: Vector2, point: Vector2)
 
 const RangedMarker := preload("res://scenes/player/ranged_marker.gd")
 
-const SLOT_COUNT := 4
+const SLOT_COUNT := 3
 const ARMOR_CAP_RATIO := 1.5
 const BOSS_STABILITY_MAX := 100.0
 const BOSS_STABILITY_REGEN := 8.0
@@ -54,8 +54,8 @@ var armor_regen_delay := ARMOR_REGEN_DELAY
 var armor_regen_wait := 0.0
 var _armor_regen_progress := 0.0
 
-var cooldowns: Array[float] = [0.0, 0.0, 0.0, 0.0]
-var cooldown_totals: Array[float] = [1.0, 1.0, 1.0, 1.0]
+var cooldowns: Array[float] = [0.0, 0.0, 0.0]
+var cooldown_totals: Array[float] = [1.0, 1.0, 1.0]
 var weapon_cooldown := 0.0
 var weapon_cooldown_total := 1.0
 var cast_pause_remaining := 0.0
@@ -154,9 +154,11 @@ func refresh_loadout() -> void:
 
 
 func _slots() -> Array:
-	if not Global.skill_slots.has(profession_id):
-		return ["", "", "", ""]
-	return Global.skill_slots[profession_id]
+	var result: Array = []
+	var saved = Global.skill_slots.get(profession_id, [])
+	for i in SLOT_COUNT:
+		result.append(str(saved[i]) if i < saved.size() else "")
+	return result
 
 
 func _process(delta: float) -> void:
@@ -1412,16 +1414,16 @@ func _build_hud() -> void:
 	slots_panel.anchor_right = 0.5
 	slots_panel.anchor_top = 1.0
 	slots_panel.anchor_bottom = 1.0
-	slots_panel.offset_left = -98.0
-	slots_panel.offset_right = 98.0
+	slots_panel.offset_left = -74.0
+	slots_panel.offset_right = 74.0
 	slots_panel.offset_top = -50.0
 	slots_panel.offset_bottom = -16.0
 	slots_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slots_panel.add_theme_stylebox_override("panel", _hud_style(Color(0.04, 0.032, 0.025, 0.9), Color(0.58, 0.44, 0.24, 0.82)))
 	_hud_root.add_child(slots_panel)
 	var row := HBoxContainer.new()
-	row.position = Vector2(4, 3)
-	row.size = Vector2(188, 27)
+	row.position = Vector2(5, 3)
+	row.size = Vector2(138, 27)
 	row.add_theme_constant_override("separation", 3)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slots_panel.add_child(row)

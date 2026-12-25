@@ -179,13 +179,17 @@ func _purchase_selected() -> void:
 	var cost := int(data.get("contribution_cost", 0))
 	var profession_id := str(data.get("profession_id", ""))
 	var slots: Array = Global.skill_slots.get(profession_id, [])
-	var slots_full := slots.size() >= 4 and not slots.has("")
+	var slots_full := true
+	for i in Global.SKILL_SLOT_COUNT:
+		if i >= slots.size() or str(slots[i]).is_empty():
+			slots_full = false
+			break
 	if Global.purchase_skill(selected_skill_id):
 		_refresh()
 		var hud := get_tree().get_first_node_in_group("HUD")
 		if hud != null:
 			if slots_full:
-				hud.call("show_notice", "已学会该技能；四槽已满，按 [%s] 打开技能配置" % Settings.binding_text("character_menu"), 2.4)
+				hud.call("show_notice", "已学会该技能；技能槽已满，按 [%s] 打开技能配置" % Settings.binding_text("character_menu"), 2.4)
 			else:
 				hud.call("show_notice", "已兑换 %s，消耗 %d 贡献点" % [str(data.get("name", selected_skill_id)), cost], 2.2)
 	else:

@@ -10,7 +10,6 @@ func _ready() -> void:
 	Global.set_skill_slot("mage", 0, "mage_blink")
 	Global.set_skill_slot("mage", 1, "mage_charged_orb")
 	Global.set_skill_slot("mage", 2, "mage_frost_nova")
-	Global.set_skill_slot("mage", 3, "mage_meteor")
 	var map := (load("res://scenes/maps/sacred_valley_overworld.tscn") as PackedScene).instantiate()
 	add_child(map)
 	await get_tree().create_timer(0.6).timeout

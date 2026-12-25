@@ -284,6 +284,13 @@ func _test_guild_door_and_dock() -> void:
 	_check(await _wait_scene(TOWN), "guild interior exit must require F to return town")
 	_check_near_player(Vector2(690, 214), "town guild_door spawn is outside the door area")
 
+	_global().final_route_unlocked = false
+	root.get_node("QuestSystem").visited_areas.erase("white_deer_dock")
+	await _place(Vector2(860, 440))
+	await _step(4)
+	_check(_interaction_text().contains("码头未开放"), "locked dock must show closed prompt")
+	_check(not root.get_node("QuestSystem").visited_areas.has("white_deer_dock"), "locked dock must not record arrival")
+
 	_global().final_route_unlocked = true
 	await _place(Vector2(800, 440))
 	await _step(4)

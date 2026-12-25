@@ -73,15 +73,15 @@ func _process(_delta: float) -> void:
 		return
 	if BOARD_ZONE.has_point(to_local(player.global_position)):
 		was_near = true
+		if not Global.final_route_unlocked:
+			hud.call("show_interaction", "码头未开放：先完成三碑并向米拉确认航线")
+			return
 		if not notified:
 			notified = true
 			QuestSystem.notify_area_entered("white_deer_dock")
-		if Global.final_route_unlocked:
-			hud.call("show_interaction", "[%s] 上船，前往外海" % Settings.binding_text("interact"))
-			if Input.is_action_just_pressed("interact"):
-				_board()
-		else:
-			hud.call("show_interaction", "码头未开放：先完成三碑并从米拉处取得龙潮雷达")
+		hud.call("show_interaction", "[%s] 上船，前往外海" % Settings.binding_text("interact"))
+		if Input.is_action_just_pressed("interact"):
+			_board()
 	elif was_near:
 		was_near = false
 		hud.call("clear_interaction")

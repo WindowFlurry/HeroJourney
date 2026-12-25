@@ -40,7 +40,7 @@ func _run() -> void:
 		for id in catalog.profession_skills(role):
 			g.learn_skill(id, true)
 		var ids: Array = catalog.active_skills(role)
-		for i in ids.size():
+		for i in mini(ids.size(), 3):
 			g.set_skill_slot(role, i, ids[i])
 		player.position = Vector2(288, 192)
 		player.mouse_direction = Vector2.RIGHT
@@ -93,8 +93,12 @@ func _ranger() -> void:
 	await _shot("gale", 0.12)
 	_audio(["bow_release", "dash"])
 	await _wait(0.42)
+	var g := root.get_node("Global")
+	var ids: Array = catalog.active_skills("ranger")
+	g.set_skill_slot("ranger", 2, str(ids[3]))
+	skills.refresh_loadout()
 	_aim_at(Vector2(331, 210))
-	_cast(3)
+	_cast(2)
 	_restore_camera()
 	await _shot("trap", 0.12)
 	_audio(["trap_set"])
@@ -149,9 +153,13 @@ func _mage() -> void:
 	await _shot("frost", 0.12)
 	_audio(["frost_crack"])
 	await _wait(0.36)
+	var g := root.get_node("Global")
+	var ids: Array = catalog.active_skills("mage")
+	g.set_skill_slot("mage", 2, str(ids[3]))
+	skills.refresh_loadout()
 	player.set_equipped_weapon_item("ember_arch_staff")
 	_aim_at(Vector2(368, 192))
-	_cast(3)
+	_cast(2)
 	_restore_camera()
 	_audio(["staff_cast"])
 	await _shot("meteor", 1.06)
@@ -174,7 +182,7 @@ func _mage() -> void:
 
 func _passive(role: String) -> void:
 	var g := root.get_node("Global")
-	g.set_skill_slot(role, 3, catalog.resource_passive_for(role))
+	g.set_skill_slot(role, 2, catalog.resource_passive_for(role))
 	skills.refresh_loadout()
 	player.position = Vector2(288, 192)
 	await _wait(0.7)

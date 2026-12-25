@@ -25,6 +25,8 @@ func _ready() -> void:
 	_check(main_text != null and bounty_text != null, "both quest log content areas exist")
 	_check(bounty_count != null, "bounty count exists")
 	_check(QuestSystem.QUEST_FLOW_HINTS.size() == 16, "all sixteen quest flow hints are defined")
+	_check(QuestSystem.skill_slot_capacity() == 3, "skill slots are fixed at three")
+	_check(QuestSystem.is_skill_slot_unlocked(3) and not QuestSystem.is_skill_slot_unlocked(4), "only three skill slots exist")
 	if main_button == null or bounty_button == null or main_text == null or bounty_text == null or bounty_count == null:
 		_check(false, "quest log UI nodes are incomplete")
 		get_tree().quit(1)
@@ -103,9 +105,11 @@ func _ready() -> void:
 	_check(QuestSystem.town_goal() == QuestSystem.TownGoal.REGISTER, "guild guidance starts with registration")
 	_check(QuestSystem.adventure_completed_count() == 5, "unique chapter 1 tasks count as adventure experience")
 	_check(QuestSystem.promotion_target_id() == "bronze", "chapter 1 makes bronze promotion available")
+	_check(QuestSystem.promotion_progress_text().contains("已满足晋升条件"), "promotion progress explains met requirement")
+	_check(not QuestSystem.promotion_progress_text().contains("5 / 2"), "promotion progress avoids inverted fraction")
 	_check(QuestSystem.promote_adventure_rank(), "bronze promotion succeeds through the guild")
 	_check(QuestSystem.rank_id() == "bronze", "promotion updates the adventure rank")
-	_check(QuestSystem.skill_slot_capacity() == 2, "bronze rank keeps two active skill slots")
+	_check(QuestSystem.skill_slot_capacity() == 3, "bronze rank keeps three active skill slots")
 	var chapter2_log: String = QuestSystem._build_log_text()
 	_check(chapter2_log.contains("第1章 · 灰杉村之章") and not chapter2_log.contains("5 / 5"), "chapter 1 completion uses dots without numeric duplication")
 	_check(str(QuestSystem._chapter_progress("chapter_1").get("bar", "")) == "■ ■ ■ ■ ■", "completed chapter fills all five task squares")
@@ -139,7 +143,7 @@ func _ready() -> void:
 	_check(QuestSystem.adventure_completed_count() == 7, "guild and first guardian tasks reach silver threshold")
 	_check(QuestSystem.promotion_target_id() == "silver", "silver promotion requires seven unique tasks")
 	_check(QuestSystem.promote_adventure_rank(), "silver promotion succeeds")
-	_check(QuestSystem.skill_slot_capacity() == 3, "silver rank unlocks the third active skill slot")
+	_check(QuestSystem.skill_slot_capacity() == 3, "silver rank keeps three active skill slots")
 
 	Global.ska_defeated = true
 	Global.third_stele_lit = true
@@ -153,9 +157,12 @@ func _ready() -> void:
 	_check(QuestSystem.is_route_unlocked("ember"), "ember route unlocks after all oathstones")
 
 	_check(QuestSystem.town_goal() == QuestSystem.TownGoal.REPORT, "report three oaths to Mira")
+	QuestSystem.notify_area_entered("white_deer_dock")
 	QuestSystem.interact_with_npc("mira")
 	_check(QuestSystem.town_goal() == QuestSystem.TownGoal.SAIL, "Mira directs the player to the dock")
 	_check(QuestSystem.quest_state("C2-MQ03") == "active", "route task activates after Mira report")
+	_check(QuestSystem.chapter_states["chapter_2"] != "completed", "early dock visit is cleared when route unlocks")
+	_check(not Global.inventory.has("radar") and not Global.hotbar.has("radar"), "Mira route grant no longer gives radar")
 	QuestSystem.notify_area_entered("white_deer_dock")
 	_check(QuestSystem.chapter_states["chapter_2"] == "completed", "reaching dock completes chapter 2")
 	_check(QuestSystem.chapter_states["chapter_3"] == "active", "chapter 3 unlocks")
@@ -166,7 +173,7 @@ func _ready() -> void:
 	QuestSystem.notify_final_boss_phase(2)
 	_check(QuestSystem.promotion_target_id() == "gold", "thirteen tasks and three oathstones unlock gold promotion")
 	_check(QuestSystem.promote_adventure_rank(), "gold promotion succeeds")
-	_check(QuestSystem.skill_slot_capacity() == 4, "gold rank unlocks the fourth active skill slot")
+	_check(QuestSystem.skill_slot_capacity() == 3, "gold rank keeps three active skill slots")
 	Global.valos_defeated = true
 	QuestSystem.sync_from_flags()
 	_check(QuestSystem.promotion_target_id() == "dragoncrown", "defeating Valos unlocks the special dragoncrown promotion")

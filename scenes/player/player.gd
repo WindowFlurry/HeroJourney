@@ -344,7 +344,7 @@ func _physics_process(delta: float) -> void:
 
 	if dash_cd_timer > 0.0:
 		dash_cd_timer -= delta
-	for i in 4:
+	for i in Global.SKILL_SLOT_COUNT:
 		if Input.is_action_just_pressed("skill_%d" % (i + 1)):
 			skill_runtime.call("cast_slot", i)
 	if Input.is_action_just_pressed("dash"):
@@ -579,14 +579,6 @@ func _use_selected_quick_action() -> void:
 		_use_profession_weapon_skill()
 	elif item_id == "potion":
 		_use_potion(true)
-	elif item_id == "radar":
-		var scene := get_tree().current_scene
-		if scene != null and scene.has_method("show_radar"):
-			scene.call("show_radar")
-		else:
-			var radar_hud := get_tree().get_first_node_in_group("HUD")
-			if radar_hud != null:
-				radar_hud.call("show_notice", "龙潮雷达只能在航行时使用")
 	else:
 		var hud := get_tree().get_first_node_in_group("HUD")
 		if hud != null:

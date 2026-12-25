@@ -9,7 +9,7 @@ const EQUIPMENT_SLOT_SCRIPT: Script = preload("res://scenes/prologue/equipment_s
 const TAB_INVENTORY := "inventory"
 const TAB_SKILLS := "skills"
 const SKILL_ICON_DIR := "res://graphics/ui/skill_icons/"
-const SKILL_KEY_ACTIONS := ["skill_1", "skill_2", "skill_3", "skill_4"]
+const SKILL_KEY_ACTIONS := ["skill_1", "skill_2", "skill_3"]
 
 var player
 var font: SystemFont
@@ -357,10 +357,14 @@ func _build_skills_page(parent: Control) -> void:
 	skill_clear_button.pressed.connect(_clear_selected_slot)
 	parent.add_child(skill_clear_button)
 
-	for i in 4:
-		var button := _make_skill_button(Vector2(94, 38))
+	var slot_width := 94.0
+	var slot_gap := 22.0
+	var slot_count := Global.SKILL_SLOT_COUNT
+	var slot_start_x := (402.0 - (slot_count * slot_width + (slot_count - 1) * slot_gap)) * 0.5
+	for i in slot_count:
+		var button := _make_skill_button(Vector2(slot_width, 38))
 		button.name = "Slot%d" % i
-		button.position = Vector2(14 + i * 98, 28)
+		button.position = Vector2(slot_start_x + i * (slot_width + slot_gap), 28)
 		button.pressed.connect(_select_slot.bind(i))
 		var key := _label(Settings.binding_text(SKILL_KEY_ACTIONS[i]), 6, UISkin.GOLD)
 		key.name = "Key"
@@ -537,7 +541,7 @@ func _skill_icon(skill_id: String) -> Texture2D:
 
 
 func _select_slot(index: int) -> void:
-	selected_slot = clampi(index, 0, 3)
+	selected_slot = clampi(index, 0, Global.SKILL_SLOT_COUNT - 1)
 	_refresh_skill_board()
 
 
@@ -629,14 +633,16 @@ func _refresh_skill_board() -> void:
 	if _grid_profession != profession:
 		_build_skill_grid(skills_page)
 	if skills_heading != null:
-		skills_heading.text = "%s · %s · 技能槽 4 / 4" % [
+		skills_heading.text = "%s · %s · 技能槽 %d / %d" % [
 			str(player.call("get_profession_name")),
 			QuestSystem.rank_name(),
+			Global.SKILL_SLOT_COUNT,
+			Global.SKILL_SLOT_COUNT,
 		]
 		skills_heading.add_theme_color_override("font_color", QuestSystem.rank_color())
 	if weapon_summary_label != null:
 		weapon_summary_label.text = _weapon_summary_header() + "\n" + _weapon_next_text()
-	var slots: Array = Global.skill_slots.get(profession, ["", "", "", ""])
+	var slots: Array = Global.skill_slots.get(profession, ["", "", ""])
 	for i in slot_buttons.size():
 		var button: Button = slot_buttons[i]
 		button.get_node("Key").text = Settings.binding_text(SKILL_KEY_ACTIONS[i])

@@ -102,7 +102,7 @@ func _refresh() -> void:
 	var entries := [
 		["移动", ["left", "right", "up", "down"]],
 		["疾跑", ["run"]],
-		["职业技能 1-4", ["skill_1", "skill_2", "skill_3", "skill_4"]],
+		["职业技能 1-3", ["skill_1", "skill_2", "skill_3"]],
 		["武器特技", ["weapon_skill"]],
 		["交互 / 拾取", ["interact"]],
 		["选中武器：普通攻击", ["action"]],

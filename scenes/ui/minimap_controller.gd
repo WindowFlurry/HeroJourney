@@ -56,26 +56,44 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not (event is InputEventKey):
-		return
-	var key_event := event as InputEventKey
-	if key_event.pressed and not key_event.echo and key_event.is_action_pressed("world_map"):
+	if _is_action_press(event, "world_map"):
 		if current_region_id.is_empty():
 			return
+		if _full_map_open and event is InputEventMouseButton:
+			var mouse_event := event as InputEventMouseButton
+			if mouse_event.button_index == MOUSE_BUTTON_LEFT and _full_map_panel_contains(mouse_event.position):
+				return
 		get_viewport().set_input_as_handled()
 		toggle_full_map()
 		return
-	if _full_map_open and key_event.pressed and not key_event.echo:
-		if key_event.is_action_pressed("ui_cancel"):
+	if _full_map_open:
+		if _is_action_press(event, "ui_cancel"):
 			get_viewport().set_input_as_handled()
 			if _full_map_level == "detail":
 				back_to_overview()
 			else:
 				close_full_map()
 			return
-		if key_event.is_action_pressed("pause"):
+		if _is_action_press(event, "pause"):
 			get_viewport().set_input_as_handled()
 			close_full_map()
+
+
+func _is_action_press(event: InputEvent, action: StringName) -> bool:
+	if event is InputEventKey:
+		var key := event as InputEventKey
+		return key.pressed and not key.echo and key.is_action_pressed(action)
+	if event is InputEventMouseButton:
+		var mouse := event as InputEventMouseButton
+		return mouse.pressed and mouse.is_action_pressed(action)
+	return false
+
+
+func _full_map_panel_contains(global_position: Vector2) -> bool:
+	if full_map_view == null:
+		return false
+	var panel := full_map_view.get_node_or_null("Panel") as Control
+	return panel != null and panel.visible and panel.get_global_rect().has_point(global_position)
 
 
 func _process(delta: float) -> void:

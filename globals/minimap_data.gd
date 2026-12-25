@@ -699,7 +699,7 @@ func _region_objective_for(region_id: String, _player_pos: Vector2) -> Dictionar
 				return _objective(Vector2(320, 386), "返回赤烬海岸")
 			return _objective(Vector2(320, 140), "寻找灯塔透镜")
 		"sea_route":
-			return _objective(Vector2(6600, 2450), "烬冠岛", "final_island")
+			return _objective(Vector2(6600, 2450), "烬冠岛", "final_island", false)
 		"final_island":
 			if not Global.valos_defeated:
 				return _objective(Vector2(520, 1340), "赤冠之龙 · 瓦洛斯")
@@ -780,7 +780,7 @@ func _coast_objective() -> Dictionary:
 	return _objective(Vector2(130, 1500), "返回白鹿镇", "white_deer")
 
 
-func _objective(pos: Vector2, label: String, target_world_id: String = "") -> Dictionary:
+func _objective(pos: Vector2, label: String, target_world_id: String = "", clamp_to_edge: bool = true) -> Dictionary:
 	return {
 		"id": "objective",
 		"kind": "objective",
@@ -788,6 +788,7 @@ func _objective(pos: Vector2, label: String, target_world_id: String = "") -> Di
 		"name": label,
 		"category": "主线目标",
 		"target_world_id": target_world_id,
+		"clamp_to_edge": clamp_to_edge,
 	}
 
 
@@ -1295,16 +1296,9 @@ func _build_regions() -> Dictionary:
 			{"center": Vector2(5750, 2260), "radius": 215.0},
 			{"center": Vector2(6120, 1760), "radius": 160.0},
 		],
-		"roads": [
-			{"pts": PackedVector2Array([Vector2(300, 1500), Vector2(6600, 2450)]), "width": 10.0, "kind": "route"},
-		],
-		"exits": [
-			{"id": "start", "kind": "exit", "pos": Vector2(300, 1500), "name": "白鹿镇码头", "category": "航路起点"},
-			{"id": "final", "kind": "exit", "pos": Vector2(6600, 2450), "name": "烬冠岛", "category": "航路终点"},
-		],
-		"safes": [
-			{"id": "start", "kind": "safe", "pos": Vector2(300, 1500), "name": "航行起点", "category": "存档 / 休整", "radius": 120.0},
-		],
+		"roads": [],
+		"exits": [],
+		"safes": [],
 		"facilities": [],
 		"unknowns": [],
 	}

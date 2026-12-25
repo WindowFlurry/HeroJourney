@@ -94,7 +94,15 @@ func _test_data_integrity() -> void:
 				"%s objective has a valid target_world_id" % region_id
 			)
 		var markers: Array[Dictionary] = minimap_data.build_markers(region_id, {"active": false, "phase": 1})
-		_check(not markers.is_empty(), "%s exposes navigation markers" % region_id)
+		if region_id == "sea_route":
+			_check(markers.is_empty(), "sea route minimap keeps only its destination objective")
+		else:
+			_check(not markers.is_empty(), "%s exposes navigation markers" % region_id)
+	var sea_region: Dictionary = minimap_data.get_region("sea_route")
+	_check((sea_region.get("roads", []) as Array).is_empty(), "sea route has no minimap route guide line")
+	var sea_objective: Dictionary = minimap_data.objective_for("sea_route", Vector2.ZERO)
+	_check(str(sea_objective.get("name", "")) == "烬冠岛", "sea route keeps the ember crown destination marker")
+	_check(not bool(sea_objective.get("clamp_to_edge", true)), "sea route destination does not point from the map edge")
 	_test_optional_bounty_markers()
 
 
@@ -309,6 +317,37 @@ func _test_grayfir_runtime() -> void:
 	for binding in bindings:
 		InputMap.action_add_event("world_map", binding)
 	settings.bindings_changed.emit()
+
+	var mouse_bindings := InputMap.action_get_events("world_map")
+	var mouse_binding := InputEventMouseButton.new()
+	mouse_binding.button_index = MOUSE_BUTTON_MIDDLE
+	InputMap.action_erase_events("world_map")
+	InputMap.action_add_event("world_map", mouse_binding)
+	settings.bindings_changed.emit()
+	_check(str(settings.call("binding_text", "world_map")) == "鼠标中键", "minimap accepts a mouse-button binding")
+	var mouse_press := InputEventMouseButton.new()
+	mouse_press.button_index = MOUSE_BUTTON_MIDDLE
+	mouse_press.pressed = true
+	mouse_press.position = Vector2(240, 135)
+	Input.parse_input_event(mouse_press)
+	await process_frame
+	_check(controller.is_full_map_open(), "mouse-bound world_map opens the full map")
+	var mouse_release := InputEventMouseButton.new()
+	mouse_release.button_index = MOUSE_BUTTON_MIDDLE
+	mouse_release.pressed = false
+	Input.parse_input_event(mouse_release)
+	await process_frame
+	var mouse_close := InputEventMouseButton.new()
+	mouse_close.button_index = MOUSE_BUTTON_MIDDLE
+	mouse_close.pressed = true
+	Input.parse_input_event(mouse_close)
+	await process_frame
+	_check(not controller.is_full_map_open(), "mouse-bound world_map closes the full map")
+	InputMap.action_erase_events("world_map")
+	for binding in mouse_bindings:
+		InputMap.action_add_event("world_map", binding)
+	settings.bindings_changed.emit()
+	await process_frame
 
 	controller.minimap_view.emit_signal("open_full_map_requested")
 	_check(controller.is_full_map_open(), "clicking HUD minimap opens the full map")
