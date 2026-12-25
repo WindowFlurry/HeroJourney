@@ -2,11 +2,22 @@ extends Control
 
 const SETTINGS_PANEL := preload("res://scenes/ui/settings_panel.tscn")
 const CONTROLS_PANEL := preload("res://scenes/ui/controls_panel.tscn")
-const BG_TEXTURE: Texture2D = preload("res://graphics/ui/menu_bg.png")
+const TITLE := preload("res://scenes/visual/assets/menu/title.png")
+const CREST := preload("res://scenes/visual/assets/menu/crest.png")
+const FOOTER := preload("res://scenes/visual/assets/menu/footer.png")
+const HIGHLIGHT := preload("res://scenes/visual/assets/menu/highlight.png")
+const SWORD := preload("res://scenes/visual/assets/menu/sword.png")
+const MENU_X := 417.0
+
+@onready var _stage: Control = $Stage
+@onready var _navigation: Control = $Stage/Navigation
 
 var _font: SystemFont
 var _font_bold: SystemFont
-var _menu_box: VBoxContainer
+var _menu_font := SystemFont.new()
+var _highlight: TextureRect
+var _selection := -1
+var _cancel: Button
 var _menu_buttons: Array[Button] = []
 var _continue_button: Button
 var _save_info: Label
@@ -20,8 +31,19 @@ func _ready() -> void:
 	_font = SystemFont.new()
 	_font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
 	_font_bold = UISkin.title_font()
+	_menu_font.font_names = PackedStringArray(["Noto Serif SC", "STZhongsong", "SimSun", "Microsoft YaHei"])
+	_menu_font.font_weight = 700
+	resized.connect(_fit_stage)
+	_fit_stage()
 	_build()
 	_refresh()
+
+
+func _fit_stage() -> void:
+	# Keep the art and the popup hit targets in the same coordinate system.
+	var ratio := size / _stage.size
+	_stage.scale = Vector2.ONE * minf(ratio.x, ratio.y)
+	_stage.position = (size - _stage.size * _stage.scale) * 0.5
 
 
 func _style(bg: Color, border: Color, radius: int = 3) -> StyleBoxFlat:
@@ -53,85 +75,87 @@ func _button(text: String, font_size: int = 8) -> Button:
 	return b
 
 
+func _ornament(parent: Control, texture: Texture2D, center: Vector2) -> TextureRect:
+	var art := TextureRect.new()
+	art.texture = texture
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	art.size = texture.get_size()
+	art.position = center - art.size * 0.5
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(art)
+	return art
+
+
+func _menu_item(text: String, y: float, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.size = HIGHLIGHT.get_size()
+	b.position = Vector2(MENU_X, y) - b.size * 0.5
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var empty := StyleBoxEmpty.new()
+	for state in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
+		b.add_theme_stylebox_override(state, empty)
+	b.add_theme_font_override("font", _menu_font)
+	b.add_theme_font_size_override("font_size", 44)
+	b.add_theme_color_override("font_color", Color("fff3d6"))
+	b.add_theme_color_override("font_focus_color", Color("ffdf87"))
+	b.add_theme_color_override("font_hover_color", Color("fff3d6"))
+	b.add_theme_color_override("font_pressed_color", Color("efab50"))
+	b.add_theme_color_override("font_disabled_color", Color("8c928e"))
+	b.add_theme_color_override("font_outline_color", Color("09121bcc"))
+	b.add_theme_constant_override("outline_size", 5)
+	b.pressed.connect(action)
+	b.focus_entered.connect(_select.bind(_menu_buttons.size()))
+	b.mouse_entered.connect(func() -> void:
+		if not b.disabled:
+			b.grab_focus())
+	_menu_buttons.append(b)
+	_navigation.add_child(b)
+	return b
+
+
+func _select(index: int) -> void:
+	if _selection >= 0:
+		var previous := _menu_buttons[_selection]
+		previous.add_theme_font_size_override("font_size", 44)
+		previous.add_theme_color_override("font_hover_color", Color("fff3d6"))
+	_selection = index
+	var selected := _menu_buttons[index]
+	_highlight.position = selected.position
+	selected.add_theme_font_size_override("font_size", 49)
+	selected.add_theme_color_override("font_hover_color", Color("ffdf87"))
+
+
 func _build() -> void:
-	var bg := TextureRect.new()
-	bg.texture = BG_TEXTURE
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-
-	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.03, 0.04, 0.5)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-
-	var title := _label("勇者之旅", 22, Color(1.0, 0.86, 0.5))
-	title.position = Vector2(20, 12)
-	title.add_theme_constant_override("outline_size", 4)
-	add_child(title)
-
-	var rule := ColorRect.new()
-	rule.position = Vector2(24, 48)
-	rule.size = Vector2(196, 1)
-	rule.color = UISkin.GOLD_DIM
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(rule)
-	var gem := _label("◆", 6, UISkin.GOLD)
-	gem.position = Vector2(118, 43)
-	gem.size = Vector2(10, 10)
-	gem.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(gem)
-
-	var panel := Panel.new()
-	panel.position = Vector2(20, 58)
-	panel.size = Vector2(206, 176)
-	UISkin.apply_panel(panel, "frame")
-	add_child(panel)
-
-	_menu_box = VBoxContainer.new()
-	_menu_box.position = Vector2(10, 10)
-	_menu_box.size = Vector2(186, 156)
-	_menu_box.add_theme_constant_override("separation", 4)
-	panel.add_child(_menu_box)
-
-	_continue_button = _button("继续游戏")
-	_continue_button.pressed.connect(_on_continue)
-	_menu_box.add_child(_continue_button)
-	_menu_buttons.append(_continue_button)
-
-	_save_info = _label("暂无存档", 5, Color(0.62, 0.58, 0.5))
-	_save_info.custom_minimum_size = Vector2(0, 8)
-	_menu_box.add_child(_save_info)
-
-	var new_game := _button("新游戏")
-	new_game.pressed.connect(_on_new_game)
-	_menu_box.add_child(new_game)
-	_menu_buttons.append(new_game)
-
-	var controls := _button("操作说明")
-	controls.pressed.connect(_open_controls)
-	_menu_box.add_child(controls)
-	_menu_buttons.append(controls)
-
-	var settings := _button("设置")
-	settings.pressed.connect(_open_settings)
-	_menu_box.add_child(settings)
-	_menu_buttons.append(settings)
-
-	var quit := _button("退出游戏")
-	quit.pressed.connect(_on_quit)
-	_menu_box.add_child(quit)
-	_menu_buttons.append(quit)
+	_ornament(_navigation, TITLE, Vector2(MENU_X, 198))
+	_ornament(_navigation, CREST, Vector2(MENU_X, 319))
+	_ornament(_navigation, FOOTER, Vector2(MENU_X, 936))
+	_highlight = _ornament(_navigation, HIGHLIGHT, Vector2(MENU_X, 434))
+	var sword := _ornament(_highlight, SWORD, Vector2(97, 42))
+	var sway := create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	sway.tween_property(sword, "position:x", 63.0, 0.75)
+	sway.tween_property(sword, "position:x", 57.0, 0.75)
+	_continue_button = _menu_item("继续游戏", 434, _on_continue)
+	_menu_item("新的旅程", 589, _on_new_game)
+	_menu_item("操作说明", 680, _open_controls)
+	_menu_item("游戏设置", 771, _open_settings)
+	_menu_item("退出游戏", 862, _on_quit)
+	_save_info = _label("暂无存档", 25, Color("ded0a9"))
+	_save_info.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_save_info.add_theme_font_override("font", _menu_font)
+	_save_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_save_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_save_info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_save_info.position = Vector2(MENU_X - 330, 482)
+	_save_info.size = Vector2(660, 56)
+	_navigation.add_child(_save_info)
 
 	# 新游戏确认
 	_confirm = Control.new()
 	_confirm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_confirm.visible = false
-	add_child(_confirm)
+	_stage.add_child(_confirm)
 
 	var cdim := ColorRect.new()
 	cdim.color = Color(0, 0, 0, 0.66)
@@ -170,17 +194,18 @@ func _build() -> void:
 	cno.position = Vector2(140, 78)
 	cno.size = Vector2(80, 24)
 	cno.custom_minimum_size = Vector2(80, 24)
-	cno.pressed.connect(func() -> void: _confirm.visible = false)
+	cno.pressed.connect(_cancel_new_game)
 	cpanel.add_child(cno)
+	_cancel = cno
 
 	# 子面板
 	_settings_panel = SETTINGS_PANEL.instantiate()
-	add_child(_settings_panel)
+	_stage.add_child(_settings_panel)
 	_settings_panel.visible = false
 	_settings_panel.closed.connect(_on_overlay_closed)
 
 	_controls_panel = CONTROLS_PANEL.instantiate()
-	add_child(_controls_panel)
+	_stage.add_child(_controls_panel)
 	_controls_panel.visible = false
 	_controls_panel.closed.connect(_on_overlay_closed)
 
@@ -189,6 +214,8 @@ func _refresh() -> void:
 	var has_save := SaveGame.has_save()
 	var outdated := has_save and SaveGame.is_outdated()
 	_continue_button.disabled = not has_save or outdated
+	_continue_button.focus_mode = Control.FOCUS_NONE if _continue_button.disabled else Control.FOCUS_ALL
+	_continue_button.mouse_default_cursor_shape = Control.CURSOR_ARROW if _continue_button.disabled else Control.CURSOR_POINTING_HAND
 	if has_save:
 		var info := SaveGame.get_save_info()
 		var location := str(info.get("location", "未知"))
@@ -199,15 +226,18 @@ func _refresh() -> void:
 			_save_info.text = "该存档属于已废弃剧情"
 			_save_info.add_theme_color_override("font_color", Color(0.88, 0.48, 0.34))
 		else:
-			_save_info.text = "存档：%s · %s · %s" % [location, rank, time_text]
-			_save_info.add_theme_color_override("font_color", Color(0.72, 0.67, 0.55))
+			_save_info.text = "%s  ·  %s  ·  %s" % [location, rank, time_text]
+			_save_info.add_theme_color_override("font_color", Color("ded0a9"))
 	else:
 		_save_info.text = "暂无存档"
-		_save_info.add_theme_color_override("font_color", Color(0.45, 0.42, 0.38))
-	if has_save:
-		_continue_button.grab_focus()
-	else:
-		_menu_buttons[1].grab_focus()
+		_save_info.add_theme_color_override("font_color", Color("adb2ac"))
+	var first := 1 if _continue_button.disabled else 0
+	for i in range(first, _menu_buttons.size()):
+		var above := i - 1 if i > first else _menu_buttons.size() - 1
+		var below := i + 1 if i < _menu_buttons.size() - 1 else first
+		_menu_buttons[i].focus_neighbor_top = _menu_buttons[i].get_path_to(_menu_buttons[above])
+		_menu_buttons[i].focus_neighbor_bottom = _menu_buttons[i].get_path_to(_menu_buttons[below])
+	_menu_buttons[maxi(first, _selection)].grab_focus()
 
 
 func _on_continue() -> void:
@@ -224,9 +254,22 @@ func _on_continue() -> void:
 
 func _on_new_game() -> void:
 	if SaveGame.has_save():
+		_set_menu_enabled(false)
 		_confirm.visible = true
+		_cancel.grab_focus()
 	else:
 		_start_new_game()
+
+
+func _cancel_new_game() -> void:
+	_confirm.visible = false
+	_on_overlay_closed()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _confirm.visible and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_cancel_new_game()
 
 
 func _start_new_game() -> void:

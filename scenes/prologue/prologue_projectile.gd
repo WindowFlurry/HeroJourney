@@ -166,6 +166,14 @@ func _damage_enemy(enemy: Node2D, multiplier: float = 1.0) -> void:
 
 
 func _play_hit_sound() -> void:
+	# Multiple arrows from one volley can reach a target in the same physics tick.
+	if friendly and projectile_style == "arrow" and _get_source_skill_id() in ["ranger_triple_shot", "ranger_cloud_piercer", "weapon_bow_gale", "weapon_bow_gale_split"]:
+		var runtime = _get_skill_runtime()
+		if is_instance_valid(runtime):
+			var tick := Engine.get_physics_frames()
+			if runtime.get_meta("arrow_sound_tick", -1) == tick:
+				return
+			runtime.set_meta("arrow_sound_tick", tick)
 	var id := "hit_arrow" if projectile_style == "arrow" else "hit_magic"
 	Sfx.play(id, randf_range(0.97, 1.03), -8.0)
 
@@ -274,6 +282,14 @@ func _enemy_hit_radius(enemy: Node2D) -> float:
 
 func _draw() -> void:
 	if projectile_style == "arrow":
+		var source := _get_source_skill_id()
+		if friendly and source in ["ranger_cloud_piercer", "weapon_bow_gale", "weapon_bow_gale_split"]:
+			var gust := source.begins_with("weapon_bow")
+			var tail := Color("a9e8bc") if gust else Color("d7eaff")
+			draw_line(Vector2(0, -4), Vector2(0, -18 if gust else -24), Color(tail, 0.8), 1)
+			if gust:
+				draw_line(Vector2(-2, -3), Vector2(-3, -12), Color(tail, 0.6), 1)
+				draw_line(Vector2(2, -3), Vector2(3, -12), Color(tail, 0.6), 1)
 		var arrow_size := Vector2(8.0 / 3.0, 28.8 / 3.0)
 		draw_texture_rect(ARROW_TEXTURE, Rect2(-arrow_size * 0.5, arrow_size), false)
 		return

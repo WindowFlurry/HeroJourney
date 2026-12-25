@@ -183,6 +183,8 @@ var class_idle_bob := false
 var prologue_mode := false
 var sailing_mode := false
 var footstep_audio: Node
+var warrior_fx := preload("res://scenes/player/warrior_skill_visuals.gd").new()
+var ranged_fx := preload("res://scenes/player/ranged_skill_visuals.gd").new()
 var input_locked := false
 var weapon_skill_cd_timer := 0.0
 var selected_quick_slot := 0
@@ -218,6 +220,12 @@ func _ready() -> void:
 	footstep_audio = FOOTSTEP_AUDIO_SCRIPT.new()
 	footstep_audio.name = "FootstepAudio"
 	add_child(footstep_audio)
+	warrior_fx.name = "WarriorSkills"
+	add_child(warrior_fx)
+	skill_runtime.connect("warrior_action", warrior_fx.play)
+	ranged_fx.name = "RangedSkills"
+	add_child(ranged_fx)
+	skill_runtime.connect("ranged_action", ranged_fx.play)
 	health_changed.emit(health, max_health)
 	Global.enemy_killed.connect(_on_enemy_killed)
 	Global.skill_state_changed.connect(_on_skill_state_changed)
@@ -511,6 +519,10 @@ func _attack_as_profession() -> void:
 
 
 func _play_profession_attack_animation() -> void:
+	if profession in ["ranger", "mage"]:
+		ranged_fx.action = &""
+	if profession == "warrior" and warrior_fx.action == &"focus":
+		warrior_fx.action = &""
 	# 职业模型：攻击姿态朝向跟随实际攻击方向（左右二选一），与概念图一致。
 	if absf(mouse_direction.x) > 0.01:
 		class_attack_pose_right = mouse_direction.x > 0.0
@@ -974,8 +986,8 @@ func _process_dash(delta: float) -> void:
 	dash_timer -= delta
 	velocity = dash_dir * dash_speed
 	dash_trail_timer -= delta
-	if dash_trail_timer <= 0.0:
-		dash_trail_timer = 0.035
+	if dash_trail_timer <= 0.0 and ranged_fx.action != &"roll":
+		dash_trail_timer = 0.08 if warrior_fx.action == &"charge" else 0.035
 		_spawn_dash_ghost()
 	if oath_fire_trail != null and is_instance_valid(oath_fire_trail):
 		oath_fire_trail.call("add_point", global_position)
@@ -1027,12 +1039,13 @@ func _spawn_dash_ghost() -> void:
 	var ghost := source.duplicate() as Sprite2D
 	if ghost == null:
 		return
-	ghost.modulate = Color(0.55, 0.8, 1.0, 0.45)
-	ghost.z_index = source.z_index - 1
+	var charging := warrior_fx.action == &"charge"
+	ghost.modulate = Color(0.94, 0.84, 0.72, 0.23) if charging else Color(0.55, 0.8, 1.0, 0.45)
+	ghost.z_index = source.z_index - 1 + (z_index if charging else 0)
 	get_parent().add_child(ghost)
 	ghost.global_position = source.global_position
 	var tween := ghost.create_tween()
-	tween.tween_property(ghost, "modulate:a", 0.0, 0.2)
+	tween.tween_property(ghost, "modulate:a", 0.0, 0.12 if charging else 0.2)
 	tween.tween_callback(ghost.queue_free)
 
 
@@ -1092,6 +1105,8 @@ func _trigger_survival_oath() -> void:
 
 func _die() -> void:
 	dead = true
+	warrior_fx.reset()
+	ranged_fx.reset()
 	mage_charge_timer = 0.0
 	knockback_timer = 0.0
 	potion_cooldown_timer = 0.0
@@ -1723,6 +1738,8 @@ func _in_safe_zone() -> bool:
 
 
 func _apply_class_model() -> void:
+	warrior_fx.reset()
+	ranged_fx.reset()
 	if class_sprite == null:
 		return
 	if profession.is_empty() or not CLASS_MODEL_SHEETS.has(profession):
@@ -1755,6 +1772,10 @@ func _apply_class_model() -> void:
 func _update_class_model(delta: float) -> void:
 	if class_sprite == null or not class_sprite.visible:
 		return
+	if profession == "warrior":
+		warrior_fx.advance(delta, skill_runtime)
+	elif profession in ["ranger", "mage"]:
+		ranged_fx.advance(delta, skill_runtime)
 	var attacking := class_attack_pose_timer > 0.0
 	if attacking:
 		class_attack_pose_timer = maxf(0.0, class_attack_pose_timer - delta)
@@ -1791,6 +1812,16 @@ func _update_class_model(delta: float) -> void:
 func _update_class_model_frame() -> void:
 	if class_sprite == null or not class_sprite.visible:
 		return
+	if profession == "warrior":
+		if warrior_fx.apply_pose():
+			return
+		if class_sprite.texture == warrior_fx.SHEET:
+			class_sprite.texture = CLASS_MODEL_SHEETS[profession]
+	elif profession in ["ranger", "mage"]:
+		if ranged_fx.apply_pose():
+			return
+		if class_sprite.texture == ranged_fx.sheet:
+			class_sprite.texture = CLASS_MODEL_SHEETS[profession]
 	var frame_index := CLASS_FRAME_STAND_RIGHT if class_facing_right else CLASS_FRAME_STAND_LEFT
 	if class_attack_pose_timer > 0.0:
 		var timing: Dictionary = CLASS_ATTACK_TIMINGS.get(profession, {})

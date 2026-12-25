@@ -4,6 +4,10 @@ signal mana_changed(current: float, maximum: float)
 signal armor_changed(current: float, maximum: float)
 signal resource_changed(current: float, maximum: float)
 signal skill_cast(slot_index: int, skill_id: String)
+signal warrior_action(kind: StringName, direction: Vector2, point: Vector2, radius: float, empowered: bool)
+signal ranged_action(kind: StringName, direction: Vector2, point: Vector2)
+
+const RangedMarker := preload("res://scenes/player/ranged_marker.gd")
 
 const SLOT_COUNT := 4
 const ARMOR_CAP_RATIO := 1.5
@@ -310,12 +314,19 @@ func _tick_pending_casts(delta: float) -> void:
 	for i in range(pending_casts.size() - 1, -1, -1):
 		var entry: Dictionary = pending_casts[i]
 		entry["time"] = float(entry.get("time", 0.0)) - delta
+		if entry.has("marker") and is_instance_valid(entry.marker):
+			var marker: RangedMarker = entry.marker
+			if marker.remaining > 0.52 and entry.time <= 0.52:
+				ranged_action.emit(&"fall", Vector2.ZERO, entry.position)
+			marker.remaining = maxf(0.0, entry.time)
+			marker.queue_redraw()
 		if float(entry["time"]) > 0.0:
 			pending_casts[i] = entry
 			continue
 		pending_casts.remove_at(i)
 		match str(entry.get("skill_id", "")):
 			"mage_charged_orb":
+				ranged_action.emit(&"release", entry.direction, player.global_position)
 				var extra_cost := _effective_mana_cost(6)
 				if mana >= extra_cost:
 					mana -= extra_cost
@@ -324,6 +335,8 @@ func _tick_pending_casts(delta: float) -> void:
 					entry["area"] = 1.0
 				_fire_projectile(entry["direction"], maxi(1, int(round(_weapon_damage() * 2.0))), 180.0, ELEMENT_COLORS["arcane"], 8.0, true, "orb", false, false, float(entry.get("area", 1.0)), "mage_charged_orb")
 			"mage_meteor":
+				if is_instance_valid(entry.get("marker")):
+					entry.marker.queue_free()
 				_cast_meteor(entry["position"])
 		entry["executed_at"] = now
 
@@ -487,9 +500,10 @@ func use_weapon_skill() -> bool:
 		"weapon_sword_focus":
 			sword_focus_time = 7.0 if _equipped_weapon_tier("oathforged_sword") >= 2 else 5.0
 			add_temporary_armor(1.0, 6.0)
-			_burst(player.global_position, Color(1.0, 0.82, 0.34), 44.0)
+			_warrior_feedback(&"focus")
 		"weapon_bow_gale":
 			bow_gale_first_hit = true
+			ranged_action.emit(&"gale", _aim(), player.global_position)
 			_fire_projectile(_aim(), maxi(1, int(round(_weapon_damage() * 1.6))), 330.0, Color(0.75, 1.0, 0.55), 3.5, false, "arrow", true, false, 1.0, skill_id)
 	note_combat_action()
 	_notice(str(data.get("name", skill_id)))
@@ -519,41 +533,55 @@ func _execute_active(skill_id: String) -> bool:
 			_cast_shield_shock()
 		"warrior_counter_stance":
 			counter_stance_time = 2.5
-			_burst(player.global_position, Color(1.0, 0.56, 0.24), 38.0)
+			_warrior_feedback(&"guard")
 			_notice("反击架势")
 		"ranger_evasive_roll":
 			_move_player(_movement_aim(), 112.0, 0.28)
+			ranged_action.emit(&"roll", _movement_aim(), player.global_position)
 			roll_haste_time = 1.2
 		"ranger_triple_shot":
+			ranged_action.emit(&"triple", _aim(), player.global_position)
 			for angle in [-0.17, 0.0, 0.17]:
 				_fire_projectile(_aim().rotated(float(angle)), maxi(1, int(round(_weapon_damage() * 1.05))), 280.0, Color(0.92, 0.82, 0.38), 3.0, false, "arrow", false, false, 1.0, skill_id)
 		"ranger_cloud_piercer":
+			ranged_action.emit(&"pierce", _aim(), player.global_position)
 			_fire_projectile(_aim(), maxi(1, int(round(_weapon_damage() * 1.45))), 360.0, Color(0.76, 1.0, 0.72), 4.0, false, "arrow", true, false, 1.0, skill_id)
 		"ranger_bear_trap":
+			ranged_action.emit(&"trap", _aim(), player.global_position)
 			_place_trap("bear", player.get_global_mouse_position(), 18.0, 35.0)
 		"mage_blink":
 			_move_player(_aim(), 118.0, 0.1)
+			ranged_action.emit(&"blink", _aim(), player.global_position)
 			get_tree().create_timer(0.11, false).timeout.connect(_finish_blink)
 		"mage_charged_orb":
 			pending_casts.append({"skill_id": skill_id, "time": 0.65, "direction": _aim(), "area": 1.0})
-			_mage_cast_signal()
+			ranged_action.emit(&"charge", _aim(), player.global_position)
 		"mage_frost_nova":
 			_area_damage(player.global_position, 88.0, maxi(1, int(round(_weapon_damage() * 1.3))), skill_id, ["冰霜"])
 			for target in _enemies_in_radius(player.global_position, 88.0):
 				_apply_control(target, "freeze", 1.0, 18.0)
 				_apply_element(target, "frost", 3.0)
-			_burst(player.global_position, ELEMENT_COLORS["frost"], 92.0)
+			ranged_action.emit(&"frost", _aim(), player.global_position)
 		"mage_meteor":
-			pending_casts.append({"skill_id": skill_id, "time": 1.2, "position": player.get_global_mouse_position()})
-			_show_forbidden_warning(player.get_global_mouse_position(), 1.0)
+			var point := player.get_global_mouse_position()
+			var marker := RangedMarker.new(112.0, true)
+			_host().add_child(marker)
+			marker.global_position = point
+			pending_casts.append({"skill_id": skill_id, "time": 1.2, "position": point, "marker": marker})
+			ranged_action.emit(&"meteor", _aim(), point)
 		_:
 			return false
 	return true
 
 
+func _warrior_feedback(kind: StringName, point := Vector2.INF, radius := 0.0, empowered := false) -> void:
+	warrior_action.emit(kind, _aim(), point, radius, empowered)
+
+
 func _cast_breach_charge() -> void:
 	var start := player.global_position
 	_move_player(_aim(), 112.0, 0.22)
+	_warrior_feedback(&"charge")
 	get_tree().create_timer(0.23, false).timeout.connect(_finish_breach_charge.bind(start))
 	get_tree().create_timer(0.24, false).timeout.connect(add_temporary_armor.bind(1.0, 6.0))
 
@@ -562,7 +590,9 @@ func _finish_breach_charge(start: Vector2) -> void:
 	if bool(player.get("dead")):
 		return
 	var end := player.global_position
-	for target in _enemies_in_corridor(start, end, 28.0):
+	var targets := _enemies_in_corridor(start, end, 28.0)
+	_warrior_feedback(&"stop", _target_center(targets[0]) if not targets.is_empty() else Vector2.INF)
+	for target in targets:
 		_deal_damage(target, maxi(1, int(round(_weapon_damage() * 1.5))), "warrior_breach_charge", ["近战", "控制"])
 		var away: Vector2 = target.global_position - player.global_position
 		if away == Vector2.ZERO:
@@ -575,11 +605,11 @@ func _finish_breach_charge(start: Vector2) -> void:
 
 
 func _cast_horizontal_slash() -> void:
-	player.call("_play_profession_attack_animation")
-	for target in _enemies_in_cone(70.0, deg_to_rad(58.0)):
+	var targets := _enemies_in_cone(70.0, deg_to_rad(58.0))
+	_warrior_feedback(&"slash", _target_center(targets[0]) if not targets.is_empty() else Vector2.INF)
+	for target in targets:
 		_deal_damage(target, maxi(1, int(round(_weapon_damage() * 1.85))), "warrior_horizontal_slash", ["近战", "控制"])
 		_apply_control(target, "stun", 0.55, 15.0)
-	_burst(player.global_position + _aim() * 30.0, Color(1.0, 0.72, 0.28), 50.0)
 
 
 func _cast_shield_shock() -> void:
@@ -594,7 +624,7 @@ func _cast_shield_shock() -> void:
 	for target in _enemies_in_radius(center, radius):
 		_deal_damage(target, maxi(1, int(round(_weapon_damage() * 1.5))), "warrior_shield_shock", ["范围", "控制"])
 		_apply_control(target, "stun", 0.9, stability_damage)
-	_burst(center, Color(0.72, 0.82, 1.0), radius)
+	_warrior_feedback(&"shock", Vector2.INF, radius, empowered)
 	if empowered:
 		_notice("强化盾震")
 
@@ -606,7 +636,7 @@ func _cast_meteor(position: Vector2) -> void:
 		_apply_burn(target, burn_duration, ["火焰", "禁咒"], 2)
 		if _is_boss(target):
 			_damage_boss_stability(target, 25.0, "mage_meteor")
-	_burst(position, Color(1.0, 0.28, 0.05), 122.0)
+	ranged_action.emit(&"impact", Vector2.ZERO, position)
 	player.call("_shake_screen", 5.0, 0.35)
 
 
@@ -614,7 +644,7 @@ func _finish_blink() -> void:
 	if bool(player.get("dead")):
 		return
 	_area_damage(player.global_position, 26.0, maxi(1, int(round(_weapon_damage() * 0.9))), "mage_blink", ["奥术"])
-	_burst(player.global_position, ELEMENT_COLORS["arcane"], 40.0)
+	ranged_action.emit(&"land", player.get("dash_dir"), player.global_position)
 
 
 func _move_player(direction_value: Vector2, distance: float, duration: float) -> void:
@@ -630,7 +660,8 @@ func _move_player(direction_value: Vector2, distance: float, duration: float) ->
 	player.set("dash_hit", {})
 	player.set("collision_layer", 0)
 	player.set("collision_mask", 1)
-	Sfx.play("dash")
+	if profession_id == "warrior":
+		Sfx.play("dash")
 
 
 func _aim() -> Vector2:
@@ -833,10 +864,10 @@ func _after_hit(target: Node2D, damage: int, source_id: String, tags: Array) -> 
 			if staff_tier >= 1:
 				var explosion_radius := 56.0 if staff_tier >= 2 else 38.0
 				_area_damage(target.global_position, explosion_radius, maxi(1, int(round(damage * 0.2))), "weapon_staff_ember", ["火焰"])
-				_burst(target.global_position, Color(1.0, 0.42, 0.1), explosion_radius)
+				ranged_action.emit(&"ember", Vector2.ZERO, target.global_position)
 			if staff_tier >= 3 and was_burning:
 				_area_damage_except(target.global_position, 68.0, maxi(1, int(round(damage * 0.35))), "weapon_staff_ember_chain", ["火焰"], [target])
-				_burst(target.global_position, Color(1.0, 0.28, 0.05), 68.0)
+				ranged_action.emit(&"ember", Vector2.ZERO, target.global_position)
 
 
 func _ranger_projectile_hit(_target: Node2D) -> void:
@@ -1033,13 +1064,7 @@ func _boss_vulnerability_multiplier(target: Node2D) -> float:
 
 
 func _place_trap(kind: String, position: Vector2, damage_mult: float, radius: float) -> void:
-	var visual := Polygon2D.new()
-	var points := PackedVector2Array()
-	for i in 16:
-		points.append(Vector2.from_angle(TAU * i / 16.0) * radius)
-	visual.polygon = points
-	visual.color = Color(0.9, 0.58, 0.18, 0.24)
-	visual.z_index = 1
+	var visual := RangedMarker.new(radius)
 	_host().add_child(visual)
 	visual.global_position = position
 	traps.append({
@@ -1050,6 +1075,7 @@ func _place_trap(kind: String, position: Vector2, damage_mult: float, radius: fl
 
 
 func _trigger_trap(trap: Dictionary, target: Node2D) -> void:
+	ranged_action.emit(&"snap", Vector2.ZERO, trap.position)
 	_deal_damage(target, int(trap.get("damage", 1)), "ranger_bear_trap", ["控制", "陷阱"])
 	_apply_control(target, "root", 1.3, 15.0)
 	_remove_trap_visual(trap)
@@ -1059,31 +1085,6 @@ func _remove_trap_visual(trap: Dictionary) -> void:
 	var visual = trap.get("visual")
 	if visual != null and is_instance_valid(visual):
 		visual.queue_free()
-
-
-func _show_forbidden_warning(position: Vector2, duration: float) -> void:
-	var ring := Polygon2D.new()
-	var points := PackedVector2Array()
-	for i in 32:
-		points.append(Vector2.from_angle(TAU * i / 32.0) * 112.0)
-	ring.polygon = points
-	ring.color = Color(1.0, 0.18, 0.04, 0.28)
-	ring.z_index = 1
-	_host().add_child(ring)
-	ring.global_position = position
-	var tween := ring.create_tween()
-	tween.tween_property(ring, "modulate:a", 0.0, duration)
-	tween.tween_callback(ring.queue_free)
-
-
-func _mage_cast_signal() -> void:
-	player.call("_play_profession_attack_animation")
-	Sfx.play("charge")
-
-
-func _burst(position: Vector2, color: Color, radius: float) -> void:
-	if player.has_method("_spawn_oath_burst"):
-		player.call("_spawn_oath_burst", position, radius, color)
 
 
 func _equipped_weapon_item_id() -> String:
@@ -1114,7 +1115,7 @@ func _release_sword_wave(damage_multiplier: float, empower_shield_shock: bool) -
 		)
 		if dealt > 0:
 			hits += 1
-	_burst(player.global_position + _aim() * 42.0, Color(1.0, 0.82, 0.38), 76.0)
+	_warrior_feedback(&"wave")
 	if empower_shield_shock and hits >= 2:
 		shield_shock_empowered = true
 		_notice("剑气共鸣：下一次盾震强化")
@@ -1199,12 +1200,12 @@ func try_counter_block() -> bool:
 	if counter_stance_time <= 0.0:
 		return false
 	counter_stance_time = 0.0
+	_warrior_feedback(&"counter")
 	for target in _enemies_in_radius(player.global_position, 78.0):
 		_deal_damage(target, maxi(1, int(round(_weapon_damage() * 1.8))), "warrior_counter_stance", ["反击"])
 		_apply_control(target, "stun", 0.65, 18.0)
 	if _equipped_weapon_tier("oathforged_sword") >= 2:
 		_release_sword_wave(1.35, false)
-	_burst(player.global_position, Color(1.0, 0.62, 0.22), 82.0)
 	player.set("invulnerable_timer", 0.5)
 	_notice("反击成功")
 	return true
@@ -1358,6 +1359,9 @@ func clear_skill_effects() -> void:
 			_apply_target_move_multiplier(target, 1.0)
 	for trap in traps:
 		_remove_trap_visual(trap)
+	for entry in pending_casts:
+		if is_instance_valid(entry.get("marker")):
+			entry.marker.queue_free()
 	statuses.clear()
 	boss_stability.clear()
 	traps.clear()

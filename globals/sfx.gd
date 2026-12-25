@@ -38,6 +38,12 @@ const STREAMS := {
 	"hit_magic": preload("res://audio/sfx/combat/hit_magic.wav"),
 	"enemy_cast": preload("res://audio/sfx/combat/enemy_cast.wav"),
 	"hurt_shield": preload("res://audio/sfx/combat/hurt_shield.wav"),
+	"roll_cloth": preload("res://audio/sfx/combat/roll_cloth.wav"),
+	"trap_set": preload("res://audio/sfx/combat/trap_set.wav"),
+	"trap_snap": preload("res://audio/sfx/combat/trap_snap.wav"),
+	"frost_crack": preload("res://audio/sfx/combat/frost_crack.wav"),
+	"meteor_fall": preload("res://audio/sfx/combat/meteor_fall.wav"),
+	"meteor_impact": preload("res://audio/sfx/combat/meteor_impact.wav"),
 }
 
 const POOL_SIZE := 12
