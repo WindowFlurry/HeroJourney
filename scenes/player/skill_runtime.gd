@@ -704,6 +704,17 @@ func _host() -> Node:
 	return scene if scene != null else player.get_parent()
 
 
+func _has_attack_line_of_sight(from: Vector2, to: Vector2) -> bool:
+	if player == null or not is_instance_valid(player) or not player.is_inside_tree():
+		return true
+	var world := player.get_world_2d()
+	if world == null:
+		return true
+	var query := PhysicsRayQueryParameters2D.create(from, to, 1)
+	query.collide_with_areas = false
+	return world.direct_space_state.intersect_ray(query).is_empty()
+
+
 func _target_center(target: Node2D) -> Vector2:
 	if target.get("is_boss") == true or _target_number(target, "max_health", 0.0) >= 150.0:
 		return target.global_position + Vector2(0, -62)
@@ -718,7 +729,8 @@ func _enemies_in_radius(center: Vector2, radius: float) -> Array[Node2D]:
 		var target := node as Node2D
 		if not _is_damageable_enemy(target):
 			continue
-		if _target_center(target).distance_to(center) <= radius + (22.0 if _is_boss(target) else 4.0):
+		var target_center := _target_center(target)
+		if target_center.distance_to(center) <= radius + (22.0 if _is_boss(target) else 4.0) and _has_attack_line_of_sight(player.global_position, target_center):
 			result.append(target)
 	return result
 
@@ -730,8 +742,9 @@ func _enemies_in_cone(reach: float, half_angle: float) -> Array[Node2D]:
 		var target := node as Node2D
 		if not _is_damageable_enemy(target):
 			continue
-		var offset := _target_center(target) - player.global_position
-		if offset.length() <= reach + (20.0 if _is_boss(target) else 4.0) and (offset.length() < 1.0 or absf(facing.angle_to(offset)) <= half_angle):
+		var target_center := _target_center(target)
+		var offset := target_center - player.global_position
+		if offset.length() <= reach + (20.0 if _is_boss(target) else 4.0) and (offset.length() < 1.0 or absf(facing.angle_to(offset)) <= half_angle) and _has_attack_line_of_sight(player.global_position, target_center):
 			result.append(target)
 	return result
 
@@ -742,8 +755,9 @@ func _enemies_in_corridor(start: Vector2, end: Vector2, width: float) -> Array[N
 		var target := node as Node2D
 		if not _is_damageable_enemy(target):
 			continue
-		var closest := Geometry2D.get_closest_point_to_segment(_target_center(target), start, end)
-		if closest.distance_to(_target_center(target)) <= width + (20.0 if _is_boss(target) else 4.0):
+		var target_center := _target_center(target)
+		var closest := Geometry2D.get_closest_point_to_segment(target_center, start, end)
+		if closest.distance_to(target_center) <= width + (20.0 if _is_boss(target) else 4.0) and _has_attack_line_of_sight(player.global_position, target_center):
 			result.append(target)
 	return result
 
@@ -776,6 +790,8 @@ func _area_damage_except(center: Vector2, radius: float, damage: int, source: St
 
 func _deal_damage(target: Node2D, base_damage: int, source_id: String, tags: Array) -> int:
 	if target == null or not is_instance_valid(target) or _target_flag(target, "dead", false):
+		return 0
+	if not _has_attack_line_of_sight(player.global_position, _target_center(target)):
 		return 0
 	var entry := _status_entry(target)
 	var multiplier := 1.0 + float(entry.get("mark_vulnerability", 0.0)) + float(entry.get("defense_break", 0.0))
@@ -1077,8 +1093,10 @@ func _place_trap(kind: String, position: Vector2, damage_mult: float, radius: fl
 
 
 func _trigger_trap(trap: Dictionary, target: Node2D) -> void:
+	var dealt := _deal_damage(target, int(trap.get("damage", 1)), "ranger_bear_trap", ["控制", "陷阱"])
+	if dealt <= 0:
+		return
 	ranged_action.emit(&"snap", Vector2.ZERO, trap.position)
-	_deal_damage(target, int(trap.get("damage", 1)), "ranger_bear_trap", ["控制", "陷阱"])
 	_apply_control(target, "root", 1.3, 15.0)
 	_remove_trap_visual(trap)
 

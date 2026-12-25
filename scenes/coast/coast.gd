@@ -98,6 +98,12 @@ const WATCH_LOG_POS := Vector2(1200, 340)
 const WRECK_DOOR_POS := Vector2(950, 1455)
 const TIDE_GUARD_POS := Vector2(1450, 920)
 const TIDE_KEY_POS := Vector2(1450, 790)
+const TIDE_FENCE_CENTER := Vector2(1450, 820)
+const TIDE_FENCE_WIDTH := 160.0
+const TIDE_FENCE_GATE_WIDTH := 44.0
+const TIDE_FENCE_DEPTH := 56.0
+const TIDE_FENCE_HINT_CENTER := Vector2(1450, 830)
+const TIDE_FENCE_HINT_RADIUS := 112.0
 const LIGHTHOUSE_POS := Vector2(700, 800)
 const LIGHTHOUSE_INTERACT := Vector2(700, 806)
 const CAVE_CHEST_POS := Vector2(310, 470)
@@ -109,6 +115,15 @@ const ARENA_RECT := Rect2(1760, 400, 540, 600)
 const ARENA_CENTER := Vector2(2030, 700)
 const ARENA_SAFE_RADIUS := 190.0
 const ARENA_OUTER_RADIUS := 250.0
+const AREA_RECT_ARENA := Rect2(1760, 400, 540, 600)
+const AREA_RECT_CAVE := Rect2(220, 380, 340, 320)
+const AREA_RECT_LIGHTHOUSE_CAMP := Rect2(560, 700, 320, 220)
+const AREA_RECT_ASH_CLIFF := Rect2(220, 48, 1520, 332)
+const AREA_RECT_WHALE_BONES := Rect2(700, 900, 460, 220)
+const AREA_RECT_BEACH_CAMP := Rect2(64, 1220, 456, 352)
+const AREA_RECT_WRECK_BAY := Rect2(520, 1220, 930, 352)
+const AREA_RECT_VAULT := Rect2(1530, 1300, 160, 160)
+const AREA_BEACH_Y := 1220.0
 
 
 const BEACON_LIT := preload("res://scenes/visual/assets/coast/beacon_on.png")
@@ -251,11 +266,8 @@ var lighthouse_sprite: Sprite2D
 var beam: Line2D
 var key_sprite: Sprite2D
 var key_glow: Sprite2D
-var key_label: Label
-var key_lock_label: Label
-var tide_guardian_label: Label
-var tide_guardian_hint: Label
 var key_gate: Node2D
+var tide_fence_hint_in_range := false
 var objective_beacon: Sprite2D
 var objective_base_tip := ""
 var _objective_tip_cache := ""
@@ -267,7 +279,6 @@ var vault_chest_sprite: Sprite2D
 var vault_chest_label: Label
 var mirrors := {}
 var mirror_markers := {}
-var mirror_guard_labels := {}
 var mirror_alarm_ready := {}
 var foam_nodes_a: Array[Sprite2D] = []
 var foam_nodes_b: Array[Sprite2D] = []
@@ -335,6 +346,29 @@ func _apply_objective(objective_text: String, tip_text: String) -> void:
 	objective_base_tip = tip_text
 	set_objective(objective_text)
 	_update_objective_tracker(true)
+
+
+func area_display_name_at(pos: Vector2) -> String:
+	if AREA_RECT_ARENA.has_point(pos):
+		return "龙骨祭坛"
+	if AREA_RECT_CAVE.has_point(pos):
+		return "海蚀洞"
+	if AREA_RECT_LIGHTHOUSE_CAMP.has_point(pos):
+		return "灯塔营地"
+	if AREA_RECT_ASH_CLIFF.has_point(pos):
+		return "灰烬崖"
+	if AREA_RECT_WHALE_BONES.has_point(pos):
+		return "鲸骨地"
+	if pos.y >= AREA_BEACH_Y:
+		if AREA_RECT_VAULT.has_point(pos):
+			return "沉船宝库"
+		if AREA_RECT_BEACH_CAMP.has_point(pos):
+			return "海滩营地"
+		if AREA_RECT_WRECK_BAY.has_point(pos):
+			return "沉船湾"
+		# 其余沙滩不单独命名，沿用正上方高台区域名。
+		return "玄武岩高台"
+	return "玄武岩高台"
 
 
 func _draw() -> void:
@@ -590,7 +624,6 @@ func _build_gate() -> void:
 	gate_visual = _prop(TIDE_GATE, Vector2(1740, 748), 1.0)
 	gate_visual.z_index = 3
 	gate_visual.set_meta("home", gate_visual.position)
-	add_world_label("潮门", Vector2(1685, 626), 7, Color(0.9, 0.72, 0.48))
 
 
 func _build_boss_tide_overlays() -> void:
@@ -668,10 +701,8 @@ func _build_props() -> void:
 	lighthouse_glow.modulate = Color(1.0, 0.72, 0.3, 0.0)
 	lighthouse_glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	lighthouse_glow.z_index = 2
-	add_world_label("灯塔", Vector2(645, 720), 8, Color(1.0, 0.84, 0.55))
 	_prop(KEEPER_HUT, Vector2(600, 800), 1.0)
 	add_blocker(Rect2(552, 784, 96, 18))
-	add_world_label("守塔人小屋", Vector2(545, 746), 7, Color(0.86, 0.8, 0.68))
 	for pos in [Vector2(520, 1080), Vector2(700, 1030), Vector2(540, 930), Vector2(860, 900)]:
 		_prop(LANTERN_POST, pos, 1.0)
 		_glow(pos, Color(1.0, 0.7, 0.28, 0.28), 1.3)
@@ -681,7 +712,6 @@ func _build_props() -> void:
 	_prop(CANDLE, CHECKPOINT + Vector2(-18, 10), 1.8)
 	_prop(CANDLE, CHECKPOINT + Vector2(18, 10), 1.8)
 	_glow(CHECKPOINT, Color(1.0, 0.62, 0.25, 0.4), 2.2)
-	add_world_label("灯塔营地", CHECKPOINT + Vector2(-55, -38), 7, Color(1.0, 0.86, 0.55))
 
 	beam = Line2D.new()
 	beam.points = PackedVector2Array([BEACON_ORIGIN, Vector2(1740, 690)])
@@ -714,7 +744,6 @@ func _build_props() -> void:
 	_prop(BONE_PILE, Vector2(300, 620), 1.0)
 	_prop(WHALE_BONES, Vector2(400, 430), 0.8)
 	add_blocker(Rect2(336, 420, 128, 12))
-	add_world_label("海蚀洞", Vector2(255, 715), 7, Color(0.84, 0.8, 0.68))
 	cave_chest_sprite = _prop(CHEST, CAVE_CHEST_POS, 1.6)
 	cave_chest_label = add_world_label("海蚀洞宝箱", CAVE_CHEST_POS + Vector2(-55, -40), 7, Color(0.92, 0.82, 0.56))
 	_glow(Vector2(370, 640), Color(1.0, 0.55, 0.2, 0.16), 2.0)
@@ -808,19 +837,13 @@ func _build_props() -> void:
 	var key_pulse := create_tween().set_loops()
 	key_pulse.tween_property(key_glow, "modulate:a", 0.12, 1.4)
 	key_pulse.tween_property(key_glow, "modulate:a", 0.24, 1.4)
-	key_label = add_world_label("潮门钥匙", TIDE_KEY_POS + Vector2(-55, -48), 7, Color(1.0, 0.84, 0.5))
 	if Global.coast_tide_key:
 		key_sprite.visible = false
 		key_glow.visible = false
-		key_label.visible = false
-	if not Global.coast_tide_key and not Global.coast_tide_guardian_defeated:
-		key_lock_label = add_world_label("击败熔岩蛇蜥后解锁", TIDE_KEY_POS + Vector2(50, -48), 6, Color(1.0, 0.76, 0.44))
-		tide_guardian_label = add_world_label("守关：熔岩蛇蜥", Vector2(TIDE_GUARD_POS.x + 55, TIDE_GUARD_POS.y - 30), 7, Color(1.0, 0.62, 0.36))
-		tide_guardian_hint = add_world_label("只有击败它才能取得潮门钥匙", Vector2(TIDE_GUARD_POS.x + 45, TIDE_GUARD_POS.y - 12), 6, Color(1.0, 0.84, 0.55))
 	key_gate = FENCE_GATE_SCENE.instantiate() as Node2D
 	objects.add_child(key_gate)
-	key_gate.call("setup", Vector2(1450, 820), 160.0, 44.0,
-		Global.coast_tide_guardian_defeated or Global.coast_tide_key, 56.0)
+	key_gate.call("setup", TIDE_FENCE_CENTER, TIDE_FENCE_WIDTH, TIDE_FENCE_GATE_WIDTH,
+		Global.coast_tide_guardian_defeated or Global.coast_tide_key, TIDE_FENCE_DEPTH)
 
 	# 灰烬崖：北侧可选探索区，守夜人残记
 	for pos in [Vector2(400, 260), Vector2(700, 200), Vector2(1000, 260), Vector2(1300, 200), Vector2(1600, 260)]:
@@ -976,10 +999,8 @@ func _on_tide_guardian_died() -> void:
 	if Global.coast_tide_guardian_defeated:
 		return
 	Global.coast_tide_guardian_defeated = true
+	tide_fence_hint_in_range = false
 	SaveGame.save_game("赤烬海岸")
-	for label in [key_lock_label, tide_guardian_label, tide_guardian_hint]:
-		if label != null and is_instance_valid(label):
-			label.visible = false
 	if key_gate != null and is_instance_valid(key_gate):
 		key_gate.call("open")
 	hud.call("show_notice", "熔岩蛇蜥倒下了，钥匙围栏打开，可以取得潮门钥匙了")
@@ -994,9 +1015,6 @@ func _pick_tide_key() -> void:
 	SaveGame.save_game("赤烬海岸")
 	key_sprite.visible = false
 	key_glow.visible = false
-	key_label.visible = false
-	if key_lock_label != null and is_instance_valid(key_lock_label):
-		key_lock_label.visible = false
 	hud.call("show_notice", "获得潮门钥匙")
 	Sfx.play("pickup", 1.15, -2.0)
 	_try_open_tide_gate()
@@ -1059,9 +1077,6 @@ func _spawn_mirror_guard(data: Dictionary) -> void:
 	if guard != null:
 		guard.call("set_leash_rect", data["leash"])
 		guard.connect("died", _on_mirror_guard_died.bind(id))
-	var mirror_pos: Vector2 = data["pos"]
-	mirror_guard_labels[id] = add_world_label(
-		"守卫镇守 · 击败后才能转动", mirror_pos + Vector2(-55, 30), 6, Color(1.0, 0.76, 0.46))
 	for entry in data["adds"]:
 		var add_pos: Vector2 = entry[1]
 		_spawn_enemy(str(entry[0]), add_pos)
@@ -1076,10 +1091,6 @@ func _on_mirror_guard_died(id: String) -> void:
 		return
 	Global.set(flag, true)
 	SaveGame.save_game("赤烬海岸")
-	var label = mirror_guard_labels.get(id)
-	if label != null and is_instance_valid(label):
-		label.visible = false
-	mirror_guard_labels.erase(id)
 	hud.call("show_notice", "%s的守卫倒下了，现在可以转动铜镜" % str(data["label"]))
 	refresh_objective()
 	Sfx.play("craft", 1.0, 1.5)
@@ -1405,6 +1416,12 @@ func _in_arena_circle(pos: Vector2) -> bool:
 	return pos.distance_to(ARENA_CENTER) <= ARENA_OUTER_RADIUS
 
 
+func _tide_fence_open() -> bool:
+	if Global.coast_tide_key or Global.coast_tide_guardian_defeated:
+		return true
+	return key_gate != null and is_instance_valid(key_gate) and bool(key_gate.get("opened"))
+
+
 func on_scene_process(delta: float) -> void:
 	if player == null:
 		return
@@ -1472,9 +1489,14 @@ func on_scene_process(delta: float) -> void:
 			travel_to("res://scenes/coast/lighthouse_interior.tscn", "entrance")
 		return
 
-	if not Global.coast_tide_key and not Global.coast_tide_guardian_defeated and player.global_position.distance_to(Vector2(1450, 830)) <= 112.0:
-		hud.call("show_interaction", "钥匙围栏锁着：只有击败守关怪物熔岩蛇蜥才能取得潮门钥匙")
-		return
+	var near_locked_tide_fence: bool = not _tide_fence_open() and player.global_position.distance_to(TIDE_FENCE_HINT_CENTER) <= TIDE_FENCE_HINT_RADIUS
+	if near_locked_tide_fence:
+		if not tide_fence_hint_in_range:
+			tide_fence_hint_in_range = true
+			hud.call("show_dialog", "旁白", "潮门钥匙被围栏锁住了。先击败高台上的熔岩蛇蜥，才能打开围栏取得钥匙。")
+			return
+	elif tide_fence_hint_in_range:
+		tide_fence_hint_in_range = false
 
 	if not Global.coast_tide_key and Global.coast_tide_guardian_defeated and player.global_position.distance_to(TIDE_KEY_POS) <= 36.0:
 		hud.call("show_interaction", "%s 拾取潮门钥匙" % interact_text)

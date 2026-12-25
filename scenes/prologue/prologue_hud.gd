@@ -94,6 +94,9 @@ var crafting_ui: Control
 var death_overlay: Control
 var banner_label: Label
 var banner_subtitle: Label
+var area_label: Label
+var _area_name := ""
+var _area_tween: Tween
 var _banner_tween: Tween
 var _map_title_active := false
 var _map_title_token := 0
@@ -133,6 +136,7 @@ func _ready() -> void:
 	_layout_vitals_panel()
 	_layout_task_bar()
 	_apply_skin()
+	_build_area_label()
 	_build_death()
 	_sync_profession_cards_text()
 	Settings.bindings_changed.connect(_sync_profession_cards_text)
@@ -186,6 +190,7 @@ func _process(delta: float) -> void:
 	if player == null:
 		player = get_tree().get_first_node_in_group("Player")
 	_refresh_heal_hint()
+	_update_area_label()
 	if _refresh_clock > 0.0:
 		return
 	_refresh_clock = 0.12
@@ -681,6 +686,66 @@ func _build_banner() -> void:
 	root.add_child(banner_subtitle)
 
 
+func _build_area_label() -> void:
+	if area_label != null:
+		return
+	area_label = _label("", 16, Color(1.0, 0.94, 0.82))
+	area_label.name = "AreaLabel"
+	area_label.anchor_left = 0.0
+	area_label.anchor_right = 1.0
+	area_label.anchor_top = 0.35
+	area_label.anchor_bottom = 0.35
+	area_label.offset_left = 0.0
+	area_label.offset_right = 0.0
+	area_label.offset_top = -14.0
+	area_label.offset_bottom = 14.0
+	area_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	area_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	area_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	area_label.add_theme_constant_override("outline_size", 4)
+	area_label.visible = false
+	root.add_child(area_label)
+
+
+func _spaced_name(value: String) -> String:
+	var out := ""
+	for i in value.length():
+		if i > 0:
+			out += "  "
+		out += value[i]
+	return out
+
+
+func _area_display_name() -> String:
+	if player == null:
+		return ""
+	var scene := get_tree().current_scene
+	if scene != null and scene.has_method("area_display_name_at"):
+		return str(scene.call("area_display_name_at", player.global_position))
+	return ""
+
+
+func _update_area_label() -> void:
+	if player == null or area_label == null:
+		return
+	if _map_title_active or (banner_label != null and banner_label.visible):
+		return
+	var area_text := _area_display_name()
+	if area_text == "" or area_text == _area_name:
+		return
+	_area_name = area_text
+	area_label.text = _spaced_name(area_text)
+	area_label.visible = true
+	area_label.modulate.a = 0.0
+	if _area_tween != null and _area_tween.is_valid():
+		_area_tween.kill()
+	_area_tween = create_tween()
+	_area_tween.tween_property(area_label, "modulate:a", 1.0, 0.25)
+	_area_tween.tween_interval(1.1)
+	_area_tween.tween_property(area_label, "modulate:a", 0.0, 0.55)
+	_area_tween.tween_callback(func() -> void: area_label.visible = false)
+
+
 func _build_dialog() -> void:
 	dialog_panel = Panel.new()
 	dialog_panel.name = "DialogPanel"
@@ -935,6 +1000,8 @@ func _start_banner(title: String, subtitle: String, duration: float) -> void:
 		return
 	if banner_label.visible and banner_label.text == title and banner_subtitle.text == subtitle:
 		return
+	if area_label != null:
+		area_label.visible = false
 	if _banner_tween != null and _banner_tween.is_valid():
 		_banner_tween.kill()
 	# 旧横幅先淡出，再换文字淡入，快速来回切换时不会让两段动画抢同一组文字。

@@ -443,6 +443,8 @@ func _attack() -> void:
 			var to_enemy: Vector2 = enemy_node.global_position - global_position
 			hit = to_enemy.length() <= reach and to_enemy.dot(attack_dir) > 0.0
 		if hit:
+			hit = _has_attack_line_of_sight(global_position, _enemy_los_point(enemy_node))
+		if hit:
 			hit_any = true
 			if enemy_node.has_method("take_damage_from"):
 				enemy_node.call("take_damage_from", damage, global_position)
@@ -901,6 +903,32 @@ func _play_tool_attack() -> void:
 	$AnimationTree.set("parameters/OneShot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
+func _has_attack_line_of_sight(from: Vector2, to: Vector2) -> bool:
+	if not is_inside_tree():
+		return true
+	var world := get_world_2d()
+	if world == null:
+		return true
+	var query := PhysicsRayQueryParameters2D.create(from, to, 1)
+	query.collide_with_areas = false
+	return world.direct_space_state.intersect_ray(query).is_empty()
+
+
+func _enemy_los_point(enemy: Node2D) -> Vector2:
+	if enemy.has_method("get_hit_boxes"):
+		var boxes = enemy.call("get_hit_boxes")
+		if boxes is Array and not boxes.is_empty():
+			var idx: int = mini(1, boxes.size() - 1)
+			var box = boxes[idx]
+			if box is Dictionary:
+				var rect = box.get("rect", null)
+				if rect is Rect2 and (rect as Rect2).size != Vector2.ZERO:
+					return (rect as Rect2).get_center()
+	if enemy.get("is_boss") == true:
+		return enemy.global_position + Vector2(0, -62)
+	return enemy.global_position + Vector2(0, -12)
+
+
 func _hit_enemies(reach: float, damage: int, dir: Vector2, stagger: float = 0.0) -> bool:
 	var hit_any := false
 	for enemy in get_tree().get_nodes_in_group("Enemies"):
@@ -918,6 +946,8 @@ func _hit_enemies(reach: float, damage: int, dir: Vector2, stagger: float = 0.0)
 		else:
 			var to_enemy: Vector2 = enemy_node.global_position - global_position
 			hit = to_enemy.length() <= reach and to_enemy.dot(dir) > 0.0
+		if hit and not _has_attack_line_of_sight(global_position, _enemy_los_point(enemy_node)):
+			hit = false
 		if hit:
 			hit_any = true
 			var final_damage := maxi(1, int(round(float(damage) * multiplier)))
@@ -972,6 +1002,8 @@ func _oath_area_damage(center: Vector2, amount: int, radius: float) -> void:
 			hit_center += Vector2(0, -11)
 		if hit_center.distance_to(center) > radius + (24.0 if enemy_node.get("is_boss") == true else 4.0):
 			continue
+		if not _has_attack_line_of_sight(global_position, hit_center) or not _has_attack_line_of_sight(center, hit_center):
+			continue
 		if enemy_node.has_method("take_damage_from"):
 			enemy_node.call("take_damage_from", amount, center)
 		else:
@@ -1018,6 +1050,8 @@ func _dash_damage() -> void:
 		else:
 			hit_center += Vector2(0, -11)
 		if hit_center.distance_to(global_position) > dash_hit_radius + (24.0 if is_boss_target else 3.0):
+			continue
+		if not _has_attack_line_of_sight(global_position, hit_center):
 			continue
 		dash_hit[id] = true
 		if enemy_node.has_method("take_damage_from"):

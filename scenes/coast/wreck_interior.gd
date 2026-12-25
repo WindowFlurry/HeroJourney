@@ -39,8 +39,8 @@ func build_room() -> void:
 	add_blocker(Rect2(80, 80, 480, 20))
 	add_blocker(Rect2(80, 100, 20, 280))
 	add_blocker(Rect2(540, 100, 20, 280))
-	add_blocker(Rect2(80, 380, 220, 20))
-	add_blocker(Rect2(340, 380, 220, 20))
+	# 底部空气墙：封住门洞下方，防止玩家走出沉船内部地图。
+	add_blocker(Rect2(80, 380, 480, 20))
 
 
 func _build_props() -> void:

@@ -41,9 +41,8 @@ func build_room() -> void:
 	add_blocker(Rect2(100, 80, 440, 20))
 	add_blocker(Rect2(100, 100, 20, 280))
 	add_blocker(Rect2(520, 100, 20, 280))
-	add_blocker(Rect2(100, 380, 200, 20))
-	add_blocker(Rect2(340, 380, 200, 20))
-	add_blocker(Rect2(300, 400, 40, 20))
+	# 底部空气墙：封住门洞下方，防止玩家走出灯塔地图。
+	add_blocker(Rect2(100, 380, 440, 20))
 
 
 func _build_props() -> void:
