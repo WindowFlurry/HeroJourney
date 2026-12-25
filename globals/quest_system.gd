@@ -54,6 +54,36 @@ const QUEST_ORDER := [
 	"C3-MQ01", "C3-MQ02", "C3-MQ03", "C3-MQ04", "C3-MQ05",
 ]
 
+const CHAPTER_ORDER := ["chapter_1", "chapter_2", "chapter_3"]
+
+const QUEST_FLOW_HINTS := {
+	"C1-MQ01": "在灰杉村找到加雷斯爵士 → 听取村庄危机 → 接下任务",
+	"C1-MQ02": "离开灰杉村北门 → 沿 101 神谕山径 → 抵达神谕山谷 → 在职业石碑处选择职业",
+	"C1-MQ03": "回到灰杉村训练场 → 完成普通攻击训练 → 完成职业技能训练 → 打开新手补给箱",
+	"C1-MQ04": "前往灰杉村东门 → 击退两波翼蜥 → 守住东门",
+	"C1-MQ05": "离开灰杉村 → 沿 110 灰鹿古道向东 → 抵达白鹿镇",
+	"C2-MQ01": "前往白鹿镇 → 进入冒险者公会 → 与米拉交谈登记",
+	"C2-B01": "白鹿镇南门 → 120 白桦径 → 修复前哨木桥 → 击败莫尔 → 点燃林地誓火",
+	"C2-B02": "白鹿镇北门 → 130 失誓朝圣路 → 进入修道院 → 完成圣物室与钟楼机关 → 护送伊莲 → 击败罗兰 → 点燃誓约誓火",
+	"C2-B03": "白鹿镇东门 → 140 赤烬驿道 → 进入赤烬海岸 → 点亮灯塔 → 取得透镜并校准铜镜 → 取得潮门钥匙 → 击败斯卡 → 点燃海潮誓火",
+	"C2-MQ02": "完成白桦林、修道院、赤烬海岸三处誓火 → 返回白鹿镇冒险者公会 → 向米拉汇报",
+	"C2-MQ03": "从公会出发 → 前往白鹿镇东南码头 → 确认最终航线出航条件",
+	"C3-MQ01": "带上龙潮雷达 → 从白鹿镇码头出海 → 跟随雷达抵达烬冠岛",
+	"C3-MQ02": "登上烬冠岛 → 穿过前哨与旧誓残碑 → 进入龙巢",
+	"C3-MQ03": "进入瓦洛斯战场 → 躲避爪击与龙焰 → 击败第一阶段",
+	"C3-MQ04": "进入第二阶段 → 利用黑曜石柱躲避攻击 → 击败瓦洛斯最终阶段",
+	"C3-MQ05": "战斗结束后返航 → 返回白鹿镇冒险者公会 → 与米拉完成最后的誓约",
+}
+
+# 任务日志配色：暖栗木面板 + 旧羊皮纸暗面，贴合低饱和大地色风格。
+const QUEST_PANEL_BG := Color(0.165, 0.125, 0.085, 0.985)
+const QUEST_FRAME_BORDER := Color(0.55, 0.41, 0.22, 0.95)
+const QUEST_SIDEBAR_BG := Color(0.135, 0.098, 0.062, 0.95)
+const QUEST_SIDEBAR_BORDER := Color(0.36, 0.28, 0.15, 0.72)
+const QUEST_CONTENT_BG := Color(0.20, 0.155, 0.105, 0.78)
+const QUEST_CONTENT_BORDER := Color(0.30, 0.235, 0.14, 0.65)
+const QUEST_SLOT_BG := Color(0.11, 0.085, 0.055, 0.9)
+
 const GUARDIANS := {
 	"birch": {
 		"quest": "C2-B01",
@@ -143,13 +173,21 @@ var chapter2_reported := false
 var ending_complete := false
 var final_boss_phase := 0
 var log_open := false
+var log_tab := "main"
+var chapter_expanded := {}
 
 var _sync_timer := 0.0
 var _suppress_save := false
 var _ui_layer: CanvasLayer
 var _ui_root: Control
 var _quest_text: RichTextLabel
+var _log_main_text: RichTextLabel
+var _log_bounty_text: RichTextLabel
+var _log_main_tab: Button
+var _log_bounty_tab: Button
+var _log_bounty_count: Label
 var _log_close: Button
+var _chapter_default_id := ""
 var _stamp_label: Label
 var _font: SystemFont
 var _last_announced_chapter := ""
@@ -1311,47 +1349,103 @@ func _build_ui() -> void:
 	_ui_root.visible = false
 	_ui_layer.add_child(_ui_root)
 	var dim := ColorRect.new()
-	dim.color = Color(0.01, 0.015, 0.012, 0.82)
+	dim.color = Color(0.045, 0.035, 0.022, 0.72)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui_root.add_child(dim)
+
 	var panel := Panel.new()
+	panel.name = "QuestLogPanel"
 	panel.anchor_left = 0.5
 	panel.anchor_right = 0.5
 	panel.anchor_top = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left = -160.0
-	panel.offset_right = 160.0
-	panel.offset_top = -95.0
-	panel.offset_bottom = 95.0
-	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.055, 0.05, 0.04, 0.985), Color(0.72, 0.55, 0.25, 0.9), 4))
+	panel.offset_left = -224.0
+	panel.offset_right = 224.0
+	panel.offset_top = -123.0
+	panel.offset_bottom = 123.0
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel.add_theme_stylebox_override("panel", _panel_style(QUEST_PANEL_BG, QUEST_FRAME_BORDER, 4))
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_ui_root.add_child(panel)
+
+	# 顶部木梁标题带：把标题区与下面的羊皮纸内容区分开。
+	var header_band := ColorRect.new()
+	header_band.name = "HeaderBand"
+	header_band.color = Color(0.16, 0.115, 0.07, 1.0)
+	header_band.position = Vector2(1, 1)
+	header_band.size = Vector2(446, 28)
+	header_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(header_band)
+
 	var header := _label("任务日志", 12, Color(1.0, 0.84, 0.48))
-	header.position = Vector2(12, 7)
+	header.position = Vector2(14, 6)
 	header.size = Vector2(220, 19)
 	panel.add_child(header)
-	var subtitle := _label("主线与章节进度", 7, Color(0.68, 0.62, 0.5))
-	subtitle.position = Vector2(13, 25)
-	panel.add_child(subtitle)
-	var divider := ColorRect.new()
-	divider.color = Color(0.48, 0.36, 0.2, 0.65)
-	divider.position = Vector2(12, 37)
-	divider.size = Vector2(296, 1)
-	panel.add_child(divider)
-	_quest_text = RichTextLabel.new()
-	_quest_text.bbcode_enabled = true
-	_quest_text.scroll_active = true
-	_quest_text.fit_content = false
-	_quest_text.position = Vector2(12, 43)
-	_quest_text.size = Vector2(296, 112)
-	_quest_text.add_theme_font_override("normal_font", _font)
-	_quest_text.add_theme_font_size_override("normal_font_size", 7)
-	_quest_text.add_theme_color_override("default_color", Color(0.9, 0.86, 0.76))
-	panel.add_child(_quest_text)
+
 	_log_close = _button("关闭", 7)
-	_log_close.position = Vector2(196, 160)
-	_log_close.size = Vector2(112, 18)
+	_log_close.name = "CloseLogButton"
+	_log_close.position = Vector2(342, 7)
+	_log_close.size = Vector2(92, 20)
 	_log_close.pressed.connect(close_log)
 	panel.add_child(_log_close)
+
+	var header_line := ColorRect.new()
+	header_line.color = Color(0.52, 0.39, 0.2, 0.8)
+	header_line.position = Vector2(12, 34)
+	header_line.size = Vector2(424, 1)
+	header_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(header_line)
+
+	var sidebar := Panel.new()
+	sidebar.name = "Sidebar"
+	sidebar.position = Vector2(12, 41)
+	sidebar.size = Vector2(76, 194)
+	sidebar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sidebar.add_theme_stylebox_override("panel", _panel_style(QUEST_SIDEBAR_BG, QUEST_SIDEBAR_BORDER, 3))
+	sidebar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.add_child(sidebar)
+
+	_log_main_tab = _button("主线", 8)
+	_log_main_tab.name = "MainTabButton"
+	_log_main_tab.position = Vector2(18, 50)
+	_log_main_tab.size = Vector2(64, 28)
+	_log_main_tab.pressed.connect(_switch_log_tab.bind("main"))
+	panel.add_child(_log_main_tab)
+
+	_log_bounty_tab = _button("悬赏", 8)
+	_log_bounty_tab.name = "BountyTabButton"
+	_log_bounty_tab.position = Vector2(18, 84)
+	_log_bounty_tab.size = Vector2(64, 28)
+	_log_bounty_tab.pressed.connect(_switch_log_tab.bind("bounty"))
+	panel.add_child(_log_bounty_tab)
+
+	_log_bounty_count = _label("", 6, Color(1.0, 0.84, 0.48))
+	_log_bounty_count.name = "BountyCount"
+	_log_bounty_count.position = Vector2(64, 94)
+	_log_bounty_count.size = Vector2(15, 10)
+	_log_bounty_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_log_bounty_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	panel.add_child(_log_bounty_count)
+
+	var sidebar_divider := ColorRect.new()
+	sidebar_divider.color = Color(0.44, 0.34, 0.2, 0.62)
+	sidebar_divider.position = Vector2(94, 41)
+	sidebar_divider.size = Vector2(1, 194)
+	sidebar_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(sidebar_divider)
+
+	_log_main_text = _create_log_text("MainLogText")
+	_log_main_text.meta_clicked.connect(_on_main_log_meta_clicked)
+	_log_main_text.position = Vector2(102, 42)
+	_log_main_text.size = Vector2(334, 192)
+	panel.add_child(_log_main_text)
+
+	_log_bounty_text = _create_log_text("BountyLogText")
+	_log_bounty_text.position = Vector2(102, 42)
+	_log_bounty_text.size = Vector2(334, 192)
+	panel.add_child(_log_bounty_text)
+	_quest_text = _log_main_text
+
 	_stamp_label = _label("", 16, Color(1.0, 0.78, 0.3))
 	_stamp_label.anchor_left = 0.5
 	_stamp_label.anchor_right = 0.5
@@ -1368,6 +1462,7 @@ func _build_ui() -> void:
 	_ui_layer.add_child(_stamp_label)
 	_build_promotion_ui()
 	_refresh_ui()
+	_switch_log_tab("main")
 
 
 func _build_promotion_ui() -> void:
@@ -1479,7 +1574,9 @@ func open_log() -> void:
 		return
 	_hide_stamp_label()
 	log_open = true
+	_sync_chapter_dropdown_default(true)
 	_refresh_ui()
+	_switch_log_tab("main")
 	_ui_root.visible = true
 	get_tree().paused = true
 	var player := get_tree().get_first_node_in_group("Player")
@@ -1500,10 +1597,16 @@ func close_log() -> void:
 
 
 func _refresh_ui() -> void:
-	if _quest_text == null:
+	if _log_main_text == null:
 		return
-	_quest_text.text = _build_log_text()
+	_sync_chapter_dropdown_default(false)
+	_log_main_text.text = _build_main_log_text()
+	_log_bounty_text.text = _build_bounty_log_text()
+	var accepted := _accepted_bounty_count()
+	_log_bounty_count.text = str(accepted) if accepted > 0 else ""
+	_log_bounty_count.visible = accepted > 0
 	_log_close.text = "关闭  [%s / Esc]" % Settings.binding_text("quest_log")
+	_refresh_log_tab_state()
 	_update_tracker()
 
 
@@ -1529,90 +1632,285 @@ func _update_tracker() -> void:
 	pass
 
 
-func _build_log_text() -> String:
+func _create_log_text(node_name: String) -> RichTextLabel:
+	var text := RichTextLabel.new()
+	text.name = node_name
+	text.bbcode_enabled = true
+	text.scroll_active = true
+	text.fit_content = false
+	text.meta_underlined = false
+	text.mouse_filter = Control.MOUSE_FILTER_STOP
+	text.add_theme_font_override("normal_font", _font)
+	text.add_theme_font_override("bold_font", _font)
+	text.add_theme_font_size_override("normal_font_size", 7)
+	text.add_theme_font_size_override("bold_font_size", 8)
+	text.add_theme_constant_override("line_separation", 1)
+	text.add_theme_color_override("default_color", Color(0.9, 0.86, 0.76))
+	text.add_theme_stylebox_override("normal", _panel_style(QUEST_CONTENT_BG, QUEST_CONTENT_BORDER, 2))
+	return text
+
+
+func _switch_log_tab(tab: String) -> void:
+	log_tab = "bounty" if tab == "bounty" else "main"
+	_refresh_log_tab_state()
+	_reset_log_scroll()
+
+
+func _refresh_log_tab_state() -> void:
+	if _log_main_text == null:
+		return
+	var bounty_active := log_tab == "bounty"
+	_log_main_text.visible = not bounty_active
+	_log_bounty_text.visible = bounty_active
+	_style_log_tab(_log_main_tab, not bounty_active)
+	_style_log_tab(_log_bounty_tab, bounty_active)
+
+
+func _reset_log_scroll() -> void:
+	if _log_main_text != null:
+		_log_main_text.scroll_to_line(0)
+	if _log_bounty_text != null:
+		_log_bounty_text.scroll_to_line(0)
+
+
+func _style_log_tab(button: Button, selected: bool) -> void:
+	if button == null:
+		return
+	var normal_bg := Color(0.24, 0.18, 0.08, 1.0) if selected else Color(0.09, 0.075, 0.06, 0.96)
+	var normal_border := Color(1.0, 0.82, 0.4, 1.0) if selected else Color(0.42, 0.33, 0.19, 0.9)
+	var hover_bg := Color(0.29, 0.22, 0.1, 1.0) if selected else Color(0.16, 0.12, 0.07, 0.98)
+	var hover_border := Color(1.0, 0.86, 0.48, 1.0) if selected else Color(0.75, 0.58, 0.28, 0.95)
+	button.add_theme_stylebox_override("normal", _panel_style(normal_bg, normal_border, 3))
+	button.add_theme_stylebox_override("hover", _panel_style(hover_bg, hover_border, 3))
+	button.add_theme_stylebox_override("pressed", _panel_style(Color(0.18, 0.13, 0.06, 1.0), Color(0.95, 0.75, 0.35, 1.0), 3))
+	var font_color := Color(1.0, 0.9, 0.62) if selected else Color(0.78, 0.72, 0.62)
+	button.add_theme_color_override("font_color", font_color)
+	button.add_theme_color_override("font_hover_color", Color(1.0, 0.9, 0.62) if selected else Color(1.0, 0.86, 0.52))
+	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.84, 0.48))
+
+
+func _sync_chapter_dropdown_default(force: bool) -> void:
+	var current := current_chapter_id()
+	if not force and not chapter_expanded.is_empty() and _chapter_default_id == current:
+		return
+	_chapter_default_id = current
+	chapter_expanded = {}
+	for chapter_id in CHAPTER_ORDER:
+		chapter_expanded[chapter_id] = chapter_id == current
+
+
+func _toggle_chapter(chapter_id: String) -> void:
+	if not CHAPTERS.has(chapter_id):
+		return
+	chapter_expanded[chapter_id] = not bool(chapter_expanded.get(chapter_id, false))
+	_refresh_ui()
+
+
+func _on_main_log_meta_clicked(meta: Variant) -> void:
+	_toggle_chapter(str(meta))
+
+
+func _chapter_progress(chapter_id: String) -> Dictionary:
+	var completed := 0
+	var total := 0
+	for quest_id in QUEST_ORDER:
+		if str(QUESTS[quest_id].get("chapter", "")) != chapter_id:
+			continue
+		total += 1
+		if str(quest_states.get(quest_id, "locked")) == "completed":
+			completed += 1
+	var filled := clampi(completed, 0, total)
+	# 方块格：已完成填金/绿，未完成留暗棕槽。单格用实心方块，不使用圆点字符。
+	var bar_parts: Array[String] = []
+	for index in total:
+		bar_parts.append("■" if index < filled else "□")
+	return {
+		"completed": completed,
+		"total": total,
+		"bar": " ".join(bar_parts),
+	}
+
+
+func _build_main_log_text() -> String:
 	var lines: Array[String] = []
-	var title_suffix := "    称号：%s" % Global.player_title if not Global.player_title.is_empty() else ""
-	lines.append("[color=#d7b86a][font_size=8]冒险者阶级：%s    资历：%d    技能槽：%d / 4%s[/font_size][/color]" % [
-		rank_name(),
-		adventure_completed_count(),
-		skill_slot_capacity(),
-		title_suffix,
-	])
-	if is_promotion_available():
-		var target := promotion_target_id()
-		var progress_text := "特殊晋升" if target == "dragoncrown" else "%d / %d" % [
-			adventure_completed_count(),
-			promotion_target_threshold(),
-		]
-		lines.append("[color=#f2cb70]可晋升：%s · 返回白鹿镇找米拉授勋（%s）[/color]" % [
-			rank_name_for(target),
-			progress_text,
-		])
-	elif rank_id() != "dragoncrown":
-		var next_target := _next_rank_id()
-		if not next_target.is_empty():
-			var unlock_names = rank_data(next_target).get("unlocks", [])
-			var unlock_text := " · ".join(unlock_names) if unlock_names is Array else ""
-			lines.append("[color=#8f8777]下一阶级：%s · 资历 %d / %d[/color]" % [
-				rank_name_for(next_target),
-				adventure_completed_count(),
-				int(rank_data(next_target).get("threshold", 0)),
-			])
-			if not unlock_text.is_empty():
-				lines.append("[color=#777064]解锁：%s[/color]" % unlock_text)
-	lines.append("")
-	for chapter_id in ["chapter_1", "chapter_2", "chapter_3"]:
+	for chapter_id in CHAPTER_ORDER:
 		var chapter: Dictionary = CHAPTERS[chapter_id]
-		var state := str(chapter_states[chapter_id])
-		var state_text: String = str({"active": "进行中", "completed": "已完成", "locked": "未解锁"}.get(state, state))
+		var state := str(chapter_states.get(chapter_id, "locked"))
+		var progress := _chapter_progress(chapter_id)
 		var state_color := "#d8b969" if state == "active" else ("#78b98a" if state == "completed" else "#77736b")
-		lines.append("[color=%s][font_size=8]第%d章  %s[/font_size]    %s[/color]" % [state_color, int(chapter["number"]), str(chapter["title"]), state_text])
-		if state != "locked":
-			for quest_id in QUEST_ORDER:
-				if str(QUESTS[quest_id]["chapter"]) != chapter_id:
-					continue
-				var qstate := str(quest_states[quest_id])
-				if qstate == "locked":
-					continue
-				var icon := "✓" if qstate == "completed" else "◆"
-				var color := "#83bd91" if qstate == "completed" else "#f0cf79"
-				var objective := str(QUESTS[quest_id]["objective"])
-				if qstate == "completed":
-					objective = "已完成"
-				elif quest_id == "C1-MQ03":
-					objective = _training_objective()
-				elif quest_id == "C2-B01" and Global.boss_defeated and not Global.first_stele_lit:
-					objective = "灰袍守林人莫尔已击败，等待点燃林地誓火"
-				elif quest_id == "C2-B02" and Global.roland_defeated and not Global.second_stele_lit:
-					objective = "罗兰已击败，等待点燃誓约誓火"
-				elif quest_id == "C2-B03" and Global.ska_defeated and not Global.third_stele_lit:
-					objective = "斯卡已击败，等待点燃海潮誓火"
-				lines.append("[color=%s]  %s %s[/color]  [color=#a9a293]%s[/color]" % [color, icon, str(QUESTS[quest_id]["title"]), objective])
-			if chapter_id == "chapter_2" and state != "locked":
-				lines.append("[color=#d7b86a]  誓火：林地 %s   誓约 %s   海潮 %s   %d / 3[/color]" % [
-					_oath_mark("birch"),
-					_oath_mark("monastery"),
-					_oath_mark("coast"),
-					guardian_completed_count(),
-				])
-		lines.append("")
-	var bounty_lines: Array[String] = []
-	for slot in BountySystem.get_slots():
-		var state := str(slot.get("state", BountySystem.STATE_AVAILABLE))
-		if state == BountySystem.STATE_ACTIVE or state == BountySystem.STATE_READY:
-			bounty_lines.append("[color=#e7c36f]悬赏 %s · %s[/color]  [color=#a9a293]%s · %s · %s[/color]" % [
-				BountyCatalog.level_name(int(slot.get("level_index", 0))),
-				str(slot.get("title", "悬赏")),
-				BountyCatalog.region_name(str(slot.get("region_id", ""))),
-				BountySystem.state_text(state),
-				BountySystem.progress_text(slot),
+		var expanded := bool(chapter_expanded.get(chapter_id, false))
+		var arrow := "▼" if expanded else "▶"
+		var dots := str(progress["bar"]).split(" ")
+		var header_parts: Array[String] = [
+			"[color=%s]%s 第%d章 · %s[/color]" % [
+				state_color,
+				arrow,
+				int(chapter["number"]),
+				str(chapter["title"]),
+			],
+		]
+		for index in dots.size():
+			var dot_color := state_color if index < int(progress["completed"]) else "#5c5346"
+			header_parts.append("[color=%s]%s[/color]" % [dot_color, dots[index]])
+		lines.append("[font_size=8][url=%s]%s[/url][/font_size]" % [
+			chapter_id,
+			"  ".join(header_parts),
+		])
+		if not expanded:
+			lines.append("")
+			continue
+		if state == "locked":
+			lines.append("[color=#77736b]  章节尚未解锁，完成前置章节后开放[/color]")
+			lines.append("")
+			continue
+
+		if chapter_id == "chapter_2":
+			lines.append("[color=#d7b86a]誓火 %d / 3（林地 %s  誓约 %s  海潮 %s）  · 三位守护者顺序自选[/color]" % [
+				guardian_completed_count(),
+				_oath_mark("birch"),
+				_oath_mark("monastery"),
+				_oath_mark("coast"),
 			])
-	if not bounty_lines.is_empty():
-		lines.append("[color=#d7b86a][font_size=8]公会悬赏[/font_size][/color]")
-		lines.append_array(bounty_lines)
+
+		var chapter_completed := state == "completed"
+		for quest_id in QUEST_ORDER:
+			if str(QUESTS[quest_id].get("chapter", "")) != chapter_id:
+				continue
+			var qstate := str(quest_states.get(quest_id, "locked"))
+			var icon := "◇"
+			var title_color := "#77736b"
+			if qstate == "completed":
+				icon = "✓"
+				title_color = "#6d8576" if chapter_completed else "#83bd91"
+			elif qstate == "active":
+				icon = "◆"
+				title_color = "#c6ab64" if chapter_completed else "#f0cf79"
+
+			var quest_title := str(QUESTS[quest_id].get("title", ""))
+			if quest_id == "C2-B01" or quest_id == "C2-B02" or quest_id == "C2-B03":
+				quest_title += "（顺序自选）"
+			lines.append("[color=%s][font_size=7]  %s %s[/font_size][/color]" % [
+				title_color,
+				icon,
+				quest_title,
+			])
+			if qstate == "locked":
+				lines.append("[color=#716c63]    流程提示将在任务解锁后显示[/color]")
+				continue
+			if qstate == "active":
+				var current_objective := _quest_current_objective(quest_id)
+				if not current_objective.is_empty():
+					lines.append("[color=#c8b98e]    当前：%s[/color]" % current_objective)
+			var hint := str(QUEST_FLOW_HINTS.get(quest_id, ""))
+			var hint_color := "#667068" if qstate == "completed" else "#b9ae93"
+			lines.append("[color=%s]    流程提示：%s[/color]" % [hint_color, hint])
 		lines.append("")
-	lines.append("[color=#8d887e]%s 打开/关闭任务日志 · Esc 关闭[/color]" % Settings.binding_text("quest_log"))
 	return "\n".join(lines)
+
+
+func _quest_current_objective(quest_id: String) -> String:
+	match quest_id:
+		"C1-MQ03":
+			return _training_objective()
+		"C2-B01":
+			if Global.boss_defeated and not Global.first_stele_lit:
+				return "灰袍守林人莫尔已击败，等待点燃林地誓火"
+		"C2-B02":
+			if Global.roland_defeated and not Global.second_stele_lit:
+				return "罗兰已击败，等待点燃誓约誓火"
+		"C2-B03":
+			if Global.ska_defeated and not Global.third_stele_lit:
+				return "斯卡已击败，等待点燃海潮誓火"
+	return str(QUESTS.get(quest_id, {}).get("objective", ""))
+
+
+func _build_bounty_log_text() -> String:
+	var cards: Array[String] = []
+	for raw in BountySystem.get_slots():
+		if not (raw is Dictionary):
+			continue
+		var slot: Dictionary = raw
+		var state := str(slot.get("state", BountySystem.STATE_AVAILABLE))
+		if state != BountySystem.STATE_ACTIVE and state != BountySystem.STATE_READY:
+			continue
+		cards.append(_build_bounty_card(slot))
+	if cards.is_empty():
+		return "[center][color=#d7b86a][font_size=7]当前没有已接悬赏[/font_size][/color]\n[color=#8d887e]可前往白鹿镇冒险者公会委托板接取。[/color][/center]"
+	return "\n".join(cards)
+
+
+func _build_bounty_card(slot: Dictionary) -> String:
+	var state := str(slot.get("state", BountySystem.STATE_ACTIVE))
+	var ready := state == BountySystem.STATE_READY
+	var level_index := int(slot.get("level_index", 0))
+	var level := BountyCatalog.level_name(level_index)
+	var level_title := BountyCatalog.level_title(level_index)
+	var title := str(slot.get("title", "悬赏"))
+	var kind := str(slot.get("kind", "normal"))
+	var kind_text := "精英讨伐" if kind == "elite" else "普通讨伐"
+	var region := BountyCatalog.region_name(str(slot.get("region_id", "")))
+	var target := _bounty_target_name(slot)
+	var progress := BountySystem.progress_text(slot)
+	var reward := int(slot.get("reward", 0))
+	var status := BountySystem.state_text(state)
+	var next_step := _bounty_next_step(slot)
+	var border_color := "#f2cb70" if ready else "#5c4828"
+	var title_color := "#ffe08a" if ready else "#e7c36f"
+	var body_color := "#d8c394" if ready else "#c7bfae"
+	var border := ""
+	for _index in 72:
+		border += "━"
+	var lines: Array[String] = []
+	lines.append("[color=%s]%s[/color]" % [border_color, border])
+	lines.append("[color=%s][font_size=7]  等级 %s（%s）· %s    【%s】[/font_size][/color]" % [
+		title_color,
+		level,
+		level_title,
+		title,
+		status,
+	])
+	lines.append("[color=%s]  地区：%s    类型：%s[/color]" % [body_color, region, kind_text])
+	lines.append("[color=%s]  目标：%s    %s[/color]" % [body_color, target, progress])
+	lines.append("[color=#d7b86a]  奖励：%d 贡献点[/color]" % reward)
+	lines.append("[color=%s]  下一步：%s[/color]" % ["#ffe08a" if ready else "#b9ad93", next_step])
+	lines.append("[color=%s]%s[/color]" % [border_color, border])
+	return "\n".join(lines)
+
+
+func _bounty_target_name(slot: Dictionary) -> String:
+	var target_id := str(slot.get("target_id", ""))
+	var profile := BountyCatalog.target_profile(target_id)
+	if not profile.is_empty():
+		return str(profile.get("name", target_id))
+	return target_id if not target_id.is_empty() else "未知目标"
+
+
+func _bounty_next_step(slot: Dictionary) -> String:
+	var state := str(slot.get("state", BountySystem.STATE_ACTIVE))
+	var kind := str(slot.get("kind", "normal"))
+	if state == BountySystem.STATE_READY:
+		return "返回白鹿镇公会委托板 → 提交悬赏"
+	if kind == "elite":
+		if bool(slot.get("elite_defeated", false)):
+			return "返回白鹿镇公会委托板 → 提交悬赏"
+		if int(slot.get("elite_charge", 0)) >= int(slot.get("elite_required", 7)):
+			return "精英目标已出现 → 击败精英 → 返回公会提交"
+		return "在目标地区继续击杀 → 累计七杀后追猎精英 → 返回公会提交"
+	return "前往目标地区 → 击败指定目标 → 返回白鹿镇公会提交"
+
+
+func _accepted_bounty_count() -> int:
+	var count := 0
+	for raw in BountySystem.get_slots():
+		if raw is Dictionary:
+			var state := str((raw as Dictionary).get("state", ""))
+			if state == BountySystem.STATE_ACTIVE or state == BountySystem.STATE_READY:
+				count += 1
+	return count
+
+
+func _build_log_text() -> String:
+	return _build_main_log_text()
 
 
 func _training_objective() -> String:

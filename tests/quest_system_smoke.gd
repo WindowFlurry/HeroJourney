@@ -1,5 +1,12 @@
 extends Node
 
+class InputLockPlayer extends Node2D:
+	var input_locked := false
+
+	func set_input_locked(value: bool) -> void:
+		input_locked = value
+
+
 var failures: Array[String] = []
 
 
@@ -8,10 +15,73 @@ func _ready() -> void:
 	await get_tree().process_frame
 	Global.reset_state()
 	QuestSystem.reset_state(false)
+	var main_button := QuestSystem.find_child("MainTabButton", true, false) as Button
+	var bounty_button := QuestSystem.find_child("BountyTabButton", true, false) as Button
+	var main_text := QuestSystem.find_child("MainLogText", true, false) as RichTextLabel
+	var bounty_text := QuestSystem.find_child("BountyLogText", true, false) as RichTextLabel
+	var bounty_count := QuestSystem.find_child("BountyCount", true, false) as Label
+	_check(main_button != null and main_button.text == "主线", "main tab button exists")
+	_check(bounty_button != null and bounty_button.text == "悬赏", "bounty tab button exists")
+	_check(main_text != null and bounty_text != null, "both quest log content areas exist")
+	_check(bounty_count != null, "bounty count exists")
+	_check(QuestSystem.QUEST_FLOW_HINTS.size() == 16, "all sixteen quest flow hints are defined")
+	if main_button == null or bounty_button == null or main_text == null or bounty_text == null or bounty_count == null:
+		_check(false, "quest log UI nodes are incomplete")
+		get_tree().quit(1)
+		return
+
+	var fake_player := InputLockPlayer.new()
+	add_child(fake_player)
+	fake_player.add_to_group("Player")
 	QuestSystem.open_log()
 	_check(QuestSystem.log_open and get_tree().paused, "quest log opens and pauses the game")
+	_check(fake_player.input_locked, "opening quest log locks player input")
+	_check(QuestSystem.log_tab == "main", "quest log opens on the main tab by default")
+	_check(main_text.visible and not bounty_text.visible, "main content is visible by default")
+	_check(QuestSystem.find_child("LogSummary", true, false) == null, "adventurer summary row is removed")
+	_check(not main_text.text.contains("冒险者阶级") and not main_text.text.contains("资历：") and not main_text.text.contains("技能槽："), "main page omits adventurer information")
+	_check(main_text.text.contains("第1章 · 灰杉村之章"), "chapter 1 title is shown")
+	_check(main_text.text.contains("□") and not main_text.text.contains("0 / 5") and not main_text.text.contains("0 / 6"), "chapter progress uses squares instead of numbers")
+	_check(main_text.text.contains("▶ 第2章 · 三碑守护者之章"), "locked chapter shows its title and progress dots")
+	_check(main_text.text.contains("流程提示：在灰杉村找到加雷斯爵士"), "active quest shows its flow hint")
+	_check(main_text.text.contains("流程提示将在任务解锁后显示"), "locked quest hides its flow hint")
+	_check(not main_text.text.contains("已完成") and not main_text.text.contains("进行中") and not main_text.text.contains("未激活"), "main page omits redundant status labels")
+	_check(bool(QuestSystem.chapter_expanded.get("chapter_1", false)), "current chapter starts expanded")
+	_check(not bool(QuestSystem.chapter_expanded.get("chapter_2", true)), "other chapters start collapsed")
+	_check(main_text.text.contains("▼ 第1章") and main_text.text.contains("▶ 第2章") and main_text.text.contains("▶ 第3章"), "chapter dropdown arrows reflect state")
+	main_text.emit_signal("meta_clicked", "chapter_1")
+	_check(not bool(QuestSystem.chapter_expanded.get("chapter_1", true)), "clicking chapter title collapses it")
+	_check(main_text.text.contains("▶ 第1章") and not main_text.text.contains("流程提示：在灰杉村找到加雷斯爵士"), "collapsed chapter hides task flow hints")
+	main_text.emit_signal("meta_clicked", "chapter_1")
+	_check(main_text.text.contains("▼ 第1章") and main_text.text.contains("流程提示：在灰杉村找到加雷斯爵士"), "clicking collapsed chapter expands it again")
+	main_text.emit_signal("meta_clicked", "chapter_2")
+	_check(bool(QuestSystem.chapter_expanded.get("chapter_2", false)), "locked chapter can be opened as a dropdown")
+	_check(main_text.text.contains("章节尚未解锁"), "expanded locked chapter shows unlock notice")
+	main_text.emit_signal("meta_clicked", "chapter_2")
+	_check(not bool(QuestSystem.chapter_expanded.get("chapter_2", true)), "locked chapter can collapse again")
+	var chapter_progress: Dictionary = QuestSystem._chapter_progress("chapter_1")
+	_check(int(chapter_progress.get("completed", -1)) == 0 and int(chapter_progress.get("total", -1)) == 5, "chapter progress helper returns counts")
+	_check(str(chapter_progress.get("bar", "")) == "□ □ □ □ □", "chapter progress uses one square per chapter task")
+
+	bounty_button.emit_signal("pressed")
+	_check(QuestSystem.log_tab == "bounty", "bounty tab switches to bounty page")
+	_check(not main_text.visible and bounty_text.visible, "bounty content replaces main content")
+	_check(get_tree().paused, "switching log tab keeps the game paused")
+	_check(bounty_text.text.contains("当前没有已接悬赏"), "empty bounty page shows empty title")
+	_check(bounty_text.text.contains("可前往白鹿镇冒险者公会委托板接取。"), "empty bounty page shows guidance")
+	_check(not bounty_count.visible, "zero accepted bounty count is hidden")
+
+	main_button.emit_signal("pressed")
+	_check(QuestSystem.log_tab == "main" and main_text.visible and not bounty_text.visible, "main tab restores main content")
 	QuestSystem.close_log()
 	_check(not QuestSystem.log_open and not get_tree().paused, "quest log closes and resumes the game")
+	_check(not fake_player.input_locked, "closing quest log restores player input")
+	bounty_button.emit_signal("pressed")
+	QuestSystem.open_log()
+	_check(QuestSystem.log_tab == "main", "reopening quest log resets to main tab")
+	QuestSystem.close_log()
+	remove_child(fake_player)
+	fake_player.free()
 	_check(QuestSystem.chapter_states["chapter_1"] == "active", "chapter 1 starts active")
 	_check(QuestSystem.chapter_states["chapter_2"] == "locked", "chapter 2 starts locked")
 	_check(QuestSystem.quest_state("C2-B01") == "locked", "guardian quests start locked")
@@ -36,6 +106,16 @@ func _ready() -> void:
 	_check(QuestSystem.promote_adventure_rank(), "bronze promotion succeeds through the guild")
 	_check(QuestSystem.rank_id() == "bronze", "promotion updates the adventure rank")
 	_check(QuestSystem.skill_slot_capacity() == 2, "bronze rank keeps two active skill slots")
+	var chapter2_log: String = QuestSystem._build_log_text()
+	_check(chapter2_log.contains("第1章 · 灰杉村之章") and not chapter2_log.contains("5 / 5"), "chapter 1 completion uses dots without numeric duplication")
+	_check(str(QuestSystem._chapter_progress("chapter_1").get("bar", "")) == "■ ■ ■ ■ ■", "completed chapter fills all five task squares")
+	_check(chapter2_log.contains("第2章 · 三碑守护者之章") and not chapter2_log.contains("0 / 6"), "chapter 2 progress starts with six empty dots")
+	_check(str(QuestSystem._chapter_progress("chapter_2").get("bar", "")) == "□ □ □ □ □ □", "chapter 2 progress has six empty task squares")
+	_check(chapter2_log.contains("顺序自选") and chapter2_log.contains("誓火 0 / 3"), "chapter 2 shows guardian freedom and oath progress")
+	QuestSystem.open_log()
+	_check(bool(QuestSystem.chapter_expanded.get("chapter_2", false)), "new current chapter opens expanded")
+	_check(not bool(QuestSystem.chapter_expanded.get("chapter_1", true)), "completed chapter opens collapsed")
+	QuestSystem.close_log()
 	var count_after_promotion := QuestSystem.adventure_completed_count()
 	QuestSystem._complete_quest("C1-MQ01")
 	_check(QuestSystem.adventure_completed_count() == count_after_promotion, "completed task ids cannot add rank progress twice")
@@ -44,6 +124,9 @@ func _ready() -> void:
 	QuestSystem.sync_from_flags()
 	for quest_id in ["C2-B01", "C2-B02", "C2-B03"]:
 		_check(QuestSystem.quest_state(quest_id) == "active", "%s activates independently" % quest_id)
+	var guardian_log: String = QuestSystem._build_log_text()
+	_check(guardian_log.contains("白桦林的守护者（顺序自选）"), "guardian task is marked as free-order")
+	_check(guardian_log.contains("流程提示：白鹿镇南门 → 120 白桦径 → 修复前哨木桥"), "guardian quest shows its full flow hint")
 
 	Global.boss_defeated = true
 	QuestSystem.sync_from_flags()
@@ -51,6 +134,7 @@ func _ready() -> void:
 	Global.first_stele_lit = true
 	QuestSystem.sync_from_flags()
 	_check(QuestSystem.guardian_completed_count() == 1, "boss and oathstone complete one guardian")
+	_check(str(QuestSystem._chapter_progress("chapter_2").get("bar", "")) == "■ ■ □ □ □ □", "chapter 2 fills exactly one square per completed task")
 	_check(not QuestSystem._remaining_regions().contains("白桦林地"), "completed regions leave the tracker")
 	_check(QuestSystem.adventure_completed_count() == 7, "guild and first guardian tasks reach silver threshold")
 	_check(QuestSystem.promotion_target_id() == "silver", "silver promotion requires seven unique tasks")

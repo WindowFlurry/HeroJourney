@@ -25,6 +25,11 @@ func _ready() -> void:
 	BountySystem.reset_state(false)
 	BountySystem.ensure_slots()
 	_check(BountySystem.slots.size() == 3, "board always has three slots")
+	var empty_bounty_log := str(QuestSystem.call("_build_bounty_log_text"))
+	_check(empty_bounty_log.contains("当前没有已接悬赏"), "empty accepted bounty page shows empty state")
+	_check(empty_bounty_log.contains("可前往白鹿镇冒险者公会委托板接取。"), "empty accepted bounty page points to guild board")
+	for slot in BountySystem.get_slots():
+		_check(not empty_bounty_log.contains(str(slot.get("title", ""))), "available bounty is excluded from accepted page")
 	_check(_unique_targets(), "generated slots have unique targets")
 	_check(_at_least_one_on_level(), "generation guarantees one on-level bounty")
 	_check(_max_one_over_level(), "generation has at most one over-level bounty")
@@ -48,7 +53,22 @@ func _ready() -> void:
 		var accepted := BountySystem.accept_slot(first)
 		_check(bool(accepted.get("ok", false)), "acceptable slot can be accepted")
 		_check(str(BountySystem.get_slot(first).get("state", "")) == "active", "accepted slot becomes active")
-		_check(str(QuestSystem.call("_build_log_text")).contains("公会悬赏"), "quest log lists accepted bounties")
+		var active_bounty_log := str(QuestSystem.call("_build_bounty_log_text"))
+		_check(active_bounty_log.contains(str(before_active.get("title", ""))), "bounty page lists accepted bounty title")
+		_check(active_bounty_log.contains("普通讨伐"), "bounty page shows normal bounty type")
+		_check(active_bounty_log.contains(BountyCatalog.region_name(str(before_active.get("region_id", "")))), "bounty page shows target region")
+		var target_profile := BountyCatalog.target_profile(str(before_active.get("target_id", "")))
+		_check(active_bounty_log.contains(str(target_profile.get("name", ""))), "bounty page shows target name")
+		_check(active_bounty_log.contains(BountySystem.progress_text(before_active)), "bounty page shows kill progress")
+		_check(active_bounty_log.contains("奖励：%d 贡献点" % int(before_active.get("reward", 0))), "bounty page shows contribution reward")
+		_check(active_bounty_log.contains("进行中"), "bounty page shows accepted status")
+		_check(active_bounty_log.contains("前往目标地区 → 击败指定目标 → 返回白鹿镇公会提交"), "normal bounty shows next-step hint")
+		for i in 3:
+			if i == first:
+				continue
+			var other_slot := BountySystem.get_slot(i)
+			if str(other_slot.get("state", "")) == BountySystem.STATE_AVAILABLE:
+				_check(not active_bounty_log.contains(str(other_slot.get("title", ""))), "available bounty stays hidden while another is accepted")
 		var active_before_refresh := BountySystem.get_slot(first)
 		BountySystem.refresh_available()
 		_check(BountySystem.get_slot(first) == active_before_refresh, "refresh preserves active slot")
@@ -67,11 +87,16 @@ func _ready() -> void:
 		for i in required:
 			BountySystem.report_kill(str(before_active.get("region_id", "")), target, false)
 		_check(str(BountySystem.get_slot(first).get("state", "")) == "ready", "normal bounty becomes ready at required kills")
+		var ready_bounty_log := str(QuestSystem.call("_build_bounty_log_text"))
+		_check(ready_bounty_log.contains("待提交"), "bounty page marks ready bounty as pending turn-in")
+		_check(ready_bounty_log.contains("返回白鹿镇公会委托板 → 提交悬赏"), "ready bounty shows turn-in hint")
 		var points_before := Global.guild_contribution_points
 		var reward := int(BountySystem.get_slot(first).get("reward", 0))
 		var submitted := BountySystem.submit_slot(first)
 		_check(bool(submitted.get("ok", false)), "ready bounty can be submitted")
 		_check(Global.guild_contribution_points == points_before + reward, "submission grants template reward")
+		var after_submit_log := str(QuestSystem.call("_build_bounty_log_text"))
+		_check(not after_submit_log.contains(str(before_active.get("title", ""))), "submitted bounty disappears from accepted page")
 		_check(BountySystem.get_slot(2) == other_before, "submission only replaces the submitted slot")
 		var after_points := Global.guild_contribution_points
 		_check(not bool(BountySystem.submit_slot(first).get("ok", false)), "repeat submit is rejected")
@@ -90,6 +115,9 @@ func _ready() -> void:
 	elite_slot["state"] = "active"
 	elite_slot["elite_required"] = 7
 	BountySystem.import_state({"slots": [elite_slot], "tracked_slot": 0})
+	var elite_charge_log := str(QuestSystem.call("_build_bounty_log_text"))
+	_check(elite_charge_log.contains("精英讨伐"), "bounty page identifies elite bounty type")
+	_check(elite_charge_log.contains("在目标地区继续击杀 → 累计七杀后追猎精英 → 返回公会提交"), "elite charge stage shows next-step hint")
 	var elite_points_before := Global.guild_contribution_points
 	var triggered := false
 	for i in 7:
@@ -98,6 +126,8 @@ func _ready() -> void:
 		if i < 6:
 			_check(not triggered, "elite does not trigger before seven kills")
 	_check(triggered, "elite triggers on seventh matching normal kill")
+	var elite_hunt_log := str(QuestSystem.call("_build_bounty_log_text"))
+	_check(elite_hunt_log.contains("精英目标已出现 → 击败精英 → 返回公会提交"), "elite hunt stage shows next-step hint")
 	_check(Global.guild_contribution_points == elite_points_before, "kills never grant contribution before submission")
 	BountySystem.set_elite_present("route_120", true)
 	var charge_before := int(BountySystem.accepted_for_region("route_120").get("elite_charge", 0))
