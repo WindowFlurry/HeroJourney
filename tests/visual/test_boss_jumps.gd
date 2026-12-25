@@ -41,6 +41,7 @@ func _check_boss(case: Dictionary) -> void:
 	if player == null:
 		_fail("%s: player missing" % case["label"])
 		return
+	_check(_player_standing_free(player), "%s: player spawn overlaps collision" % str(case["label"]))
 	match str(case["id"]):
 		"boss_birch":
 			var boss := scene.find_child("Boss", true, false)
@@ -67,6 +68,16 @@ func _wait_scene(path: String) -> void:
 func _check(ok: bool, message: String) -> void:
 	if not ok:
 		_fail(message)
+
+
+func _player_standing_free(player: Node2D) -> bool:
+	# 出生点不能压在碰撞层 1（水面/墙体）里，否则角色无法移动。
+	var query := PhysicsPointQueryParameters2D.new()
+	query.position = player.global_position
+	query.collision_mask = 1
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	return player.get_world_2d().direct_space_state.intersect_point(query, 1).is_empty()
 
 
 func _fail(message: String) -> void:

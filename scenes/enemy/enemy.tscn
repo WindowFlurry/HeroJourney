@@ -872,21 +872,3 @@ parameters/OneShot/internal_active = false
 parameters/OneShot/request = 0
 parameters/ToolStateMachine/sword/blend_position = Vector2(-0.536646, -0.652174)
 
-[node name="HealthBar" type="Node2D" parent="." unique_id=1900912909]
-z_index = 5
-position = Vector2(0, -18)
-
-[node name="Background" type="ColorRect" parent="HealthBar" unique_id=323277448]
-offset_left = -12.0
-offset_top = -2.0
-offset_right = 12.0
-offset_bottom = 1.0
-color = Color(0.05, 0.05, 0.05, 0.8)
-
-[node name="Fill" type="ColorRect" parent="HealthBar" unique_id=1062914785]
-offset_left = -12.0
-offset_top = -2.0
-offset_right = 12.0
-offset_bottom = 1.0
-color = Color(0.9, 0.15, 0.15, 1)
-
