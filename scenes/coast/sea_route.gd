@@ -7,10 +7,18 @@ const FINAL_ISLAND_FLATTEN := 0.62
 const SEA_SIZE := Vector2(7800, 3000)
 const BOAT_SPEED := 230.0
 const FINAL_SCENE := "res://scenes/coast/final_island.tscn"
-const ROWBOAT: Texture2D = preload("res://graphics/coast/rowboat.png")
-const SEA_ROCK: Texture2D = preload("res://graphics/coast/sea_rock.png")
-const SHIPWRECK: Texture2D = preload("res://graphics/coast/shipwreck_small.png")
-const GLOW: Texture2D = preload("res://graphics/fx/glow_white.png")
+const ROWBOAT := preload("res://scenes/visual/assets/tide/skiff.png")
+const SWELL := preload("res://scenes/visual/assets/tide/swell.png")
+const GLINT := preload("res://scenes/visual/shaders/shore_glint.gdshader")
+const HARBOR := preload("res://scenes/visual/assets/tide/harbor.png")
+const CALDERA := preload("res://scenes/visual/assets/tide/caldera.png")
+const SHIPWRECK := preload("res://scenes/visual/assets/coast/galleon.png")
+const ROCKS := [preload("res://scenes/visual/assets/tide/reef0.png"),
+	preload("res://scenes/visual/assets/tide/reef1.png"), preload("res://scenes/visual/assets/tide/reef2.png")]
+# Preserve the original physics footprints independently of the new sprites.
+const ROCK_SIZE := Vector2(32, 24)
+const WRECK_SIZE := Vector2(192, 128)
+const RADAR_SCRIPT: Script = preload("res://scenes/coast/radar_display.gd")
 
 const REEFS := [
 	{"pos": Vector2(1250, 1650), "radius": 210.0, "scale": 4.0},
@@ -33,6 +41,8 @@ const WRECKS := [
 var boat: Sprite2D
 var arrived := false
 var elapsed := 0.0
+var wake: Array[Vector2] = []
+var sample_clock := 0.0
 
 
 func on_scene_ready() -> void:
@@ -43,8 +53,7 @@ func on_scene_ready() -> void:
 	player.call("set_sailing_mode", true)
 	boat = Sprite2D.new()
 	boat.texture = ROWBOAT
-	boat.scale = Vector2(2.0, 2.0)
-	boat.position = Vector2(0, 10)
+	boat.position = Vector2(0, 2)
 	boat.z_index = -1
 	boat.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	player.add_child(boat)
@@ -71,7 +80,8 @@ func on_scene_process(delta: float) -> void:
 	if boat != null:
 		if absf(player.velocity.x) > 1.0:
 			boat.flip_h = player.velocity.x < 0.0
-		boat.position.y = 10.0 + sin(elapsed * 3.0) * 2.0
+		boat.position.y = 2.0 + roundf(sin(elapsed * 3.0) * 2.0)
+	_update_wake(delta)
 
 	if _on_final_island(player.global_position):
 		_arrive()
@@ -102,42 +112,56 @@ func _arrive() -> void:
 	travel_to(FINAL_SCENE)
 
 
+func _update_wake(delta: float) -> void:
+	sample_clock += delta
+	if sample_clock < 0.035:
+		return
+	sample_clock = fmod(sample_clock, 0.035)
+	var pos: Vector2 = player.global_position
+	if not wake.is_empty() and wake[0].distance_to(pos) > 60:
+		wake.clear()
+	if not radar_active and player.velocity.length_squared() > 1.0:
+		wake.push_front(pos)
+		if wake.size() > 14:
+			wake.pop_back()
+	elif not wake.is_empty():
+		wake.pop_back()
+	queue_redraw()
+
+
+func _draw() -> void:
+	for i in range(1, wake.size()):
+		var side := wake[i].direction_to(wake[i - 1]).orthogonal()
+		for sign_dir in [-1, 1]:
+			var pos: Vector2 = wake[i] + side * sign_dir * (11 + i * 1.45 + sin(i * 2.0 + elapsed * 7.0))
+			var foam := Color(0.74, 0.96, 0.93, 0.85 * (1.0 - i / 14.0))
+			draw_rect(Rect2(pos.round(), Vector2(6, 1)), foam)
+			draw_rect(Rect2(pos.round() + Vector2(3, 2), Vector2(2, 1)), foam)
+
+
 func _build_sea() -> void:
-	var sea := ColorRect.new()
+	var sea := Sprite2D.new()
 	sea.name = "Sea"
-	sea.color = Color(0.075, 0.18, 0.24, 1.0)
-	sea.position = Vector2.ZERO
-	sea.size = SEA_SIZE
-	sea.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sea.texture = SWELL
+	sea.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sea.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	sea.region_enabled = true
+	# Extend by a viewport margin for sailing along the map boundary.
+	sea.region_rect = Rect2(Vector2.ZERO, SEA_SIZE + Vector2(512, 320))
+	sea.position = SEA_SIZE * 0.5
 	sea.z_index = -20
+	var sheen := ShaderMaterial.new()
+	sheen.shader = GLINT
+	sea.material = sheen
 	add_child(sea)
-	var deep := ColorRect.new()
-	deep.color = Color(0.04, 0.105, 0.15, 0.45)
-	deep.position = Vector2(0, 900)
-	deep.size = Vector2(SEA_SIZE.x, 1200)
-	deep.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	deep.z_index = -19
-	add_child(deep)
-	for i in 90:
-		var pos := Vector2(
-			randf_range(100.0, SEA_SIZE.x - 100.0),
-			randf_range(100.0, SEA_SIZE.y - 100.0)
-		)
-		var wave := Line2D.new()
-		wave.points = PackedVector2Array([Vector2(-18, 0), Vector2(0, -4), Vector2(18, 0)])
-		wave.width = 2.0
-		wave.default_color = Color(0.45, 0.7, 0.78, randf_range(0.12, 0.32))
-		wave.position = pos
-		wave.z_index = -5
-		add_child(wave)
 	for reef in REEFS:
 		var reef_pos: Vector2 = reef["pos"]
 		_add_reef(reef_pos, float(reef["radius"]), float(reef["scale"]))
 	for wreck in WRECKS:
 		var wreck_pos: Vector2 = wreck["pos"]
 		_add_wreck(wreck_pos, float(wreck["rotation"]), float(wreck["scale"]))
-	_add_island(START, 190.0, Color(0.24, 0.28, 0.2, 1.0), "白鹿镇码头")
-	_add_island(END, FINAL_ISLAND_RADIUS, Color(0.16, 0.08, 0.07, 1.0), "烬冠岛")
+	_add_island(START, HARBOR, 190.0, "白鹿镇码头")
+	_add_island(END, CALDERA, FINAL_ISLAND_RADIUS, "烬冠岛")
 
 
 func _add_reef(pos: Vector2, radius: float, sprite_scale: float) -> void:
@@ -151,8 +175,8 @@ func _add_reef(pos: Vector2, radius: float, sprite_scale: float) -> void:
 			sprite_scale * randf_range(0.6, 0.9)
 		)
 		var rock := Sprite2D.new()
-		rock.texture = SEA_ROCK
-		rock.scale = rock_scale
+		rock.texture = ROCKS[i % ROCKS.size()]
+		rock.scale = ROCK_SIZE * rock_scale / Vector2(144, 96)
 		rock.position = rock_pos
 		rock.z_index = 1
 		rock.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -163,8 +187,7 @@ func _add_reef(pos: Vector2, radius: float, sprite_scale: float) -> void:
 		body.collision_mask = 0
 		var shape := CollisionShape2D.new()
 		var rect := RectangleShape2D.new()
-		var rock_size: Vector2 = SEA_ROCK.get_size()
-		rect.size = rock_size * rock_scale * 0.9
+		rect.size = ROCK_SIZE * rock_scale * 0.9
 		shape.shape = rect
 		body.add_child(shape)
 		body.position = rock_pos
@@ -179,40 +202,24 @@ func _add_wreck(pos: Vector2, rotation_value: float, sprite_scale: float) -> voi
 	body.rotation = rotation_value
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
-	rect.size = SHIPWRECK.get_size() * sprite_scale * 0.9
+	rect.size = WRECK_SIZE * sprite_scale * 0.9
 	shape.shape = rect
 	body.add_child(shape)
 	add_child(body)
 	body.global_position = pos
 	var sprite := Sprite2D.new()
 	sprite.texture = SHIPWRECK
-	sprite.scale = Vector2(sprite_scale, sprite_scale)
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.scale = WRECK_SIZE * sprite_scale / SHIPWRECK.get_size()
 	sprite.rotation = rotation_value
 	sprite.position = pos
 	sprite.z_index = 2
 	add_child(sprite)
 
 
-func _add_island(pos: Vector2, radius: float, color: Color, island_name: String) -> void:
-	var island := Polygon2D.new()
-	var points := PackedVector2Array()
-	for i in 25:
-		var a := TAU * float(i) / 24.0
-		var r := radius + sin(a * 3.0) * radius * 0.12
-		points.append(Vector2(cos(a) * r, sin(a) * r * FINAL_ISLAND_FLATTEN))
-	island.polygon = points
-	island.color = color
-	island.position = pos
+func _add_island(pos: Vector2, texture: Texture2D, radius: float, island_name: String) -> void:
+	var island := add_sprite(texture, pos)
 	island.z_index = -1
-	add_child(island)
-	if pos == END:
-		var glow := Sprite2D.new()
-		glow.texture = GLOW
-		glow.modulate = Color(0.9, 0.25, 0.12, 0.32)
-		glow.scale = Vector2(4.0, 2.4)
-		glow.position = pos + Vector2(0, -40)
-		glow.z_index = 0
-		add_child(glow)
 	var label := Label.new()
 	label.text = island_name
 	label.position = pos + Vector2(-70, -radius * 1.25)

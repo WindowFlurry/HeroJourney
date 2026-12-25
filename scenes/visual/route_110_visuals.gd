@@ -1,88 +1,49 @@
-extends Node2D
+extends "res://scenes/visual/stage_road_visuals.gd"
 
-# 110 灰鹿古道视觉层：只负责画面，不改出口、碰撞、任务和存档。
-
-const GROUND := preload("res://scenes/visual/assets/route_110/route_110_ground.png")
-const DEER_STONE := preload("res://scenes/visual/assets/route_110/deer_stone.png")
-const REST_STOP := preload("res://scenes/visual/assets/route_110/rest_stop.png")
-const WHITE_DEER_GATE := preload("res://scenes/visual/assets/route_110/white_deer_gate.png")
-const SIGNPOST := preload("res://scenes/visual/assets/route_110/signpost.png")
-
-const LIGHT_TEX := preload("res://graphics/camp/light_radial.png")
-const GLOW_TEX := preload("res://graphics/fx/glow_white.png")
-const FOG_TEX := preload("res://graphics/fx/fog_particle_light.png")
-
-var elapsed := 0.0
-var rest_light: PointLight2D
+const GROUND := preload("res://scenes/visual/assets/route_110/crossing.png")
+const STAG := preload("res://scenes/visual/assets/route_110/weathered_stag.png")
+const TENT := preload("res://scenes/visual/assets/route_110/shelter.png")
+const TOWER := preload("res://scenes/visual/assets/route_110/town_tower.png")
+const VERGE := preload("res://scenes/visual/assets/route_110/verge.png")
+const HEARTH := preload("res://scenes/visual/assets/grayfir/hearth.png")
+const GLINT := preload("res://scenes/visual/shaders/shore_glint.gdshader")
+const ROOTS := [Vector2(131, 205), Vector2(365, 189), Vector2(644, 120), Vector2(777, 167),
+	Vector2(193, 471), Vector2(379, 486), Vector2(610, 519), Vector2(826, 492)]
 
 
 func _ready() -> void:
-	_hide_legacy()
-	_add_ground()
-	_add_landmarks()
-	_add_lights()
+	_road(GROUND)
+	_add_river()
+	for i in ROOTS.size():
+		var tree := AtlasTexture.new()
+		tree.atlas = VERGE
+		tree.region = Rect2((i % 4) * 112, floori(i / 4.0) * 152, 112, 152)
+		_canopy(tree, ROOTS[i], Vector2(56, 128))
+	_canopy(STAG, Vector2(307, 221), Vector2(25, 88))
+	_canopy(TENT, Vector2(603, 216), Vector2(72, 85))
+	for y in [253, 387]:
+		_canopy(TOWER, Vector2(890, y), Vector2(36, 136))
+	_light(Vector2(661, 210), Color(1.0, 0.60, 0.20), 0.66, 1.35, true)
+	_light(Vector2(862, 220), Color(1.0, 0.76, 0.40), 0.36, 0.95)
+	_light(Vector2(307, 181), Color(0.82, 0.93, 0.96), 0.26, 1.1)
+	var fire := _sprite(HEARTH, Vector2(661, 219), Vector2(20, 43), 4)
+	fire.hframes = 6
+	var anim := create_tween().set_loops()
+	anim.tween_property(fire, "frame", 5, 0.55).from(0)
 	_add_atmosphere()
-	_add_nameplates()
-	_add_player_shadow()
+	_direction_sign("110", "← 灰杉村", "白鹿镇 →", Vector2(389, 385))
 
 
-func _process(delta: float) -> void:
-	elapsed += delta
-	if rest_light != null:
-		rest_light.energy = 0.70 * (0.93 + sin(elapsed * 10.0) * 0.05 + sin(elapsed * 16.0) * 0.03)
-
-
-func _hide_legacy() -> void:
-	var parent := get_parent()
-	if parent == null:
-		return
-	for child in parent.get_children():
-		if child == self:
-			continue
-		if child is TileMapLayer or child is Label:
-			child.visible = false
-		elif child is Sprite2D:
-			child.visible = false
-
-
-func _add_ground() -> void:
-	var ground := Sprite2D.new()
-	ground.texture = GROUND
-	ground.centered = false
-	ground.position = Vector2(-320, -270)
-	ground.z_index = -20
-	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(ground)
-
-
-func _add_landmarks() -> void:
-	_place(DEER_STONE, Vector2(220, 120), 3)
-	_place(REST_STOP, Vector2(550, 105), 4)
-	_place(WHITE_DEER_GATE, Vector2(790, 170), 3)
-	_place_base(SIGNPOST, Vector2(60, 260), 4)
-	_place_base(SIGNPOST, Vector2(165, 330), 4)
-
-	_glow(Vector2(660, 218), Vector2(1.5, 1.1), Color(1.0, 0.62, 0.24, 0.22))
-	_glow(Vector2(900, 282), Vector2(1.2, 0.9), Color(1.0, 0.72, 0.34, 0.14))
-	_glow(Vector2(478, 300), Vector2(2.2, 1.0), Color(0.48, 0.72, 0.74, 0.10))
-
-
-func _add_lights() -> void:
-	rest_light = _light(Vector2(660, 216), Color(1.0, 0.60, 0.20), 0.70, 1.35)
-	_light(Vector2(900, 280), Color(1.0, 0.76, 0.40), 0.42, 1.0)
-	_light(Vector2(60, 250), Color(1.0, 0.76, 0.40), 0.30, 0.85)
-
-
-func _light(pos: Vector2, color: Color, energy: float, light_scale: float) -> PointLight2D:
-	var light := PointLight2D.new()
-	light.texture = LIGHT_TEX
-	light.color = color
-	light.energy = energy
-	light.texture_scale = light_scale
-	light.shadow_enabled = false
-	light.position = pos
-	add_child(light)
-	return light
+func _add_river() -> void:
+	# Keep highlights off the bridge deck between the river collision shapes.
+	var mat := ShaderMaterial.new()
+	mat.shader = GLINT
+	for span in [Vector2(ORIGIN.y, 254), Vector2(332, GROUND.get_height() + ORIGIN.y)]:
+		var origin := Vector2(450, span.x)
+		var surface := _sprite(GROUND, origin, Vector2.ZERO, -19)
+		surface.region_enabled = true
+		surface.region_rect = Rect2(origin - ORIGIN, Vector2(56, span.y - span.x))
+		surface.material = mat
 
 
 func _add_atmosphere() -> void:
@@ -150,144 +111,3 @@ func _add_mist(pos: Vector2, amount: int, alpha: float) -> void:
 	m.color_ramp = ramp
 	p.process_material = m
 	add_child(p)
-
-
-func _fade(color: Color) -> Gradient:
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.18, 1.0])
-	g.colors = PackedColorArray([
-		Color(color.r, color.g, color.b, 0.0),
-		color,
-		Color(color.r, color.g, color.b, 0.0),
-	])
-	return g
-
-
-func _add_nameplates() -> void:
-	_direction_sign("← 灰杉村", "白鹿镇 →", Vector2(480, 296))
-
-
-func _direction_sign(top_text: String, bottom_text: String, center: Vector2) -> void:
-	const WIDTH := 92.0
-	const LINE_HEIGHT := 15.0
-	var panel := Panel.new()
-	panel.position = center - Vector2(WIDTH * 0.5, LINE_HEIGHT)
-	panel.size = Vector2(WIDTH, LINE_HEIGHT * 2.0)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.z_index = 30
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.20, 0.15, 0.10, 0.94)
-	style.border_color = Color(0.66, 0.48, 0.28, 1.0)
-	style.set_border_width_all(1)
-	style.corner_radius_top_left = 2
-	style.corner_radius_top_right = 2
-	style.corner_radius_bottom_left = 2
-	style.corner_radius_bottom_right = 2
-	panel.add_theme_stylebox_override("panel", style)
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
-	for i in 2:
-		var label := Label.new()
-		label.text = top_text if i == 0 else bottom_text
-		label.position = Vector2(0, float(i) * LINE_HEIGHT)
-		label.size = Vector2(WIDTH, LINE_HEIGHT)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_font_override("font", font)
-		label.add_theme_font_size_override("font_size", 9)
-		label.add_theme_color_override("font_color", Color(0.97, 0.89, 0.69))
-		label.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02))
-		label.add_theme_constant_override("outline_size", 2)
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(label)
-	var pole := ColorRect.new()
-	pole.color = Color(0.18, 0.13, 0.09, 0.95)
-	pole.position = Vector2(center.x - 2.0, center.y + LINE_HEIGHT)
-	pole.size = Vector2(4.0, 18.0)
-	pole.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pole.z_index = 29
-	add_child(pole)
-	add_child(panel)
-
-
-func _nameplate(text_value: String, center: Vector2, width: float, font_size: int) -> void:
-	var panel := Panel.new()
-	panel.position = center - Vector2(width * 0.5, 7.5)
-	panel.size = Vector2(width, 15.0)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.z_index = 30
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.20, 0.15, 0.10, 0.94)
-	style.border_color = Color(0.66, 0.48, 0.28, 1.0)
-	style.set_border_width_all(1)
-	style.corner_radius_top_left = 2
-	style.corner_radius_top_right = 2
-	style.corner_radius_bottom_left = 2
-	style.corner_radius_bottom_right = 2
-	panel.add_theme_stylebox_override("panel", style)
-	var label := Label.new()
-	label.text = text_value
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
-	label.add_theme_font_override("font", font)
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", Color(0.97, 0.89, 0.69))
-	label.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02))
-	label.add_theme_constant_override("outline_size", 2)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(label)
-	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(panel)
-
-
-func _place(tex: Texture2D, pos: Vector2, z: int) -> void:
-	var s := Sprite2D.new()
-	s.texture = tex
-	s.centered = false
-	s.position = pos
-	s.z_index = z
-	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(s)
-
-
-func _place_base(tex: Texture2D, base: Vector2, z: int) -> void:
-	var s := Sprite2D.new()
-	s.texture = tex
-	s.centered = true
-	s.position = base - Vector2(0, tex.get_height() * 0.5)
-	s.z_index = z
-	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(s)
-
-
-func _glow(pos: Vector2, size: Vector2, color: Color, z: int = 6) -> void:
-	var s := Sprite2D.new()
-	s.texture = GLOW_TEX
-	s.centered = true
-	s.position = pos
-	s.scale = size
-	s.modulate = color
-	s.z_index = z
-	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	var cm := CanvasItemMaterial.new()
-	cm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	s.material = cm
-	add_child(s)
-
-
-func _add_player_shadow() -> void:
-	var player := get_tree().get_first_node_in_group("Player") as Node2D
-	if player == null:
-		return
-	var s := Sprite2D.new()
-	s.texture = GLOW_TEX
-	s.centered = true
-	s.position = Vector2(0, 5)
-	s.scale = Vector2(0.34, 0.11)
-	s.modulate = Color(0, 0, 0, 0.32)
-	s.z_index = -1
-	s.show_behind_parent = true
-	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	player.add_child(s)

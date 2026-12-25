@@ -128,6 +128,8 @@ const PROFESSION_DATA := {
 var direction: Vector2
 var last_direction := Vector2.DOWN
 var aim_direction := Vector2.DOWN
+var ritual_direction := Vector2.ZERO
+var ritual_offset := Vector2.ZERO
 var mouse_direction := Vector2.DOWN
 var speed := BASE_MOVE_SPEED
 var health := 100
@@ -255,6 +257,8 @@ func _process(delta: float) -> void:
 	if to_mouse.length() > 1.0:
 		mouse_direction = to_mouse.normalized()
 		aim_direction = _cardinal(mouse_direction)
+	if input_locked and ritual_direction != Vector2.ZERO:
+		aim_direction = ritual_direction
 	_update_class_model(delta)
 	if shake_time > 0.0:
 		shake_time -= delta
@@ -1621,6 +1625,23 @@ func revive_at_camp() -> void:
 	if not prologue_mode:
 		Global.restock_consumables()
 		SaveGame.save_game("营地")
+
+
+func ritual_pose(focus: Vector2, bow: float, lift: float) -> void:
+	var side := signf(focus.x - global_position.x)
+	ritual_direction = Vector2(side, 0) if side != 0 else _cardinal(focus - global_position)
+	# Apply only the visual delta so changing class mid-ritual keeps both models aligned.
+	var shift := Vector2(side * bow * 2, bow * 3 - lift * 5).round()
+	for model in [sprite, class_sprite]:
+		model.position += shift - ritual_offset
+	ritual_offset = shift
+
+
+func end_ritual_pose() -> void:
+	for model in [sprite, class_sprite]:
+		model.position -= ritual_offset
+	ritual_offset = Vector2.ZERO
+	ritual_direction = Vector2.ZERO
 
 
 func set_input_locked(locked: bool) -> void:

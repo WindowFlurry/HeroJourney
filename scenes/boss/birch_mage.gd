@@ -3,8 +3,14 @@ extends CharacterBody2D
 signal died
 
 const ORB_SCENE: PackedScene = preload("res://scenes/boss/orb.tscn")
-const WARNING_SQUARE: Texture2D = preload("res://graphics/boss/warning_square.png")
-const WARNING_LINE: Texture2D = preload("res://graphics/boss/warning_line.png")
+const Mark = preload("res://scenes/boss/guardian_mark.gd")
+const BELL_BAND := 15.0
+const BEAM_WIDTH := 15.0
+const CURSE_RADIUS := 36.0
+var rays: Array[Vector2] = []
+var bells: Array[float] = []
+var cast_origin := Vector2.ZERO
+var fight_number := 0
 const ORB_BURST: Texture2D = preload("res://graphics/boss/orb_burst.png")
 const FOG: Texture2D = preload("res://graphics/fx/fog_particle.png")
 const SHOCKWAVE: Texture2D = preload("res://scenes/visual/assets/shockwave.png")
@@ -12,7 +18,7 @@ const GLOW_TEX: Texture2D = preload("res://graphics/fx/glow_white.png")
 
 const ARENA := Rect2(300.0, 1340.0, 350.0, 110.0)
 const HOME_POS := Vector2(520.0, 1400.0)
-const STAFF_OFFSET := Vector2(-6.0, -87.0)
+const STAFF_OFFSET := Vector2(-33, -103)
 const COOLDOWNS := {"volley": 2.4, "beam": 4.2, "bell": 4.6, "curse": 4.2, "blink": 4.2}
 const WINDUP := {"volley": 0.62, "beam": 0.9, "bell": 0.75, "curse": 0.85}
 
@@ -229,17 +235,17 @@ func _start_skill(id: String) -> void:
 	warning_clock = 0.0
 	aim_point = _player_center()
 	_clear_warnings()
-	# 蓄力型技能（光束 / 诅咒）使用 boss_telegraph final；其余技能保留旧预警。
+	sprite.flip_h = aim_point.x > global_position.x
 	if id in ["beam", "curse"]:
 		Sfx.play("boss_warn", 1.0, -8.0)
 	else:
 		Sfx.play("warn", 1.05, -3.0)
 	match id:
 		"volley":
-			_warning_line(10.0, Color(0.3, 0.65, 1.0, 0.45))
+			_prepare_rays(false)
 			_update_frame(2)
 		"beam":
-			_warning_line(18.0, Color(0.2, 0.55, 1.0, 0.5))
+			_prepare_rays(true)
 			_update_frame(2)
 		"bell":
 			_warning_rings()
@@ -252,10 +258,7 @@ func _start_skill(id: String) -> void:
 func _update_windup(delta: float) -> void:
 	cast_timer -= delta
 	warning_clock += delta
-	var blink := fmod(warning_clock, 0.2) < 0.1
-	for node in warning_nodes:
-		if is_instance_valid(node):
-			node.visible = blink
+	sprite.position.y = -60 - roundf(4.0 * sin(PI * warning_clock / WINDUP[skill]))
 	if cast_timer <= 0.0:
 		_execute_skill()
 
@@ -263,7 +266,7 @@ func _update_windup(delta: float) -> void:
 func _execute_skill() -> void:
 	var finished := skill
 	skill = ""
-	_clear_warnings()
+	sprite.position.y = -60
 	match finished:
 		"volley":
 			_do_volley()
@@ -278,18 +281,12 @@ func _execute_skill() -> void:
 		cooldown *= 0.72
 	cooldowns[finished] = cooldown
 	state = "recover"
-	recover_timer = 0.45 if phase >= 2 else 0.6
-	_update_frame(0)
+	recover_timer = 0.95 if finished == "bell" else 0.7
+	_update_frame(3 if finished == "bell" else 4)
 
 
 func _do_volley() -> void:
-	var start: Vector2 = global_position + STAFF_OFFSET
-	var base_dir: Vector2 = (_player_center() - start).normalized()
-	var count := 5 if phase >= 2 else 3
-	var spread := deg_to_rad(32.0 if phase >= 2 else 24.0)
-	for i in count:
-		var t := 0.0 if count == 1 else float(i) / float(count - 1) - 0.5
-		var dir := base_dir.rotated(t * spread)
+	for dir in rays:
 		var orb := ORB_SCENE.instantiate() as Node2D
 		if orb == null:
 			continue
@@ -299,19 +296,16 @@ func _do_volley() -> void:
 		orb.set("life", 4.0)
 		orb.modulate = Color(0.45, 0.78, 1.0, 1.0)
 		get_parent().add_child(orb)
-		orb.global_position = start
+		orb.global_position = cast_origin
 		orb.add_to_group("BossEffects")
 	Sfx.play("enemy_strike", 0.9, -3.0)
 
 
 func _do_beam() -> void:
-	var start: Vector2 = global_position + STAFF_OFFSET
-	var dir: Vector2 = (aim_point - start).normalized()
-	if dir == Vector2.ZERO:
-		dir = Vector2.LEFT
+	var start := cast_origin
+	var dir := rays[rays.size() / 2]
 	var hits := 0
-	for angle_offset in ([0.0] if phase < 2 else [deg_to_rad(-13.0), 0.0, deg_to_rad(13.0)]):
-		var beam_dir := dir.rotated(float(angle_offset))
+	for beam_dir in rays:
 		var end := start + beam_dir * 700.0
 		var beam := Line2D.new()
 		beam.points = PackedVector2Array([start, end])
@@ -334,7 +328,7 @@ func _do_beam() -> void:
 		t2.tween_property(glow, "modulate:a", 0.0, 0.38)
 		t2.tween_callback(glow.queue_free)
 		var closest := Geometry2D.get_closest_point_to_segment(_player_center(), start, end)
-		if closest.distance_to(_player_center()) <= 24.0:
+		if closest.distance_to(_player_center()) <= BEAM_WIDTH:
 			hits += 1
 	if hits > 0:
 		player.call("take_damage", beam_damage, true)
@@ -345,23 +339,15 @@ func _do_beam() -> void:
 
 
 func _do_bell() -> void:
-	var radii := [112.0, 158.0, 196.0] if phase >= 2 else [112.0, 158.0]
-	for index in radii.size():
-		var radius: float = radii[index]
-		var delay := float(index) * 0.38
-		var ring := _spawn_ring(radius, Color(0.32, 0.75, 1.0, 0.72))
-		var base_scale: Vector2 = ring.get_meta("base_scale", ring.scale)
-		var tw := ring.create_tween()
-		tw.tween_property(ring, "scale", base_scale * 1.05, delay + 0.25)
-		var timer := get_tree().create_timer(delay, false)
-		timer.timeout.connect(_bell_pulse.bind(radius))
+	for index in bells.size():
+		get_tree().create_timer(index * 0.36, false).timeout.connect(_bell_pulse.bind(bells[index], fight_number))
 	Sfx.play("danger", 1.05, -4.0)
 
 
-func _bell_pulse(radius: float) -> void:
-	if dead or not active or player == null or not is_instance_valid(player):
+func _bell_pulse(radius: float, fight: int) -> void:
+	if fight != fight_number or dead or not active or not is_instance_valid(player):
 		return
-	if player.global_position.distance_to(global_position) <= radius + 10.0:
+	if absf(player.global_position.distance_to(global_position) - radius) <= BELL_BAND:
 		player.call("take_damage", bell_damage, true)
 		player.call("apply_knockback", (player.global_position - global_position).normalized(), 180.0, 0.18)
 		if player.has_method("_shake_screen"):
@@ -371,28 +357,21 @@ func _bell_pulse(radius: float) -> void:
 
 func _prepare_curse() -> void:
 	curse_targets.clear()
-	var center := _player_center()
-	var offsets := [Vector2.ZERO, Vector2(-72, 0), Vector2(72, 0), Vector2(0, 52)]
+	var center: Vector2 = player.global_position
+	var offsets := [Vector2.ZERO, Vector2(-68, -38), Vector2(68, 38), Vector2(0, 76)]
 	var count := 4 if phase >= 2 else 3
 	for i in count:
 		var pos: Vector2 = center + Vector2(offsets[i])
-		pos.x = clampf(pos.x, ARENA.position.x, ARENA.end.x)
-		pos.y = clampf(pos.y, ARENA.position.y, ARENA.end.y)
 		curse_targets.append(pos)
-		var w := Sprite2D.new()
-		w.texture = WARNING_SQUARE
-		w.scale = Vector2(1.7, 1.7)
-		w.modulate = Color(0.35, 0.7, 1.0, 0.65)
-		w.z_index = 2
-		_ground_root().add_child(w)
-		w.global_position = pos
+		var w = Mark.make(self, pos, Mark.ICE, cast_timer)
+		w.sector(CURSE_RADIUS)
 		warning_nodes.append(w)
 
 
 func _do_curse() -> void:
 	for pos in curse_targets:
 		_spawn_blue_burst(pos)
-		if player != null and player.global_position.distance_to(pos) <= 46.0:
+		if player != null and player.global_position.distance_to(pos) <= CURSE_RADIUS:
 			player.call("take_damage", curse_damage, true)
 			if player.has_method("_shake_screen"):
 				player.call("_shake_screen", 2.6, 0.14)
@@ -401,7 +380,8 @@ func _do_curse() -> void:
 
 
 func _blink_away() -> void:
-	cooldowns["blink"] = 4.2
+	cooldowns["blink"] = 6.0
+	velocity = Vector2.ZERO
 	var away: Vector2 = global_position - player.global_position
 	if away.length() <= 1.0:
 		away = Vector2.RIGHT
@@ -415,23 +395,26 @@ func _blink_away() -> void:
 	decision_timer = 0.5
 
 
-func _warning_line(width: float, color: Color) -> void:
-	var start: Vector2 = global_position + STAFF_OFFSET
-	var dir: Vector2 = (aim_point - start).normalized()
-	var end := start + dir * 650.0
-	var line := Line2D.new()
-	line.points = PackedVector2Array([start, end])
-	line.width = width
-	line.default_color = color
-	line.z_index = 2
-	get_parent().add_child(line)
-	line.add_to_group("BossEffects")
-	warning_nodes.append(line)
+func _prepare_rays(beam: bool) -> void:
+	rays.clear()
+	cast_origin = global_position + STAFF_OFFSET * Vector2(-1 if sprite.flip_h else 1, 1)
+	var axis := cast_origin.direction_to(aim_point)
+	if axis == Vector2.ZERO:
+		axis = Vector2.DOWN
+	var pairs := (0 if beam else 1) + phase - 1
+	for i in range(-pairs, pairs + 1):
+		var dir := axis.rotated(deg_to_rad(i * (18.0 if beam else 13.0)))
+		rays.append(dir)
+		var line = Mark.make(self, cast_origin, Mark.ICE, cast_timer)
+		line.lane(cast_origin + dir * (700 if beam else 260), BEAM_WIDTH if beam else 2.0)
+		warning_nodes.append(line)
 
 
 func _warning_rings() -> void:
-	for radius in ([112.0, 158.0] if phase < 2 else [112.0, 158.0, 196.0]):
-		var ring := _spawn_ring(float(radius), Color(0.3, 0.65, 1.0, 0.42), 1.0)
+	bells.assign([76.0, 134.0, 192.0] if phase == 2 else [76.0, 134.0])
+	for i in bells.size():
+		var ring = Mark.make(self, global_position, Mark.ICE, cast_timer + i * 0.36)
+		ring.ring(bells[i], BELL_BAND)
 		warning_nodes.append(ring)
 
 
@@ -538,12 +521,12 @@ func _update_idle_animation(delta: float) -> void:
 	cast_timer += delta
 	if cast_timer >= 0.8:
 		cast_timer = 0.0
-		_update_frame(1 if sprite.frame == 0 else 0)
+		_update_frame(1 if sprite.frame % 6 == 0 else 0)
 
 
 func _update_frame(frame: int) -> void:
 	if sprite != null:
-		sprite.frame = clampi(frame, 0, 5)
+		sprite.frame = (phase - 1) * 6 + clampi(frame, 0, 5)
 
 
 func take_damage(amount: int) -> void:
@@ -556,16 +539,19 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 	if not active and _player_on_island():
 		_activate()
 	health = maxi(health - amount, 0)
+	Mark.hit(sprite, Mark.ICE)
 	_update_ui()
 	Global.spawn_damage_number(global_position + Vector2(0, -128), amount)
 	sprite.modulate = Color(0.65, 0.82, 1.0)
 	var t := create_tween()
 	t.tween_property(sprite, "modulate", Color.WHITE, 0.12)
-	if phase < 2 and health <= int(max_health * 0.5):
+	if phase < 2 and health > 0 and health <= int(max_health * 0.5):
 		phase = 2
+		_update_frame(sprite.frame % 6)
+		Mark.pulse(sprite, Mark.ICE)
 		var hud := get_tree().get_first_node_in_group("HUD")
 		if hud != null:
-			hud.call("show_banner", "第二道钟声", "灰袍守林人加快咏唱", 2.2)
+			hud.call("show_notice", "第二道钟声 · 莫尔的法术增强", 1.6)
 		Sfx.play("danger", 0.7, 0.0)
 	if health <= 0:
 		_die()
@@ -607,6 +593,7 @@ func _die() -> void:
 	_clear_effects()
 	_hide_ui()
 	_update_frame(5)
+	Mark.pulse(sprite, Mark.ICE, true)
 	if arena_curtain != null and arena_curtain.has_method("lift"):
 		arena_curtain.call("lift")
 	var hud := get_tree().get_first_node_in_group("HUD")
@@ -630,6 +617,8 @@ func _on_player_died() -> void:
 func _reset_fight() -> void:
 	if dead:
 		return
+	fight_number += 1
+	sprite.position.y = -60
 	Music.end_boss()
 	active = false
 	state = "idle"
@@ -664,10 +653,10 @@ func _build_ui() -> void:
 	ui_panel = Panel.new()
 	ui_panel.anchor_left = 0.5
 	ui_panel.anchor_right = 0.5
-	ui_panel.offset_left = -120.0
-	ui_panel.offset_right = 120.0
-	ui_panel.offset_top = 6.0
-	ui_panel.offset_bottom = 40.0
+	ui_panel.offset_left = -118
+	ui_panel.offset_right = 118
+	ui_panel.offset_top = 40
+	ui_panel.offset_bottom = 55
 	ui_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.035, 0.045, 0.07, 0.94)
@@ -678,17 +667,17 @@ func _build_ui() -> void:
 	root.add_child(ui_panel)
 	var name_label := Label.new()
 	name_label.text = "灰袍守林人 · 莫尔"
-	name_label.position = Vector2(0, 1)
-	name_label.size = Vector2(240, 12)
+	name_label.position = Vector2(1, 0)
+	name_label.size = Vector2(86, 15)
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.add_theme_font_override("font", ui_font)
 	name_label.add_theme_font_size_override("font_size", 9)
 	name_label.add_theme_color_override("font_color", Color(0.62, 0.86, 1.0))
 	ui_panel.add_child(name_label)
 	ui_bar = ProgressBar.new()
-	ui_bar.position = Vector2(8, 18)
-	ui_bar.size = Vector2(224, 9)
 	ui_bar.max_value = max_health
+	ui_bar.position = Vector2(88, 4)
 	ui_bar.value = health
 	ui_bar.show_percentage = false
 	var bg := StyleBoxFlat.new()
@@ -702,6 +691,7 @@ func _build_ui() -> void:
 	ui_bar.add_theme_stylebox_override("background", bg)
 	ui_bar.add_theme_stylebox_override("fill", fill)
 	ui_panel.add_child(ui_bar)
+	ui_bar.size = Vector2(143, 7)
 	ui_layer.visible = false
 
 

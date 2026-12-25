@@ -2,24 +2,32 @@ extends CharacterBody2D
 
 signal died
 
-const SHEET: Texture2D = preload("res://scenes/visual/assets/actors/still_sworn_sheet.png")
-const WARNING_SQUARE: Texture2D = preload("res://graphics/boss/warning_square.png")
-const WARNING_LINE: Texture2D = preload("res://graphics/boss/warning_line.png")
-const CLAW_IMPACT: Texture2D = preload("res://graphics/boss/claw_impact.png")
-# 统一 Boss 体型：罗兰可见高度约 112px；按内容底边贴地锚定。
-const CONTENT_BOTTOM_OFFSET := 55.0
+const SHEET := preload("res://scenes/visual/assets/actors/roland_guardian.png")
+const Mark = preload("res://scenes/boss/guardian_mark.gd")
+const ARENA := Rect2(440, 120, 920, 210)
+const ARC := 0.63
+const SLAM_RADIUS := 32.0
+const COUNTER_RADIUS := 84.0
+var slam_point := Vector2.ZERO
+const CHARGE_WIDTH := 26.0
+var phase := 1
+var aim := Vector2.LEFT
+var charge_hit := false
+var charge_time := 0.0
+var swing_count := 0
+var step_clock := 0.0
 
-@export var max_health := 620
+@export var max_health := 540
 @export var move_speed := 42.0
 @export var slash_damage := 2
 @export var charge_damage := 2
 @export var counter_damage := 1
-@export var slash_radius := 58.0
-@export var slam_cooldown := 3.6
-@export var charge_cooldown := 4.8
+@export var slash_radius := 88.0
+@export var slam_cooldown := 1.95
+@export var charge_cooldown := 2.0
 @export var shield_cooldown_time := 6.5
 
-var health := 620
+var health := 540
 var active := false
 var dead := false
 var player: Node2D
@@ -37,16 +45,11 @@ var shield_timer := 0.0
 var shield_weakened := false
 var start_position := Vector2.ZERO
 var warning: Node2D
-var charge_line: Line2D
-var warning_on := false
-var warning_clock := 0.0
 var ui_layer: CanvasLayer
 var ui_panel: Panel
 var ui_bar: ProgressBar
 var ui_font: SystemFont
 var charge_target := Vector2.ZERO
-var strafe_dir := 1.0
-var strafe_timer := 0.0
 
 
 func _ready() -> void:
@@ -65,10 +68,10 @@ func _ready() -> void:
 func _build_visual() -> void:
 	sprite = Sprite2D.new()
 	sprite.texture = SHEET
-	sprite.hframes = 3
+	sprite.hframes = 6
 	sprite.vframes = 2
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.position = Vector2(0, -CONTENT_BOTTOM_OFFSET)
+	sprite.position = Vector2(0, -60)
 	sprite.z_index = 4
 	add_child(sprite)
 	body_shape = CollisionShape2D.new()
@@ -93,12 +96,10 @@ func _build_ui() -> void:
 	ui_panel = Panel.new()
 	ui_panel.anchor_left = 0.5
 	ui_panel.anchor_right = 0.5
-	ui_panel.anchor_top = 1.0
-	ui_panel.anchor_bottom = 1.0
-	ui_panel.offset_left = -120
-	ui_panel.offset_right = 120
-	ui_panel.offset_top = -90
-	ui_panel.offset_bottom = -60
+	ui_panel.offset_left = -118
+	ui_panel.offset_right = 118
+	ui_panel.offset_top = 40
+	ui_panel.offset_bottom = 55
 	ui_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.055, 0.045, 0.04, 0.94)
@@ -108,17 +109,17 @@ func _build_ui() -> void:
 	ui_panel.add_theme_stylebox_override("panel", style)
 	root.add_child(ui_panel)
 	var name_label := Label.new()
-	name_label.text = "失誓骑士罗兰"
-	name_label.position = Vector2(0, 2)
-	name_label.size = Vector2(240, 12)
+	name_label.text = "失誓骑士 · 罗兰"
+	name_label.position = Vector2(1, 0)
+	name_label.size = Vector2(86, 15)
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.add_theme_font_override("font", ui_font)
 	name_label.add_theme_font_size_override("font_size", 9)
 	name_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.48))
 	ui_panel.add_child(name_label)
 	ui_bar = ProgressBar.new()
-	ui_bar.position = Vector2(8, 17)
-	ui_bar.size = Vector2(224, 8)
+	ui_bar.position = Vector2(88, 4)
 	ui_bar.max_value = max_health
 	ui_bar.value = max_health
 	ui_bar.show_percentage = false
@@ -133,6 +134,7 @@ func _build_ui() -> void:
 	ui_bar.add_theme_stylebox_override("background", bg)
 	ui_bar.add_theme_stylebox_override("fill", fill)
 	ui_panel.add_child(ui_bar)
+	ui_bar.size = Vector2(143, 7)
 	ui_panel.visible = false
 
 
@@ -168,8 +170,10 @@ func reset_fight() -> void:
 	recover_timer = 0.0
 	attack_cd = 1.0
 	shield_cd = 3.0
-	strafe_timer = 0.0
-	strafe_dir = 1.0
+	phase = 1
+	swing_count = 0
+	sprite.modulate = Color.WHITE
+	velocity = Vector2.ZERO
 	global_position = start_position
 	_clear_warnings()
 	ui_panel.visible = false
@@ -184,8 +188,6 @@ func _physics_process(delta: float) -> void:
 		player = get_tree().get_first_node_in_group("Player")
 	if player == null or bool(player.get("dead")):
 		velocity = Vector2.ZERO
-		if active and not dead:
-			pass
 		move_and_slide()
 		return
 	if not active:
@@ -196,222 +198,165 @@ func _physics_process(delta: float) -> void:
 
 	attack_cd = maxf(0.0, attack_cd - delta)
 	shield_cd = maxf(0.0, shield_cd - delta)
-	var to_player: Vector2 = player.global_position - global_position
-	facing_right = to_player.x >= 0.0
+	var to_player := player.global_position - global_position
+	if state == "idle":
+		facing_right = to_player.x >= 0.0
+	step_clock += delta
+	velocity = Vector2.ZERO
 	match state:
 		"idle":
-			if shielded:
-				velocity = Vector2.ZERO
-				_update_frame(2)
+			var distance := to_player.length()
+			if distance > 72:
+				velocity = to_player.normalized() * move_speed
+			elif distance < 44:
+				velocity = -to_player.normalized() * move_speed * 0.7
 			else:
-				var idle_distance := to_player.length()
-				if idle_distance < 54.0:
-					# 离玩家太近时后撤，避免一直贴在玩家身上。
-					velocity = -to_player.normalized() * move_speed * 0.9
-					_update_frame(1)
-				elif idle_distance > 80.0:
-					velocity = to_player.normalized() * move_speed
-					_update_frame(1)
-				else:
-					# 中距离侧移绕圈，不站桩也不贴脸。
-					strafe_timer -= delta
-					if strafe_timer <= 0.0:
-						strafe_dir = 1.0 if randf() < 0.5 else -1.0
-						strafe_timer = randf_range(0.45, 0.85)
-					velocity = to_player.normalized().orthogonal() * strafe_dir * move_speed * 0.65
-					_update_frame(1)
+				velocity = to_player.normalized().orthogonal() * sin(step_clock * 3.0) * 20.0
+			_update_frame(int(step_clock * 5) % 2)
 			if attack_cd <= 0.0:
-				_choose_attack(to_player.length())
+				_choose_attack(distance)
 		"windup":
-			velocity = Vector2.ZERO
 			cast_timer -= delta
-			warning_clock += delta
-			var blink := fmod(warning_clock, 0.22) < 0.11
-			if warning != null and is_instance_valid(warning):
-				warning.visible = blink
-			if charge_line != null and is_instance_valid(charge_line):
-				charge_line.visible = blink
+			if skill == "follow" and cast_timer < 0.47:
+				_update_frame(2)
 			if cast_timer <= 0.0:
 				_execute_skill()
+		"charge":
+			var previous := global_position
+			charge_time += delta
+			var wall := move_and_collide((charge_target - previous).limit_length(540.0 * delta))
+			var closest := Geometry2D.get_closest_point_to_segment(player.global_position, previous, global_position)
+			if not charge_hit and closest.distance_to(player.global_position) <= CHARGE_WIDTH:
+				charge_hit = true
+				_strike(charge_damage, aim)
+			if wall or global_position.distance_to(charge_target) < 0.5 or charge_time >= 0.4:
+				_recover(charge_cooldown)
 		"recover":
-			if to_player.length() < 58.0:
-				velocity = -to_player.normalized() * move_speed * 0.55
-				_update_frame(1)
-			else:
-				velocity = Vector2.ZERO
-				_update_frame(0)
 			recover_timer -= delta
+			if recover_timer < 0.45:
+				_update_frame(0)
 			if recover_timer <= 0.0:
 				state = "idle"
-				shielded = false
-				sprite.modulate = Color.WHITE
-				_update_frame(0)
 		"shield":
-			velocity = Vector2.ZERO
 			shield_timer -= delta
-			_update_frame(2)
 			if shield_timer <= 0.0:
 				shielded = false
 				sprite.modulate = Color.WHITE
-				if not shield_weakened and to_player.length() <= 88.0:
-					_do_counter()
-				state = "recover"
-				recover_timer = 0.25 if shield_weakened else 0.45
-				_update_frame(0)
+				if not shield_weakened and to_player.length() <= COUNTER_RADIUS and absf(aim.angle_to(to_player)) <= ARC:
+					_strike(counter_damage, to_player.normalized())
+				_update_frame(3)
+				_recover(1.25)
 	move_and_slide()
 
 
 func _choose_attack(distance: float) -> void:
-	if shield_cd <= 0.0 and distance <= 120.0:
+	if shield_cd <= 0.0 and distance <= 112.0:
 		_start_shield()
-		return
-	if distance <= 82.0:
-		_start_slash()
-	elif distance <= 270.0:
+	elif distance <= slash_radius:
+		swing_count += 1
+		if swing_count % 3 == 0:
+			slam_point = player.global_position
+			_prepare("slam", 0.92)
+			warning.call("sector", SLAM_RADIUS)
+		else:
+			_start_slash()
+	elif distance <= 216.0:
 		_start_charge()
-	else:
-		attack_cd = 0.4
 
 
 func _start_shield() -> void:
 	state = "shield"
+	velocity = Vector2.ZERO
 	shielded = true
 	shield_timer = 0.45 if shield_weakened else 1.1
 	shield_cd = shield_cooldown_time
-	attack_cd = 0.8
 	sprite.modulate = Color(0.65, 0.8, 1.0)
+	if not shield_weakened:
+		aim = global_position.direction_to(player.global_position)
+		if aim == Vector2.ZERO:
+			aim = Vector2.LEFT
+		warning = Mark.make(self, global_position, Mark.GOLD, shield_timer)
+		warning.call("sector", COUNTER_RADIUS, aim, ARC)
 	Sfx.play("warn", 0.8, -3.0)
-	_update_frame(2)
+	_update_frame(4)
 
 
-func _start_slash() -> void:
+func _prepare(id: String, seconds: float) -> void:
 	state = "windup"
-	skill = "slash"
-	cast_timer = 0.58
-	warning_clock = 0.0
-	_clear_warnings()
-	_spawn_warning_square(player.global_position)
-	_update_frame(2)
-	Sfx.play("warn", 1.05, -4.0)
-
-
-func _start_charge() -> void:
-	state = "windup"
-	skill = "charge"
-	cast_timer = 0.72
-	warning_clock = 0.0
-	_clear_warnings()
-	charge_target = player.global_position
-	_spawn_charge_line(global_position, charge_target)
-	_update_frame(2)
+	skill = id
+	velocity = Vector2.ZERO
+	cast_timer = seconds
+	aim = global_position.direction_to(player.global_position)
+	if aim == Vector2.ZERO:
+		aim = Vector2.LEFT
+	facing_right = aim.x >= 0
+	warning = Mark.make(self, slam_point if id == "slam" else global_position, Mark.GOLD, seconds)
+	_update_frame(4 if id == "charge" else 2)
 	Sfx.play("boss_warn", 1.0, -8.0)
 
 
+func _start_slash() -> void:
+	_prepare("slash", 0.72)
+	warning.call("sector", slash_radius, aim, ARC)
+
+
+func _start_charge() -> void:
+	_prepare("charge", 0.82)
+	var travel := minf(190, global_position.distance_to(player.global_position) + 44)
+	charge_target = (global_position + aim * travel).clamp(ARENA.position, ARENA.end)
+	if charge_target.distance_to(global_position) < 1:
+		warning.queue_free()
+		_start_slash()
+		return
+	warning.call("lane", charge_target, CHARGE_WIDTH)
+
+
 func _execute_skill() -> void:
-	var finished := skill
-	_clear_warnings()
-	if finished == "slash":
-		_do_slash()
-	elif finished == "charge":
-		_do_charge()
+	var offset := player.global_position - global_position
+	_update_frame(3)
+	if skill == "charge":
+		state = "charge"
+		charge_hit = false
+		charge_time = 0.0
+		Sfx.play("enemy_strike", 0.8, -2.0)
+		return
+	if skill == "slam":
+		if player.global_position.distance_to(slam_point) <= SLAM_RADIUS:
+			_strike(slash_damage, offset.normalized())
+		Sfx.play("enemy_strike", 0.75, -2.0)
+	else:
+		var combo := skill == "slash" and phase == 2 and swing_count % 3 == 1
+		if offset.length() <= slash_radius and absf(aim.angle_to(offset)) <= ARC:
+			_strike(1 if combo or skill == "follow" else slash_damage, aim)
+		Sfx.play("sword", 0.9, -3.0)
+		if combo:
+			_prepare("follow", 0.68)
+			warning.call("sector", slash_radius, aim, ARC)
+			_update_frame(3)
+			return
+	_recover(slam_cooldown)
+
+
+func _strike(amount: int, direction: Vector2) -> void:
+	player.call("take_damage", amount, true)
+	player.call("apply_knockback", direction, 210.0, 0.2)
+
+
+func _recover(cooldown: float) -> void:
 	state = "recover"
-	recover_timer = 0.65
-	attack_cd = slam_cooldown if finished == "slash" else charge_cooldown
-	_update_frame(0)
-
-
-func _do_slash() -> void:
-	if player == null:
-		return
-	var target := player.global_position
-	if global_position.distance_to(target) <= slash_radius + 24.0:
-		player.call("take_damage", slash_damage)
-		var dir := (target - global_position).normalized()
-		player.call("apply_knockback", dir, 260.0, 0.25)
-	_spawn_impact(target)
-	Sfx.play("sword", 0.9, -3.0)
-
-
-func _do_charge() -> void:
-	if player == null:
-		return
-	var start := global_position
-	var dir := (charge_target - start).normalized()
-	if dir == Vector2.ZERO:
-		dir = Vector2.RIGHT
-	var end := start + dir * minf(start.distance_to(charge_target) + 70.0, 190.0)
-	# 冲锋必须留在礼拜堂内部，不能穿出地图或卡在墙外
-	var arena := Rect2(440.0, 120.0, 920.0, 210.0)
-	end.x = clampf(end.x, arena.position.x, arena.end.x)
-	end.y = clampf(end.y, arena.position.y, arena.end.y)
-	var closest := Geometry2D.get_closest_point_to_segment(player.global_position, start, end)
-	if closest.distance_to(player.global_position) <= 30.0:
-		player.call("take_damage", charge_damage)
-		player.call("apply_knockback", dir, 320.0, 0.28)
-	Sfx.play("enemy_strike", 0.8, -2.0)
-	var tween := create_tween()
-	tween.tween_property(self, "global_position", end, 0.28)
-	await tween.finished
-
-
-func _do_counter() -> void:
-	if player == null:
-		return
-	player.call("take_damage", counter_damage)
-	var dir := (player.global_position - global_position).normalized()
-	player.call("apply_knockback", dir, 280.0, 0.25)
-	_spawn_impact(player.global_position)
-	Sfx.play("sword", 1.0, -2.0)
-
-
-func _spawn_warning_square(pos: Vector2) -> void:
-	var w := Sprite2D.new()
-	w.texture = WARNING_SQUARE
-	w.scale = Vector2(2.2, 2.2)
-	w.z_index = 2
-	get_parent().add_child(w)
-	w.global_position = pos
-	warning = w
-
-
-func _spawn_charge_line(from: Vector2, to: Vector2) -> void:
-	var line := Line2D.new()
-	line.points = PackedVector2Array([from + Vector2(0, -8), to + Vector2(0, -8)])
-	line.width = 10.0
-	line.default_color = Color(1.0, 0.28, 0.1, 0.5)
-	line.z_index = 2
-	get_parent().add_child(line)
-	charge_line = line
-
-
-func _spawn_impact(pos: Vector2) -> void:
-	var fx := Sprite2D.new()
-	fx.texture = CLAW_IMPACT
-	fx.z_index = 3
-	get_parent().add_child(fx)
-	fx.global_position = pos
-	var t := create_tween()
-	t.set_parallel(true)
-	t.tween_property(fx, "modulate:a", 0.0, 0.35)
-	t.tween_property(fx, "scale", Vector2(1.5, 1.5), 0.35)
-	t.chain().tween_callback(fx.queue_free)
+	recover_timer = 0.75
+	attack_cd = cooldown - (0.22 if phase == 2 else 0.0)
 
 
 func _clear_warnings() -> void:
-	if warning != null and is_instance_valid(warning):
+	if is_instance_valid(warning):
 		warning.queue_free()
 	warning = null
-	if charge_line != null and is_instance_valid(charge_line):
-		charge_line.queue_free()
-	charge_line = null
 
 
 func _update_frame(column: int) -> void:
-	if sprite == null:
-		return
-	var row := 1 if facing_right else 0
-	sprite.frame = row * 3 + clampi(column, 0, 2)
-
+	sprite.flip_h = facing_right
+	sprite.frame = (phase - 1) * 6 + column
 
 func get_hit_boxes() -> Array:
 	var base := global_position
@@ -445,6 +390,12 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 		activate()
 	var applied := 1 if shielded else amount
 	health = maxi(health - applied, 0)
+	Mark.hit(sprite, Mark.ICE if shielded else Mark.GOLD)
+	if phase == 1 and health > 0 and health <= max_health / 2:
+		phase = 2
+		_update_frame(sprite.frame % 6)
+		Mark.pulse(sprite, Mark.GOLD)
+		Sfx.play("danger", 0.7, 0.0)
 	_update_ui()
 	Global.spawn_damage_number(global_position + Vector2(0, -120), applied)
 	var tint := Color(0.65, 0.8, 1.0) if shielded else Color.WHITE
@@ -474,6 +425,7 @@ func _die() -> void:
 	if ui_panel != null:
 		ui_panel.visible = false
 	died.emit()
+	Mark.pulse(sprite, Mark.GOLD, true)
 	Sfx.play("boss_death", 1.0, 0.0)
 	Music.end_boss()
 	var tween := create_tween()

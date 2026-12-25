@@ -10,7 +10,7 @@ var gate_glow: Sprite2D
 var opened := false
 
 
-func setup(center: Vector2, width: float, gate_width: float, open_now: bool, side_depth: float = 0.0) -> void:
+func setup(center: Vector2, width: float, gate_width: float, open_now: bool, side_depth: float = 0.0, interior := false) -> void:
 	global_position = center
 	z_index = 4
 	var half := width * 0.5
@@ -18,7 +18,7 @@ func setup(center: Vector2, width: float, gate_width: float, open_now: bool, sid
 	# 两侧围栏
 	var x := -half
 	while x <= half:
-		if absf(x) > gate_half + 14.0:
+		if not interior and absf(x) > gate_half + 14.0:
 			_fence_piece(Vector2(x, 0), 0.0)
 		x += 32.0
 	_add_blocker(Vector2((-half - gate_half) * 0.5, -20), Vector2(maxf(half - gate_half, 0), 40))
@@ -26,7 +26,7 @@ func setup(center: Vector2, width: float, gate_width: float, open_now: bool, sid
 
 	# 围栏门
 	gate_sprite = Sprite2D.new()
-	gate_sprite.texture = GATE
+	gate_sprite.texture = preload("res://scenes/visual/assets/tide/bars.png") if interior else GATE
 	gate_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	gate_sprite.position = Vector2(0, -24)
 	gate_sprite.z_index = 4

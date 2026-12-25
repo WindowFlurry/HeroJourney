@@ -30,6 +30,10 @@ var hud_signal_connected := false
 var resonance_ring_outer: Line2D
 var resonance_ring_inner: Line2D
 var resonance_thread: Line2D
+var ritual_time := 0.0
+var bond_camera: Camera2D
+var follow_camera: Camera2D
+var original_center: Vector2
 var resonance_thread_core: Line2D
 var resonance_sigil: Node2D
 var resonance_aura: Sprite2D
@@ -72,6 +76,7 @@ func _process(delta: float) -> void:
 		hud = get_tree().get_first_node_in_group("HUD")
 	_ensure_hud_signal()
 	if selection_mode:
+		ritual_time += delta
 		_update_resonance()
 	else:
 		_update_stone_interaction()
@@ -227,6 +232,7 @@ func _touch_stone(index: int) -> void:
 	tw.tween_property(d["sprite"], "modulate", Color(1.22, 1.22, 1.22, 1.0), 0.3)
 	_burst(d)
 	selection_mode = true
+	ritual_time = 0.0
 	selection_index = index
 	selection_committed = false
 	touch_phase = true
@@ -416,18 +422,42 @@ func _update_resonance_geometry() -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var d: Dictionary = stones[selection_index]
-	var chest: Vector2 = player.global_position + Vector2(0, -10)
+	var t := ritual_time
+	var bow := smoothstep(0.0, 0.28, t) * (1.0 - smoothstep(0.34, 0.82, t))
+	var lift := 0.0
+	var fade := 1.0
+	if selection_committed:
+		lift = smoothstep(0.65, 1.65, t) * (1.0 - smoothstep(2.8, 3.45, t))
+		fade = 1.0 - smoothstep(2.78, 3.55, t)
+		if is_instance_valid(bond_camera):
+			var blend := smoothstep(0.0, 0.88, t) * (1.0 - smoothstep(2.45, 3.8, t))
+			var stone: Vector2 = d["pos"]
+			var low := maxf(stone.y, player.global_position.y) + 28.0
+			var high := minf(stone.y - 152.0, player.global_position.y - 54.0)
+			var center := Vector2((stone.x + player.global_position.x) * 0.5, (low + high) * 0.5)
+			bond_camera.global_position = original_center.lerp(center, blend)
+			var fit := minf(270.0 / (low - high), 480.0 / (absf(stone.x - player.global_position.x) + 130.0))
+			bond_camera.zoom = follow_camera.zoom.lerp(Vector2.ONE * minf(1.0, fit), blend)
+	player.call("ritual_pose", d["pos"], bow, lift)
+	var chest: Vector2 = player.global_position + Vector2(0, -10) + player.get("ritual_offset")
 	var center: Vector2 = d["pos"].lerp(player.global_position, 0.35)
 	if resonance_ring_outer != null and is_instance_valid(resonance_ring_outer):
 		resonance_ring_outer.position = center
 	if resonance_ring_inner != null and is_instance_valid(resonance_ring_inner):
 		resonance_ring_inner.position = center
 	var p0: Vector2 = d["top"]
-	var ctrl: Vector2 = (p0 + chest) * 0.5 + Vector2(44, -24)
+	var reach := smoothstep(0.06, 0.65, t)
+	if selection_committed:
+		p0.y -= 20.0 * smoothstep(0.0, 0.5, t)
+		reach = 1.0
+	for ring in [resonance_ring_outer, resonance_ring_inner]:
+		ring.scale = Vector2.ONE * (1.0 + 0.35 * (1.0 - fade) if selection_committed else lerpf(0.25, 1.0, reach))
+		ring.modulate.a = fade
 	var pts := PackedVector2Array()
 	for i in 33:
-		var t := float(i) / 32.0
-		pts.append(p0 * (1.0 - t) * (1.0 - t) + ctrl * 2.0 * (1.0 - t) * t + chest * t * t)
+		pts.append(_bond_arc_point(p0, chest, reach * i / 32.0))
+	for line in [resonance_thread, resonance_thread_core]:
+		line.modulate.a = fade * reach
 	if resonance_thread != null and is_instance_valid(resonance_thread):
 		resonance_thread.points = pts
 	if resonance_thread_core != null and is_instance_valid(resonance_thread_core):
@@ -497,6 +527,15 @@ func _on_profession_selected(profession_id: String) -> void:
 	if not selection_mode:
 		return
 	selection_committed = true
+	ritual_time = 0.0
+	follow_camera = player.get_node_or_null("Camera2D") as Camera2D
+	if follow_camera and follow_camera.is_current():
+		original_center = follow_camera.get_screen_center_position()
+		bond_camera = Camera2D.new()
+		bond_camera.zoom = follow_camera.zoom
+		add_child(bond_camera)
+		bond_camera.global_position = original_center
+		bond_camera.make_current()
 	var idx := _stone_index_for(profession_id)
 	if idx >= 0:
 		selection_index = idx
@@ -527,7 +566,7 @@ func _on_profession_selected(profession_id: String) -> void:
 		_draw_class_emblem(sigil, pid, acc)
 	)
 	add_child(sigil)
-	var target: Vector2 = player.global_position + Vector2(0, -10)
+	var target: Vector2 = player.global_position + Vector2(0, -15)
 
 	# 1) 蓄力：石碑光柱、光环与符印逐渐增强（1.0s）
 	var charge := create_tween().set_parallel(true)
@@ -537,6 +576,8 @@ func _on_profession_selected(profession_id: String) -> void:
 	if d["glow"] != null and is_instance_valid(d["glow"]):
 		charge.tween_property(d["glow"], "modulate:a", 0.85, 0.8)
 	if d["ring"] != null and is_instance_valid(d["ring"]):
+		d["ring"].scale = Vector2(0.4, 0.28)
+		d["ring"].modulate.a = 0.55
 		charge.tween_property(d["ring"], "scale", Vector2(3.6, 2.5), 0.95)
 		charge.tween_property(d["ring"], "modulate:a", 0.0, 0.95)
 	await get_tree().create_timer(1.0).timeout
@@ -564,6 +605,7 @@ func _on_profession_selected(profession_id: String) -> void:
 	_burst({"top": player.global_position + Vector2(0, -20), "accent": accent})
 	Sfx.play("heal", 0.9, 0.0)
 	var absorb := create_tween().set_parallel(true)
+	absorb.tween_property(sigil, "position:y", target.y + 5, 0.6).set_trans(Tween.TRANS_SINE)
 	absorb.tween_property(sigil, "scale", Vector2(0.25, 0.25), 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	absorb.tween_property(sigil, "modulate:a", 0.0, 0.6)
 	if resonance_aura != null and is_instance_valid(resonance_aura):
@@ -590,6 +632,12 @@ func _bond_arc_point(start: Vector2, end: Vector2, t: float) -> Vector2:
 
 
 func _end_selection() -> void:
+	if is_instance_valid(bond_camera):
+		follow_camera.make_current()
+		bond_camera.queue_free()
+		bond_camera = null
+	if is_instance_valid(player):
+		player.call("end_ritual_pose")
 	selection_mode = false
 	selection_committed = false
 	touch_phase = false

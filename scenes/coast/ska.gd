@@ -3,18 +3,19 @@ extends CharacterBody2D
 signal died
 signal phase_changed(phase: int)
 
-const SHEET: Texture2D = preload("res://scenes/visual/assets/actors/ska_sheet.png")
-const WARNING_SQUARE: Texture2D = preload("res://graphics/boss/warning_square.png")
-const WARNING_LINE: Texture2D = preload("res://graphics/boss/warning_line.png")
+const SHEET := preload("res://scenes/visual/assets/actors/ska_guardian.png")
+const Mark = preload("res://scenes/boss/guardian_mark.gd")
 const LAVA_POOL_SCENE: PackedScene = preload("res://scenes/coast/lava_pool.tscn")
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/prologue/prologue_projectile.tscn")
 # 统一 Boss 体型：斯卡可见高度约 108px（宽约 136px），内容底边贴地。
-const CONTENT_BOTTOM_OFFSET := 40.5
+const CLAW_RADIUS := 98.0
+const CLAW_ARC := 0.48
+const POUNCE_WIDTH := 42.0
 
 @export var max_health := 540
 @export var move_speed := 44.0
 @export var claw_damage := 2
-@export var charge_damage := 2
+@export var charge_damage := 1
 @export var fire_damage := 1
 @export var pool_damage := 1
 
@@ -31,16 +32,18 @@ var state := "idle"
 var skill := ""
 var cast_timer := 0.0
 var recover_timer := 0.0
+var marks: Array[Node2D] = []
+var hazards: Array[Node2D] = []
+var fire_rays: Array[Vector2] = []
+var pools: Array[Vector2] = []
+var mouth := Vector2.ZERO
+var landing := Vector2.ZERO
+var step_clock := 0.0
+var attack_number := 0
 var attack_cd := 1.4
-var warning: Node2D
-var charge_line: Line2D
-var warning_on := false
-var warning_clock := 0.0
-var charge_timer := 0.0
 var charge_dir := Vector2.ZERO
 var charge_hit := false
-var retreat_timer := 0.0
-var retreat_dir := Vector2.ZERO
+var charge_time := 0.0
 var start_position := Vector2.ZERO
 var phase_two_done := false
 var ui_layer: CanvasLayer
@@ -68,10 +71,10 @@ func _ready() -> void:
 func _build_visual() -> void:
 	sprite = Sprite2D.new()
 	sprite.texture = SHEET
-	sprite.hframes = 3
+	sprite.hframes = 6
 	sprite.vframes = 2
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.position = Vector2(0, -CONTENT_BOTTOM_OFFSET)
+	sprite.position = Vector2(0, -60)
 	sprite.z_index = 5
 	add_child(sprite)
 	body_shape = CollisionShape2D.new()
@@ -96,12 +99,10 @@ func _build_ui() -> void:
 	ui_panel = Panel.new()
 	ui_panel.anchor_left = 0.5
 	ui_panel.anchor_right = 0.5
-	ui_panel.anchor_top = 1.0
-	ui_panel.anchor_bottom = 1.0
-	ui_panel.offset_left = -130
-	ui_panel.offset_right = 130
-	ui_panel.offset_top = -90
-	ui_panel.offset_bottom = -60
+	ui_panel.offset_left = -118
+	ui_panel.offset_right = 118
+	ui_panel.offset_top = 40
+	ui_panel.offset_bottom = 55
 	ui_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.055, 0.04, 0.035, 0.94)
@@ -112,16 +113,16 @@ func _build_ui() -> void:
 	root.add_child(ui_panel)
 	var name_label := Label.new()
 	name_label.text = "赤烬龙裔 · 斯卡"
-	name_label.position = Vector2(0, 2)
-	name_label.size = Vector2(260, 12)
+	name_label.position = Vector2(1, 0)
+	name_label.size = Vector2(86, 15)
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.add_theme_font_override("font", ui_font)
 	name_label.add_theme_font_size_override("font_size", 9)
 	name_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.38))
 	ui_panel.add_child(name_label)
 	ui_bar = ProgressBar.new()
-	ui_bar.position = Vector2(8, 17)
-	ui_bar.size = Vector2(244, 8)
+	ui_bar.position = Vector2(88, 4)
 	ui_bar.max_value = max_health
 	ui_bar.value = max_health
 	ui_bar.show_percentage = false
@@ -136,6 +137,7 @@ func _build_ui() -> void:
 	ui_bar.add_theme_stylebox_override("background", bg)
 	ui_bar.add_theme_stylebox_override("fill", fill)
 	ui_panel.add_child(ui_bar)
+	ui_bar.size = Vector2(143, 7)
 	ui_panel.visible = false
 
 
@@ -163,8 +165,10 @@ func reset_fight() -> void:
 	cast_timer = 0.0
 	recover_timer = 0.0
 	attack_cd = 1.4
-	charge_timer = 0.0
-	retreat_timer = 0.0
+	attack_number = 0
+	skill = ""
+	velocity = Vector2.ZERO
+	ui_bar.get_theme_stylebox("fill").bg_color = Color(0.78, 0.22, 0.08)
 	global_position = start_position
 	_clear_warnings()
 	ui_panel.visible = false
@@ -190,264 +194,176 @@ func _physics_process(delta: float) -> void:
 
 	attack_cd = maxf(0.0, attack_cd - delta)
 	var to_player: Vector2 = player.global_position - global_position
-	facing_right = to_player.x >= 0.0
+	if state == "idle":
+		facing_right = to_player.x >= 0.0
+	step_clock += delta
+	velocity = Vector2.ZERO
 	match state:
 		"idle":
-			var d := to_player.length()
-			if d > 175.0:
+			if to_player.length() > 138.0:
 				velocity = to_player.normalized() * move_speed
-				_update_frame(1)
-			elif d < 115.0:
-				velocity = -to_player.normalized() * move_speed * 0.85
-				_update_frame(1)
-			else:
-				velocity = Vector2.ZERO
-				_update_frame(0)
+			elif to_player.length() < 62:
+				velocity = -to_player.normalized() * move_speed * 0.7
+			_update_frame(int(step_clock * 4) % 2)
 			if attack_cd <= 0.0:
-				_choose_attack(d)
+				_choose_attack(to_player.length())
 		"windup":
-			velocity = Vector2.ZERO
 			cast_timer -= delta
-			warning_clock += delta
-			var blink := fmod(warning_clock, 0.2) < 0.1
-			if warning != null and is_instance_valid(warning):
-				warning.visible = blink
-			if charge_line != null and is_instance_valid(charge_line):
-				charge_line.visible = blink
 			if cast_timer <= 0.0:
 				_execute_skill()
 		"charge":
-			velocity = charge_dir * (480.0 if phase == 2 else 410.0)
-			charge_timer -= delta
-			if not charge_hit and global_position.distance_to(player.global_position) <= 46.0:
+			var prev := global_position
+			charge_time += delta
+			var wall := move_and_collide((landing - prev).limit_length(delta * 465.0))
+			sprite.position.y = -60 - roundf(10.0 * sin(PI * minf(1, charge_time / 0.38)))
+			var contact := Geometry2D.get_closest_point_to_segment(player.global_position, prev, global_position)
+			if not charge_hit and contact.distance_to(player.global_position) <= POUNCE_WIDTH:
 				charge_hit = true
-				player.call("take_damage", charge_damage)
-				player.call("apply_knockback", charge_dir, 280.0, 0.3)
-			if charge_timer <= 0.0:
-				state = "recover"
-				recover_timer = 0.65
-				retreat_dir = (global_position - player.global_position).normalized()
-				retreat_timer = 0.45
-				velocity = Vector2.ZERO
-				attack_cd = 1.4 if phase == 2 else 1.8
-				_update_frame(0)
+				player.call("take_damage", charge_damage, true)
+				player.call("apply_knockback", charge_dir, 240.0, 0.22)
+			if wall or global_position.distance_to(landing) < 0.5 or charge_time >= 0.4:
+				_recover()
 		"recover":
 			recover_timer -= delta
-			if retreat_timer > 0.0:
-				retreat_timer -= delta
-				velocity = retreat_dir * move_speed * 0.75
-				_update_frame(1)
-			else:
-				velocity = Vector2.ZERO
+			if recover_timer < 0.45:
 				_update_frame(0)
 			if recover_timer <= 0.0:
 				state = "idle"
-				velocity = Vector2.ZERO
-				_update_frame(0)
 	move_and_slide()
+	global_position = ARENA_CENTER + (global_position - ARENA_CENTER).limit_length(ARENA_SAFE_RADIUS - 24.0)
 
 
 func _choose_attack(distance: float) -> void:
-	var roll := randf()
-	if distance <= 105.0:
-		if phase == 2 and roll < 0.45:
-			_start_pools()
-		else:
-			_start_claw()
-	elif distance <= 270.0:
-		if phase == 2 and roll < 0.3:
-			_start_pools()
-		elif roll < 0.65:
-			_start_fire()
-		else:
-			_start_charge()
+	attack_number += 1
+	if phase == 2 and attack_number % 4 == 0:
+		_start_pools()
+	elif distance <= CLAW_RADIUS and skill != "claw":
+		_start_claw()
+	elif skill != "charge" and (distance > 160.0 or skill == "fire" or phase == 2):
+		_start_charge()
 	else:
-		if phase == 2 and roll < 0.25:
-			_start_fire()
-		else:
-			_start_charge()
+		_start_fire()
+
+
+func _prepare(id: String, duration: float, pose: int) -> void:
+	velocity = Vector2.ZERO
+	state = "windup"
+	skill = id
+	cast_timer = duration
+	charge_dir = global_position.direction_to(player.global_position)
+	if charge_dir == Vector2.ZERO:
+		charge_dir = Vector2.LEFT
+	facing_right = charge_dir.x >= 0
+	_update_frame(pose)
+	marks.clear()
+	hazards = hazards.filter(is_instance_valid)
+	Sfx.play("boss_warn", 1.0, -7.0)
 
 
 func _start_claw() -> void:
-	state = "windup"
-	skill = "claw"
-	cast_timer = 0.95
-	warning_clock = 0.0
-	_clear_warnings()
-	_spawn_warning_square(player.global_position, 2.55)
-	_update_frame(2)
-	Sfx.play("warn", 1.0, -4.0)
+	_prepare("claw", 0.8, 4)
+	var swipe = Mark.make(self, global_position, Mark.FIRE, cast_timer)
+	swipe.sector(CLAW_RADIUS, charge_dir, CLAW_ARC)
+	marks.append(swipe)
 
 
 func _start_fire() -> void:
-	state = "windup"
-	skill = "fire"
-	cast_timer = 0.8
-	warning_clock = 0.0
-	_clear_warnings()
-	_update_frame(2)
-	Sfx.play("boss_warn", 1.0, -8.0)
+	_prepare("fire", 0.84, 2)
+	mouth = global_position + Vector2(51 if facing_right else -51, -52)
+	var axis := mouth.direction_to(player.global_position + Vector2(0, -12))
+	if axis == Vector2.ZERO:
+		axis = charge_dir
+	fire_rays.clear()
+	for i in range(-phase, phase + 1):
+		var ray := axis.rotated(i * 0.23)
+		fire_rays.append(ray)
+		var path = Mark.make(self, mouth, Mark.FIRE, cast_timer)
+		path.lane(mouth + ray * 265, 2.0)
+		marks.append(path)
 
 
 func _start_charge() -> void:
-	state = "windup"
-	skill = "charge"
-	cast_timer = 0.85
-	warning_clock = 0.0
-	_clear_warnings()
-	_spawn_charge_line(global_position, player.global_position)
-	_update_frame(2)
-	Sfx.play("warn", 0.9, -3.0)
+	_prepare("charge", 0.84, 4)
+	var reach := 178.0 if phase == 2 else 140.0
+	var target := global_position + charge_dir * minf(reach, global_position.distance_to(player.global_position) + 30)
+	landing = ARENA_CENTER + (target - ARENA_CENTER).limit_length(ARENA_SAFE_RADIUS - 24.0)
+	if landing.distance_to(global_position) < 8:
+		_start_fire()
+		return
+	var path = Mark.make(self, global_position, Mark.FIRE, cast_timer)
+	path.lane(landing, POUNCE_WIDTH)
+	marks.append(path)
 
 
 func _start_pools() -> void:
-	state = "windup"
-	skill = "pools"
-	cast_timer = 0.85
-	warning_clock = 0.0
-	_clear_warnings()
-	_update_frame(2)
-	Sfx.play("boss_warn", 1.0, -8.0)
+	_prepare("pools", 0.95, 2)
+	pools.clear()
+	for offset in [0, -72, 72]:
+		var target: Vector2 = player.global_position + charge_dir.orthogonal() * offset
+		var pos: Vector2 = ARENA_CENTER + (target - ARENA_CENTER).limit_length(ARENA_SAFE_RADIUS - 24)
+		if pools.size() > 0 and pos.distance_to(pools[0]) < 54:
+			continue
+		pools.append(pos)
+		var mark = Mark.make(self, pos, Mark.FIRE, cast_timer)
+		mark.sector(29.0)
+		marks.append(mark)
 
 
 func _execute_skill() -> void:
-	var finished := skill
-	_clear_warnings()
-	if finished == "charge":
-		_do_charge()
-		return
-	match finished:
+	var offset := player.global_position - global_position
+	_update_frame(3)
+	match skill:
 		"claw":
-			_do_claw()
+			if offset.length() <= CLAW_RADIUS and absf(charge_dir.angle_to(offset)) <= CLAW_ARC:
+				player.call("take_damage", claw_damage, true)
+				player.call("apply_knockback", charge_dir, 220.0, 0.2)
+			Sfx.play("sword", 0.8, -2.0)
+		"charge":
+			charge_hit = false
+			charge_time = 0.0
+			state = "charge"
+			Sfx.play("enemy_strike", 0.7, -2.0)
+			return
 		"fire":
-			_do_fire()
+			_update_frame(2)
+			for ray in fire_rays:
+				var projectile := PROJECTILE_SCENE.instantiate() as Node2D
+				get_parent().add_child(projectile)
+				projectile.global_position = mouth
+				projectile.call("setup_enemy_target", ray, 165.0, fire_damage, mouth + ray * 265)
+				projectile.set("projectile_color", Color(1.0, 0.38, 0.08))
+				hazards.append(projectile)
+			Sfx.play("enemy_strike", 0.7, -2.0)
 		"pools":
-			_do_pools()
-	retreat_dir = (global_position - player.global_position).normalized()
-	retreat_timer = 0.35
+			for pos in pools:
+				var pool := LAVA_POOL_SCENE.instantiate() as Node2D
+				get_parent().add_child(pool)
+				pool.global_position = pos
+				pool.call("setup", 29.0, pool_damage, 0.1, 2.65)
+				hazards.append(pool)
+			Sfx.play("danger", 0.8, -8.0)
+	_recover()
+
+
+func _recover() -> void:
+	sprite.position.y = -60
 	state = "recover"
-	recover_timer = 0.65
-	attack_cd = 1.4 if phase == 2 else 1.8
-	_update_frame(0)
-
-
-func _do_claw() -> void:
-	if player == null:
-		return
-	var target := player.global_position
-	if global_position.distance_to(target) <= 110.0:
-		player.call("take_damage", claw_damage)
-		var dir := (target - global_position).normalized()
-		player.call("apply_knockback", dir, 240.0, 0.26)
-	_spawn_impact(target)
-	Sfx.play("sword", 0.8, -2.0)
-
-
-func _do_fire() -> void:
-	if player == null:
-		return
-	var target := player.global_position + Vector2(0, -12)
-	var origin := global_position + Vector2(0, -58)
-	var dir := (target - origin).normalized()
-	var angles := [0.0]
-	if phase == 2:
-		angles = [-0.21, -0.07, 0.07, 0.21]
-	else:
-		angles = [-0.17, 0.0, 0.17]
-	for angle in angles:
-		var shot_dir := dir.rotated(angle)
-		var projectile := PROJECTILE_SCENE.instantiate() as Node2D
-		if projectile == null:
-			continue
-		get_parent().add_child(projectile)
-		projectile.global_position = origin
-		var aim := origin + shot_dir * maxf(origin.distance_to(target) + 50.0, 260.0)
-		projectile.call("setup_enemy_target", shot_dir, 170.0, fire_damage, aim)
-		projectile.set("projectile_color", Color(1.0, 0.38, 0.08))
-	Sfx.play("enemy_strike", 0.7, -2.0)
-
-
-func _do_charge() -> void:
-	if player == null:
-		return
-	charge_dir = (player.global_position - global_position).normalized()
-	if charge_dir == Vector2.ZERO:
-		charge_dir = Vector2.RIGHT
-	charge_timer = 0.34 if phase == 2 else 0.3
-	charge_hit = false
-	state = "charge"
-	_update_frame(1)
-	Sfx.play("enemy_strike", 0.62, -3.0)
-
-
-func _do_pools() -> void:
-	if player == null:
-		return
-	var base := player.global_position
-	for offset in [Vector2.ZERO, Vector2(64, 0), Vector2(-64, 0)]:
-		var pos: Vector2 = base + offset
-		var from_center := pos - ARENA_CENTER
-		if from_center.length() > ARENA_SAFE_RADIUS - 24.0:
-			pos = ARENA_CENTER + from_center.normalized() * (ARENA_SAFE_RADIUS - 24.0)
-		var pool := LAVA_POOL_SCENE.instantiate() as Node2D
-		if pool == null:
-			continue
-		get_parent().add_child(pool)
-		pool.global_position = pos
-		pool.call("setup", 34.0, pool_damage, 1.5, 3.8)
-	Sfx.play("danger", 0.8, -8.0)
-
-
-func _spawn_warning_square(pos: Vector2, warning_scale: float) -> void:
-	var w := Sprite2D.new()
-	w.texture = WARNING_SQUARE
-	w.scale = Vector2(warning_scale, warning_scale)
-	w.z_index = 2
-	get_parent().add_child(w)
-	w.global_position = pos
-	warning = w
-
-
-func _spawn_charge_line(from: Vector2, to: Vector2) -> void:
-	var line := Line2D.new()
-	line.points = PackedVector2Array([from + Vector2(0, -8), to + Vector2(0, -8)])
-	line.width = 12.0
-	line.default_color = Color(1.0, 0.24, 0.06, 0.55)
-	line.z_index = 2
-	get_parent().add_child(line)
-	charge_line = line
-
-
-func _spawn_impact(pos: Vector2) -> void:
-	var fx := Sprite2D.new()
-	fx.texture = WARNING_SQUARE
-	fx.modulate = Color(1.0, 0.5, 0.16, 0.8)
-	fx.z_index = 3
-	fx.scale = Vector2(2.0, 2.0)
-	get_parent().add_child(fx)
-	fx.global_position = pos
-	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(fx, "modulate:a", 0.0, 0.35)
-	tween.tween_property(fx, "scale", Vector2(3.2, 3.2), 0.35)
-	tween.chain().tween_callback(fx.queue_free)
+	recover_timer = 0.75
+	attack_cd = 1.82 if phase == 2 else 2.0
 
 
 func _clear_warnings() -> void:
-	if warning != null and is_instance_valid(warning):
-		warning.queue_free()
-	warning = null
-	if charge_line != null and is_instance_valid(charge_line):
-		charge_line.queue_free()
-	charge_line = null
+	sprite.position.y = -60
+	for effect in marks + hazards:
+		if is_instance_valid(effect):
+			effect.queue_free()
+	marks.clear()
+	hazards.clear()
 
 
 func _update_frame(column: int) -> void:
-	if sprite == null:
-		return
-	var row := 1 if facing_right else 0
-	sprite.frame = row * 3 + clampi(column, 0, 2)
-
+	sprite.flip_h = facing_right
+	sprite.frame = (phase - 1) * 6 + column
 
 func get_hit_boxes() -> Array:
 	var base := global_position
@@ -480,12 +396,13 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 	if not active:
 		activate()
 	health = maxi(health - amount, 0)
+	Mark.hit(sprite, Mark.FIRE)
 	_update_ui()
 	Global.spawn_damage_number(global_position + Vector2(0, -116), amount)
 	sprite.modulate = Color.WHITE
 	var tween := create_tween()
 	tween.tween_property(sprite, "modulate", Color(1.0, 0.78, 0.62) if phase == 2 else Color.WHITE, 0.12)
-	if health <= max_health * 0.5 and phase == 1 and not phase_two_done:
+	if health > 0 and health <= max_health * 0.5 and phase == 1 and not phase_two_done:
 		_enter_phase_two()
 	if health <= 0:
 		_die()
@@ -494,6 +411,8 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 func _enter_phase_two() -> void:
 	phase_two_done = true
 	phase = 2
+	_update_frame(sprite.frame % 6)
+	Mark.pulse(sprite, Mark.FIRE)
 	move_speed += 6.0
 	attack_cd = 0.9
 	sprite.modulate = Color(1.0, 0.78, 0.62)
@@ -525,6 +444,7 @@ func _die() -> void:
 	if ui_panel != null:
 		ui_panel.visible = false
 	died.emit()
+	Mark.pulse(sprite, Mark.FIRE, true)
 	Sfx.play("boss_death", 1.0, 0.0)
 	Music.end_boss()
 	var tween := create_tween()

@@ -19,6 +19,8 @@ signal contract_finished
 @export var oath_boss_id := ""
 
 var player: Node2D
+var camera_start: Vector2
+var ignited := false
 var hud
 var label: Label
 var glow: Sprite2D
@@ -131,7 +133,6 @@ func _light() -> void:
 			hud.call("show_notice", WeaponForge.build_rank_up_message(rank_after), 3.2)
 		else:
 			hud.call("show_notice", lit_notice)
-	Sfx.play("craft", 1.0, 2.0)
 	# 先完成石碑与玩家的契约动画。战后三选一 UI 当前已隐藏：
 	# 不再生成待选卡组或等待选择，契约动画结束后直接继续回城流程。
 	await _play_contract_animation()
@@ -221,68 +222,64 @@ func _play_contract_animation() -> void:
 	if player == null:
 		return
 	contract_active = true
+	ignited = false
+	label.text = "誓火石碑"
 	contract_time = 0.0
 	ring_progress = 0.0
 	if glow_tween != null and glow_tween.is_valid():
 		glow_tween.kill()
 	glow.scale = GLOW_BASE
-	glow.modulate = Color(1.0, 0.55, 0.18, 0.95)
+	glow.modulate = Color(1.0, 0.55, 0.18, 0.0)
 	player.call("set_input_locked", true)
 	_setup_contract_thread()
-	_setup_contract_embers()
 	_setup_contract_rim()
 	_setup_contract_sigil()
 	_setup_contract_rune()
 	_setup_contract_camera()
-	Sfx.play("craft", 0.8, 2.0)
 	await contract_finished
 
 
 func _update_contract(delta: float) -> void:
 	contract_time += delta
 	var t := contract_time
-	ring_progress = smoothstep(0.0, 0.5, t)
-	var thread_p := clampf((t - 0.12) / 0.4, 0.0, 1.0)
-	if t > 1.15:
-		thread_p = clampf(1.0 - (t - 1.15) / 0.35, 0.0, 1.0)
-	_update_contract_thread(thread_p)
-
-	var boost := 0.0
-	if t < 0.5:
-		boost = t / 0.5
-	elif t < 1.15:
-		boost = 1.0
-	else:
-		boost = clampf(1.0 - (t - 1.15) / 0.5, 0.0, 1.0)
-	glow.modulate.a = lerpf(0.55, 0.95, boost)
+	var bow := smoothstep(0.0, 0.24, t) * (1.0 - smoothstep(0.3, 0.6, t))
+	var lift := smoothstep(0.94, 1.14, t) * (1.0 - smoothstep(1.16, 1.55, t))
+	player.call("ritual_pose", global_position, bow, lift)
+	ring_progress = smoothstep(0.49, 0.95, t)
+	if not ignited and t >= 0.55:
+		ignited = true
+		label.text = "誓火石碑 · 已点燃"
+		label.position.y = -79
+		_setup_contract_embers()
+		Sfx.play("craft", 0.9, 2.0)
+	_update_contract_thread(smoothstep(0.12, 0.55, t))
+	var boost := smoothstep(0.45, 0.65, t) * (1.0 - smoothstep(0.82, 1.6, t))
+	glow.modulate.a = 0.55 * smoothstep(0.32, 0.55, t) + 0.4 * boost
 	glow.scale = GLOW_BASE * (1.0 + 0.65 * boost)
 
 	if contract_cam != null and is_instance_valid(contract_cam):
-		var z := 1.0
-		if t < 0.3:
-			z = lerpf(1.0, 1.18, t / 0.3)
-		elif t < 1.15:
-			z = 1.18
-		else:
-			z = lerpf(1.18, 1.0, clampf((t - 1.15) / 0.5, 0.0, 1.0))
-		contract_cam.zoom = Vector2(z, z)
+		var push := smoothstep(0.0, 0.55, t) * (1.0 - smoothstep(1.12, 1.68, t))
+		var focus := (global_position + player.global_position) * 0.5 + Vector2(0, -16)
+		contract_cam.global_position = camera_start.lerp(focus, push)
+		contract_cam.zoom = player_cam.zoom * (1.0 + 0.18 * push)
 
 	if player_rim != null and is_instance_valid(player_rim) and player_sprite != null:
 		player_rim.frame = player_sprite.frame
+		player_rim.position = player_sprite.position
 		player_rim.flip_h = player_sprite.flip_h
 		player_rim.flip_v = player_sprite.flip_v
 		player_rim.modulate.a = 1.0 if t < 1.15 else clampf(1.0 - (t - 1.15) / 0.4, 0.0, 1.0)
 
 	if contract_sigil != null and is_instance_valid(contract_sigil):
-		contract_sigil.global_position = player.global_position + Vector2(0, -40)
+		contract_sigil.global_position = player.global_position + Vector2(0, -34 - 10 * smoothstep(1.1, 1.55, t))
 		var appear := smoothstep(1.15, 1.45, t)
-		contract_sigil.modulate.a = appear * (1.0 - 0.4 * clampf((t - 1.55) / 0.15, 0.0, 1.0))
+		contract_sigil.modulate.a = appear * (1.0 - smoothstep(1.52, CONTRACT_DURATION, t))
 		contract_sigil.visible = appear > 0.01
 		contract_sigil.queue_redraw()
 
 	if contract_rune != null and is_instance_valid(contract_rune):
 		var rune_alpha := clampf(1.0 - maxf(0.0, t - 1.45) / 0.25, 0.0, 1.0)
-		contract_rune.modulate.a = rune_alpha
+		contract_rune.modulate.a = rune_alpha * smoothstep(0.43, 0.56, t)
 		contract_rune.visible = rune_alpha > 0.01
 		contract_rune.queue_redraw()
 
@@ -305,6 +302,11 @@ func _setup_contract_thread() -> void:
 	thread_light.z_index = 13
 	add_child(thread_light)
 	chest_glow = Sprite2D.new()
+	chest_glow.draw.connect(func() -> void:
+		chest_glow.draw_rect(Rect2(-5, -1, 11, 2), OATH_GOLD)
+		chest_glow.draw_rect(Rect2(-1, -6, 2, 13), OATH_GOLD)
+		chest_glow.draw_rect(Rect2(-2, -2, 4, 4), Color.WHITE)
+	)
 	chest_glow.texture = GLOW
 	chest_glow.scale = Vector2(0.7, 0.7)
 	chest_glow.modulate = Color(1.0, 0.82, 0.45, 0.55)
@@ -317,24 +319,24 @@ func _update_contract_thread(p: float) -> void:
 		return
 	if player == null or not is_instance_valid(player):
 		return
-	var a := Vector2(0, -28)
-	var b: Vector2 = player.global_position - global_position + Vector2(0, -10)
-	var ctrl := (a + b) * 0.5 + Vector2(0, -34)
+	var a: Vector2 = player.global_position - global_position + Vector2(0, -10) + player.get("ritual_offset")
+	var b := Vector2(0, -28)
+	var ctrl := (a + b) * 0.5 + Vector2(14 if absf(a.x) < 16 else 0, -34)
+	var back := smoothstep(0.72, 1.15, contract_time)
 	var count := maxi(2, int(round(28.0 * p)) + 1)
 	var pts := PackedVector2Array()
 	var denom := maxf(float(count - 1), 1.0)
 	for i in count:
-		var u := (float(i) / denom) * p
-		pts.append(a * (1.0 - u) * (1.0 - u) + ctrl * 2.0 * (1.0 - u) * u + b * u * u)
-	var show_lines := p > 0.01 and pts.size() >= 2
+		var u := (float(i) / denom) * p * (1.0 - back)
+		pts.append(a.lerp(ctrl, u).lerp(ctrl.lerp(b, u), u))
+	var show_lines := p > 0.01 and back < 0.99
 	thread_gold.visible = show_lines
 	thread_light.visible = show_lines
 	if show_lines:
 		thread_gold.points = pts
 		thread_light.points = pts
-	chest_glow.position = b
-	chest_glow.visible = p > 0.75
-	chest_glow.modulate.a = 0.2 + 0.5 * p
+	chest_glow.position = pts[-1].round()
+	chest_glow.modulate.a = smoothstep(0.0, 0.15, contract_time) * (1.0 - smoothstep(1.15, 1.46, contract_time))
 
 
 func _setup_contract_embers() -> void:
@@ -429,8 +431,9 @@ func _setup_contract_camera() -> void:
 	contract_cam.name = "OathContractCamera"
 	contract_cam.position_smoothing_enabled = false
 	get_parent().add_child(contract_cam)
-	contract_cam.global_position = (global_position + player.global_position) * 0.5 + Vector2(0, -10)
-	contract_cam.zoom = Vector2.ONE
+	camera_start = player_cam.get_screen_center_position()
+	contract_cam.global_position = camera_start
+	contract_cam.zoom = player_cam.zoom
 	contract_cam.make_current()
 
 
@@ -438,6 +441,7 @@ func _finish_contract() -> void:
 	if not contract_active:
 		return
 	contract_active = false
+	label.position.y = -66
 	ring_progress = 0.0
 	queue_redraw()
 	if embers != null and is_instance_valid(embers):
@@ -473,6 +477,7 @@ func _finish_contract() -> void:
 		contract_cam.queue_free()
 	contract_cam = null
 	if player != null and is_instance_valid(player):
+		player.call("end_ritual_pose")
 		player.call("set_input_locked", false)
 	if hud != null and is_instance_valid(hud):
 		hud.call("show_notice", "契约成立", 1.6)
@@ -514,8 +519,14 @@ func _draw() -> void:
 	draw_rect(Rect2(-18, -46, 36, 44), Color(0.42, 0.36, 0.3))
 	draw_rect(Rect2(-22, -8, 44, 8), Color(0.27, 0.23, 0.2))
 	draw_rect(Rect2(-10, -38, 20, 4), Color(0.26, 0.22, 0.18))
-	var lit := bool(Global.get(lit_flag))
+	var lit := bool(Global.get(lit_flag)) and (not contract_active or ignited)
 	var rune := Color(1.0, 0.55, 0.2) if lit else Color(0.2, 0.17, 0.15)
 	draw_circle(Vector2(0, -28), 7.0, rune)
 	draw_line(Vector2(-9, -28), Vector2(9, -28), rune, 2.0)
 	draw_line(Vector2(0, -37), Vector2(0, -19), rune, 2.0)
+	if contract_active and ignited:
+		var rise := smoothstep(0.55, 0.78, contract_time)
+		for i in range(-4, 5):
+			var h := roundf((13 - 2 * abs(i) + 2 * sin(contract_time * 21 + i)) * rise)
+			draw_rect(Rect2(i, -46 - h, 1, h), Color("ff762d"))
+			draw_rect(Rect2(i, -46 - floorf(h * 0.6), 1, floorf(h * 0.6)), OATH_LIGHT)
