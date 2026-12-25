@@ -26,6 +26,7 @@ const BARREL: Texture2D = preload("res://graphics/coast/barrel.png")
 const CRATE := preload("res://scenes/visual/assets/birch/crate.png")
 const LANTERN := preload("res://scenes/visual/assets/birch/lamp.png")
 const SEA_ROCK: Texture2D = preload("res://graphics/coast/sea_rock.png")
+const MOSSY_ROCK := preload("res://scenes/visual/assets/route_120/mossy_roadside_rock.png")
 const DIRT_PATCH: Texture2D = preload("res://scenes/visual/assets/dirt_patch.png")
 const SHORELINE: Texture2D = preload("res://scenes/visual/assets/shoreline.png")
 const SPAWN_GROUND := preload("res://scenes/visual/assets/birch/woodland.png")
@@ -506,6 +507,12 @@ func _finish_forest() -> void:
 		var layer := layers.get_node_or_null(path) as TileMapLayer
 		if layer != null:
 			layer.visible = false
+	var rocks := layers.get_node("RockOutcrops") as TileMapLayer
+	rocks.visible = false
+	# Atlas (3, 0) starts each 2x2 outcrop; its solid footprint ends 6 px into the lower row.
+	for cell in rocks.get_used_cells_by_id(0, Vector2i(3, 0)):
+		var foot := rocks.to_global(rocks.map_to_local(cell) + Vector2(8, 14))
+		layers.add_child(_sprite(MOSSY_ROCK, layers.to_local(foot), 1.0, 2))
 	layers.get_node("BrokenBridge/Broken").texture = BROKEN
 	layers.get_node("BrokenBridge/Repaired").texture = WHOLE
 	for node in get_parent().get_node("Objects").get_children():
