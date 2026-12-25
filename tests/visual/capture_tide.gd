@@ -45,7 +45,6 @@ func _run() -> void:
 		await create_timer(3.5).timeout
 		await _shot(id + "_hud")
 	_prepare({"sea_route_intro_seen": true})
-	_global().add_item("radar", 1)
 	await _load_scene(SEA_ROUTE)
 	await _shot("port")
 	var rocks := 0
@@ -64,12 +63,6 @@ func _run() -> void:
 	await _step(18)
 	await _shot("wake")
 	Input.action_release("right")
-	current_scene.call("show_radar")
-	await _step(32)
-	_check(current_scene.get("radar_active") and _player().get("input_locked"), "radar locks steering")
-	await _shot("radar")
-	current_scene.call("show_radar")
-	_check(not _player().get("input_locked"), "steering restored")
 	await _place(Vector2(6240, 2450))
 	await _shot("island")
 	await _place(Vector2(6370, 2450))

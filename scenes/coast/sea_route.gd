@@ -18,7 +18,6 @@ const ROCKS := [preload("res://scenes/visual/assets/tide/reef0.png"),
 # Preserve the original physics footprints independently of the new sprites.
 const ROCK_SIZE := Vector2(32, 24)
 const WRECK_SIZE := Vector2(192, 128)
-const RADAR_SCRIPT: Script = preload("res://scenes/coast/radar_display.gd")
 
 const REEFS := [
 	{"pos": Vector2(1250, 1650), "radius": 210.0, "scale": 4.0},
@@ -120,7 +119,7 @@ func _update_wake(delta: float) -> void:
 	var pos: Vector2 = player.global_position
 	if not wake.is_empty() and wake[0].distance_to(pos) > 60:
 		wake.clear()
-	if not radar_active and player.velocity.length_squared() > 1.0:
+	if player.velocity.length_squared() > 1.0:
 		wake.push_front(pos)
 		if wake.size() > 14:
 			wake.pop_back()
