@@ -30,6 +30,7 @@ const CLASS_MODEL_SHEETS := {
 	"ranger": preload("res://graphics/characters/player_ranger.png"),
 	"mage": preload("res://graphics/characters/player_mage.png"),
 }
+const ACTOR_INK := preload("res://scenes/visual/actor_ink.tres")
 const CLASS_FRAME_STAND_RIGHT := 0
 const CLASS_FRAME_STAND_LEFT := 1
 const CLASS_FRAME_ATTACK_RIGHT := 2
@@ -1729,8 +1730,12 @@ func _apply_class_model() -> void:
 		class_sprite.texture = null
 		class_attack_pose_timer = 0.0
 		class_attack_pose_total = 0.0
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sprite.material = ACTOR_INK
 		sprite.visible = true
 		return
+	class_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	class_sprite.material = ACTOR_INK
 	class_sprite.texture = CLASS_MODEL_SHEETS[profession]
 	class_sprite.hframes = CLASS_FRAME_COUNT
 	class_sprite.vframes = 1

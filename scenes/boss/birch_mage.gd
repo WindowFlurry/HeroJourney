@@ -2,7 +2,6 @@ extends CharacterBody2D
 
 signal died
 
-const SHEET: Texture2D = preload("res://graphics/boss/birch_mage_sheet.png")
 const ORB_SCENE: PackedScene = preload("res://scenes/boss/orb.tscn")
 const WARNING_SQUARE: Texture2D = preload("res://graphics/boss/warning_square.png")
 const WARNING_LINE: Texture2D = preload("res://graphics/boss/warning_line.png")
@@ -14,9 +13,6 @@ const GLOW_TEX: Texture2D = preload("res://graphics/fx/glow_white.png")
 const ARENA := Rect2(300.0, 1340.0, 350.0, 110.0)
 const HOME_POS := Vector2(520.0, 1400.0)
 const STAFF_OFFSET := Vector2(-6.0, -87.0)
-# 统一 Boss 体型：莫尔可见高度约 120px，内容底边贴地锚定。
-const VISUAL_SCALE := 0.75
-const SPRITE_BOTTOM_OFFSET := 80.0
 const COOLDOWNS := {"volley": 2.4, "beam": 4.2, "bell": 4.6, "curse": 4.2, "blink": 4.2}
 const WINDUP := {"volley": 0.62, "beam": 0.9, "bell": 0.75, "curse": 0.85}
 
@@ -71,8 +67,6 @@ func _ready() -> void:
 	arena_curtain = get_parent().get_node_or_null("ArenaCurtain")
 	home_position = global_position
 	health = max_health
-	sprite.scale = Vector2.ONE * VISUAL_SCALE
-	sprite.position = Vector2(0, -SPRITE_BOTTOM_OFFSET * VISUAL_SCALE)
 	_build_ui()
 	_update_frame(0)
 	if player != null and not player_connected:

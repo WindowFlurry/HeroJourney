@@ -7,6 +7,12 @@ const ISLAND_RX := 490.0
 const ISLAND_RY := 280.0
 const FINAL_BOSS_NAME := "赤冠之龙 · 瓦洛斯"
 
+# Keep the entire island below units, including Valos's extended wings and projectiles.
+const GROUND_Z := -4
+const DETAIL_Z := -3
+const SHADOW_Z := -2
+const PROP_Z := -1
+
 const GROUND: Texture2D = preload("res://scenes/visual/assets/final_island/blackshore.png")
 const IGNITION := preload("res://scenes/visual/assets/final_island/ignition.png")
 const GLINT := preload("res://scenes/visual/shaders/shore_glint.gdshader")
@@ -30,6 +36,11 @@ var center_glow: Sprite2D
 var embers_particle: GPUParticles2D
 var phase2_visual := false
 var fissures: Sprite2D
+var shoreline: PackedVector2Array
+var ignition_tween: Tween
+var duel_camera: Camera2D
+var normal_zoom: Vector2
+var normal_offset: Vector2
 
 
 func _s(pos: Vector2) -> Vector2:
@@ -37,36 +48,46 @@ func _s(pos: Vector2) -> Vector2:
 
 
 func on_scene_ready() -> void:
+	duel_camera = player.get_node("Camera2D")
+	normal_zoom = duel_camera.zoom
+	normal_offset = duel_camera.position
 	QuestSystem.notify_area_entered("ember_crown_island")
 	_build_island()
 	resolve_spawn(SPAWN)
 	player.set_spawn_position(SPAWN)
 	set_objective("击败%s" % FINAL_BOSS_NAME)
-	set_tutorial("最终决战 · 借黑曜石柱躲避爪击与龙焰")
+	set_tutorial("最终决战 · 避开俯冲，趁落地反击")
 	show_map_title("烬冠岛")
-	hud.call("show_dialog", "旁白", "龙骨上的余温还没散，瓦洛斯就在黑曜石祭坛前。利用黑曜石柱躲避爪击、龙焰和根刺；岛屿边缘有空气墙，他不会因距离回血。")
+	hud.call("show_dialog", "旁白", "龙骨上的余温还没散，银誓的锁链已开始崩裂。瓦洛斯升空后，先躲开龙焰和俯冲。等他落地，便是反击的时机。")
 	SaveGame.save_game("烬冠岛")
 
 
-func on_scene_process(_delta: float) -> void:
+func on_scene_process(delta: float) -> void:
 	if not nest_notified and player != null and player.global_position.y >= 1270.0:
 		nest_notified = true
 		QuestSystem.notify_area_entered("dragon_nest")
-	_update_phase_visuals()
+	_update_phase_visuals(delta)
 
 
-func _update_phase_visuals() -> void:
-	if phase2_visual:
-		return
-	var layers := get_node_or_null("Layers")
-	if layers == null:
-		return
-	var boss := layers.get_node_or_null("Boss")
+func _update_phase_visuals(delta: float) -> void:
+	var boss := get_node_or_null("Layers/Boss")
 	if boss == null:
 		return
-	if int(boss.get("quest_phase")) >= 2:
+	# The quest tracker and the boss bar occupy the same HUD slot.
+	hud.objective_panel.visible = not boss.active
+	var hot := int(boss.get("quest_phase")) >= 2
+	if hot:
+		# At 1080p this is a 3x pixel grid. Keep the player in view while making
+		# space above the landing marker for the wings and the counter window.
+		var bias := 8.0 if boss.airborne else clampf(player.position.y - boss.position.y + 16.0, 0.0, 68.0)
+		duel_camera.position.y = move_toward(duel_camera.position.y, normal_offset.y - bias, 175 * delta)
+	if hot == phase2_visual:
+		return
+	if hot:
 		phase2_visual = true
-		create_tween().tween_property(fissures, "modulate:a", 1.0, 0.65).set_trans(Tween.TRANS_SINE)
+		duel_camera.zoom = normal_zoom * 0.75
+		ignition_tween = create_tween()
+		ignition_tween.tween_property(fissures, "modulate:a", 1.0, 0.65).set_trans(Tween.TRANS_SINE)
 		if lava_light != null:
 			lava_light.energy = minf(lava_light.energy * 1.35, 1.6)
 			lava_light.color = Color(1.0, 0.46, 0.16)
@@ -75,10 +96,22 @@ func _update_phase_visuals() -> void:
 			center_glow.scale = Vector2(6.8, 4.3)
 		if embers_particle != null:
 			embers_particle.amount = 65
+	else:
+		phase2_visual = false
+		duel_camera.zoom = normal_zoom
+		duel_camera.position = normal_offset
+		ignition_tween.kill()
+		fissures.modulate.a = 0.0
+		lava_light.energy = 0.52
+		lava_light.color = Color(1.0, 0.42, 0.14)
+		center_glow.modulate = Color(1.0, 0.22, 0.05, 0.12)
+		center_glow.scale = Vector2(5.0, 3.0)
+		embers_particle.amount = 45
 
 
 func on_after_revive() -> void:
 	player.global_position = SPAWN
+	_update_phase_visuals(0.0)
 
 
 func _build_island() -> void:
@@ -91,7 +124,7 @@ func _build_island() -> void:
 	var ground := Sprite2D.new()
 	ground.texture = GROUND
 	ground.position = ISLAND_CENTER
-	ground.z_index = -2
+	ground.z_index = GROUND_Z
 	var sea := ShaderMaterial.new()
 	sea.shader = GLINT
 	ground.material = sea
@@ -104,7 +137,7 @@ func _build_island() -> void:
 	fissures.texture = IGNITION
 	fissures.modulate.a = 0.0
 	fissures.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	fissures.z_index = -1
+	fissures.z_index = DETAIL_Z
 	layers.add_child(fissures)
 	_build_outline_walls(layers)
 	_build_cover(layers)
@@ -124,6 +157,7 @@ func _island_points(count: int = 72) -> PackedVector2Array:
 
 func _build_outline_walls(parent: Node) -> void:
 	var points := _island_points()
+	shoreline = points
 	for i in points.size():
 		var a: Vector2 = points[i]
 		var b: Vector2 = points[(i + 1) % points.size()]
@@ -138,6 +172,10 @@ func _build_outline_walls(parent: Node) -> void:
 		body.position = (a + b) * 0.5
 		body.rotation = (b - a).angle()
 		parent.add_child(body)
+
+
+func contains_landing(point: Vector2) -> bool:
+	return Geometry2D.is_point_in_polygon(point, shoreline)
 
 
 func _build_cover(parent: Node) -> void:
@@ -174,7 +212,7 @@ func _add_cover(parent: Node, pos: Vector2, texture: Texture2D, collision_size: 
 	var sprite := Sprite2D.new()
 	sprite.texture = texture
 	sprite.position = pos
-	sprite.z_index = 2
+	sprite.z_index = PROP_Z
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	parent.add_child(sprite)
 
@@ -185,7 +223,7 @@ func _soft_shadow(parent: Node, pos: Vector2, size: Vector2, alpha: float = 0.42
 	s.position = pos
 	s.scale = size
 	s.modulate = Color(0.02, 0.02, 0.03, alpha)
-	s.z_index = 1
+	s.z_index = SHADOW_Z
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	parent.add_child(s)
 
@@ -213,7 +251,7 @@ func _build_props(parent: Node) -> void:
 	center_glow.modulate = Color(1.0, 0.22, 0.05, 0.12)
 	center_glow.scale = Vector2(5.0, 3.0)
 	center_glow.position = Vector2(520, 1200)
-	center_glow.z_index = -1
+	center_glow.z_index = DETAIL_Z
 	parent.add_child(center_glow)
 	for pos in [Vector2(395, 1050), Vector2(650, 1035), Vector2(255, 1500), Vector2(785, 1510), Vector2(385, 1530), Vector2(655, 1530)]:
 		var glow := Sprite2D.new()
@@ -221,7 +259,7 @@ func _build_props(parent: Node) -> void:
 		glow.modulate = Color(1.0, 0.28, 0.1, 0.28)
 		glow.scale = Vector2(1.6, 1.6)
 		glow.position = _s(pos) + Vector2(0, -10)
-		glow.z_index = 1
+		glow.z_index = SHADOW_Z
 		parent.add_child(glow)
 
 
@@ -232,7 +270,7 @@ func _prop(parent: Node, texture: Texture2D, pos: Vector2, flip: bool, tint: Col
 	sprite.flip_h = flip
 	sprite.modulate = tint
 	# Bones are scenery, not cover. They must not obscure Valos or warning markers.
-	sprite.z_index = 2 if texture == BRAZIER else -1
+	sprite.z_index = PROP_Z if texture == BRAZIER else DETAIL_Z
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	parent.add_child(sprite)
 

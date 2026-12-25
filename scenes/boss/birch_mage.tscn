@@ -1,6 +1,6 @@
 [gd_scene load_steps=4 format=4]
 
-[ext_resource type="Texture2D" path="res://graphics/boss/birch_mage_sheet.png" id="1_sheet"]
+[ext_resource type="Texture2D" path="res://scenes/visual/assets/actors/birch_mage_sheet.png" id="1_sheet"]
 [ext_resource type="Script" path="res://scenes/boss/birch_mage.gd" id="2_script"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
@@ -13,7 +13,7 @@ script = ExtResource("2_script")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
-position = Vector2(0, -70)
+position = Vector2(0, -60)
 z_index = 4
 texture = ExtResource("1_sheet")
 hframes = 6

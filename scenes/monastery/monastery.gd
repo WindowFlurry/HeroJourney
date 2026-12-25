@@ -1397,6 +1397,7 @@ func _create_escort() -> void:
 
 	escort_sprite = Sprite2D.new()
 	escort_sprite.texture = ESCORT_SHEET
+	escort_sprite.material = preload("res://scenes/visual/actor_ink.tres")
 	escort_sprite.hframes = 4
 	escort_sprite.vframes = 1
 	escort_sprite.frame = 0

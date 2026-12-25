@@ -186,6 +186,9 @@ func _ready() -> void:
 	sprite.modulate = base_tint
 	var bounty_scale := float(bounty_profile.get("scale", stats["scale"])) if not bounty_profile.is_empty() else float(stats["scale"])
 	sprite.scale = Vector2.ONE * bounty_scale * float(TIER_SCALES[region_tier])
+	# Hit boxes read sprite.scale. Quantize the rendered pixels only.
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.material = preload("res://scenes/visual/actor_ink.tres")
 
 	match enemy_type:
 		EnemyType.MELEE:

@@ -1,6 +1,7 @@
 extends SceneTree
 
 const SHADER_PATHS := [
+	"res://scenes/visual/shaders/actor_ink.gdshader",
 	"res://scenes/visual/shaders/grade.gdshader",
 	"res://scenes/visual/shaders/water.gdshader",
 	"res://scenes/visual/shaders/grass_sway.gdshader",

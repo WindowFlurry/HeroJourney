@@ -2,13 +2,12 @@ extends CharacterBody2D
 
 signal died
 
-const SHEET: Texture2D = preload("res://graphics/enemies/monastery/still_sworn_sheet.png")
+const SHEET: Texture2D = preload("res://scenes/visual/assets/actors/still_sworn_sheet.png")
 const WARNING_SQUARE: Texture2D = preload("res://graphics/boss/warning_square.png")
 const WARNING_LINE: Texture2D = preload("res://graphics/boss/warning_line.png")
 const CLAW_IMPACT: Texture2D = preload("res://graphics/boss/claw_impact.png")
 # 统一 Boss 体型：罗兰可见高度约 112px；按内容底边贴地锚定。
-const VISUAL_SCALE := 1.9
-const CONTENT_BOTTOM_OFFSET := 29.0
+const CONTENT_BOTTOM_OFFSET := 55.0
 
 @export var max_health := 620
 @export var move_speed := 42.0
@@ -26,7 +25,6 @@ var dead := false
 var player: Node2D
 var sprite: Sprite2D
 var body_shape: CollisionShape2D
-var frame_size := Vector2(64, 64)
 var facing_right := true
 var state := "idle"
 var skill := ""
@@ -65,14 +63,12 @@ func _ready() -> void:
 
 
 func _build_visual() -> void:
-	frame_size = SHEET.get_size() / Vector2(3, 2)
 	sprite = Sprite2D.new()
 	sprite.texture = SHEET
 	sprite.hframes = 3
 	sprite.vframes = 2
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.scale = Vector2.ONE * VISUAL_SCALE
-	sprite.position = Vector2(0, -CONTENT_BOTTOM_OFFSET * VISUAL_SCALE)
+	sprite.position = Vector2(0, -CONTENT_BOTTOM_OFFSET)
 	sprite.z_index = 4
 	add_child(sprite)
 	body_shape = CollisionShape2D.new()

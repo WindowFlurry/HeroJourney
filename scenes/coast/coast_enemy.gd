@@ -5,15 +5,20 @@ signal died
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/prologue/prologue_projectile.tscn")
 const ENEMY_DROPS: Script = preload("res://scenes/level/enemy_drops.gd")
 const IMPACT_TEXTURE: Texture2D = preload("res://graphics/boss/claw_impact.png")
+# Preserve the logical frame sizes used by hit boxes and damage indicators.
+const SOURCE_WIDTHS := {
+	"ash_feather": 48, "dragonfire_digger": 56, "slag_skink": 48, "ferry_strangler": 56,
+	"gamehound": 48, "menhir_golem": 64, "lava_span_basilisk": 64, "cinder_falcon": 64,
+}
 const SHEETS := {
-	"ash_feather": preload("res://graphics/enemies/coast/ash_feather_sheet.png"),
-	"dragonfire_digger": preload("res://graphics/enemies/coast/dragonfire_digger_sheet.png"),
-	"slag_skink": preload("res://graphics/enemies/coast/slag_skink_sheet.png"),
-	"ferry_strangler": preload("res://graphics/enemies/coast/ferry_strangler_sheet.png"),
-	"gamehound": preload("res://graphics/enemies/coast/gamehound_sheet.png"),
-	"menhir_golem": preload("res://graphics/enemies/coast/menhir_golem_sheet.png"),
-	"lava_span_basilisk": preload("res://graphics/enemies/coast/lava_span_basilisk_sheet.png"),
-	"cinder_falcon": preload("res://graphics/enemies/coast/cinder_falcon_sheet.png"),
+	"ash_feather": preload("res://scenes/visual/assets/actors/ash_feather_sheet.png"),
+	"dragonfire_digger": preload("res://scenes/visual/assets/actors/dragonfire_digger_sheet.png"),
+	"slag_skink": preload("res://scenes/visual/assets/actors/slag_skink_sheet.png"),
+	"ferry_strangler": preload("res://scenes/visual/assets/actors/ferry_strangler_sheet.png"),
+	"gamehound": preload("res://scenes/visual/assets/actors/gamehound_sheet.png"),
+	"menhir_golem": preload("res://scenes/visual/assets/actors/menhir_golem_sheet.png"),
+	"lava_span_basilisk": preload("res://scenes/visual/assets/actors/lava_span_basilisk_sheet.png"),
+	"cinder_falcon": preload("res://scenes/visual/assets/actors/cinder_falcon_sheet.png"),
 }
 const STATS := {
 	"ash_feather": {
@@ -131,14 +136,13 @@ func _ready() -> void:
 
 func _build_visual() -> void:
 	var sheet: Texture2D = SHEETS.get(enemy_kind, SHEETS["gamehound"])
-	frame_size = sheet.get_size() / Vector2(3, 2)
+	frame_size = Vector2.ONE * float(SOURCE_WIDTHS.get(enemy_kind, 48))
 	sprite = Sprite2D.new()
 	sprite.texture = sheet
 	sprite.hframes = 3
 	sprite.vframes = 2
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.scale = Vector2(visual_scale, visual_scale)
-	sprite.position = Vector2(0, 3.0 - frame_size.y * visual_scale * 0.5)
+	sprite.position = Vector2(0, 3.0 - sheet.get_height() * 0.25)
 	sprite.z_index = 4
 	add_child(sprite)
 
@@ -173,8 +177,6 @@ func _configure_stats() -> void:
 	if enemy_kind == "gamehound":
 		pounce_cd = 1.2
 	sprite.modulate = base_tint
-	sprite.scale = Vector2(visual_scale, visual_scale)
-	sprite.position = Vector2(0, 3.0 - frame_size.y * visual_scale * 0.5)
 	if body_shape != null:
 		var capsule := body_shape.shape as CapsuleShape2D
 		if capsule != null:

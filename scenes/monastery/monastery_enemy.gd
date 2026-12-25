@@ -5,9 +5,9 @@ signal died
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/prologue/prologue_projectile.tscn")
 const ENEMY_DROPS: Script = preload("res://scenes/level/enemy_drops.gd")
 const SHEETS := {
-	"mourner": preload("res://graphics/enemies/monastery/mourner_sheet.png"),
-	"bone_gleaner": preload("res://graphics/enemies/monastery/bone_gleaner_sheet.png"),
-	"ember_crown": preload("res://graphics/enemies/monastery/ember_crown_sheet.png"),
+	"mourner": preload("res://scenes/visual/assets/actors/mourner_sheet.png"),
+	"bone_gleaner": preload("res://scenes/visual/assets/actors/bone_gleaner_sheet.png"),
+	"ember_crown": preload("res://scenes/visual/assets/actors/ember_crown_sheet.png"),
 }
 const STATS := {
 	"mourner": {
@@ -114,14 +114,14 @@ func _build_visual() -> void:
 	var sheet: Texture2D = SHEETS.get(enemy_kind, SHEETS["mourner"])
 	var stats: Dictionary = STATS.get(enemy_kind, STATS["mourner"])
 	visual_scale = float(stats.get("scale", 1.0))
-	frame_size = sheet.get_size() / Vector2(3, 2)
+	# Combat uses the original art dimensions. The display sheet is already scaled.
+	frame_size = stats["size"]
 	sprite = Sprite2D.new()
 	sprite.texture = sheet
 	sprite.hframes = 3
 	sprite.vframes = 2
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.scale = Vector2.ONE * visual_scale
-	sprite.position = Vector2(0, 3.0 - frame_size.y * visual_scale * 0.5)
+	sprite.position = Vector2(0, 3.0 - sheet.get_height() * 0.25)
 	sprite.z_index = 3
 	add_child(sprite)
 

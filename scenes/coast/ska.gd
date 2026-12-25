@@ -3,14 +3,13 @@ extends CharacterBody2D
 signal died
 signal phase_changed(phase: int)
 
-const SHEET: Texture2D = preload("res://graphics/enemies/coast/ska_sheet.png")
+const SHEET: Texture2D = preload("res://scenes/visual/assets/actors/ska_sheet.png")
 const WARNING_SQUARE: Texture2D = preload("res://graphics/boss/warning_square.png")
 const WARNING_LINE: Texture2D = preload("res://graphics/boss/warning_line.png")
 const LAVA_POOL_SCENE: PackedScene = preload("res://scenes/coast/lava_pool.tscn")
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/prologue/prologue_projectile.tscn")
 # 统一 Boss 体型：斯卡可见高度约 108px（宽约 136px），内容底边贴地。
-const VISUAL_SCALE := 1.35
-const CONTENT_BOTTOM_OFFSET := 30.0
+const CONTENT_BOTTOM_OFFSET := 40.5
 
 @export var max_health := 540
 @export var move_speed := 44.0
@@ -27,7 +26,6 @@ var dead := false
 var player: Node2D
 var sprite: Sprite2D
 var body_shape: CollisionShape2D
-var frame_size := Vector2(128, 128)
 var facing_right := true
 var state := "idle"
 var skill := ""
@@ -68,14 +66,12 @@ func _ready() -> void:
 
 
 func _build_visual() -> void:
-	frame_size = SHEET.get_size() / Vector2(3, 2)
 	sprite = Sprite2D.new()
 	sprite.texture = SHEET
 	sprite.hframes = 3
 	sprite.vframes = 2
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.scale = Vector2.ONE * VISUAL_SCALE
-	sprite.position = Vector2(0, -CONTENT_BOTTOM_OFFSET * VISUAL_SCALE)
+	sprite.position = Vector2(0, -CONTENT_BOTTOM_OFFSET)
 	sprite.z_index = 5
 	add_child(sprite)
 	body_shape = CollisionShape2D.new()

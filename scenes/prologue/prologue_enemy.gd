@@ -80,6 +80,7 @@ func _configure_visual() -> void:
 		sprite.scale = Vector2(0.8, 0.8)
 	else:
 		var visual_scale := float(NORMAL_VISUAL_SCALES.get(enemy_kind, 1.1))
+		sprite.material = preload("res://scenes/visual/actor_ink.tres")
 		sprite.position = Vector2(0, -18)
 		sprite.scale = Vector2(visual_scale, visual_scale)
 	sprite.frame = 0

@@ -216,7 +216,7 @@ func _refresh_state(force_reveal: bool) -> void:
 
 func _read_boss_info() -> Dictionary:
 	var info := {"active": false, "phase": 1}
-	for node in get_tree().get_nodes_in_group("Enemies"):
+	for node in get_tree().get_nodes_in_group("Enemies") + get_tree().get_nodes_in_group("AirborneBoss"):
 		if not is_instance_valid(node):
 			continue
 		var layer_value = node.get("ui_layer")

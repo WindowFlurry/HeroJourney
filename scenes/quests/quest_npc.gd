@@ -25,6 +25,8 @@ func _ready() -> void:
 			sprite.texture = sprite_texture
 		sprite.modulate = tint
 		sprite.visible = npc_id not in ["profession_stone", "supply_chest"]
+		if sprite.visible and sprite_texture != null:
+			sprite.material = preload("res://scenes/visual/actor_ink.tres")
 	marker = Label.new()
 	marker.text = label_text if not label_text.is_empty() else display_name
 	marker.position = Vector2(-58, -58)
