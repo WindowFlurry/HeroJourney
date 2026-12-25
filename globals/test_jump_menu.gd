@@ -22,7 +22,7 @@ const MAPS := [
 ]
 const BOSS_JUMPS := [
 	{"id": "boss_birch", "label": "小Boss · 莫尔", "scene": "res://scenes/maps/birch_woodland_overworld.tscn",
-		"pos": Vector2(520, 1500), "map_id": "birch"},
+		"pos": Vector2(520, 1470), "map_id": "birch"},
 	{"id": "boss_roland", "label": "小Boss · 罗兰", "scene": "res://scenes/maps/oathbreak_abbey_overworld.tscn",
 		"pos": Vector2(888, 300), "map_id": "monastery"},
 	{"id": "boss_ska", "label": "小Boss · 斯卡", "scene": "res://scenes/maps/red_ash_coast_overworld.tscn",

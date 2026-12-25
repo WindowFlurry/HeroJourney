@@ -68,11 +68,6 @@ const TIER_TINTS := [
 	Color(0.72, 0.36, 0.38),
 ]
 const TIER_SCALES := [0.9, 1.0, 1.14]
-const TIER_PIP_COLORS := [
-	Color(0.72, 0.95, 0.55),
-	Color(1.0, 0.82, 0.35),
-	Color(1.0, 0.3, 0.25),
-]
 const TIER_PITCH := [1.12, 1.0, 0.86]
 
 @export var enemy_type: EnemyType = EnemyType.MELEE
@@ -82,10 +77,10 @@ const TIER_PITCH := [1.12, 1.0, 0.86]
 @onready var move_state_machine: AnimationNodeStateMachinePlayback = $AnimationTree.get("parameters/MoveStateMachine/playback")
 @onready var tool_state_machine: AnimationNodeStateMachinePlayback = $AnimationTree.get("parameters/ToolStateMachine/playback")
 @onready var sprite: Sprite2D = $Sprite2D
-@onready var health_fill: ColorRect = $HealthBar/Fill
 
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/enemy/projectile.tscn")
 const ENEMY_DROPS: Script = preload("res://scenes/level/enemy_drops.gd")
+const ENEMY_HEALTH_BAR: Script = preload("res://scenes/enemy/enemy_health_bar.gd")
 const TEX_MELEE: Texture2D = preload("res://graphics/enemies/enemy_melee.png")
 const TEX_RANGED: Texture2D = preload("res://graphics/enemies/enemy_ranged.png")
 const TEX_ELITE: Texture2D = preload("res://graphics/enemies/enemy_elite.png")
@@ -106,6 +101,7 @@ var projectile_speed: float
 var base_tint: Color
 var health_multiplier := 1.0
 var drops_enabled := true
+var health_bar
 
 var player: Node2D
 var spawn_position: Vector2
@@ -190,16 +186,19 @@ func _ready() -> void:
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.material = preload("res://scenes/visual/actor_ink.tres")
 
+	var bar_y := -26.0
 	match enemy_type:
 		EnemyType.MELEE:
 			sprite.texture = TEX_MELEE
-			$HealthBar.position.y = -26.0
+			bar_y = -26.0
 		EnemyType.RANGED:
 			sprite.texture = TEX_RANGED
-			$HealthBar.position.y = -28.0
+			bar_y = -28.0
 		EnemyType.ELITE:
 			sprite.texture = TEX_ELITE
-			$HealthBar.position.y = -32.0
+			bar_y = -32.0
+	health_bar = ENEMY_HEALTH_BAR.new(bar_y)
+	add_child(health_bar)
 
 	var body := CapsuleShape2D.new()
 	match enemy_type:
@@ -219,18 +218,7 @@ func _ready() -> void:
 	last_position = global_position
 	player = get_tree().get_first_node_in_group("Player") as Node2D
 	_update_health_bar()
-	_build_tier_pips()
 	_add_bounty_nameplate()
-
-
-func _build_tier_pips() -> void:
-	for i in region_tier + 1:
-		var pip := ColorRect.new()
-		pip.size = Vector2(3, 2)
-		pip.position = Vector2(-12.0 + i * 5.0, -7.0)
-		pip.color = TIER_PIP_COLORS[region_tier]
-		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		$HealthBar.add_child(pip)
 
 
 func _physics_process(delta: float) -> void:
@@ -588,10 +576,9 @@ func _flash() -> void:
 
 
 func _update_health_bar() -> void:
-	if health_fill == null:
+	if health_bar == null:
 		return
-	var ratio := float(health) / float(max_health)
-	health_fill.offset_right = -12.0 + 24.0 * ratio
+	health_bar.set_ratio(float(health) / float(max_health))
 
 
 func _update_animation() -> void:

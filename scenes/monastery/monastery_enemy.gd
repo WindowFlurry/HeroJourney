@@ -4,6 +4,7 @@ signal died
 
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/prologue/prologue_projectile.tscn")
 const ENEMY_DROPS: Script = preload("res://scenes/level/enemy_drops.gd")
+const ENEMY_HEALTH_BAR: Script = preload("res://scenes/enemy/enemy_health_bar.gd")
 const SHEETS := {
 	"mourner": preload("res://scenes/visual/assets/actors/mourner_sheet.png"),
 	"bone_gleaner": preload("res://scenes/visual/assets/actors/bone_gleaner_sheet.png"),
@@ -52,6 +53,12 @@ const STATS := {
 }
 
 const SCREAM_DEATH_KINDS := ["mourner", "ember_crown"]  # 哀嚎/尖啸类使用 monster_death_05
+# 血条位置：各贴图可见内容顶部上方 12px，与通用小怪一致。
+const HEALTH_BAR_Y := {
+	"mourner": -41.0,
+	"bone_gleaner": -41.0,
+	"ember_crown": -55.0,
+}
 
 @export var enemy_kind := "mourner"
 
@@ -83,6 +90,7 @@ var nav_path: Array[Vector2] = []
 var nav_timer := 0.0
 var nav_goal := Vector2.INF
 var sprite: Sprite2D
+var health_bar
 var body_shape: CollisionShape2D
 var dead := false
 var facing_right := true
@@ -108,6 +116,9 @@ func _ready() -> void:
 	_build_visual()
 	_configure_stats()
 	health = max_health
+	health_bar = ENEMY_HEALTH_BAR.new(float(HEALTH_BAR_Y.get(enemy_kind, -41.0)))
+	add_child(health_bar)
+	_update_health_bar()
 
 
 func _build_visual() -> void:
@@ -388,11 +399,18 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 		return
 	awake = true
 	health = maxi(health - amount, 0)
+	_update_health_bar()
 	Global.spawn_damage_number(global_position + Vector2(0, -frame_size.y * visual_scale * 0.85), amount)
 	sprite.modulate = Color.WHITE
 	attack_flash = 0.12
 	if health <= 0:
 		_die()
+
+
+func _update_health_bar() -> void:
+	if health_bar == null:
+		return
+	health_bar.set_ratio(float(health) / float(max_health))
 
 
 func _die() -> void:

@@ -9,6 +9,7 @@ const TEX_RANGED: Texture2D = preload("res://graphics/enemies/enemy_ranged.png")
 const TEX_ELITE: Texture2D = preload("res://graphics/enemies/enemy_elite.png")
 const TEX_BOSS: Texture2D = preload("res://graphics/boss/boss_sheet.png")
 const ENEMY_DROPS: Script = preload("res://scenes/level/enemy_drops.gd")
+const ENEMY_HEALTH_BAR: Script = preload("res://scenes/enemy/enemy_health_bar.gd")
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var normal_shape: CollisionShape2D = $NormalShape
@@ -28,6 +29,8 @@ const NORMAL_HITBOX := {
 	"ranged": {"size": Vector2(32.0, 26.0), "center_y": -20.8},
 	"elite": {"size": Vector2(36.0, 38.0), "center_y": -25.0},
 }
+# 血条位置：各贴图可见内容顶部上方 12px，与通用小怪一致；Boss 继续用 BossBar。
+const NORMAL_HEALTH_BAR_Y := {"melee": -51.7, "ranged": -52.4, "elite": -65.0}
 
 @export var enemy_kind := "melee"
 @export var is_boss := false
@@ -40,6 +43,7 @@ var health := 22
 var dead := false
 var player: Node2D
 var base_tint := Color.WHITE
+var health_bar
 var attack_cooldown := 0.6
 var windup_timer := 0.0
 var facing := Vector2.DOWN
@@ -64,6 +68,7 @@ func _ready() -> void:
 	_configure_visual()
 	_configure_stats()
 	health = max_health
+	_update_health_bar()
 	_update_boss_health()
 
 
@@ -83,6 +88,8 @@ func _configure_visual() -> void:
 		sprite.material = preload("res://scenes/visual/actor_ink.tres")
 		sprite.position = Vector2(0, -18)
 		sprite.scale = Vector2(visual_scale, visual_scale)
+		health_bar = ENEMY_HEALTH_BAR.new(float(NORMAL_HEALTH_BAR_Y.get(enemy_kind, -52.0)))
+		add_child(health_bar)
 	sprite.frame = 0
 	normal_shape.disabled = is_boss
 	boss_shape.disabled = not is_boss
@@ -400,9 +407,16 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 		var tween := create_tween()
 		sprite.modulate = Color.WHITE
 		tween.tween_property(sprite, "modulate", base_tint, 0.13)
+	_update_health_bar()
 	_update_boss_health()
 	if health <= 0:
 		_die()
+
+
+func _update_health_bar() -> void:
+	if health_bar == null:
+		return
+	health_bar.set_ratio(float(health) / float(max_health))
 
 
 func apply_stagger(duration: float) -> void:

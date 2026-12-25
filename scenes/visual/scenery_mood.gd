@@ -13,6 +13,7 @@ var region := "ember"
 @export var auto_apply := true
 @export var fill_position := Vector2(240, 135)
 @export var post_layer_path: NodePath
+@export var start_with_post := true
 
 var canvas_modulate: CanvasModulate
 var sun: DirectionalLight2D
@@ -58,6 +59,8 @@ func _build_nodes() -> void:
 		var rect := post.get_node_or_null("GradeRect") as ColorRect
 		if rect != null:
 			_grade_material = rect.material as ShaderMaterial
+	if not start_with_post and _post_layer != null:
+		_post_layer.visible = false
 
 
 func _unhandled_input(event: InputEvent) -> void:

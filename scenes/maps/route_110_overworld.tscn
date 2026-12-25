@@ -86,6 +86,7 @@ script = ExtResource("8_visuals")
 script = ExtResource("9_mood")
 region = "route_110"
 fill_position = Vector2(480, 300)
+start_with_post = false
 
 [node name="HUD" type="CanvasLayer" parent="." instance=ExtResource("4_hud")]
 process_mode = 3
