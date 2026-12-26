@@ -67,7 +67,7 @@ func _test_data_and_direct_settlement() -> void:
 	player.set("health", 1)
 	Global.inventory["potion"] = 1
 	player.call("_use_potion", false)
-	_check(int(player.get("health")) == 31, "red potion restores thirty health")
+	_check(int(player.get("health")) == 6, "red potion restores five health")
 	_check(float(player.get("potion_cooldown_timer")) > 0.0, "red potion starts its own cooldown")
 	_check(float(player.get("mana_potion_cooldown_timer")) == 0.0, "red potion does not start blue potion cooldown")
 
@@ -76,11 +76,11 @@ func _test_data_and_direct_settlement() -> void:
 	player.set("health", 1)
 	Global.inventory["potion"] = 1
 	player.call("_use_potion", false)
-	_check(int(player.get("health")) == 37, "survival oath boosts red potion to thirty-six")
+	_check(int(player.get("health")) == 7, "survival oath boosts red potion to six health")
 	Global.oaths.clear()
 
-	var expected_mana := {"warrior": 20, "ranger": 20, "mage": 20}
-	var expected_survival := {"warrior": 24, "ranger": 24, "mage": 24}
+	var expected_mana := {"warrior": 5, "ranger": 5, "mage": 5}
+	var expected_survival := {"warrior": 6, "ranger": 6, "mage": 6}
 	for profession in ["warrior", "ranger", "mage"]:
 		_prepare(profession)
 		var runtime = player.get_node("SkillRuntime")
@@ -116,7 +116,7 @@ func _test_data_and_direct_settlement() -> void:
 	Global.hotbar_counts[0] = 1
 	player.set("health", 1)
 	player.call("_use_potion", false)
-	_check(int(Global.hotbar_counts[0]) == 0 and int(player.get("health")) == 31, "backpack use falls back to legacy hotbar potion")
+	_check(int(Global.hotbar_counts[0]) == 0 and int(player.get("health")) == 6, "backpack use falls back to legacy hotbar potion")
 
 	_prepare("warrior")
 	Global.inventory["potion"] = 0
@@ -125,7 +125,7 @@ func _test_data_and_direct_settlement() -> void:
 	player.set("selected_quick_slot", 0)
 	player.set("health", 1)
 	player.call("_use_potion", true)
-	_check(int(Global.hotbar_counts[0]) == 0 and int(player.get("health")) == 31, "legacy _use_potion(true) remains compatible")
+	_check(int(Global.hotbar_counts[0]) == 0 and int(player.get("health")) == 6, "legacy _use_potion(true) remains compatible")
 
 	Global.reset_state()
 	Global.hotbar[0] = "potion"
@@ -266,7 +266,7 @@ func _test_consumable_hold() -> void:
 	_step_physics(0.45)
 	_check(int(Global.inventory["potion"]) == 2, "health hold does not trigger before 0.5 seconds")
 	_step_physics(0.06)
-	_check(int(Global.inventory["potion"]) == 1 and int(player.get("health")) == 70, "health hold consumes one red potion at 0.5 seconds")
+	_check(int(Global.inventory["potion"]) == 1 and int(player.get("health")) == 45, "health hold consumes one red potion at 0.5 seconds")
 	_check(float(player.get("potion_cooldown_timer")) > 0.0 and float(player.get("mana_potion_cooldown_timer")) == 0.0, "health hold starts only red cooldown")
 	_step_physics(1.5)
 	_check(int(Global.inventory["potion"]) == 1, "holding action triggers at most once per press")
@@ -275,7 +275,7 @@ func _test_consumable_hold() -> void:
 	player.set("potion_cooldown_timer", 0.0)
 	Input.action_press("action")
 	_step_physics(0.52)
-	_check(int(Global.inventory["potion"]) == 0 and int(player.get("health")) == 100, "releasing and holding again consumes another potion")
+	_check(int(Global.inventory["potion"]) == 0 and int(player.get("health")) == 50, "releasing and holding again consumes another potion")
 	Input.action_release("action")
 	_step_physics(FRAME)
 
@@ -288,7 +288,7 @@ func _test_consumable_hold() -> void:
 	_step_physics(0.40)
 	_check(int(Global.inventory["potion"]) == 1, "survival hold does not trigger at 0.40 seconds")
 	_step_physics(0.03)
-	_check(int(Global.inventory["potion"]) == 0 and int(player.get("health")) == 76, "survival hold triggers at 0.425 seconds for thirty-six health")
+	_check(int(Global.inventory["potion"]) == 0 and int(player.get("health")) == 46, "survival hold triggers at 0.425 seconds for six health")
 	Input.action_release("action")
 	_step_physics(FRAME)
 	Global.oaths.clear()
@@ -311,7 +311,7 @@ func _test_consumable_hold() -> void:
 	player.set("selected_slot", 2)
 	Input.action_press("action")
 	_step_physics(0.52)
-	_check(int(Global.inventory["mana_potion"]) == 0 and int(round(float(runtime.get("mana")))) == 20, "mana slot hold restores twenty mana")
+	_check(int(Global.inventory["mana_potion"]) == 0 and int(round(float(runtime.get("mana")))) == 5, "mana slot hold restores five mana")
 	_check(float(player.get("mana_potion_cooldown_timer")) > 0.0 and float(player.get("potion_cooldown_timer")) == 0.0, "mana hold starts only blue cooldown")
 	Input.action_release("action")
 	_step_physics(FRAME)
@@ -331,7 +331,7 @@ func _test_consumable_hold() -> void:
 	player.set("selected_slot", 1)
 	Input.action_press("action")
 	_step_physics(0.52)
-	_check(int(Global.inventory["potion"]) == 0 and int(player.get("health")) == 70, "unprofessed health slot consumes blood potion")
+	_check(int(Global.inventory["potion"]) == 0 and int(player.get("health")) == 45, "unprofessed health slot consumes blood potion")
 	Input.action_release("action")
 	_step_physics(FRAME)
 
@@ -625,6 +625,8 @@ func _test_blacksmith_supply_chest_without_restock() -> void:
 	_prepare("warrior")
 	Global.tutorial_weapon_skill_done = true
 	Global.prologue_chest_opened = false
+	var equipment_before := str(Global.equipment["chest"].get("id", ""))
+	var base_armor_before := bool(player.get("base_armor_equipped"))
 	var prologue_hud := PROLOGUE_HUD_SCENE.instantiate()
 	add_child(prologue_hud)
 	await get_tree().process_frame
@@ -634,6 +636,11 @@ func _test_blacksmith_supply_chest_without_restock() -> void:
 	smith.call("_open_chest")
 	_check(int(Global.inventory["potion"]) == 2, "blacksmith supply chest grants two health potions")
 	_check(int(Global.inventory["mana_potion"]) == 2, "blacksmith supply chest grants two mana potions")
+	_check(int(Global.owned_item_count("warrior_weapon")) == 0, "blacksmith supply chest does not grant the profession weapon")
+	_check(int(Global.owned_item_count("recruit_armor")) == 0, "blacksmith supply chest does not grant recruit armor")
+	_check(int(Global.owned_item_count("silver_oath_sigil")) == 0, "blacksmith supply chest does not grant the silver oath sigil")
+	_check(str(Global.equipment["chest"].get("id", "")) == equipment_before, "blacksmith supply chest does not change equipment")
+	_check(bool(player.get("base_armor_equipped")) == base_armor_before, "blacksmith supply chest does not activate base armor")
 	_check(not smith.has_method("_restock"), "blacksmith no longer restocks potions")
 	smith.free()
 	prologue_hud.queue_free()
@@ -643,14 +650,17 @@ func _test_blacksmith_supply_chest_without_restock() -> void:
 func _test_starter_supply_grant() -> void:
 	_prepare("warrior")
 	Global.prologue_chest_opened = false
+	var equipment_before := str(Global.equipment["chest"].get("id", ""))
+	var base_armor_before := bool(player.get("base_armor_equipped"))
 	QuestSystem.grant_starter_supply(player)
-	_check(int(Global.owned_item_count("warrior_weapon")) == 1, "starter supply grants the profession weapon")
-	_check(int(Global.inventory.get("potion", 0)) == 4, "starter supply grants four blood potions")
+	_check(int(Global.inventory.get("potion", 0)) == 2, "starter supply grants two blood potions")
 	_check(int(Global.inventory.get("mana_potion", 0)) == 2, "starter supply grants two mana potions")
+	_check(int(Global.owned_item_count("warrior_weapon")) == 0, "starter supply does not grant the profession weapon")
+	_check(int(Global.owned_item_count("recruit_armor")) == 0, "starter supply does not grant recruit armor")
+	_check(int(Global.owned_item_count("silver_oath_sigil")) == 0, "starter supply does not grant the silver oath sigil")
 	_check(not Global.ITEM_NAMES.has("herb"), "legacy herb item is removed")
-	_check(int(Global.owned_item_count("silver_oath_sigil")) == 1, "starter supply grants the silver oath sigil")
-	_check(str(Global.equipment["chest"].get("id", "")) == "recruit_armor", "starter supply equips recruit armor")
-	_check(bool(player.get("base_armor_equipped")), "starter supply activates base armor")
+	_check(str(Global.equipment["chest"].get("id", "")) == equipment_before, "starter supply does not equip armor")
+	_check(bool(player.get("base_armor_equipped")) == base_armor_before, "starter supply does not activate base armor")
 
 
 func _prepare(profession: String) -> void:
@@ -668,7 +678,7 @@ func _prepare(profession: String) -> void:
 	else:
 		Global.set_profession(profession, true)
 		player.call("setup_profession", profession)
-		# 消耗品数值测试使用固定 120 上限验证 30/36 点回复，不改变游戏内职业平衡。
+		# 消耗品数值测试使用固定 120 上限验证 5/6 点回复，不改变游戏内职业平衡。
 		player.set("max_health", 120)
 	player.set("dead", false)
 	player.set("prologue_mode", false)

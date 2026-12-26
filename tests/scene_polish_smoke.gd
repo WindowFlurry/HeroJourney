@@ -5,6 +5,13 @@ const BASE_BOSS_SCENE: PackedScene = preload("res://scenes/boss/boss.tscn")
 const VALOS_SCENE: PackedScene = preload("res://scenes/boss/valos.tscn")
 const SKA_SCENE: PackedScene = preload("res://scenes/coast/ska.tscn")
 const STILL_SWORN_SCENE: PackedScene = preload("res://scenes/monastery/still_sworn.tscn")
+const BOSS_SEGMENT_COLORS: Array[Color] = [
+	Color("cb3c3a"),
+	Color("e06b2f"),
+	Color("d6b23c"),
+	Color("5ba85a"),
+	Color("42a8a8"),
+]
 
 const GRAYFIR_SCENE := "res://scenes/maps/grayfir_village_overworld.tscn"
 const SACRED_VALLEY_SCENE := "res://scenes/maps/sacred_valley_overworld.tscn"
@@ -62,6 +69,7 @@ func _test_boss_health_ui() -> void:
 	birch.set("active", true)
 	birch.call("take_damage", 500)
 	_check(int(birch.get("current_segment")) == 1 and int(birch.get("health")) == 500 and int(birch.get("phase")) == 2, "birch mage advances to a fresh second bar")
+	_check_boss_segment_state(birch.get("ui_panel") as Panel, 1, 2, "birch mage")
 	birch.queue_free()
 
 	Global.reset_state()
@@ -83,13 +91,17 @@ func _test_boss_health_ui() -> void:
 	valos.set("airborne", false)
 	valos.call("take_damage", 500)
 	_check(int(valos.get("current_segment")) == 1 and int(valos.get("health")) == 500, "valos advances inside the first phase")
+	_check_boss_segment_state(valos.get("ui_panel") as Panel, 1, 5, "valos")
 	valos.call("take_damage", 500)
 	_check(int(valos.get("current_segment")) == 2 and int(valos.get("health")) == 500 and int(valos.get("quest_phase")) == 2, "valos enters phase two with a fresh bar")
+	_check_boss_segment_state(valos.get("ui_panel") as Panel, 2, 5, "valos")
 	valos.call("_set_airborne", false)
 	valos.call("take_damage", 500)
 	_check(int(valos.get("current_segment")) == 3 and int(valos.get("health")) == 500 and int(valos.get("quest_phase")) == 2, "valos uses two bars in phase two")
+	_check_boss_segment_state(valos.get("ui_panel") as Panel, 3, 5, "valos")
 	valos.call("take_damage", 500)
 	_check(int(valos.get("current_segment")) == 4 and int(valos.get("health")) == 500 and int(valos.get("quest_phase")) == 3 and bool(valos.get("broken")), "valos enters phase three with one final bar")
+	_check_boss_segment_state(valos.get("ui_panel") as Panel, 4, 5, "valos")
 	valos.queue_free()
 
 	Global.reset_state()
@@ -99,6 +111,7 @@ func _test_boss_health_ui() -> void:
 	_check_boss_ui(ska, "ska", 2)
 	ska.call("take_damage", 500)
 	_check(int(ska.get("current_segment")) == 1 and int(ska.get("health")) == 500 and int(ska.get("phase")) == 2, "ska advances to a fresh second bar")
+	_check_boss_segment_state(ska.get("ui_panel") as Panel, 1, 2, "ska")
 	ska.queue_free()
 
 	Global.reset_state()
@@ -108,6 +121,7 @@ func _test_boss_health_ui() -> void:
 	_check_boss_ui(still_sworn, "still sworn", 2)
 	still_sworn.call("take_damage", 500)
 	_check(int(still_sworn.get("current_segment")) == 1 and int(still_sworn.get("health")) == 500 and int(still_sworn.get("phase")) == 2, "Roland advances to a fresh second bar")
+	_check_boss_segment_state(still_sworn.get("ui_panel") as Panel, 1, 2, "still sworn")
 	still_sworn.queue_free()
 
 
@@ -118,10 +132,43 @@ func _check_boss_ui(boss: Node, label: String, segment_count: int) -> void:
 	_check(layer != null and layer.layer == 2, "%s boss UI is above the map and below HUD panels" % label)
 	_check(panel != null and panel.visible, "%s boss health panel can become visible" % label)
 	_check(bar != null and bar.visible and bar.max_value > 0.0, "%s boss health bar is visible" % label)
-	var bars: Array = panel.get("bars") if panel != null else []
-	_check(bars.size() == segment_count, "%s has %d health bars" % [label, segment_count])
-	for meter in bars:
-		_check(int((meter as ProgressBar).max_value) == 500, "%s every health bar uses 500 health" % label)
+	_check(panel != null and int(panel.get("_segment_count")) == segment_count, "%s has %d overlapping health bars" % [label, segment_count])
+	if panel == null:
+		return
+	var lag := panel.get("_lag") as ProgressBar
+	_check(
+		lag != null and bar != null and lag.position.is_equal_approx(bar.position) and lag.size.is_equal_approx(bar.size),
+		"%s health bars overlap in one track" % label
+	)
+	_check(panel.size.y <= 40.0, "%s overlapping health bars do not stack vertically" % label)
+	var remaining := panel.get("remaining_label") as Label
+	_check(remaining != null and remaining.visible == (segment_count > 1), "%s remaining-bar marker visibility" % label)
+	_check_boss_segment_state(panel, 0, segment_count, label)
+
+
+func _check_boss_segment_state(panel: Panel, segment_index: int, total_segments: int, label: String) -> void:
+	if panel == null:
+		return
+	var meter := panel.get("bar") as ProgressBar
+	var fill: StyleBoxFlat = null
+	if meter != null:
+		fill = meter.get_theme_stylebox("fill") as StyleBoxFlat
+	var expected_color: Color = BOSS_SEGMENT_COLORS[clampi(segment_index, 0, BOSS_SEGMENT_COLORS.size() - 1)]
+	var color_matches := false
+	if fill != null:
+		color_matches = (
+			absf(fill.bg_color.r - expected_color.r) < 0.01
+			and absf(fill.bg_color.g - expected_color.g) < 0.01
+			and absf(fill.bg_color.b - expected_color.b) < 0.01
+		)
+	_check(color_matches, "%s bar %d uses its ordered segment color" % [label, segment_index + 1])
+	if total_segments <= 1:
+		return
+	var remaining := panel.get("remaining_label") as Label
+	_check(
+		remaining != null and remaining.text == "×%d" % (total_segments - segment_index),
+		"%s bar %d shows remaining count ×%d" % [label, segment_index + 1, total_segments - segment_index]
+	)
 
 
 func _test_npc_y_sort() -> void:

@@ -4,8 +4,8 @@ extends RefCounted
 # 法力球与生命球为自动吸收资源，不进入背包。
 
 const RESOURCE_ORB_SCENE: PackedScene = preload("res://scenes/level/resource_orb.tscn")
-const MANA_ORB_AMOUNT := 10
-const HEALTH_ORB_AMOUNT := 10
+const MANA_ORB_AMOUNT := 2
+const HEALTH_ORB_AMOUNT := 2
 const MANA_ORB_OFFSET := Vector2(-8.0, -4.0)
 const HEALTH_ORB_OFFSET := Vector2(8.0, -4.0)
 const NORMAL_HEALTH_ORB_CHANCE := 0.10

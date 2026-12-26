@@ -108,6 +108,18 @@ size = Vector2(228, 32)
 [sub_resource type="SystemFont" id="SystemFont_l8424"]
 font_names = PackedStringArray("Microsoft YaHei", "KaiTi")
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_board_marker"]
+bg_color = Color(0.3, 0.18, 0.05, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.82, 0.32, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ncff1"]
 size = Vector2(112, 32)
 
@@ -366,19 +378,40 @@ position = Vector2(214, 57)
 texture = ExtResource("9_d8nmk")
 offset = Vector2(0, 21)
 
-[node name="Label_委托板_01" type="Label" parent="Objects"]
-z_index = 20
-offset_left = 164.0
-offset_top = 58.0
-offset_right = 226.0
-offset_bottom = 70.0
+[node name="QuestBoardMarker" type="Panel" parent="Objects"]
+z_index = 31
+offset_left = 155.0
+offset_top = 32.0
+offset_right = 235.0
+offset_bottom = 47.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.96, 0.89, 0.72, 1)
-theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
+theme_override_styles/panel = SubResource("StyleBoxFlat_board_marker")
+
+[node name="Label_委托板_01" type="Label" parent="Objects/QuestBoardMarker"]
+offset_right = 80.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.66, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.04, 0.01, 1)
 theme_override_constants/outline_size = 2
 theme_override_fonts/font = SubResource("SystemFont_l8424")
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 9
 text = "委托板"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Arrow" type="Label" parent="Objects/QuestBoardMarker"]
+offset_left = 30.0
+offset_top = 13.0
+offset_right = 50.0
+offset_bottom = 23.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.34, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.04, 0.01, 1)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_l8424")
+theme_override_font_sizes/font_size = 8
+text = "▼"
 horizontal_alignment = 1
 vertical_alignment = 1
 

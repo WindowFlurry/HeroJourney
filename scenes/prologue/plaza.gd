@@ -31,7 +31,7 @@ func refresh_objective() -> void:
 		set_objective("攻击训练木桩（%d/2）" % mini(attack_hits, 2))
 		set_tutorial("[%s] 攻击训练木桩" % Settings.binding_text("action"))
 	else:
-		set_objective("前往铁匠铺领取补给")
+		set_objective("前往铁匠铺领取药水")
 		set_tutorial("离开广场，前往村庄东侧的铁匠铺")
 
 

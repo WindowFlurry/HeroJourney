@@ -1,24 +1,28 @@
 extends Panel
 
 const Growth := preload("res://scenes/ui/growth_skin.gd")
-const RED := Color("cb3c3a")
+const SEGMENT_COLORS: Array[Color] = [
+	Color("cb3c3a"),
+	Color("e06b2f"),
+	Color("d6b23c"),
+	Color("5ba85a"),
+	Color("42a8a8"),
+]
 const COPPER := Color("b98158")
 const DARK := Color("23191c")
 
 var bar: ProgressBar
-var bars: Array[ProgressBar] = []
 var status: Label
+var remaining_label: Label
 var _heading: Label
 var _compact := false
 var _numbers: Label
-var _lags: Array[ProgressBar] = []
+var _lag: ProgressBar
 var _damage: Tween
 var _marks: Array[float] = []
 var _segment_count := 1
-var _phase_segment_count := 0
-var _phase_starts: Array[int] = []
 var _active_segment := 0
-var _fill_color := RED
+var _styled_segment := -1
 
 
 func setup(
@@ -27,47 +31,30 @@ func setup(
 	marks: Array[float],
 	segment_count: int = 1,
 	phase_segment_count: int = 0,
-	phase_groups: Array[int] = []
+	_phase_groups: Array[int] = []
 ) -> void:
 	_marks = marks
 	_segment_count = maxi(segment_count, 1)
-	_phase_segment_count = clampi(phase_segment_count, 0, _segment_count)
-	_phase_starts.clear()
-	if not phase_groups.is_empty():
-		var cursor := 0
-		var valid_groups := true
-		for group_size in phase_groups:
-			if group_size <= 0:
-				valid_groups = false
-				break
-			cursor += group_size
-		if valid_groups and cursor == _segment_count:
-			cursor = 0
-			for group_size in phase_groups:
-				_phase_starts.append(cursor)
-				cursor += group_size
+	_active_segment = 0
+	_styled_segment = -1
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var root := get_parent() as Control
-	root.resized.connect(_fit_width)
 	add_theme_stylebox_override("panel", Growth.style(DARK, COPPER, 3))
 	_heading = Growth.label(self, boss_name, Rect2(51, 2, 120, 15), 9)
 	_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var initial_phase := "第一阶段" if _phase_segment_count > 0 else ""
+	var initial_phase := "第一阶段" if phase_segment_count > 0 else ""
 	status = Growth.label(self, initial_phase, Rect2(10, 2, 47, 15), 6, Color("f29571"))
 	_numbers = Growth.label(self, "", Rect2(165, 2, 47, 15), 6, Color("ead6b7"))
 	_numbers.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	bars.clear()
-	_lags.clear()
-	for i in _segment_count:
-		var lag := _meter(maximum, Color("ffce83"))
-		var meter := _meter(maximum, _fill_color)
-		_lags.append(lag)
-		bars.append(meter)
-	bar = bars[0]
-	if _segment_count == 1:
-		bar.draw.connect(_draw_marks)
+	_lag = _meter(maximum, Color("ffce83"))
+	bar = _meter(maximum, SEGMENT_COLORS[0])
+	bar.draw.connect(_draw_marks)
+	remaining_label = Growth.label(self, "", Rect2(0, 0, 24, 15), 8, Growth.TITLE)
+	remaining_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	remaining_label.visible = _segment_count > 1
+	root.resized.connect(_fit_width)
 	_fit_width()
-	refresh(maximum, maximum, 1 if _phase_segment_count > 0 else 0, 0)
+	refresh(maximum, maximum, 1 if phase_segment_count > 0 else 0, 0)
 
 
 func _fit_width() -> void:
@@ -78,31 +65,25 @@ func _fit_width() -> void:
 	position = Vector2(roundf((viewport_width - width) / 2), 8)
 	var bar_top := 28 if _compact else 18
 	var meter_height := 5 if _compact else 7
-	var gap := 1
-	if _segment_count > 1:
-		meter_height = 4 if _compact else 5
-	var total_y := float(bar_top)
-	for i in _segment_count:
-		if i > 0 and _phase_starts.has(i):
-			total_y += 2.0
-		total_y += meter_height
-		if i < _segment_count - 1:
-			total_y += gap
-	size = Vector2(width, total_y + 4.0)
+	var inset := 6 if _compact else 10
+	var suffix_width := 24.0 if _segment_count > 1 else 0.0
+	var suffix_gap := 4.0 if _segment_count > 1 else 0.0
+	var bar_width := width - inset * 2.0 - suffix_width - suffix_gap
+	size = Vector2(width, float(bar_top) + meter_height + 4.0)
 	_heading.position.x = 0
 	_heading.size.x = width
 	_heading.add_theme_font_size_override("font_size", 8 if _compact else 9)
 	status.position = Vector2(6, 13) if _compact else Vector2(10, 2)
 	_numbers.position = Vector2(width - 53, 13) if _compact else Vector2(width - 57, 2)
-	var inset := 6 if _compact else 10
-	var y := float(bar_top)
-	for i in bars.size():
-		if i > 0 and _phase_starts.has(i):
-			y += 2.0
-		for meter in [bars[i], _lags[i]]:
-			meter.position = Vector2(inset, y)
-			meter.size = Vector2(width - inset * 2, meter_height)
-		y += meter_height + gap
+	_lag.position = Vector2(inset, bar_top)
+	_lag.size = Vector2(bar_width, meter_height)
+	bar.position = Vector2(inset, bar_top)
+	bar.size = Vector2(bar_width, meter_height)
+	remaining_label.position = Vector2(width - inset - suffix_width, bar_top - 4)
+	remaining_label.size = Vector2(suffix_width, meter_height + 8)
+	remaining_label.add_theme_font_size_override("font_size", 8 if _compact else 9)
+	if bar != null:
+		bar.queue_redraw()
 	queue_redraw()
 
 
@@ -126,41 +107,42 @@ func _fill_style(tint: Color) -> StyleBoxFlat:
 	return fill
 
 
-func set_fill_color(tint: Color) -> void:
-	_fill_color = tint
-	for meter in bars:
-		meter.add_theme_stylebox_override("fill", _fill_style(tint))
-	if bar != null:
-		queue_redraw()
+func _segment_color(index: int) -> Color:
+	return SEGMENT_COLORS[clampi(index, 0, SEGMENT_COLORS.size() - 1)]
+
+
+func _apply_segment_style() -> void:
+	if _styled_segment == _active_segment:
+		return
+	_styled_segment = _active_segment
+	var tint := _segment_color(_active_segment)
+	bar.add_theme_stylebox_override("fill", _fill_style(tint))
+	_lag.add_theme_stylebox_override("fill", _fill_style(tint.lightened(0.42)))
 
 
 func refresh(current: int, maximum: int, phase := 0, active_segment := -1) -> void:
-	if bars.is_empty():
+	if bar == null:
 		return
 	if active_segment >= 0:
-		_active_segment = clampi(active_segment, 0, bars.size() - 1)
+		_active_segment = clampi(active_segment, 0, _segment_count - 1)
 	if phase > 0:
 		status.text = "第三阶段" if phase >= 3 else ("第二阶段" if phase == 2 else "第一阶段")
 	var hp := clampi(current, 0, maximum)
-	bar = bars[_active_segment]
 	_numbers.text = "%d / %d" % [hp, maximum]
-	var hit := false
-	for i in bars.size():
-		var target := hp if i == _active_segment else (0 if i < _active_segment else maximum)
-		if i == _active_segment and target < bars[i].value and is_visible_in_tree():
-			hit = true
-		bars[i].max_value = maximum
-		bars[i].value = target
-		_lags[i].max_value = maximum
-		if i != _active_segment:
-			_lags[i].value = target
+	remaining_label.text = "×%d" % maxi(_segment_count - _active_segment, 1) if _segment_count > 1 else ""
+	_apply_segment_style()
+	bar.max_value = maximum
+	_lag.max_value = maximum
+	var hit := hp < int(round(bar.value)) and is_visible_in_tree()
+	bar.value = hp
 	if _damage and _damage.is_valid():
 		_damage.kill()
 	if hit:
 		_damage = create_tween()
-		_damage.tween_property(_lags[_active_segment], "value", float(hp), 0.32).set_delay(0.06)
+		_damage.tween_property(_lag, "value", float(hp), 0.32).set_delay(0.06)
 	else:
-		_lags[_active_segment].value = hp
+		_lag.value = hp
+	bar.queue_redraw()
 
 
 func _draw_marks() -> void:
@@ -173,14 +155,14 @@ func _draw_marks() -> void:
 
 
 func _draw() -> void:
-	for meter in bars:
-		var track := Rect2(meter.position, meter.size)
+	if bar != null:
+		var track := Rect2(bar.position, bar.size)
 		draw_rect(track.grow(1), Color("0d0b0e"))
 		draw_rect(track, Color("49232a"))
 	if _compact:
 		return
 	for side in [-1, 1]:
-		var x := 0 if side == -1 else 222
+		var x := 0.0 if side == -1 else size.x
 		var wing := PackedVector2Array([Vector2(x, 18), Vector2(x + 6 * side, 16), Vector2(x + 13 * side, 6), Vector2(x + 7 * side, 21), Vector2(x, 23), Vector2(x, 18)])
 		draw_colored_polygon(wing, Color("372633"))
 		draw_polyline(wing, COPPER, 1)

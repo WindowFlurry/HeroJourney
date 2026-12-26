@@ -82,12 +82,12 @@ func _test_normal_enemy_drops() -> void:
 	_check(int(Global.inventory.get("gland", 0)) == 0 and int(Global.inventory.get("shell", 0)) == 0 and int(Global.inventory.get("slime", 0)) == 0, "normal enemy drops no materials")
 	await get_tree().create_timer(0.45).timeout
 	_check(get_tree().get_nodes_in_group("ResourceOrbs").is_empty(), "mana orb is absorbed automatically")
-	_check(int(round(float(runtime.get("mana")))) == 10, "absorbed mana orb restores mana")
+	_check(int(round(float(runtime.get("mana")))) == 2, "absorbed mana orb restores two mana")
 	_check(int(player.get("health")) == int(player.get("max_health")), "mana orb does not change health")
 	_check(Global.orb_intro_seen, "first orb absorption records the tutorial as seen")
 	_check(
-		intro_hud.dialog_text.contains("生命球") and intro_hud.dialog_text.contains("法力球"),
-		"first orb absorption introduces both health and mana orbs"
+		intro_hud.dialog_text.contains("生命球") and intro_hud.dialog_text.contains("法力球") and intro_hud.dialog_text.contains("2 点"),
+		"first orb absorption introduces both health and mana orbs and their restore amount"
 	)
 	intro_hud.remove_from_group("HUD")
 	intro_hud.queue_free()
@@ -136,8 +136,8 @@ func _test_elite_enemy_drops_both() -> void:
 	_check(int(Global.inventory.get("gland", 0)) == 0 and int(Global.inventory.get("shell", 0)) == 0 and int(Global.inventory.get("slime", 0)) == 0, "elite enemy drops no materials")
 	await get_tree().create_timer(0.45).timeout
 	_check(get_tree().get_nodes_in_group("ResourceOrbs").is_empty(), "elite orbs are absorbed automatically")
-	_check(int(round(float(runtime.get("mana")))) == 10, "elite mana orb restores mana")
-	_check(int(player.get("health")) == int(player.get("max_health")), "elite health orb restores health")
+	_check(int(round(float(runtime.get("mana")))) == 2, "elite mana orb restores two mana")
+	_check(int(player.get("health")) == 3, "elite health orb restores two health")
 
 
 func _test_campfire_heals_without_restock() -> void:

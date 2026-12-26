@@ -11,7 +11,7 @@ const HEALTH_GLOW := Color(1.0, 0.42, 0.32, 0.9)
 @export var spawn_grace := 0.18
 
 var orb_kind := "mana"
-var restore_amount := 10
+var restore_amount := 2
 var player: Node2D
 var _clock := 0.0
 var _grace := 0.0
@@ -104,5 +104,5 @@ func _maybe_show_intro() -> void:
 	hud.call(
 		"show_dialog",
 		"旁白",
-		"击败怪物会掉落资源球，靠近即可自动吸收：\n蓝色法力球恢复法力，红色生命球恢复生命。\n普通怪必掉法力球，精英怪还会额外掉落生命球。",
+		"击败怪物会掉落资源球，靠近即可自动吸收：\n蓝色法力球恢复 2 点法力，红色生命球恢复 2 点生命。\n普通怪必掉法力球，精英怪还会额外掉落生命球。",
 	)

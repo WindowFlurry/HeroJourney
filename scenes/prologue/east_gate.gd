@@ -136,7 +136,6 @@ func _on_wave_enemy_died(active_generation: int) -> void:
 			player.call("heal_by", maxi(1, ceili(float(player.get("max_health")) * 0.25)))
 			SaveGame.save_game("灰杉村东门")
 			hud.call("show_notice", "第一波已击退，恢复部分生命并自动保存", 2.4)
-			hud.call("show_dialog", "旁白", "操作有问题按esc查看操作说明")
 		current_wave = "transition"
 		await get_tree().create_timer(0.9, false).timeout
 		if active_generation == generation:
@@ -175,6 +174,7 @@ func _finish_assault() -> void:
 		return
 	hud.call("show_banner", "序章完成 · 初出茅庐", "银誓徽记与白鹿镇推荐信已收入行囊", 3.0)
 	dialog_context = "victory"
+	hud.call("show_dialog", "旁白", "操作有问题按 ESC 查看操作说明")
 	hud.call(
 		"show_dialog",
 		"加雷斯爵士",

@@ -51,7 +51,7 @@ func refresh_objective() -> void:
 		set_objective("返回中央广场完成训练")
 		set_tutorial("尚未完成全部职业训练")
 	elif not Global.prologue_chest_opened:
-		set_objective("前往铁匠铺领取补给")
+		set_objective("前往铁匠铺领取药水")
 		set_tutorial("铁匠铺位于村庄西南侧")
 	else:
 		set_objective("前往东门")

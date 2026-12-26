@@ -51,20 +51,11 @@ func _open_chest() -> void:
 		hud.call("show_notice", "先在中央广场完成职业选择与训练")
 		return
 	Global.prologue_chest_opened = true
-	var weapon_item := str(player.call("get_profession_weapon_item"))
-	if int(Global.inventory.get(weapon_item, 0)) <= 0:
-		Global.add_item(weapon_item, 1)
-	if int(Global.inventory.get("recruit_armor", 0)) <= 0 and str(Global.equipment["chest"].get("id", "")).is_empty():
-		Global.add_item("recruit_armor", 1)
-		Global.move_item_to_equipment("chest", {"kind": "inventory_item", "item_id": "recruit_armor"})
 	Global.add_item("potion", 2)
 	Global.add_item("mana_potion", 2)
-	if int(Global.inventory.get("silver_oath_sigil", 0)) <= 0:
-		Global.add_item("silver_oath_sigil", 1)
 	Global.ensure_hotbar_defaults()
-	player.call("equip_base_armor")
 	player.set_spawn_position(door_position + Vector2(0, -42))
-	hud.call("show_notice", "获得血药、法力药水与补给", 3.0)
+	hud.call("show_notice", "获得血药 ×2、法力药水 ×2", 3.0)
 	SaveGame.save_game("灰杉村铁匠铺")
 	refresh_objective()
 

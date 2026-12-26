@@ -191,6 +191,49 @@ func _prop(tex: Texture2D, center: Vector2, prop_scale: float = 1.0, z: int = 0)
 	return sprite
 
 
+func _add_board_marker() -> void:
+	var marker := Panel.new()
+	marker.name = "QuestBoardMarker"
+	marker.position = Vector2(155, 32)
+	marker.size = Vector2(80, 15)
+	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marker.z_index = 31
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.30, 0.18, 0.05, 0.97)
+	style.border_color = Color(1.0, 0.82, 0.32, 1.0)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(2)
+	marker.add_theme_stylebox_override("panel", style)
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
+	var label := Label.new()
+	label.name = "Label_委托板_01"
+	label.text = "委托板"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", font)
+	label.add_theme_font_size_override("font_size", 9)
+	label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.66))
+	label.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.01))
+	label.add_theme_constant_override("outline_size", 2)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marker.add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var arrow := Label.new()
+	arrow.text = "▼"
+	arrow.position = Vector2(30, 13)
+	arrow.size = Vector2(20, 10)
+	arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	arrow.add_theme_font_override("font", font)
+	arrow.add_theme_font_size_override("font_size", 8)
+	arrow.add_theme_color_override("font_color", Color(1.0, 0.84, 0.34))
+	arrow.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.01))
+	arrow.add_theme_constant_override("outline_size", 2)
+	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marker.add_child(arrow)
+	add_child(marker)
+
+
 func _build_props() -> void:
 	# 木构架：顶梁 + 腰梁 + 立柱 + 角撑（对齐精修图的墙面粉刷 + 露明木架）
 	_prop(BEAM_H_TEX, Vector2(240, 11), 1.0, -14)
@@ -209,9 +252,7 @@ func _build_props() -> void:
 	# 委托板 ×2
 	_prop(QUEST_BOARD, Vector2(176, 78), 1.0, -14)
 	_prop(QUEST_BOARD, Vector2(214, 78), 1.0, -14)
-	var board_label := add_world_label("委托板", Vector2(140, 57), 7, Color(0.96, 0.89, 0.72))
-	board_label.name = "Label_委托板_01"
-	board_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_board_marker()
 	# 授勋台上方的公会挂毯
 	_prop(TAPESTRY, Vector2(266, 52), 1.0, -14)
 	# 六阶徽章 + 两面盾牌（避开楼梯）

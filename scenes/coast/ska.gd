@@ -130,7 +130,6 @@ func reset_fight() -> void:
 	attack_number = 0
 	skill = ""
 	velocity = Vector2.ZERO
-	ui_panel.set_fill_color(BossMeter.RED)
 	global_position = start_position
 	_clear_warnings()
 	ui_panel.visible = false
@@ -381,7 +380,6 @@ func _enter_phase_two() -> void:
 	move_speed += 6.0
 	attack_cd = 0.9
 	sprite.modulate = Color(1.0, 0.78, 0.62)
-	ui_panel.set_fill_color(Color("e85425"))
 	_update_ui()
 	phase_changed.emit(2)
 	Sfx.play("danger", 0.45, 2.0)

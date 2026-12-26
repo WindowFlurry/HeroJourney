@@ -426,7 +426,7 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 					_show_dialog(
 						hud,
 						"补给箱",
-						"获得职业武器、见习者皮甲、血药 ×4、法力药水 ×2与银誓徽记。\n用 [%s] / [%s] 切换右下角物品。选中武器时按 [%s] 普通攻击，选中消耗品时长按同一按键使用。\n职业技能需在白鹿镇冒险者公会用贡献点兑换；兑换后按 [%s] / [%s] / [%s] 释放。" % [
+						"获得血药 ×2、法力药水 ×2。\n用 [%s] / [%s] 切换右下角消耗品；选中后长按 [%s] 使用。\n职业技能需在白鹿镇冒险者公会用贡献点兑换；兑换后按 [%s] / [%s] / [%s] 释放。" % [
 							Settings.binding_text("slot_prev"),
 							Settings.binding_text("slot_next"),
 							Settings.binding_text("action"),
@@ -445,23 +445,10 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 			_talk_to_mira(hud)
 
 
-func grant_starter_supply(player: Node) -> void:
-	if player == null:
-		return
-	if player.has_method("get_profession_weapon_item"):
-		var weapon_item := str(player.call("get_profession_weapon_item"))
-		if not weapon_item.is_empty() and int(Global.inventory.get(weapon_item, 0)) <= 0:
-			Global.add_item(weapon_item, 1)
-	if int(Global.inventory.get("recruit_armor", 0)) <= 0 and str(Global.equipment["chest"].get("id", "")).is_empty():
-		Global.add_item("recruit_armor", 1)
-		Global.move_item_to_equipment("chest", {"kind": "inventory_item", "item_id": "recruit_armor"})
-	Global.add_item("potion", 4)
+func grant_starter_supply(_player: Node) -> void:
+	Global.add_item("potion", 2)
 	Global.add_item("mana_potion", 2)
-	if int(Global.inventory.get("silver_oath_sigil", 0)) <= 0:
-		Global.add_item("silver_oath_sigil", 1)
 	Global.ensure_hotbar_defaults()
-	if player.has_method("equip_base_armor"):
-		player.call("equip_base_armor")
 
 
 func _ensure_player_connections() -> void:
@@ -507,7 +494,7 @@ func _on_training_action(action_name: String) -> void:
 		state_changed.emit()
 	var hud := get_tree().get_first_node_in_group("HUD")
 	if hud != null:
-		var next_step := "前往灰杉村东门" if Global.prologue_chest_opened else "前往新手补给箱领取装备"
+		var next_step := "前往灰杉村东门" if Global.prologue_chest_opened else "前往新手补给箱领取药水"
 		hud.call("show_notice", "训练完成：%s" % next_step, 2.6)
 
 

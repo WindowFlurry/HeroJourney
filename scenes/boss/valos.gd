@@ -193,7 +193,6 @@ func _set_airborne(value: bool) -> void:
 		remove_from_group("AirborneBoss")
 		add_to_group("Enemies")
 	collision_layer = 0 if value else ground_layer
-	ui_panel.set_fill_color(Color("83788d") if value else Color("e85425"))
 	queue_redraw()
 
 
@@ -441,7 +440,6 @@ func _reset_fight() -> void:
 		move_speed = base_speed
 		move_bounds = Rect2(282, 1046, 490, 364)
 		title.text = "第一阶段"
-		ui_panel.set_fill_color(BossMeter.RED)
 		_update_ui()
 		sprite.texture = sealed_sheet
 		_set_frame(F_IDLE_A)

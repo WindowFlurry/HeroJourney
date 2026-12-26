@@ -59,7 +59,7 @@ const PROFESSION_DATA := {
 	"warrior": {
 		"name": "战士",
 		"position": "近战、正面承伤与击退",
-		"max_health": 3,
+		"max_health": 12,
 		"defense": 3,
 		"weapon": "旧铁长剑",
 		"weapon_item": "warrior_weapon",
@@ -74,7 +74,7 @@ const PROFESSION_DATA := {
 	"ranger": {
 		"name": "游侠",
 		"position": "中距离、机动与持续输出",
-		"max_health": 3,
+		"max_health": 9,
 		"defense": 2,
 		"weapon": "猎弓",
 		"weapon_item": "ranger_weapon",
@@ -89,7 +89,7 @@ const PROFESSION_DATA := {
 	"mage": {
 		"name": "法师",
 		"position": "远程、爆发与位移",
-		"max_health": 3,
+		"max_health": 8,
 		"defense": 1,
 		"weapon": "见习法杖",
 		"weapon_item": "mage_weapon",
@@ -109,7 +109,8 @@ const PROFESSION_DATA := {
 @export var consumable_hold_time := 0.5
 @export var potion_cooldown_time := 3.0
 @export var mana_potion_cooldown_time := 3.0
-@export var mana_potion_ratio := 0.4
+@export var health_potion_restore := 5
+@export var mana_potion_restore := 5.0
 @export var dash_speed := BASE_DASH_SPEED
 @export var dash_duration := BASE_DASH_DURATION
 @export var dash_cooldown := 5.0
@@ -231,12 +232,18 @@ func _ready() -> void:
 	Global.enemy_killed.connect(_on_enemy_killed)
 	Global.skill_state_changed.connect(_on_skill_state_changed)
 	_apply_weapon_animations()
-	if not SaveGame.pending_player_data.is_empty():
+	var had_pending_save := not SaveGame.pending_player_data.is_empty()
+	if had_pending_save:
 		apply_save_data(SaveGame.pending_player_data)
 		SaveGame.pending_player_data = {}
 	if profession.is_empty() and not Global.profession.is_empty():
 		profession = Global.profession
 		_apply_profession_weapon()
+		if not had_pending_save and PROFESSION_DATA.has(profession):
+			var data: Dictionary = PROFESSION_DATA[profession]
+			max_health = int(data["max_health"])
+			health = max_health
+			defense = int(data["defense"])
 	if not profession.is_empty():
 		Global.set_profession(profession, true)
 		skill_runtime.call("initialize", profession)
@@ -1521,7 +1528,7 @@ func _use_potion(from_hotbar: bool = false) -> void:
 	elif not _consume_potion_item("potion"):
 		_notice("没有血药")
 		return
-	var potion_heal := 30
+	var potion_heal := health_potion_restore
 	if Global.has_oath("ska_survival"):
 		potion_heal = int(round(float(potion_heal) * 1.20))
 	var healed := mini(health + potion_heal, max_health) - health
@@ -1552,7 +1559,7 @@ func _use_mana_potion() -> void:
 	if not _consume_potion_item("mana_potion"):
 		_notice("没有法力药水")
 		return
-	var restore_amount := float(round(mana_max * mana_potion_ratio * (1.2 if Global.has_oath("ska_survival") else 1.0)))
+	var restore_amount := float(round(mana_potion_restore * (1.2 if Global.has_oath("ska_survival") else 1.0)))
 	var restored := float(skill_runtime.call("restore_mana", restore_amount))
 	mana_potion_cooldown_timer = mana_potion_cooldown_time
 	Global.spawn_float_text(global_position + Vector2(0, -30), "+%d" % int(round(restored)), Color(0.45, 0.72, 1.0), 9, 16.0, 0.6)
@@ -1701,8 +1708,10 @@ func apply_save_data(data: Dictionary) -> void:
 	var pos = data.get("position", [spawn_position.x, spawn_position.y])
 	spawn_position = Vector2(float(pos[0]), float(pos[1]))
 	global_position = spawn_position
-	max_health = int(data.get("max_health", max_health))
-	health = clampi(int(data.get("health", max_health)), 1, max_health)
+	var saved_max_health := maxi(int(data.get("max_health", max_health)), 1)
+	var saved_health := clampi(int(data.get("health", saved_max_health)), 1, saved_max_health)
+	max_health = saved_max_health
+	health = saved_health
 	has_axe = bool(data.get("has_axe", false))
 	has_sword = bool(data.get("has_sword", false))
 	current_weapon = str(data.get("current_weapon", "fist"))
@@ -1719,6 +1728,15 @@ func apply_save_data(data: Dictionary) -> void:
 	defense_cap = 9 if armor_tier >= 2 else 5
 	if not profession.is_empty() and PROFESSION_DATA.has(profession):
 		_apply_profession_weapon()
+		# 迁移旧版本中被统一压成 3 血的职业存档，并保留已损失的生命点数。
+		if saved_max_health <= 3:
+			var target_max_health := int(PROFESSION_DATA[profession]["max_health"])
+			if Global.has_oath("moir_risk"):
+				var reduction := maxi(1, int(round(float(target_max_health) * 0.08)))
+				target_max_health = maxi(1, target_max_health - reduction)
+			var missing_health := maxi(saved_max_health - saved_health, 0)
+			max_health = target_max_health
+			health = maxi(1, target_max_health - missing_health)
 	equipped_weapon_item = saved_weapon_item if SkillCatalog.is_known_weapon_item(saved_weapon_item) else get_profession_weapon_item()
 	if not profession.is_empty():
 		skill_runtime.call("initialize", profession)

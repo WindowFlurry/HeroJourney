@@ -22,13 +22,13 @@ const ARMOR_REGEN_RATE := 1.0
 
 const PROFESSION_STATS := {
 	"warrior": {
-		"mana": 50.0, "armor": 1.0, "cast_pause": 0.8,
+		"mana": 60.0, "armor": 6.0, "cast_pause": 0.8,
 	},
 	"ranger": {
-		"mana": 50.0, "armor": 1.0, "cast_pause": 0.6,
+		"mana": 90.0, "armor": 4.0, "cast_pause": 0.6,
 	},
 	"mage": {
-		"mana": 50.0, "armor": 1.0, "cast_pause": 0.5,
+		"mana": 130.0, "armor": 2.0, "cast_pause": 0.5,
 	},
 }
 

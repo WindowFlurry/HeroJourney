@@ -13,7 +13,9 @@ const PROFESSION_CARDS := [
 		"name": "战士",
 		"color": Color(0.96, 0.62, 0.3),
 		"role": "承伤 / 击退 / 战意强化",
-		"health": 3,
+		"health": 12,
+		"mana": 60,
+		"armor": 6,
 		"defense": 3,
 		"weapon_item": "warrior_weapon",
 	},
@@ -22,7 +24,9 @@ const PROFESSION_CARDS := [
 		"name": "游侠",
 		"color": Color(0.56, 0.88, 0.44),
 		"role": "机动 / 远射 / 专注增伤",
-		"health": 3,
+		"health": 9,
+		"mana": 90,
+		"armor": 4,
 		"defense": 2,
 		"weapon_item": "ranger_weapon",
 	},
@@ -31,7 +35,9 @@ const PROFESSION_CARDS := [
 		"name": "法师",
 		"color": Color(0.55, 0.72, 1.0),
 		"role": "爆发 / 控场 / 奥能减耗",
-		"health": 3,
+		"health": 8,
+		"mana": 130,
+		"armor": 2,
 		"defense": 1,
 		"weapon_item": "mage_weapon",
 	},
@@ -431,7 +437,7 @@ func _build_profession_select() -> void:
 	title.size = Vector2(410, 22)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	select_overlay.add_child(title)
-	var subtitle := _label("职业决定初始生命、防御、武器与战斗方式", 7, Color(0.78, 0.72, 0.62))
+	var subtitle := _label("职业决定初始生命、法力、护甲、防御与战斗方式", 7, Color(0.78, 0.72, 0.62))
 	subtitle.position = Vector2(35, 48)
 	subtitle.size = Vector2(410, 12)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -484,7 +490,8 @@ func _build_profession_select() -> void:
 func _profession_card_body(card_data: Dictionary) -> String:
 	var lines: Array[String] = []
 	lines.append(str(card_data["role"]))
-	lines.append("生命 %d  防御 %d" % [int(card_data["health"]), int(card_data["defense"])])
+	lines.append("生命 %d  护甲 %d" % [int(card_data["health"]), int(card_data["armor"])])
+	lines.append("法力 %d  防御 %d" % [int(card_data["mana"]), int(card_data["defense"])])
 	var weapon_item := str(card_data.get("weapon_item", ""))
 	var weapon_name := str(Global.ITEM_NAMES.get(weapon_item, "")) if not weapon_item.is_empty() else ""
 	if not weapon_name.is_empty():
@@ -492,7 +499,6 @@ func _profession_card_body(card_data: Dictionary) -> String:
 	var passive_id := SkillCatalog.resource_passive_for(str(card_data["id"]))
 	if not passive_id.is_empty():
 		lines.append("被动：" + SkillCatalog.skill_name(passive_id))
-	lines.append("主动：公会贡献兑换")
 	return "\n".join(lines)
 
 
@@ -688,7 +694,7 @@ func _style_profession_select() -> void:
 	select_overlay.move_child(frame, 1)
 	Growth.frame_style(frame)
 	Growth.label(frame, "选择职业", Rect2(16, 6, 120, 19), 11, Growth.TITLE)
-	Growth.label(frame, "职业决定初始生命、防御、武器与战斗方式", Rect2(154, 6, 218, 19), 6, Growth.DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	Growth.label(frame, "职业决定生命、法力、护甲与战斗方式", Rect2(154, 6, 218, 19), 6, Growth.DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	select_cards.position = Vector2(62, 63)
 	select_cards.add_theme_constant_override("separation", 7)
 	for card in select_cards.get_children():

@@ -34,20 +34,32 @@ func _ready() -> void:
 
 func _test_scaled_profession_stats() -> void:
 	var expected := {
-		"warrior": {"hp": 3, "mana": 50.0, "armor": 1.0},
-		"ranger": {"hp": 3, "mana": 50.0, "armor": 1.0},
-		"mage": {"hp": 3, "mana": 50.0, "armor": 1.0},
+		"warrior": {"hp": 12, "mana": 60.0, "armor": 6.0},
+		"ranger": {"hp": 9, "mana": 90.0, "armor": 4.0},
+		"mage": {"hp": 8, "mana": 130.0, "armor": 2.0},
 	}
 	for profession in expected:
 		Global.reset_state()
 		Global.set_profession(profession, true)
 		player.call("setup_profession", profession)
 		var runtime = player.get_node("SkillRuntime")
-		_check(int(player.get("max_health")) == int(expected[profession]["hp"]), "%s starts with three health" % profession)
-		_check(is_equal_approx(float(runtime.get("max_mana")), float(expected[profession]["mana"])), "%s starts with fifty mana" % profession)
-		_check(is_equal_approx(float(runtime.get("base_armor_max")), float(expected[profession]["armor"])), "%s starts with one armor" % profession)
+		_check(int(player.get("max_health")) == int(expected[profession]["hp"]), "%s has its scaled profession health" % profession)
+		_check(is_equal_approx(float(runtime.get("max_mana")), float(expected[profession]["mana"])), "%s has its profession mana" % profession)
+		_check(is_equal_approx(float(runtime.get("base_armor_max")), float(expected[profession]["armor"])), "%s has its scaled profession armor" % profession)
 		_check(is_equal_approx(float(runtime.get("armor_regen_rate")), 1.0), "%s armor regenerates one point per second" % profession)
 		_check(is_equal_approx(float(runtime.get("armor_regen_delay")), 5.0), "%s armor regen delay is five seconds" % profession)
+	Global.reset_state()
+	player.call("apply_save_data", {
+		"max_health": 3,
+		"health": 3,
+		"mana": 50.0,
+		"profession": "ranger",
+		"base_armor_equipped": false,
+	})
+	var legacy_runtime = player.get_node("SkillRuntime")
+	_check(int(player.get("max_health")) == 9 and int(player.get("health")) == 9, "legacy flattened profession save restores ranger health")
+	_check(is_equal_approx(float(legacy_runtime.get("max_mana")), 90.0), "legacy profession save restores ranger mana")
+	_check(is_equal_approx(float(legacy_runtime.get("base_armor_max")), 4.0), "legacy profession save restores ranger armor")
 
 
 func _test_normal_attack_mana_cost() -> void:
