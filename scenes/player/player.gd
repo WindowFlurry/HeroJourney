@@ -106,7 +106,6 @@ const PROFESSION_DATA := {
 @export var max_health := 3
 @export var invulnerable_time := 0.5
 @export var pickup_radius := 40.0
-@export var herb_heal_amount := 20
 @export var consumable_hold_time := 0.5
 @export var potion_cooldown_time := 3.0
 @export var mana_potion_cooldown_time := 3.0
@@ -615,7 +614,7 @@ func get_consumable_hold_time() -> float:
 
 func _use_selected_consumable() -> void:
 	if selected_slot == 1:
-		_use_herb()
+		_use_potion(false)
 	elif selected_slot == 2:
 		_use_mana_potion()
 
@@ -1506,26 +1505,6 @@ func _spawn_campfire_plus() -> void:
 	tween.chain().tween_callback(plus.queue_free)
 
 
-func _use_herb() -> void:
-	if not profession.is_empty():
-		_use_potion(false)
-		return
-	if health >= max_health:
-		return
-	if int(Global.inventory.get("herb", 0)) <= 0:
-		return
-	Global.remove_items({"herb": 1})
-	var heal_amount := herb_heal_amount
-	if Global.has_oath("ska_survival"):
-		heal_amount = int(round(float(heal_amount) * 1.20))
-	var healed := mini(health + heal_amount, max_health) - health
-	health = mini(health + heal_amount, max_health)
-	health_changed.emit(health, max_health)
-	Global.spawn_float_text(global_position + Vector2(0, -30), "+%d" % healed, Color(0.5, 1.0, 0.6), 9, 16.0, 0.6)
-	Sfx.play("heal")
-	_show_heal_effect()
-
-
 func _use_potion(from_hotbar: bool = false) -> void:
 	if dead or input_locked:
 		return
@@ -1533,14 +1512,14 @@ func _use_potion(from_hotbar: bool = false) -> void:
 		_notice("生命已满")
 		return
 	if potion_cooldown_timer > 0.0:
-		_notice("生命药水冷却中 %.1f 秒" % potion_cooldown_timer)
+		_notice("血药冷却中 %.1f 秒" % potion_cooldown_timer)
 		return
 	if from_hotbar:
 		if str(Global.hotbar[selected_quick_slot]) != "potion" or not Global.consume_hotbar_item(selected_quick_slot, 1):
-			_notice("没有初级生命药水")
+			_notice("没有血药")
 			return
 	elif not _consume_potion_item("potion"):
-		_notice("没有初级生命药水")
+		_notice("没有血药")
 		return
 	var potion_heal := 30
 	if Global.has_oath("ska_survival"):
@@ -1571,7 +1550,7 @@ func _use_mana_potion() -> void:
 		_notice("法力药水冷却中 %.1f 秒" % mana_potion_cooldown_timer)
 		return
 	if not _consume_potion_item("mana_potion"):
-		_notice("没有初级法力药水")
+		_notice("没有法力药水")
 		return
 	var restore_amount := float(round(mana_max * mana_potion_ratio * (1.2 if Global.has_oath("ska_survival") else 1.0)))
 	var restored := float(skill_runtime.call("restore_mana", restore_amount))

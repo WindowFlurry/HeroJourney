@@ -50,7 +50,7 @@ const NAV_MAX := Vector2(2400, 1400)
 
 const ENTRANCE := Vector2(888, 1270)
 const RETURN_ZONE := Rect2(832.0, 1272.0, 112.0, 56.0)
-const RETURN_LABEL := "返回 130 · 失誓朝圣路"
+const RETURN_LABEL := "返回 · 失誓朝圣路"
 const CHAPEL_TARGET := Vector2(888, 368)
 const BOSS_TARGET := Vector2(888, 230)
 const STELE_POS := Vector2(888, 110)
@@ -89,6 +89,13 @@ const AMBIENT_SPAWNS: Array[Vector2] = [
 	Vector2(-200, 650), Vector2(-80, 950), Vector2(-200, 1150),
 	Vector2(1950, 600), Vector2(2190, 780), Vector2(2050, 800),
 	Vector2(650, 600), Vector2(1150, 600), Vector2(650, 1000), Vector2(1150, 1000),
+]
+const BOSS_ADD_INTERVAL := 5.0
+const BOSS_ADD_CAP := 4
+const BOSS_ADD_RECT := Rect2(520, 130, 760, 180)
+const BOSS_ADD_POINTS: Array[Vector2] = [
+	Vector2(580, 170), Vector2(730, 180), Vector2(1040, 180), Vector2(1200, 170),
+	Vector2(560, 270), Vector2(760, 290), Vector2(1040, 290), Vector2(1216, 270),
 ]
 const BELL_DOOR_SPAWN := Vector2(1284, 640)
 const BELL_WINDOW_OUTSIDE := Vector2(1664, 590)
@@ -169,6 +176,8 @@ var escort_spawn_timer := 0.0
 var escort_anim_clock := 0.0
 var escort_restart_timer := 0.0
 var ambient_timer := 4.0
+var _boss_add_timer := 2.0
+var _boss_adds: Array[Node] = []
 
 
 func on_scene_ready() -> void:
@@ -1225,6 +1234,10 @@ func on_scene_process(delta: float) -> void:
 		return
 	if not Global.second_stele_lit and not boss_started and not bell_defense_active:
 		_update_ambient_spawns(delta)
+	if boss_started and not Global.roland_defeated:
+		_update_boss_adds(delta)
+	else:
+		_clear_boss_adds()
 	if escort_active:
 		_update_escort(delta)
 		return
@@ -1276,12 +1289,11 @@ func on_scene_process(delta: float) -> void:
 						_ring_bell(i)
 					return
 
-	if not Global.monastery_chapel_open:
-		if not Global.monastery_chest_opened and player.global_position.distance_to(CHEST_POS) <= 40.0:
-			hud.call("show_interaction", "%s 解开圣物室封印" % interact_text)
-			if Input.is_action_just_pressed("interact"):
-				_open_chest()
-			return
+	if not Global.monastery_chest_opened and player.global_position.distance_to(CHEST_POS) <= 40.0:
+		hud.call("show_interaction", "%s 领取圣物室补给" % interact_text)
+		if Input.is_action_just_pressed("interact"):
+			_open_chest()
+		return
 
 	if player.global_position.distance_to(CHECKPOINT) <= 42.0:
 		hud.call("show_interaction", "%s 检查蜡烛" % interact_text)
@@ -1319,9 +1331,9 @@ func on_scene_process(delta: float) -> void:
 
 func _open_chest() -> void:
 	Global.monastery_chest_opened = true
-	Global.add_item("herb", 2)
+	Global.add_item("potion", 2)
 	SaveGame.save_game("失誓修道院")
-	hud.call("show_notice", "圣物室封印已解除，获得 2 株草药")
+	hud.call("show_notice", "圣物室封印已解除，获得血药 ×2")
 	Sfx.play("pickup", 1.0, -2.0)
 	_try_open_chapel()
 	refresh_objective()
@@ -1348,6 +1360,9 @@ func _setup_escort_state() -> void:
 	if Global.roland_defeated or Global.second_stele_lit:
 		Global.monastery_escort_complete = true
 		return
+	if Global.monastery_chapel_open and not Global.monastery_chest_opened:
+		Global.monastery_chapel_open = false
+		_set_chapel_door(false)
 	# 旧存档若已开门但尚未击败 Boss，也补上强制护送；完成后才会再次开启。
 	if Global.monastery_chapel_open and not Global.monastery_escort_complete:
 		Global.monastery_chapel_open = false
@@ -1638,6 +1653,73 @@ func _update_ambient_spawns(delta: float) -> void:
 		enemy.set("awake", true)
 
 
+func _update_boss_adds(delta: float) -> void:
+	if not boss_started or Global.roland_defeated or boss == null or not is_instance_valid(boss):
+		_clear_boss_adds()
+		return
+	_boss_adds = _live_boss_adds()
+	_boss_add_timer -= delta
+	if _boss_add_timer > 0.0 or _boss_adds.size() >= BOSS_ADD_CAP:
+		return
+	_boss_add_timer = BOSS_ADD_INTERVAL
+	var spot := _find_boss_add_spot()
+	if spot == Vector2.INF:
+		return
+	var kind := "mourner" if randi() % 4 == 0 else "bone_gleaner"
+	var enemy := _spawn_enemy(kind, spot)
+	if enemy != null:
+		enemy.set("awake", true)
+		enemy.add_to_group("BossAdds")
+		enemy.add_to_group("MonasteryBossAdds")
+		_boss_adds.append(enemy)
+
+
+func _live_boss_adds() -> Array[Node]:
+	var alive: Array[Node] = []
+	for node in _boss_adds:
+		if is_instance_valid(node) and not bool(node.get("dead")):
+			alive.append(node)
+	return alive
+
+
+func _find_boss_add_spot() -> Vector2:
+	var start := randi() % BOSS_ADD_POINTS.size()
+	for offset in BOSS_ADD_POINTS.size():
+		var pos := BOSS_ADD_POINTS[(start + offset) % BOSS_ADD_POINTS.size()]
+		if not BOSS_ADD_RECT.has_point(pos):
+			continue
+		if player != null and pos.distance_to(player.global_position) < 58.0:
+			continue
+		if boss != null and is_instance_valid(boss) and pos.distance_to(boss.global_position) < 64.0:
+			continue
+		if not _nav_walkable(_nav_cell_for(pos)):
+			continue
+		var occupied := false
+		for node in _boss_adds:
+			if is_instance_valid(node) and pos.distance_to((node as Node2D).global_position) < 40.0:
+				occupied = true
+				break
+		if occupied:
+			continue
+		var shape := CircleShape2D.new()
+		shape.radius = 10.0
+		var query := PhysicsShapeQueryParameters2D.new()
+		query.shape = shape
+		query.transform = Transform2D(0, pos)
+		query.collision_mask = 1
+		query.collide_with_areas = false
+		if get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty():
+			return pos
+	return Vector2.INF
+
+
+func _clear_boss_adds() -> void:
+	for node in _boss_adds:
+		if is_instance_valid(node):
+			node.queue_free()
+	_boss_adds.clear()
+
+
 func _set_checkpoint() -> void:
 	checkpoint_pos = CHECKPOINT
 	player.set_spawn_position(CHECKPOINT)
@@ -1647,6 +1729,7 @@ func _set_checkpoint() -> void:
 
 func _start_boss() -> void:
 	boss_started = true
+	_boss_add_timer = 2.0
 	_set_chapel_door(false)
 	if boss != null:
 		boss.call("activate")
@@ -1658,6 +1741,7 @@ func _start_boss() -> void:
 func _on_boss_died() -> void:
 	Global.roland_defeated = true
 	boss_started = false
+	_clear_boss_adds()
 	SaveGame.save_game("失誓修道院")
 	_set_chapel_door(true)
 	hud.call("show_banner", "失誓骑士罗兰倒下了", "祭坛前的誓火石碑显现了", 2.6, "victory")
@@ -1671,6 +1755,7 @@ func on_after_revive() -> void:
 		_reset_escort()
 	player.global_position = checkpoint_pos
 	if boss_started and not Global.roland_defeated and boss != null and is_instance_valid(boss):
+		_clear_boss_adds()
 		boss.call("reset_fight")
 		boss_started = false
 		_set_chapel_door(true)

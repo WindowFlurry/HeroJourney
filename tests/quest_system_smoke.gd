@@ -24,6 +24,16 @@ func _ready() -> void:
 		gareth_intro.contains("任务日志") and gareth_intro.contains(Settings.binding_text("quest_log")),
 		"Gareth introduces the quest function and its binding"
 	)
+	_check(
+		gareth_intro.contains("休息点") and gareth_intro.contains("传送"),
+		"Gareth introduces map rest-point teleport"
+	)
+	Global.gareth_talked = true
+	_check(
+		QuestSystem._gareth_hint().contains("传送"),
+		"Gareth repeat map hint keeps the teleport explanation"
+	)
+	Global.gareth_talked = false
 	var warrior_intro := QuestSystem.profession_intro_text("warrior")
 	_check(
 		warrior_intro.contains("生命") and warrior_intro.contains("法力") and warrior_intro.contains("护甲") and warrior_intro.contains("战意"),
@@ -33,9 +43,11 @@ func _ready() -> void:
 		warrior_intro.contains("被动") and warrior_intro.contains("技能界面") and warrior_intro.contains(Settings.binding_text("character_menu")),
 		"profession intro explains passive and skill interface"
 	)
+	_check(warrior_intro.contains("职业特点"), "profession intro names class characteristics")
 	_check(QuestSystem.profession_intro_text("ranger").contains("专注"), "ranger intro names its resource bar")
 	_check(QuestSystem.profession_intro_text("mage").contains("奥能"), "mage intro names its resource bar")
 	_check(QuestSystem.mira_registration_text().contains("委托板"), "Mira registration dialogue introduces the bounty board")
+	_check(QuestSystem.mira_registration_text().contains("章节补给") and QuestSystem.mira_registration_text().contains("血药"), "Mira registration explains chapter potion supplies")
 	var main_button := QuestSystem.find_child("MainTabButton", true, false) as Button
 	var bounty_button := QuestSystem.find_child("BountyTabButton", true, false) as Button
 	var main_text := QuestSystem.find_child("MainLogText", true, false) as RichTextLabel
@@ -153,7 +165,7 @@ func _ready() -> void:
 		_check(QuestSystem.quest_state(quest_id) == "active", "%s activates independently" % quest_id)
 	var guardian_log: String = QuestSystem._build_log_text()
 	_check(guardian_log.contains("白桦林的守护者（顺序自选）"), "guardian task is marked as free-order")
-	_check(guardian_log.contains("流程提示：白鹿镇南门 → 120 白桦径 → 修复前哨木桥"), "guardian quest shows its full flow hint")
+	_check(guardian_log.contains("流程提示：白鹿镇南门 → 白桦径 → 修复前哨木桥"), "guardian quest shows its full flow hint")
 
 	Global.boss_defeated = true
 	QuestSystem.sync_from_flags()

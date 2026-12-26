@@ -8,14 +8,9 @@ signal enemy_killed
 signal skill_state_changed
 
 const ITEM_NAMES := {
-	"gland": "龙兽鳞片",
-	"shell": "岩甲碎片",
-	"slime": "灼热灰烬",
-	"herb": "草药",
-	"vine": "焦枯藤蔓",
 	"material": "建材",
-	"potion": "初级生命药水",
-	"mana_potion": "初级法力药水",
+	"potion": "血药",
+	"mana_potion": "法力药水",
 	"warrior_weapon": "旧铁长剑",
 	"ranger_weapon": "猎弓",
 	"mage_weapon": "见习法杖",
@@ -28,20 +23,13 @@ const ITEM_NAMES := {
 }
 
 # 有携带上限的道具
-const ITEM_CAPS := {
-	"herb": 5,
-}
+const ITEM_CAPS := {}
 const HOTBAR_SIZE := 4
 const EQUIPMENT_SLOTS := ["helmet", "chest", "pants", "shoes"]
 const SKILL_SLOT_COUNT := 3
 const PROFESSION_IDS := ["warrior", "ranger", "mage"]
 
 var inventory := {
-	"gland": 0,
-	"shell": 0,
-	"slime": 0,
-	"herb": 0,
-	"vine": 0,
 	"material": 0,
 	"potion": 0,
 	"mana_potion": 0,
@@ -691,6 +679,9 @@ func apply_save_data(data: Dictionary) -> void:
 	if saved_inventory is Dictionary:
 		for id in inventory:
 			inventory[id] = int(saved_inventory.get(id, 0))
+		var legacy_herb := maxi(int(saved_inventory.get("herb", 0)), 0)
+		if legacy_herb > 0:
+			inventory["potion"] = int(inventory.get("potion", 0)) + legacy_herb
 	var flags = data.get("flags", {})
 	if flags is Dictionary:
 		bridge_repaired = bool(flags.get("bridge_repaired", false))
@@ -779,6 +770,8 @@ func apply_save_data(data: Dictionary) -> void:
 		valos_defeated = bool(flags.get("valos_defeated", false))
 		all_main_completed = bool(flags.get("all_main_completed", false))
 		final_route_unlocked = bool(flags.get("final_route_unlocked", false))
+		if monastery_chapel_open and not monastery_chest_opened:
+			monastery_chapel_open = false
 	var skill_data = data.get("skills", {})
 	if skill_data is Dictionary and not (skill_data as Dictionary).is_empty():
 		import_skill_state(skill_data, profession)
@@ -795,6 +788,8 @@ func apply_save_data(data: Dictionary) -> void:
 	if has_saved_hotbar:
 		for i in mini(saved_hotbar.size(), HOTBAR_SIZE):
 			var saved_id := str(saved_hotbar[i])
+			if saved_id == "herb":
+				saved_id = "potion"
 			if not saved_id.is_empty() and not ITEM_NAMES.has(saved_id):
 				saved_id = ""
 			hotbar[i] = saved_id

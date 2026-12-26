@@ -20,9 +20,9 @@ const ARENA := Rect2(300.0, 1340.0, 350.0, 110.0)
 const HOME_POS := Vector2(520.0, 1400.0)
 const STAFF_OFFSET := Vector2(-33, -103)
 const COOLDOWNS := {"volley": 2.4, "beam": 4.2, "bell": 4.6, "curse": 4.2, "blink": 4.2}
-const WINDUP := {"volley": 0.62, "beam": 0.9, "bell": 0.75, "curse": 0.85}
+const WINDUP := {"volley": 0.50, "beam": 0.72, "bell": 0.60, "curse": 0.68}
 
-@export var max_health := 520
+@export var max_health := 500
 @export var move_speed := 34.0
 @export var volley_damage := 1
 @export var beam_damage := 2
@@ -32,7 +32,7 @@ const WINDUP := {"volley": 0.62, "beam": 0.9, "bell": 0.75, "curse": 0.85}
 @onready var sprite: Sprite2D = $Sprite
 @onready var body_shape: CollisionShape2D = $CollisionShape2D
 
-var health := 520
+var health := 500
 var active := false
 var dead := false
 var state := "idle"
@@ -53,6 +53,7 @@ var warning_nodes: Array[Node] = []
 var strafe_dir := 1.0
 var strafe_timer := 0.0
 var phase := 1
+var current_segment := 0
 var ui_layer: CanvasLayer
 const BossMeter := preload("res://scenes/ui/boss_meter.gd")
 var ui_panel: BossMeter
@@ -413,7 +414,7 @@ func _prepare_rays(beam: bool) -> void:
 func _warning_rings() -> void:
 	bells.assign([76.0, 134.0, 192.0] if phase == 2 else [76.0, 134.0])
 	for i in bells.size():
-		var ring = Mark.make(self, global_position, Mark.ICE, cast_timer + i * 0.36)
+		var ring = Mark.make(self, global_position, Mark.ICE, cast_timer + i * 0.30)
 		ring.ring(bells[i], BELL_BAND)
 		warning_nodes.append(ring)
 
@@ -542,20 +543,24 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 	Mark.hit(sprite, Mark.ICE)
 	_update_ui()
 	Global.spawn_damage_number(global_position + Vector2(0, -128), amount)
+	if health <= 0:
+		if current_segment < 1:
+			current_segment = 1
+			phase = 2
+			health = max_health
+			_update_frame(sprite.frame % 6)
+			Mark.pulse(sprite, Mark.ICE)
+			Sfx.play("danger", 0.7, 0.0)
+			var hud := get_tree().get_first_node_in_group("HUD")
+			if hud != null:
+				hud.call("show_notice", "第二道钟声 · 莫尔的法术增强", 1.6)
+			_update_ui()
+			return
+		_die()
+		return
 	sprite.modulate = Color(0.65, 0.82, 1.0)
 	var t := create_tween()
 	t.tween_property(sprite, "modulate", Color.WHITE, 0.12)
-	if phase < 2 and health > 0 and health <= int(max_health * 0.5):
-		phase = 2
-		_update_ui()
-		_update_frame(sprite.frame % 6)
-		Mark.pulse(sprite, Mark.ICE)
-		var hud := get_tree().get_first_node_in_group("HUD")
-		if hud != null:
-			hud.call("show_notice", "第二道钟声 · 莫尔的法术增强", 1.6)
-		Sfx.play("danger", 0.7, 0.0)
-	if health <= 0:
-		_die()
 
 
 func get_hit_boxes() -> Array:
@@ -625,6 +630,7 @@ func _reset_fight() -> void:
 	active = false
 	state = "idle"
 	phase = 1
+	current_segment = 0
 	health = max_health
 	decision_timer = 1.0
 	reset_timer = 0.0
@@ -652,7 +658,7 @@ func _build_ui() -> void:
 	ui_layer.add_child(root)
 	ui_panel = BossMeter.new()
 	root.add_child(ui_panel)
-	ui_panel.setup("灰袍守林人 · 莫尔", max_health, [0.5])
+	ui_panel.setup("灰袍守林人 · 莫尔", max_health, [], 2, 1)
 	ui_bar = ui_panel.bar
 	ui_layer.visible = false
 
@@ -674,4 +680,4 @@ func _hide_ui() -> void:
 
 func _update_ui() -> void:
 	if ui_bar != null:
-		ui_panel.refresh(health, max_health, phase)
+		ui_panel.refresh(health, max_health, phase, current_segment)

@@ -340,7 +340,7 @@ func _spawn_enemy(type: int, spawn_pos: Vector2) -> void:
 		return
 	enemy.set("enemy_type", type)
 	enemy.set("region_tier", 1)
-	enemy.set("health_multiplier", 1.0 + 0.08 * repair_stage)
+	enemy.set("health_multiplier", 2.3 + 0.18 * repair_stage)
 	enemy.position = pos
 	var objects := get_tree().current_scene.get_node_or_null("Objects")
 	if objects == null:

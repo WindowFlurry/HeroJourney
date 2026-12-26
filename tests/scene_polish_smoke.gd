@@ -1,6 +1,7 @@
 extends Node
 
 const BIRCH_BOSS_SCENE: PackedScene = preload("res://scenes/boss/birch_mage.tscn")
+const BASE_BOSS_SCENE: PackedScene = preload("res://scenes/boss/boss.tscn")
 const VALOS_SCENE: PackedScene = preload("res://scenes/boss/valos.tscn")
 const SKA_SCENE: PackedScene = preload("res://scenes/coast/ska.tscn")
 const STILL_SWORN_SCENE: PackedScene = preload("res://scenes/monastery/still_sworn.tscn")
@@ -43,12 +44,24 @@ func _ready() -> void:
 
 func _test_boss_health_ui() -> void:
 	Global.reset_state()
+	Global.boss_defeated = false
+	var base_boss := BASE_BOSS_SCENE.instantiate()
+	add_child(base_boss)
+	base_boss.call("_show_ui")
+	_check_boss_ui(base_boss, "base boss", 1)
+	base_boss.queue_free()
+
+	Global.reset_state()
 	Global.bridge_repaired = true
 	Global.boss_defeated = false
 	var birch := BIRCH_BOSS_SCENE.instantiate()
 	add_child(birch)
 	birch.call("_show_ui")
-	_check_boss_ui(birch, "birch mage")
+	_check_boss_ui(birch, "birch mage", 2)
+	birch.set("revealed", true)
+	birch.set("active", true)
+	birch.call("take_damage", 500)
+	_check(int(birch.get("current_segment")) == 1 and int(birch.get("health")) == 500 and int(birch.get("phase")) == 2, "birch mage advances to a fresh second bar")
 	birch.queue_free()
 
 	Global.reset_state()
@@ -56,31 +69,59 @@ func _test_boss_health_ui() -> void:
 	var valos := VALOS_SCENE.instantiate()
 	add_child(valos)
 	valos.call("_show_ui")
-	_check_boss_ui(valos, "valos")
+	_check_boss_ui(valos, "valos", 5)
+	_check(
+		int(valos.get("claw_damage")) == 3
+		and int(valos.get("orb_damage")) == 2
+		and int(valos.get("root_damage")) == 3
+		and int(valos.get("slam_damage")) == 3
+		and int(valos.get("meteor_damage")) == 2
+		and int(valos.get("breath_damage")) == 3,
+		"valos uses raised final-boss damage values"
+	)
+	valos.set("active", true)
+	valos.set("airborne", false)
+	valos.call("take_damage", 500)
+	_check(int(valos.get("current_segment")) == 1 and int(valos.get("health")) == 500, "valos advances inside the first phase")
+	valos.call("take_damage", 500)
+	_check(int(valos.get("current_segment")) == 2 and int(valos.get("health")) == 500 and int(valos.get("quest_phase")) == 2, "valos enters phase two with a fresh bar")
+	valos.call("_set_airborne", false)
+	valos.call("take_damage", 500)
+	_check(int(valos.get("current_segment")) == 3 and int(valos.get("health")) == 500 and int(valos.get("quest_phase")) == 2, "valos uses two bars in phase two")
+	valos.call("take_damage", 500)
+	_check(int(valos.get("current_segment")) == 4 and int(valos.get("health")) == 500 and int(valos.get("quest_phase")) == 3 and bool(valos.get("broken")), "valos enters phase three with one final bar")
 	valos.queue_free()
 
 	Global.reset_state()
 	var ska := SKA_SCENE.instantiate()
 	add_child(ska)
 	ska.call("activate")
-	_check_boss_ui(ska, "ska")
+	_check_boss_ui(ska, "ska", 2)
+	ska.call("take_damage", 500)
+	_check(int(ska.get("current_segment")) == 1 and int(ska.get("health")) == 500 and int(ska.get("phase")) == 2, "ska advances to a fresh second bar")
 	ska.queue_free()
 
 	Global.reset_state()
 	var still_sworn := STILL_SWORN_SCENE.instantiate()
 	add_child(still_sworn)
 	still_sworn.call("activate")
-	_check_boss_ui(still_sworn, "still sworn")
+	_check_boss_ui(still_sworn, "still sworn", 2)
+	still_sworn.call("take_damage", 500)
+	_check(int(still_sworn.get("current_segment")) == 1 and int(still_sworn.get("health")) == 500 and int(still_sworn.get("phase")) == 2, "Roland advances to a fresh second bar")
 	still_sworn.queue_free()
 
 
-func _check_boss_ui(boss: Node, label: String) -> void:
+func _check_boss_ui(boss: Node, label: String, segment_count: int) -> void:
 	var layer := boss.get("ui_layer") as CanvasLayer
 	var panel := boss.get("ui_panel") as Panel
 	var bar := boss.get("ui_bar") as ProgressBar
 	_check(layer != null and layer.layer == 2, "%s boss UI is above the map and below HUD panels" % label)
 	_check(panel != null and panel.visible, "%s boss health panel can become visible" % label)
 	_check(bar != null and bar.visible and bar.max_value > 0.0, "%s boss health bar is visible" % label)
+	var bars: Array = panel.get("bars") if panel != null else []
+	_check(bars.size() == segment_count, "%s has %d health bars" % [label, segment_count])
+	for meter in bars:
+		_check(int((meter as ProgressBar).max_value) == 500, "%s every health bar uses 500 health" % label)
 
 
 func _test_npc_y_sort() -> void:

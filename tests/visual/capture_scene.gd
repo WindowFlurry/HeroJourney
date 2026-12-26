@@ -8,7 +8,7 @@ var out_path := ""
 var hide_hud := false
 var capture_position := Vector2.INF
 var capture_health := -1
-var capture_herbs := -1
+var capture_potions := -1
 var capture_delay := 0.4
 var dismiss_dialogs := false
 var had_save := false
@@ -52,11 +52,11 @@ func _run() -> void:
 		elif arg == "--health" and index + 1 < args.size():
 			index += 1
 			capture_health = int(args[index])
-		elif arg.begins_with("--herbs="):
-			capture_herbs = int(arg.trim_prefix("--herbs="))
-		elif arg == "--herbs" and index + 1 < args.size():
+		elif arg.begins_with("--potions="):
+			capture_potions = int(arg.trim_prefix("--potions="))
+		elif arg == "--potions" and index + 1 < args.size():
 			index += 1
-			capture_herbs = int(args[index])
+			capture_potions = int(args[index])
 		elif arg.begins_with("--delay="):
 			capture_delay = maxf(float(arg.trim_prefix("--delay=")), 0.0)
 		elif arg == "--delay" and index + 1 < args.size():
@@ -93,10 +93,10 @@ func _run() -> void:
 			player.global_position = capture_position
 		if capture_health >= 0:
 			player.call("debug_set_health", capture_health)
-	if capture_herbs >= 0:
+	if capture_potions >= 0:
 		var global := root.get_node_or_null("Global")
 		if global != null:
-			global.inventory["herb"] = capture_herbs
+			global.inventory["potion"] = capture_potions
 	await create_timer(capture_delay).timeout
 	if hide_hud:
 		_hide_game_ui()

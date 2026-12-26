@@ -362,7 +362,7 @@ func _execute_attack() -> void:
 func _update_frame(column: int) -> void:
 	if sprite == null:
 		return
-	var row := 1 if facing_right else 0
+	var row := 0 if facing_right else 1
 	sprite.frame = row * 3 + clampi(column, 0, 2)
 
 

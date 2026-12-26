@@ -363,7 +363,7 @@ func _claim_chapter_supply() -> void:
 		hud.call("show_notice", "当前没有可领取的章节补给", 1.8)
 		return
 	SaveGame.save_game("白鹿镇公会")
-	hud.call("show_notice", "获得第%d章补给：生命药水 ×2、法力药水 ×2" % int(result.get("number", 0)), 2.6)
+	hud.call("show_notice", "获得第%d章补给：血药 ×2、法力药水 ×2" % int(result.get("number", 0)), 2.6)
 
 
 func _open_bounty_board() -> void:

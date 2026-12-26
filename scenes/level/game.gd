@@ -12,7 +12,7 @@ const MATERIAL_ICON: Texture2D = preload("res://graphics/items/material.png")
 const ENEMY_SCENE: PackedScene = preload("res://scenes/enemy/enemy.tscn")
 const BRIDGE_NOTICE_POS := Vector2(466, 1122)
 const RETURN_ZONE := Rect2(40.0, -136.0, 96.0, 44.0)
-const RETURN_LABEL := "返回 120 · 白桦径"
+const RETURN_LABEL := "返回 · 白桦径"
 const MATERIAL_CACHES := [
 	{"pos": Vector2(-140, 900), "flag": "bridge_crate_west", "label": "建材"},
 	{"pos": Vector2(500, 780), "flag": "bridge_crate_east", "label": "建材"},
@@ -37,6 +37,16 @@ const EAST_ENEMY_SPOTS := [
 	{"pos": Vector2(1080, 900), "type": 0, "tier": 2},
 	{"pos": Vector2(1040, 1150), "type": 1, "tier": 2},
 ]
+const BOSS_ADD_INTERVAL := 4.5
+const BOSS_ADD_CAP := 4
+const BOSS_ADD_RECT := Rect2(300, 1320, 350, 130)
+const BOSS_ADD_POINTS: Array[Vector2] = [
+	Vector2(340, 1360), Vector2(690, 1360), Vector2(380, 1420),
+	Vector2(650, 1420), Vector2(520, 1330), Vector2(440, 1400),
+]
+const BIRCH_TIER1_HEALTH_MULTIPLIER := 3.1
+const BIRCH_TIER2_HEALTH_MULTIPLIER := 4.0
+const BIRCH_BOSS_ADD_HEALTH_MULTIPLIER := 2.6
 
 # A/B/C 常见，D/E 稀有；五种都会出现
 const BIRCH_STYLE_POOL := [0, 0, 0, 1, 1, 2, 2, 3, 4]
@@ -60,6 +70,8 @@ var was_near_return := false
 var birch_rects: Array[Rect2] = []
 var thick_rects: Array[Rect2] = []
 var brown_rects: Array[Rect2] = []
+var _boss_add_timer := 1.8
+var _boss_adds: Array[Node] = []
 
 
 func _ready() -> void:
@@ -92,7 +104,9 @@ func _ready() -> void:
 	SaveGame.save_game("白桦林地")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if objects != null:
+		_update_boss_adds(delta)
 	if return_player == null or not is_instance_valid(return_player):
 		return_player = get_tree().get_first_node_in_group("Player") as Node2D
 	if return_hud == null or not is_instance_valid(return_hud):
@@ -199,10 +213,86 @@ func _spawn_east_enemy(entry: Dictionary) -> void:
 	var pos: Vector2 = entry["pos"]
 	enemy.set("enemy_type", int(entry["type"]))
 	enemy.set("region_tier", int(entry["tier"]))
-	enemy.set("health_multiplier", 1.15)
+	enemy.set("health_multiplier", BIRCH_TIER2_HEALTH_MULTIPLIER if int(entry["tier"]) >= 2 else BIRCH_TIER1_HEALTH_MULTIPLIER)
 	enemy.position = pos
 	objects.add_child(enemy)
 	enemy.global_position = pos
+
+
+func _update_boss_adds(delta: float) -> void:
+	var boss := get_node_or_null("Layers/Boss") as Node2D
+	if boss == null or Global.boss_defeated or not bool(boss.get("active")) or bool(boss.get("dead")):
+		_clear_boss_adds()
+		_boss_add_timer = 1.8
+		return
+	_boss_adds = _live_boss_adds()
+	_boss_add_timer -= delta
+	if _boss_add_timer > 0.0 or _boss_adds.size() >= BOSS_ADD_CAP:
+		return
+	_boss_add_timer = BOSS_ADD_INTERVAL
+	var spot := _find_boss_add_spot(boss.global_position)
+	if spot != Vector2.INF:
+		_spawn_boss_add(spot)
+
+
+func _live_boss_adds() -> Array[Node]:
+	var alive: Array[Node] = []
+	for node in _boss_adds:
+		if is_instance_valid(node) and not bool(node.get("dead")):
+			alive.append(node)
+	return alive
+
+
+func _find_boss_add_spot(boss_pos: Vector2) -> Vector2:
+	var start := randi() % BOSS_ADD_POINTS.size()
+	for offset in BOSS_ADD_POINTS.size():
+		var pos := BOSS_ADD_POINTS[(start + offset) % BOSS_ADD_POINTS.size()]
+		if not BOSS_ADD_RECT.has_point(pos):
+			continue
+		if return_player != null and is_instance_valid(return_player) and pos.distance_to(return_player.global_position) < 58.0:
+			continue
+		if pos.distance_to(boss_pos) < 64.0:
+			continue
+		var occupied := false
+		for node in _boss_adds:
+			if is_instance_valid(node) and pos.distance_to((node as Node2D).global_position) < 40.0:
+				occupied = true
+				break
+		if occupied:
+			continue
+		var shape := CircleShape2D.new()
+		shape.radius = 10.0
+		var query := PhysicsShapeQueryParameters2D.new()
+		query.shape = shape
+		query.transform = Transform2D(0, pos)
+		query.collision_mask = 1
+		query.collide_with_areas = false
+		if get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty():
+			return pos
+	return Vector2.INF
+
+
+func _spawn_boss_add(pos: Vector2) -> void:
+	var enemy := ENEMY_SCENE.instantiate() as Node2D
+	if enemy == null:
+		return
+	enemy.set("enemy_type", randi() % 2)
+	enemy.set("region_tier", 2)
+	enemy.set("health_multiplier", BIRCH_BOSS_ADD_HEALTH_MULTIPLIER)
+	enemy.position = pos
+	objects.add_child(enemy)
+	enemy.global_position = pos
+	enemy.set("aggro_timer", 999.0)
+	enemy.add_to_group("BossAdds")
+	enemy.add_to_group("BirchBossAdds")
+	_boss_adds.append(enemy)
+
+
+func _clear_boss_adds() -> void:
+	for node in _boss_adds:
+		if is_instance_valid(node):
+			node.queue_free()
+	_boss_adds.clear()
 
 
 func _build_level_quests() -> void:
@@ -249,7 +339,7 @@ func _spawn_cache_guards(pos: Vector2) -> void:
 		var enemy_pos := _reachable(pos + offset)
 		enemy.set("enemy_type", int(plan["type"]))
 		enemy.set("region_tier", 1)
-		enemy.set("health_multiplier", 1.0)
+		enemy.set("health_multiplier", BIRCH_TIER1_HEALTH_MULTIPLIER)
 		enemy.position = enemy_pos
 		objects.add_child(enemy)
 		enemy.global_position = enemy_pos

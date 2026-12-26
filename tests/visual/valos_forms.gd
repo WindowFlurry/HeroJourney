@@ -37,23 +37,37 @@ func _run() -> void:
 	var boxes: Array = boss.call("get_hit_boxes")
 	var sprite := boss.get_node("Sprite") as Sprite2D
 	var before := OS.get_cmdline_user_args().has("before")
-	for hp in [900, 406, 405, 136, 135, 1]:
-		if hp != 900:
-			boss.call("take_damage", int(boss.get("health")) - hp)
+	var forms := [
+		{"segment": 0, "hp": 500, "form": "sealed", "shot": "sealed"},
+		{"segment": 1, "hp": 500, "form": "sealed"},
+		{"segment": 2, "hp": 500, "form": "ascendant", "shot": "ascendant"},
+		{"segment": 3, "hp": 500, "form": "ascendant"},
+		{"segment": 4, "hp": 500, "form": "shattered", "shot": "shattered"},
+	]
+	for entry in forms:
+		var target_segment := int(entry["segment"])
+		var target_hp := int(entry["hp"])
+		while int(boss.get("current_segment")) < target_segment:
+			boss.call("_set_airborne", false)
+			boss.call("take_damage", int(boss.get("max_health")))
+		boss.call("_set_airborne", false)
+		var hp_loss := int(boss.get("health")) - target_hp
+		if hp_loss > 0:
+			boss.call("take_damage", hp_loss)
 		boss.call("_physics_process", 0.0)
-		var form := "sealed" if hp > 405 else ("ascendant" if hp > 135 else "shattered")
+		var form := str(entry["form"])
 		if before:
 			await _shot("before")
 			break
 		var texture := sprite.texture.resource_path.get_file()
-		print("VALOS_HP ", hp, " ", texture)
-		if texture != "valos_" + form + ".png" or boss.get("health") != hp:
+		print("VALOS_HP ", target_hp, " bar=", target_segment + 1, " ", texture)
+		if texture != "valos_" + form + ".png" or int(boss.get("health")) != target_hp or int(boss.get("current_segment")) != target_segment:
 			failed = true
-		if hp > 405 and boxes != boss.call("get_hit_boxes"):
+		if target_segment < 2 and boxes != boss.call("get_hit_boxes"):
 			failed = true
-		if hp in [900, 405, 135]:
+		if entry.has("shot"):
 			await _shot(form)
-		if hp == 405:
+		if target_segment == 2 and target_hp == 500:
 			for direction in 4:
 				boss.set("direction_row", direction)
 				for column in 13:

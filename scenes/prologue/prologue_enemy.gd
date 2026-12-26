@@ -98,7 +98,7 @@ func _configure_visual() -> void:
 
 func _configure_stats() -> void:
 	if is_boss:
-		max_health = 160
+		max_health = 500
 		move_speed = 31.0
 		attack_damage = 1
 		attack_range = 72.0

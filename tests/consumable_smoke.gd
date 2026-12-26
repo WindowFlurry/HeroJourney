@@ -5,7 +5,6 @@ const PANEL_SCENE: PackedScene = preload("res://scenes/ui/consumable_panel.tscn"
 const CRAFTING_SCENE: PackedScene = preload("res://scenes/level/crafting_ui.tscn")
 const PROLOGUE_HUD_SCENE: PackedScene = preload("res://scenes/prologue/prologue_hud.tscn")
 const BLACKSMITH_SCRIPT: Script = preload("res://scenes/prologue/blacksmith.gd")
-const ICON_HERB: Texture2D = preload("res://graphics/items/herb.png")
 const ICON_RED: Texture2D = preload("res://graphics/items/potion_red.png")
 const ICON_BLUE: Texture2D = preload("res://graphics/items/potion_blue.png")
 const ICON_FIST: Texture2D = preload("res://graphics/ui/weapon_fist.png")
@@ -145,6 +144,7 @@ func _test_data_and_direct_settlement() -> void:
 
 	Global.apply_save_data({"inventory": {"herb": 2}})
 	_check(int(Global.inventory.get("mana_potion", -1)) == 0, "old save loads missing mana potion as zero")
+	_check(int(Global.inventory.get("potion", 0)) == 2, "old save converts herbs into blood potions")
 	Global.apply_save_data({"inventory": {"potion": 9, "mana_potion": 7}})
 	_check(int(Global.inventory["potion"]) == 9 and int(Global.inventory["mana_potion"]) == 7, "old save preserves over-cap potion counts")
 
@@ -327,11 +327,11 @@ func _test_consumable_hold() -> void:
 
 	_prepare("")
 	player.set("health", 40)
-	Global.inventory["herb"] = 1
+	Global.inventory["potion"] = 1
 	player.set("selected_slot", 1)
 	Input.action_press("action")
 	_step_physics(0.52)
-	_check(int(Global.inventory["herb"]) == 0 and int(player.get("health")) == 60, "unprofessed health slot consumes herb")
+	_check(int(Global.inventory["potion"]) == 0 and int(player.get("health")) == 70, "unprofessed health slot consumes blood potion")
 	Input.action_release("action")
 	_step_physics(FRAME)
 
@@ -534,11 +534,11 @@ func _test_panel_states_and_input() -> void:
 	_check((panel.get_node("Icon") as TextureRect).texture == ICON_STAFF, "advanced staff shares staff icon")
 
 	_prepare("")
-	Global.inventory["herb"] = 4
+	Global.inventory["potion"] = 4
 	Global.inventory["mana_potion"] = 1
 	player.set("selected_slot", 1)
 	panel.call("_refresh")
-	_check((panel.get_node("Icon") as TextureRect).texture == ICON_HERB and (panel.get_node("Count") as Label).text == "×4", "unprofessed health slot shows herb count")
+	_check((panel.get_node("Icon") as TextureRect).texture == ICON_RED and (panel.get_node("Count") as Label).text == "×4", "unprofessed health slot shows blood potion count")
 	player.set("selected_slot", 2)
 	panel.call("_refresh")
 	_check((panel.get_node("Icon") as TextureRect).texture == ICON_BLUE and (panel.get_node("Count") as Label).text == "×1", "unprofessed mana slot shows blue count")
@@ -616,7 +616,7 @@ func _test_recipe_cleanup() -> void:
 	for recipe in constants.get("RECIPES", []):
 		types.append(str(recipe.get("type", "")))
 	_check(not types.has("potion_red") and not types.has("potion_blue"), "red and blue potion recipes are removed")
-	_check(types.has("vine_to_herb") and types.has("sword"), "legacy crafting recipes remain")
+	_check(types.is_empty(), "legacy material crafting recipes are removed")
 	crafting.queue_free()
 	await get_tree().process_frame
 
@@ -645,9 +645,9 @@ func _test_starter_supply_grant() -> void:
 	Global.prologue_chest_opened = false
 	QuestSystem.grant_starter_supply(player)
 	_check(int(Global.owned_item_count("warrior_weapon")) == 1, "starter supply grants the profession weapon")
-	_check(int(Global.inventory.get("potion", 0)) == 2, "starter supply grants two health potions")
+	_check(int(Global.inventory.get("potion", 0)) == 4, "starter supply grants four blood potions")
 	_check(int(Global.inventory.get("mana_potion", 0)) == 2, "starter supply grants two mana potions")
-	_check(int(Global.inventory.get("herb", 0)) == 2, "starter supply keeps two herbs")
+	_check(not Global.ITEM_NAMES.has("herb"), "legacy herb item is removed")
 	_check(int(Global.owned_item_count("silver_oath_sigil")) == 1, "starter supply grants the silver oath sigil")
 	_check(str(Global.equipment["chest"].get("id", "")) == "recruit_armor", "starter supply equips recruit armor")
 	_check(bool(player.get("base_armor_equipped")), "starter supply activates base armor")
@@ -693,8 +693,6 @@ func _prepare(profession: String) -> void:
 		Global.hotbar_counts[i] = 0
 	Global.inventory["potion"] = 0
 	Global.inventory["mana_potion"] = 0
-	Global.inventory["herb"] = 0
-	Global.inventory["vine"] = 0
 	player.set_physics_process(false)
 
 

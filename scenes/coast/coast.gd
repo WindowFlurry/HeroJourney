@@ -88,7 +88,7 @@ const NAV_MAX := Vector2(2336, 1776)
 
 const ENTRANCE := Vector2(240, 1500)
 const RETURN_ZONE := Rect2(64.0, 1490.0, 176.0, 82.0)
-const RETURN_LABEL := "返回 140 · 赤烬驿道"
+const RETURN_LABEL := "返回 · 赤烬驿道"
 const WRECK_DOOR_ZONE := Rect2(912.0, 1366.0, 76.0, 80.0)
 const LIGHTHOUSE_DOOR_ZONE := Rect2(662.0, 742.0, 76.0, 78.0)
 const CHECKPOINT := Vector2(780, 860)
@@ -238,12 +238,21 @@ const MIRROR_DATA := [
 	},
 ]
 const MIRROR_ALARM_KINDS := ["slag_skink", "slag_skink", "ash_feather"]
+const BOSS_ADD_INTERVAL := 4.8
+const BOSS_ADD_CAP := 4
+const BOSS_ADD_KINDS := ["gamehound", "slag_skink", "ash_feather"]
+const BOSS_ADD_POINTS: Array[Vector2] = [
+	Vector2(1930, 612), Vector2(2110, 612), Vector2(1908, 788),
+	Vector2(2128, 788), Vector2(2030, 575), Vector2(2030, 825),
+]
 
 var boss
 var boss_started := false
 var boss_phase := 1
 var boss_tide_active := false
 var boss_tide_damage_timer := 0.0
+var _boss_add_timer := 2.0
+var _boss_adds: Array[Node] = []
 var gate: StaticBody2D
 var gate_visual: Sprite2D
 var tide_gate_open := false
@@ -917,13 +926,12 @@ func _open_cave_chest() -> void:
 	if Global.coast_chest_opened:
 		return
 	Global.coast_chest_opened = true
-	Global.add_item("herb", 3)
-	Global.add_item("shell", 5)
+	Global.add_item("potion", 3)
 	SaveGame.save_game("赤烬海岸")
 	cave_chest_sprite.visible = false
 	cave_chest_label.visible = false
 	cave_chest_sprite = null
-	hud.call("show_notice", "海蚀洞宝箱：获得 3 株草药和 5 枚海壳")
+	hud.call("show_notice", "海蚀洞宝箱：获得血药 ×3")
 	Sfx.play("pickup", 1.05, -2.0)
 	refresh_objective()
 
@@ -932,13 +940,12 @@ func _open_vault_chest() -> void:
 	if Global.coast_vault_opened:
 		return
 	Global.coast_vault_opened = true
-	Global.add_item("herb", 2)
-	Global.add_item("gland", 5)
+	Global.add_item("potion", 2)
 	SaveGame.save_game("赤烬海岸")
 	vault_chest_sprite.visible = false
 	vault_chest_label.visible = false
 	vault_chest_sprite = null
-	hud.call("show_notice", "沉船宝箱：获得 2 株草药和 5 份腺体")
+	hud.call("show_notice", "沉船宝箱：获得血药 ×2")
 	Sfx.play("pickup", 0.95, -2.0)
 	refresh_objective()
 
@@ -1391,6 +1398,72 @@ func _update_boss_tide(delta: float) -> void:
 			player.call("take_damage", 1)
 
 
+func _update_boss_adds(delta: float) -> void:
+	if not boss_started or Global.ska_defeated or boss == null or not is_instance_valid(boss):
+		_clear_boss_adds()
+		return
+	_boss_adds = _live_boss_adds()
+	_boss_add_timer -= delta
+	if _boss_add_timer > 0.0 or _boss_adds.size() >= BOSS_ADD_CAP:
+		return
+	_boss_add_timer = BOSS_ADD_INTERVAL
+	var spot := _find_boss_add_spot()
+	if spot == Vector2.INF:
+		return
+	var kind := str(BOSS_ADD_KINDS[randi() % BOSS_ADD_KINDS.size()])
+	var enemy := _spawn_enemy(kind, spot)
+	if enemy != null:
+		enemy.set("awake", true)
+		enemy.call("set_leash_rect", ARENA_RECT)
+		enemy.add_to_group("BossAdds")
+		enemy.add_to_group("CoastBossAdds")
+		_boss_adds.append(enemy)
+
+
+func _live_boss_adds() -> Array[Node]:
+	var alive: Array[Node] = []
+	for node in _boss_adds:
+		if is_instance_valid(node) and not bool(node.get("dead")):
+			alive.append(node)
+	return alive
+
+
+func _find_boss_add_spot() -> Vector2:
+	var start := randi() % BOSS_ADD_POINTS.size()
+	for offset in BOSS_ADD_POINTS.size():
+		var pos := BOSS_ADD_POINTS[(start + offset) % BOSS_ADD_POINTS.size()]
+		if not ARENA_RECT.has_point(pos) or not _in_arena_circle(pos):
+			continue
+		if player != null and pos.distance_to(player.global_position) < 62.0:
+			continue
+		if boss != null and is_instance_valid(boss) and pos.distance_to(boss.global_position) < 72.0:
+			continue
+		var occupied := false
+		for node in _boss_adds:
+			if is_instance_valid(node) and pos.distance_to((node as Node2D).global_position) < 42.0:
+				occupied = true
+				break
+		if occupied:
+			continue
+		var shape := CircleShape2D.new()
+		shape.radius = 10.0
+		var query := PhysicsShapeQueryParameters2D.new()
+		query.shape = shape
+		query.transform = Transform2D(0, pos)
+		query.collision_mask = 1
+		query.collide_with_areas = false
+		if get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty():
+			return pos
+	return Vector2.INF
+
+
+func _clear_boss_adds() -> void:
+	for node in _boss_adds:
+		if is_instance_valid(node):
+			node.queue_free()
+	_boss_adds.clear()
+
+
 func _in_safe_circle(pos: Vector2) -> bool:
 	return pos.distance_to(ARENA_CENTER) <= ARENA_SAFE_RADIUS
 
@@ -1430,6 +1503,7 @@ func on_scene_process(delta: float) -> void:
 		for s in foam_nodes_b:
 			s.visible = foam_show_b
 	_update_boss_tide(delta)
+	_update_boss_adds(delta)
 	_update_objective_tracker()
 	if Global.third_stele_lit and not objective_done:
 		objective_done = true
@@ -1539,6 +1613,7 @@ func _set_checkpoint() -> void:
 func _start_boss() -> void:
 	boss_started = true
 	boss_phase = 1
+	_boss_add_timer = 2.0
 	_set_gate(false)
 	if boss != null and is_instance_valid(boss):
 		boss.call("activate")
@@ -1558,6 +1633,7 @@ func _on_boss_phase(new_phase: int) -> void:
 func _on_boss_died() -> void:
 	Global.ska_defeated = true
 	boss_started = false
+	_clear_boss_adds()
 	boss_tide_active = false
 	for layer in boss_tide_overlays:
 		if layer != null and is_instance_valid(layer):
@@ -1573,6 +1649,7 @@ func _on_boss_died() -> void:
 func on_after_revive() -> void:
 	player.global_position = checkpoint_pos
 	if boss_started and not Global.ska_defeated and boss != null and is_instance_valid(boss):
+		_clear_boss_adds()
 		boss.call("reset_fight")
 	boss_started = false
 	boss_phase = 1

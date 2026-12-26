@@ -26,8 +26,6 @@
 [ext_resource type="PackedScene" path="res://scenes/level/gate.tscn" id="22_gate"]
 [ext_resource type="PackedScene" path="res://scenes/level/campfire.tscn" id="23_campfire"]
 [ext_resource type="Texture2D" path="res://graphics/fx/glow_white.png" id="29_glow"]
-[ext_resource type="Texture2D" path="res://graphics/items/herb.png" id="30_herb"]
-[ext_resource type="Texture2D" path="res://graphics/items/vine.png" id="31_vine"]
 [ext_resource type="PackedScene" path="res://scenes/level/crafting_ui.tscn" id="32_crafting_ui"]
 [ext_resource type="PackedScene" path="res://scenes/level/craft_campfire.tscn" id="33_craft_campfire"]
 [ext_resource type="Texture2D" path="res://graphics/items/material.png" id="34_material"]
@@ -1173,6 +1171,8 @@ position = Vector2(88, -80)
 
 [node name="SpawnManager" type="Node2D" parent="."]
 script = ExtResource("12_spawn")
+regular_health_scale = 2.0
+elite_health_scale = 3.4
 
 [node name="SpawnTimer" type="Timer" parent="SpawnManager"]
 wait_time = 8.0

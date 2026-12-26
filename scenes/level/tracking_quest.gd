@@ -200,7 +200,7 @@ func _spawn_guards() -> void:
 			continue
 		enemy.set("enemy_type", int(plan["type"]))
 		enemy.set("region_tier", 2)
-		enemy.set("health_multiplier", 1.15)
+		enemy.set("health_multiplier", 4.0)
 		enemy.position = pos
 		objects.add_child(enemy)
 		enemy.global_position = pos

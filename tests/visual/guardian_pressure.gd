@@ -27,7 +27,7 @@ func _run() -> void:
 			seed(110 + sample)
 			for frame in 3600:
 				if frame == 1800:
-					boss.call("take_damage", int(boss.get("max_health") * 0.51))
+					boss.call("take_damage", int(boss.get("max_health")))
 					if boss.get("phase") == 1:
 						await create_timer(1.2).timeout
 						boss.call("take_damage", int(boss.get("max_health") * 0.51))

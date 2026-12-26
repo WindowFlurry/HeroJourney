@@ -232,13 +232,13 @@ func _build() -> void:
 	)
 	_panel.add_child(gem)
 
-	var hint := _make_label("在最近的安全点复活", 8, TEXT)
+	var hint := _make_label("你该学技能变强了", 8, TEXT)
 	hint.name = "Hint"
 	hint.position = Vector2(0.0, 61.0)
 	hint.size = Vector2(PANEL_SIZE.x, 18.0)
 	_panel.add_child(hint)
 
-	var sub_hint := _make_label("职业、物品与进度不会丢失", 6, TEXT_MUTED)
+	var sub_hint := _make_label("在最近的安全点复活 · 职业、物品与进度不会丢失", 5, TEXT_MUTED)
 	sub_hint.name = "SubHint"
 	sub_hint.position = Vector2(0.0, 75.0)
 	sub_hint.size = Vector2(PANEL_SIZE.x, 16.0)

@@ -123,7 +123,7 @@ const WORLD_AREAS := [
 const WORLD_ROUTES := [
 	{
 		"id": "route_101",
-		"label": "101 · 神谕山径",
+		"label": "神谕山径",
 		"from": "grayfir",
 		"to": "sacred_valley",
 		"kind": "land",
@@ -132,7 +132,7 @@ const WORLD_ROUTES := [
 	},
 	{
 		"id": "route_110",
-		"label": "110 · 灰鹿古道",
+		"label": "灰鹿古道",
 		"from": "grayfir",
 		"to": "white_deer",
 		"kind": "land",
@@ -141,7 +141,7 @@ const WORLD_ROUTES := [
 	},
 	{
 		"id": "route_120",
-		"label": "120 · 白桦径",
+		"label": "白桦径",
 		"from": "white_deer",
 		"to": "birch_woodland",
 		"kind": "land",
@@ -150,7 +150,7 @@ const WORLD_ROUTES := [
 	},
 	{
 		"id": "route_130",
-		"label": "130 · 失誓朝圣路",
+		"label": "失誓朝圣路",
 		"from": "white_deer",
 		"to": "monastery",
 		"kind": "land",
@@ -159,7 +159,7 @@ const WORLD_ROUTES := [
 	},
 	{
 		"id": "route_140",
-		"label": "140 · 赤烬驿道",
+		"label": "赤烬驿道",
 		"from": "white_deer",
 		"to": "coast",
 		"kind": "land",
@@ -681,14 +681,14 @@ func _region_objective_for(region_id: String, _player_pos: Vector2) -> Dictionar
 			if not Global.gareth_talked:
 				return _objective(Vector2(385, 270), "加雷斯爵士")
 			if Global.profession.is_empty():
-				return _objective(Vector2(300, 24), "北门 · 101 · 神谕山径", "sacred_valley")
+				return _objective(Vector2(300, 24), "北门 · 神谕山径", "sacred_valley")
 			if not Global.tutorial_attack_done or not Global.tutorial_weapon_skill_done:
 				return _objective(Vector2(646, 318), "训练木桩")
 			if not Global.prologue_chest_opened:
 				return _objective(Vector2(760, 300), "新手补给箱")
 			if not Global.east_gate_cleared:
 				return _objective(Vector2(910, 304), "灰杉村东门")
-			return _objective(Vector2(910, 304), "110 · 灰鹿古道", "white_deer")
+			return _objective(Vector2(910, 304), "灰鹿古道", "white_deer")
 		"grayfir_hub":
 			if not Global.gareth_talked:
 				return _objective(Vector2(560, 224), "加雷斯的屋子")
@@ -715,7 +715,7 @@ func _region_objective_for(region_id: String, _player_pos: Vector2) -> Dictionar
 			return _objective(Vector2(300, 330), "铁匠铺方向")
 		"east_gate":
 			if Global.east_gate_cleared:
-				return _objective(Vector2(705, 180), "110 · 灰鹿古道", "white_deer")
+				return _objective(Vector2(705, 180), "灰鹿古道", "white_deer")
 			return _objective(Vector2(735, 180), "东门防线")
 		"route_101":
 			if not Global.profession.is_empty():
@@ -724,7 +724,7 @@ func _region_objective_for(region_id: String, _player_pos: Vector2) -> Dictionar
 		"sacred_valley":
 			if Global.profession.is_empty():
 				return _objective(Vector2(590, 286), "职业石碑")
-			return _objective(Vector2(470, 520), "101 · 神谕山径", "grayfir")
+			return _objective(Vector2(470, 520), "神谕山径", "grayfir")
 		"route_110":
 			return _objective(Vector2(915, 300), "白鹿镇", "white_deer")
 		"white_deer_town":
@@ -802,7 +802,7 @@ func _birch_objective() -> Dictionary:
 		return _objective(Vector2(520, 1400), "灰袍守林人 · 莫尔")
 	if not Global.first_stele_lit:
 		return _objective(Vector2(420, 1370), "林地誓火")
-	return _objective(Vector2(88, -128), "返回 120 · 白桦径", "white_deer")
+	return _objective(Vector2(88, -128), "返回 · 白桦径", "white_deer")
 
 
 func _monastery_objective() -> Dictionary:
@@ -816,7 +816,7 @@ func _monastery_objective() -> Dictionary:
 		return _objective(Vector2(888, 230), "失誓骑士 · 罗兰")
 	if not Global.second_stele_lit:
 		return _objective(Vector2(888, 110), "誓约誓火")
-	return _objective(Vector2(888, 1300), "返回 130 · 失誓朝圣路", "white_deer")
+	return _objective(Vector2(888, 1300), "返回 · 失誓朝圣路", "white_deer")
 
 
 func _coast_objective() -> Dictionary:
@@ -838,7 +838,7 @@ func _coast_objective() -> Dictionary:
 		return _objective(Vector2(2040, 720), "赤烬龙裔 · 斯卡")
 	if not Global.third_stele_lit:
 		return _objective(Vector2(2040, 470), "海潮誓火")
-	return _objective(Vector2(152, 1531), "返回 140 · 赤烬驿道", "white_deer")
+	return _objective(Vector2(152, 1531), "返回 · 赤烬驿道", "white_deer")
 
 
 func _objective(pos: Vector2, label: String, target_world_id: String = "", clamp_to_edge: bool = true) -> Dictionary:
@@ -870,8 +870,8 @@ func _build_regions() -> Dictionary:
 		],
 		"blocks": [],
 		"exits": [
-			{"id": "north", "kind": "exit", "pos": Vector2(300, 38), "name": "北门 · 101 · 神谕山径", "category": "区域出口"},
-			{"id": "east", "kind": "exit", "pos": Vector2(902, 308), "name": "东门 · 110 · 灰鹿古道", "category": "区域出口"},
+			{"id": "north", "kind": "exit", "pos": Vector2(300, 38), "name": "北门 · 神谕山径", "category": "区域出口"},
+			{"id": "east", "kind": "exit", "pos": Vector2(902, 308), "name": "东门 · 灰鹿古道", "category": "区域出口"},
 		],
 		"safes": [
 			{"id": "home", "kind": "safe", "pos": Vector2(167, 246), "arrival": Vector2(168, 304), "name": "主角住宅", "category": "存档 / 休整", "radius": 95.0},
@@ -975,7 +975,7 @@ func _build_regions() -> Dictionary:
 		"blocks": [],
 		"exits": [
 			{"id": "village", "kind": "exit", "pos": Vector2(55, 180), "name": "返回灰杉村", "category": "区域出口"},
-			{"id": "route_110", "kind": "exit", "pos": Vector2(735, 180), "name": "110 · 灰鹿古道", "category": "区域出口"},
+			{"id": "route_110", "kind": "exit", "pos": Vector2(735, 180), "name": "灰鹿古道", "category": "区域出口"},
 		],
 		"safes": [
 			{"id": "gate", "kind": "safe", "pos": Vector2(105, 180), "name": "东门集结处", "category": "存档 / 休整", "radius": 30.0},
@@ -986,7 +986,7 @@ func _build_regions() -> Dictionary:
 	}
 
 	regions["route_101"] = _road_region(
-		"route_101", "101 · 神谕山径", Rect2(0, 0, 960, 540),
+		"route_101", "神谕山径", Rect2(0, 0, 960, 540),
 		[{"pts": PackedVector2Array([Vector2(480, 0), Vector2(480, 540)]), "width": 28.0}],
 		[
 			{"id": "south", "kind": "exit", "pos": Vector2(480, 516), "name": "灰杉村", "category": "区域出口"},
@@ -1034,7 +1034,7 @@ func _build_regions() -> Dictionary:
 		],
 		"blocks": [],
 		"exits": [
-			{"id": "south", "kind": "exit", "pos": Vector2(470, 520), "name": "南门 · 101 · 神谕山径", "category": "区域出口"},
+			{"id": "south", "kind": "exit", "pos": Vector2(470, 520), "name": "南门 · 神谕山径", "category": "区域出口"},
 		],
 		"safes": [],
 		"facilities": [
@@ -1050,7 +1050,7 @@ func _build_regions() -> Dictionary:
 	}
 
 	regions["route_110"] = _road_region(
-		"route_110", "110 · 灰鹿古道", Rect2(0, 0, 960, 540),
+		"route_110", "灰鹿古道", Rect2(0, 0, 960, 540),
 		[{"pts": PackedVector2Array([Vector2(0, 300), Vector2(960, 300)]), "width": 30.0}],
 		[
 			{"id": "west", "kind": "exit", "pos": Vector2(24, 300), "name": "灰杉村", "category": "区域出口"},
@@ -1094,10 +1094,10 @@ func _build_regions() -> Dictionary:
 		],
 		"blocks": [],
 		"exits": [
-			{"id": "west", "kind": "exit", "pos": Vector2(24, 300), "name": "110 · 灰鹿古道", "category": "区域出口"},
-			{"id": "north", "kind": "exit", "pos": Vector2(470, 24), "name": "130 · 失誓朝圣路", "category": "区域出口"},
-			{"id": "south", "kind": "exit", "pos": Vector2(470, 516), "name": "120 · 白桦径", "category": "区域出口"},
-			{"id": "east", "kind": "exit", "pos": Vector2(936, 300), "name": "140 · 赤烬驿道", "category": "区域出口"},
+			{"id": "west", "kind": "exit", "pos": Vector2(24, 300), "name": "灰鹿古道", "category": "区域出口"},
+			{"id": "north", "kind": "exit", "pos": Vector2(470, 24), "name": "失誓朝圣路", "category": "区域出口"},
+			{"id": "south", "kind": "exit", "pos": Vector2(470, 516), "name": "白桦径", "category": "区域出口"},
+			{"id": "east", "kind": "exit", "pos": Vector2(936, 300), "name": "赤烬驿道", "category": "区域出口"},
 		],
 		"safes": [
 			{"id": "inn", "kind": "safe", "pos": Vector2(188, 122), "arrival": Vector2(188, 166), "name": "白鹿旅店", "category": "存档 / 休整", "radius": 32.0},
@@ -1142,7 +1142,7 @@ func _build_regions() -> Dictionary:
 	}
 
 	regions["route_120"] = _road_region(
-		"route_120", "120 · 白桦径", Rect2(0, 0, 960, 540),
+		"route_120", "白桦径", Rect2(0, 0, 960, 540),
 		[{"pts": PackedVector2Array([Vector2(470, 0), Vector2(470, 540)]), "width": 28.0}],
 		[
 			{"id": "north", "kind": "exit", "pos": Vector2(470, 24), "name": "白鹿镇", "category": "区域出口"},
@@ -1187,7 +1187,7 @@ func _build_regions() -> Dictionary:
 		],
 		"blocks": [Rect2(160, -82, 86, 72), Rect2(164, 1032, 86, 70)],
 		"exits": [
-			{"id": "town", "kind": "exit", "pos": Vector2(88, -128), "name": "返回 120 · 白桦径", "category": "区域出口"},
+			{"id": "town", "kind": "exit", "pos": Vector2(88, -128), "name": "返回 · 白桦径", "category": "区域出口"},
 		],
 		"safes": [
 			{"id": "camp", "kind": "safe", "pos": Vector2(88, -80), "name": "白桦营地", "category": "存档 / 休整", "radius": 34.0},
@@ -1210,7 +1210,7 @@ func _build_regions() -> Dictionary:
 	}
 
 	regions["route_130"] = _road_region(
-		"route_130", "130 · 失誓朝圣路", Rect2(0, 0, 960, 540),
+		"route_130", "失誓朝圣路", Rect2(0, 0, 960, 540),
 		[{"pts": PackedVector2Array([Vector2(470, 0), Vector2(470, 540)]), "width": 28.0}],
 		[
 			{"id": "south", "kind": "exit", "pos": Vector2(470, 516), "name": "白鹿镇", "category": "区域出口"},
@@ -1262,7 +1262,7 @@ func _build_regions() -> Dictionary:
 			{"center": Vector2(-160, 820), "radii": Vector2(90, 72)},
 		],
 		"exits": [
-			{"id": "town", "kind": "exit", "pos": Vector2(888, 1300), "name": "返回 130 · 失誓朝圣路", "category": "区域出口"},
+			{"id": "town", "kind": "exit", "pos": Vector2(888, 1300), "name": "返回 · 失誓朝圣路", "category": "区域出口"},
 		],
 		"safes": [
 			{"id": "checkpoint", "kind": "safe", "pos": Vector2(888, 850), "name": "中殿休整点", "category": "存档 / 休整", "radius": 38.0},
@@ -1286,7 +1286,7 @@ func _build_regions() -> Dictionary:
 	}
 
 	regions["route_140"] = _road_region(
-		"route_140", "140 · 赤烬驿道", Rect2(0, 0, 960, 540),
+		"route_140", "赤烬驿道", Rect2(0, 0, 960, 540),
 		[{"pts": PackedVector2Array([Vector2(0, 290), Vector2(960, 290)]), "width": 30.0}],
 		[
 			{"id": "west", "kind": "exit", "pos": Vector2(24, 290), "name": "白鹿镇", "category": "区域出口"},
@@ -1335,7 +1335,7 @@ func _build_regions() -> Dictionary:
 			{"pts": PackedVector2Array([Vector2(130, 1500), Vector2(240, 1500), Vector2(500, 1300), Vector2(780, 860), Vector2(1150, 700), Vector2(1735, 700), Vector2(2040, 720)]), "width": 22.0},
 		],
 		"exits": [
-			{"id": "town", "kind": "exit", "pos": Vector2(152, 1531), "name": "返回 140 · 赤烬驿道", "category": "区域出口"},
+			{"id": "town", "kind": "exit", "pos": Vector2(152, 1531), "name": "返回 · 赤烬驿道", "category": "区域出口"},
 			{"id": "wreck", "kind": "exit", "pos": Vector2(950, 1455), "name": "沉船内部", "category": "区域出口"},
 			{"id": "lighthouse", "kind": "exit", "pos": Vector2(700, 806), "name": "灯塔灯室", "category": "区域出口"},
 		],

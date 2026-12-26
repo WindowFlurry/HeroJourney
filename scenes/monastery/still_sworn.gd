@@ -11,13 +11,14 @@ const COUNTER_RADIUS := 84.0
 var slam_point := Vector2.ZERO
 const CHARGE_WIDTH := 26.0
 var phase := 1
+var current_segment := 0
 var aim := Vector2.LEFT
 var charge_hit := false
 var charge_time := 0.0
 var swing_count := 0
 var step_clock := 0.0
 
-@export var max_health := 540
+@export var max_health := 500
 @export var move_speed := 42.0
 @export var slash_damage := 2
 @export var charge_damage := 2
@@ -27,7 +28,7 @@ var step_clock := 0.0
 @export var charge_cooldown := 2.0
 @export var shield_cooldown_time := 6.5
 
-var health := 540
+var health := 500
 var active := false
 var dead := false
 var player: Node2D
@@ -93,7 +94,7 @@ func _build_ui() -> void:
 	ui_layer.add_child(root)
 	ui_panel = BossMeter.new()
 	root.add_child(ui_panel)
-	ui_panel.setup("失誓骑士 · 罗兰", max_health, [0.5])
+	ui_panel.setup("失誓骑士 · 罗兰", max_health, [], 2, 1)
 	ui_bar = ui_panel.bar
 	ui_panel.visible = false
 
@@ -124,6 +125,7 @@ func reset_fight() -> void:
 	active = false
 	state = "idle"
 	health = max_health
+	current_segment = 0
 	shielded = false
 	shield_timer = 0.0
 	cast_timer = 0.0
@@ -177,7 +179,7 @@ func _physics_process(delta: float) -> void:
 				_choose_attack(distance)
 		"windup":
 			cast_timer -= delta
-			if skill == "follow" and cast_timer < 0.47:
+			if skill == "follow" and cast_timer < 0.38:
 				_update_frame(2)
 			if cast_timer <= 0.0:
 				_execute_skill()
@@ -216,7 +218,7 @@ func _choose_attack(distance: float) -> void:
 		swing_count += 1
 		if swing_count % 3 == 0:
 			slam_point = player.global_position
-			_prepare("slam", 0.92)
+			_prepare("slam", 0.74)
 			warning.call("sector", SLAM_RADIUS)
 		else:
 			_start_slash()
@@ -256,12 +258,12 @@ func _prepare(id: String, seconds: float) -> void:
 
 
 func _start_slash() -> void:
-	_prepare("slash", 0.72)
+	_prepare("slash", 0.58)
 	warning.call("sector", slash_radius, aim, ARC)
 
 
 func _start_charge() -> void:
-	_prepare("charge", 0.82)
+	_prepare("charge", 0.66)
 	var travel := minf(190, global_position.distance_to(player.global_position) + 44)
 	charge_target = (global_position + aim * travel).clamp(ARENA.position, ARENA.end)
 	if charge_target.distance_to(global_position) < 1:
@@ -290,7 +292,7 @@ func _execute_skill() -> void:
 			_strike(1 if combo or skill == "follow" else slash_damage, aim)
 		Sfx.play("sword", 0.9, -3.0)
 		if combo:
-			_prepare("follow", 0.68)
+			_prepare("follow", 0.54)
 			warning.call("sector", slash_radius, aim, ARC)
 			_update_frame(3)
 			return
@@ -351,24 +353,29 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 	var applied := 1 if shielded else amount
 	health = maxi(health - applied, 0)
 	Mark.hit(sprite, Mark.ICE if shielded else Mark.GOLD)
-	if phase == 1 and health > 0 and health <= max_health / 2:
-		phase = 2
-		_update_frame(sprite.frame % 6)
-		Mark.pulse(sprite, Mark.GOLD)
-		Sfx.play("danger", 0.7, 0.0)
-	_update_ui()
 	Global.spawn_damage_number(global_position + Vector2(0, -120), applied)
+	if health <= 0:
+		if current_segment < 1:
+			current_segment = 1
+			phase = 2
+			health = max_health
+			_update_frame(sprite.frame % 6)
+			Mark.pulse(sprite, Mark.GOLD)
+			Sfx.play("danger", 0.7, 0.0)
+			_update_ui()
+			return
+		_die()
+		return
+	_update_ui()
 	var tint := Color(0.65, 0.8, 1.0) if shielded else Color.WHITE
 	sprite.modulate = tint
 	var tween := create_tween()
 	tween.tween_property(sprite, "modulate", tint, 0.12)
-	if health <= 0:
-		_die()
 
 
 func _update_ui() -> void:
 	if ui_bar != null:
-		ui_panel.refresh(health, max_health, phase)
+		ui_panel.refresh(health, max_health, phase, current_segment)
 
 
 func _die() -> void:

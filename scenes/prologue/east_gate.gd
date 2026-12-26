@@ -54,7 +54,7 @@ func refresh_ready_objective() -> void:
 		set_tutorial("尚未获得出征许可")
 	elif Global.profession.is_empty():
 		set_objective("前往神谕山谷选择职业")
-		set_tutorial("从灰杉村北门沿 101 · 神谕山径前往山谷")
+		set_tutorial("从灰杉村北门沿神谕山径前往山谷")
 	elif not Global.tutorial_weapon_skill_done:
 		set_objective("返回灰杉村训练场")
 		set_tutorial("在训练木桩旁完成普通攻击训练")
@@ -163,7 +163,7 @@ func _finish_assault() -> void:
 		Global.add_item("silver_oath_sigil", 1)
 	if int(Global.inventory.get("white_deer_letter", 0)) <= 0:
 		Global.add_item("white_deer_letter", 1)
-	Global.add_item("herb", 1)
+	Global.add_item("potion", 1)
 	hud.call("show_banner", "东门守住了 · 职业试炼完成", "职业被动已生效；前往白鹿镇公会兑换主动技能", 2.8)
 	Sfx.play("danger", 0.42, 0.0)
 	open_gate()

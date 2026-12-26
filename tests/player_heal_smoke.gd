@@ -10,9 +10,11 @@ func _ready() -> void:
 	player.call("debug_set_health", 1)
 	player.call("heal_by", 20)
 	var heal_ok := int(player.get("health")) > 1
-	player.call("debug_set_health", 40)
+	var max_hp := int(player.get("max_health"))
+	player.call("debug_set_health", maxi(1, max_hp - 1))
+	var health_before_campfire := int(player.get("health"))
 	player.call("campfire_heal", 0.5)
-	var campfire_ok := int(player.get("health")) > 40
+	var campfire_ok := int(player.get("health")) > health_before_campfire
 	player.call("apply_holy_blessing", 2.0, 3)
 	var blessing_ok := float(player.get("holy_blessing_timer")) > 0.0
 	player.call("apply_knockback", Vector2.RIGHT, 180.0, 0.12)

@@ -153,10 +153,12 @@ func _capture_map(key: String) -> void:
 				player.global_position = Vector2(490, 1282)
 				camera.position = Vector2(30, -72)
 				var boss := scene.get_node("Layers/Boss")
-				boss.call("take_damage", 495)
+				boss.call("_set_airborne", false)
+				boss.call("take_damage", 500)
+				boss.call("take_damage", 500)
 				boss.call("_physics_process", 0.0)
 				await create_timer(1.35).timeout
-				_check(scene.get("phase2_visual") and boss.get("quest_phase") == 2, "45 percent triggers ignition")
+				_check(scene.get("phase2_visual") and boss.get("quest_phase") == 2, "two first-phase bars trigger ignition")
 				if not before:
 					_check(scene.get_node("Layers/Fissures").modulate.a >= 0.99, "fissure fade completed")
 		if shot in ["ska", "tide"]:

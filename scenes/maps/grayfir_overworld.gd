@@ -93,7 +93,7 @@ func _refresh_story_objective() -> void:
 	elif not Global.gareth_talked:
 		set_tutorial("村庄中段的房屋旁站着加雷斯爵士")
 	elif Global.profession.is_empty():
-		set_tutorial("从村庄北门沿 101 · 神谕山径前往神谕山谷")
+		set_tutorial("从村庄北门沿神谕山径前往神谕山谷")
 	elif not Global.tutorial_attack_done:
 		set_tutorial("选中武器，按 [%s] 进行普通攻击" % Settings.binding_text("action"))
 	elif not Global.prologue_chest_opened:
@@ -101,7 +101,7 @@ func _refresh_story_objective() -> void:
 	elif QuestSystem.quest_state("C1-MQ05") == "completed":
 		set_tutorial("")
 	else:
-		set_tutorial("沿 110 · 灰鹿古道前往白鹿镇" if Global.east_gate_cleared else "沿村庄道路向东前往东门")
+		set_tutorial("沿灰鹿古道前往白鹿镇" if Global.east_gate_cleared else "沿村庄道路向东前往东门")
 
 
 func on_after_revive() -> void:

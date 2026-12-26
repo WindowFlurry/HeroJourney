@@ -13,13 +13,13 @@ var _exit_prompt_active := false
 
 
 func on_scene_ready() -> void:
-	show_map_title("110 · 灰鹿古道")
+	show_map_title("灰鹿古道")
 	resolve_spawn(DEFAULT_SPAWN, {
 		"grayfir": Vector2(76, 300),
 		"white_deer": Vector2(840, 300),
 	})
 	player.set_spawn_position(DEFAULT_SPAWN)
-	set_objective(QuestSystem.FREE_EXPLORE if QuestSystem.story_finished() else "沿 110 · 灰鹿古道前往白鹿镇")
+	set_objective(QuestSystem.FREE_EXPLORE if QuestSystem.story_finished() else "沿灰鹿古道前往白鹿镇")
 	set_tutorial("道路向西返回灰杉村，向东前往白鹿镇")
 
 

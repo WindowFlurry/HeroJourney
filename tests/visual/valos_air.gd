@@ -66,11 +66,13 @@ func _exercise() -> void:
 	var body_layer: int = boss.collision_layer
 	boss._start_skill("root")
 	boss.take_damage(5000)
-	_check(boss.health == 405 and boss.state == "awaken" and boss.root_warnings.is_empty(), "overkill stops at 405, windup cancelled")
+	_check(boss.health == 500 and boss.current_segment == 1 and boss.quest_phase == 1, "overkill stops at the next bar without skipping phase")
+	boss.take_damage(500)
+	_check(boss.health == 500 and boss.current_segment == 2 and boss.state == "awaken" and boss.root_warnings.is_empty(), "bar two enters phase two and cancels windup")
 	_until("rain")
 	_check(root.get_node("MinimapController")._read_boss_info().phase == 2, "air target stays on boss tracker")
 	boss.take_damage(300)
-	_check(boss.health == 405 and boss.collision_layer == 0 and not boss.is_in_group("Enemies"), "no air target or direct damage")
+	_check(boss.health == 500 and boss.collision_layer == 0 and not boss.is_in_group("Enemies"), "no air target or direct damage")
 	_check(boss.get_hit_info(boss.position, Vector2.UP, 500).is_empty() and boss.hit_test_projectile(boss.position, 200).is_empty(), "melee and projectile miss")
 	_until("locked")
 	var locked: Vector2 = boss.air.target
@@ -81,7 +83,7 @@ func _exercise() -> void:
 	_check(feet.get("multiplier") == 1.0 and not boss.hit_test_projectile(locked, 3).is_empty(), "full foot damage and projectile target")
 	boss.take_damage(25)
 	var duration := _until("sweep") * STEP
-	_check(boss.health == 380 and absf(duration - 5.0) <= STEP + 0.001, "five-second counter window")
+	_check(boss.health == 475 and absf(duration - 5.0) <= STEP + 0.001, "five-second counter window")
 	_until("breath")
 	_check(boss.cycle == 2, "rain then breath")
 	var crossings := 0
@@ -93,12 +95,12 @@ func _exercise() -> void:
 	boss.air.elapsed = 0.0
 	boss.air.hit = false
 	_until("grounded")
-	boss.take_damage(245)
-	_check(boss.health == 135 and boss.broken and boss.state == "grounded", "wing break preserves counter window")
-	_until("idle")
-	_check(not boss.airborne and is_equal_approx(boss.move_speed, base_speed * 1.2), "last stand")
+	boss.take_damage(475)
+	_check(boss.health == 500 and boss.current_segment == 3 and boss.quest_phase == 2, "phase two keeps its second bar")
+	boss.take_damage(500)
+	_check(boss.health == 500 and boss.current_segment == 4 and boss.quest_phase == 3 and boss.broken and boss.state == "idle" and not boss.airborne and is_equal_approx(boss.move_speed, base_speed * 1.2), "fifth bar enters the grounded final phase")
 	boss._reset_fight()
-	_check(boss.health == 900 and boss.cycle == 0 and boss.move_speed == base_speed and not boss.broken, "restore first phase")
+	_check(boss.health == 500 and boss.current_segment == 0 and boss.cycle == 0 and boss.move_speed == base_speed and not boss.broken, "restore first phase")
 	for point in [Vector2(338, 1265), Vector2(70, 1200), Vector2(520, 1445), Vector2(963, 1200)]:
 		var landing: Vector2 = boss._landing_point(point)
 		_check(current_scene.contains_landing(landing) and point.distance_to(landing) <= 96, "valid near shore or pillar %s" % point)
@@ -107,30 +109,36 @@ func _exercise() -> void:
 		player.invulnerable_timer = 100.0
 		player.position = Vector2(520, 1280)
 		boss._activate()
-		boss.take_damage(495)
+		boss._set_airborne(false)
+		boss.take_damage(500)
+		boss.take_damage(500)
 		_until("grounded")
 		player.position = boss.position + Vector2(0, 28)
 		player.mouse_direction = Vector2.UP
 		player._attack_as_profession()
 		await create_timer(0.25).timeout
-		_check(boss.health < 405, role + " real normal attack connects")
+		_check(boss.health < 500, role + " real normal attack connects")
 		boss._reset_fight()
 	boss._activate()
-	boss.take_damage(495)
+	boss._set_airborne(false)
+	boss.take_damage(500)
+	boss.take_damage(500)
 	_until("rain")
 	player.invulnerable_timer = 0
 	player.take_damage(9999, true)
-	_check(not boss.active and not boss.airborne and not boss.air.visible and boss.sprite.visible and boss.health == 900, "death cancels flight")
+	_check(not boss.active and not boss.airborne and not boss.air.visible and boss.sprite.visible and boss.health == 500, "death cancels flight")
 	get_first_node_in_group("HUD")._on_revive_pressed()
 	_check(not player.dead and not current_scene.phase2_visual and boss.collision_layer == body_layer, "revive clears ignition and restores arena")
 	player.invulnerable_timer = 100.0
 	boss._activate()
-	boss.take_damage(495)
+	boss._set_airborne(false)
+	boss.take_damage(500)
+	boss.take_damage(500)
 	_until("grounded")
 	_check(boss.cycle == 1 and boss.quest_phase == 2, "fresh cycle after retry")
-	boss.take_damage(270)
-	_until("idle")
-	boss.take_damage(135)
+	boss.take_damage(500)
+	boss.take_damage(500)
+	boss.take_damage(500)
 	_check(boss.dead and root.get_node("Global").valos_defeated, "final kill sets story flag")
 	var ending := current_scene.get_node_or_null("JourneyEnding")
 	_check(ending != null and paused and player.input_locked, "final kill immediately opens settlement")
@@ -146,7 +154,9 @@ func _exercise() -> void:
 func _capture() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	await create_timer(3.0).timeout
-	boss.take_damage(495)
+	boss._set_airborne(false)
+	boss.take_damage(500)
+	boss.take_damage(500)
 	boss.set_physics_process(true)
 	var shots := {"rain": 0.65, "locked": 0.33, "grounded": 0.62, "sweep": 0.38, "breath": 1.91}
 	for frame in 3600:

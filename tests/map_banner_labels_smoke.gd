@@ -41,7 +41,7 @@ func _test_map_titles_and_labels() -> void:
 
 	# 神谕山径
 	_prepare()
-	await _load("res://scenes/maps/route_101_overworld.tscn", "101 · 神谕山径")
+	await _load("res://scenes/maps/route_101_overworld.tscn", "神谕山径")
 	_check_labels("route_101", ["101 · 神谕山径", "↓ 灰杉村", "↑ 神谕山谷", "101"], [])
 
 	# 神谕山谷
@@ -51,7 +51,7 @@ func _test_map_titles_and_labels() -> void:
 
 	# 灰鹿古道
 	_prepare()
-	await _load("res://scenes/maps/route_110_overworld.tscn", "110 · 灰鹿古道")
+	await _load("res://scenes/maps/route_110_overworld.tscn", "灰鹿古道")
 	_check_labels("route_110", ["110 · 灰鹿古道", "白鹿镇 2里", "← 灰杉村", "白鹿镇 →"], [])
 
 	# 白鹿镇
@@ -61,7 +61,7 @@ func _test_map_titles_and_labels() -> void:
 
 	# 白桦径
 	_prepare()
-	await _load("res://scenes/maps/route_120_overworld.tscn", "120 · 白桦径")
+	await _load("res://scenes/maps/route_120_overworld.tscn", "白桦径")
 	_check_labels("route_120", ["120 · 白桦径", "↑ 白鹿镇", "↓ 白桦林地", "120"], [])
 
 	# 白桦林地
@@ -71,7 +71,7 @@ func _test_map_titles_and_labels() -> void:
 
 	# 失誓朝圣路
 	_prepare()
-	await _load("res://scenes/maps/route_130_overworld.tscn", "130 · 失誓朝圣路")
+	await _load("res://scenes/maps/route_130_overworld.tscn", "失誓朝圣路")
 	_check_labels("route_130", ["130 · 失誓朝圣路", "↓ 白鹿镇", "↑ 失誓修道院"], [])
 
 	# 失誓修道院
@@ -81,7 +81,7 @@ func _test_map_titles_and_labels() -> void:
 
 	# 赤烬驿道
 	_prepare()
-	await _load("res://scenes/maps/route_140_overworld.tscn", "140 · 赤烬驿道")
+	await _load("res://scenes/maps/route_140_overworld.tscn", "赤烬驿道")
 	_check_labels("route_140", ["140 · 赤烬驿道", "← 白鹿镇", "赤烬海岸 →"], [])
 
 	# 赤烬海岸

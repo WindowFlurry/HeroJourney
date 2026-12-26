@@ -12,7 +12,7 @@ const PROFESSION_CARDS := [
 		"id": "warrior",
 		"name": "战士",
 		"color": Color(0.96, 0.62, 0.3),
-		"role": "近战 / 承伤 / 击退",
+		"role": "承伤 / 击退 / 战意强化",
 		"health": 3,
 		"defense": 3,
 		"weapon_item": "warrior_weapon",
@@ -21,7 +21,7 @@ const PROFESSION_CARDS := [
 		"id": "ranger",
 		"name": "游侠",
 		"color": Color(0.56, 0.88, 0.44),
-		"role": "中距 / 机动 / 持续输出",
+		"role": "机动 / 远射 / 专注增伤",
 		"health": 3,
 		"defense": 2,
 		"weapon_item": "ranger_weapon",
@@ -30,7 +30,7 @@ const PROFESSION_CARDS := [
 		"id": "mage",
 		"name": "法师",
 		"color": Color(0.55, 0.72, 1.0),
-		"role": "远程 / 爆发 / 位移",
+		"role": "爆发 / 控场 / 奥能减耗",
 		"health": 3,
 		"defense": 1,
 		"weapon_item": "mage_weapon",
@@ -210,7 +210,7 @@ func _apply_skin() -> void:
 
 
 # ---------------------------------------------------------------- 回血提示
-# 与 scenes/level/hud.gd 的 Q 回血提示保持一致：扣血且有草药时在角色头顶显示。
+# 与 scenes/level/hud.gd 的 Q 回血提示保持一致：扣血且有血药时在角色头顶显示。
 func _build_heal_hint() -> void:
 	heal_root = Control.new()
 	heal_root.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -2,7 +2,7 @@ extends Control
 
 # 临时测试面板：Tab 打开，可增减道具、调整血量、直接获得技能。后续删除。
 
-const ITEM_ORDER := ["gland", "shell", "slime", "herb", "vine", "material"]
+const ITEM_ORDER := ["potion", "mana_potion", "material"]
 
 var player
 var hud

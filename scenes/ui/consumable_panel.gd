@@ -1,6 +1,5 @@
 extends Panel
 
-const ICON_HERB: Texture2D = preload("res://graphics/items/herb.png")
 const ICON_RED: Texture2D = preload("res://graphics/items/potion_red.png")
 const ICON_BLUE: Texture2D = preload("res://graphics/items/potion_blue.png")
 const ICON_FIST: Texture2D = preload("res://graphics/ui/weapon_fist.png")
@@ -70,7 +69,6 @@ func _refresh() -> void:
 	var icon := get_node("Icon") as TextureRect
 	var count_label := get_node("Count") as Label
 	var dead := bool(player.get("dead")) or bool(player.get("input_locked"))
-	var has_profession := not str(player.get("profession")).is_empty()
 	var highlighted := not dead
 
 	count_label.visible = selected_slot != 0
@@ -84,9 +82,8 @@ func _refresh() -> void:
 		icon.texture = _weapon_icon(player)
 		count_label.text = ""
 	elif selected_slot == 1:
-		var item_id := "potion" if has_profession else "herb"
-		icon.texture = ICON_RED if has_profession else ICON_HERB
-		var count := Global.owned_item_count(item_id)
+		icon.texture = ICON_RED
+		var count := Global.owned_item_count("potion")
 		count_label.text = "×%d" % count
 		highlighted = not dead and count > 0
 	else:
@@ -130,8 +127,6 @@ func _selected_cooldown() -> float:
 		return 0.0
 	match int(player.get("selected_slot")):
 		1:
-			if str(player.get("profession")).is_empty():
-				return 0.0
 			return float(player.get("potion_cooldown_timer"))
 		2:
 			return float(player.get("mana_potion_cooldown_timer"))

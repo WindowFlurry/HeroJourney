@@ -64,7 +64,7 @@ func _open_chest() -> void:
 	Global.ensure_hotbar_defaults()
 	player.call("equip_base_armor")
 	player.set_spawn_position(door_position + Vector2(0, -42))
-	hud.call("show_notice", "获得生命药水、法力药水与补给", 3.0)
+	hud.call("show_notice", "获得血药、法力药水与补给", 3.0)
 	SaveGame.save_game("灰杉村铁匠铺")
 	refresh_objective()
 

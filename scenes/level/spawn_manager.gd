@@ -33,6 +33,8 @@ const INITIAL_SPAWNS := [
 @export var elite_respawn_cooldown := 40.0
 @export var min_player_distance := 200.0
 @export var min_enemy_distance := 32.0
+@export var regular_health_scale := 1.0
+@export var elite_health_scale := 1.0
 
 @onready var spawn_timer: Timer = $SpawnTimer
 @onready var spawn_points: Node2D = $SpawnPoints
@@ -184,7 +186,8 @@ func _spawn_enemy_at(type: int, point_index: int, health_mult: float = 1.0, tier
 	if enemy == null:
 		return
 	enemy.set("enemy_type", type)
-	enemy.set("health_multiplier", health_mult)
+	var type_scale := elite_health_scale if type == ELITE else regular_health_scale
+	enemy.set("health_multiplier", health_mult * maxf(type_scale, 0.1))
 	enemy.set("region_tier", tier)
 	enemy.position = marker.global_position
 

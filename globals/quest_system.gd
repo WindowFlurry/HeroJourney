@@ -31,10 +31,10 @@ const CHAPTERS := {
 
 const QUESTS := {
 	"C1-MQ01": {"chapter": "chapter_1", "title": "黎明之前", "objective": "与加雷斯交谈", "counts_for_rank": true, "minimum_rank": "novice"},
-	"C1-MQ02": {"chapter": "chapter_1", "title": "神的注视", "objective": "沿 101 · 神谕山径前往山谷并选择职业", "counts_for_rank": true, "minimum_rank": "novice"},
+	"C1-MQ02": {"chapter": "chapter_1", "title": "神的注视", "objective": "沿神谕山径前往山谷并选择职业", "counts_for_rank": true, "minimum_rank": "novice"},
 	"C1-MQ03": {"chapter": "chapter_1", "title": "初次握剑", "objective": "完成普通攻击训练并领取补给", "counts_for_rank": true, "minimum_rank": "novice"},
 	"C1-MQ04": {"chapter": "chapter_1", "title": "翼兽来袭", "objective": "击退两波翼蜥并守住灰杉村东门", "counts_for_rank": true, "minimum_rank": "novice"},
-	"C1-MQ05": {"chapter": "chapter_1", "title": "前往白鹿镇", "objective": "沿 110 · 灰鹿古道抵达白鹿镇", "counts_for_rank": true, "minimum_rank": "novice"},
+	"C1-MQ05": {"chapter": "chapter_1", "title": "前往白鹿镇", "objective": "沿灰鹿古道抵达白鹿镇", "counts_for_rank": true, "minimum_rank": "novice"},
 	"C2-MQ01": {"chapter": "chapter_2", "title": "白鹿镇的公会", "objective": "与米拉交谈，接受三碑调查任务", "counts_for_rank": true, "minimum_rank": "bronze"},
 	"C2-B01": {"chapter": "chapter_2", "title": "白桦林的守护者", "objective": "击败灰袍守林人莫尔并点燃林地誓火", "counts_for_rank": true, "minimum_rank": "bronze"},
 	"C2-B02": {"chapter": "chapter_2", "title": "修道院的守护者", "objective": "击败失誓骑士罗兰并点燃誓约誓火", "counts_for_rank": true, "minimum_rank": "bronze"},
@@ -57,14 +57,14 @@ const CHAPTER_ORDER := ["chapter_1", "chapter_2", "chapter_3"]
 
 const QUEST_FLOW_HINTS := {
 	"C1-MQ01": "在灰杉村找到加雷斯爵士 → 听取村庄危机 → 接下任务",
-	"C1-MQ02": "离开灰杉村北门 → 沿 101 神谕山径 → 抵达神谕山谷 → 在职业石碑处选择职业",
+	"C1-MQ02": "离开灰杉村北门 → 沿神谕山径 → 抵达神谕山谷 → 在职业石碑处选择职业",
 	"C1-MQ03": "回到灰杉村训练场 → 完成普通攻击训练 → 打开新手补给箱",
 	"C1-MQ04": "前往灰杉村东门 → 击退两波翼蜥 → 守住东门",
-	"C1-MQ05": "离开灰杉村 → 沿 110 灰鹿古道向东 → 抵达白鹿镇",
+	"C1-MQ05": "离开灰杉村 → 沿灰鹿古道向东 → 抵达白鹿镇",
 	"C2-MQ01": "前往白鹿镇 → 进入冒险者公会 → 与米拉交谈登记",
-	"C2-B01": "白鹿镇南门 → 120 白桦径 → 修复前哨木桥 → 击败莫尔 → 点燃林地誓火",
-	"C2-B02": "白鹿镇北门 → 130 失誓朝圣路 → 进入修道院 → 完成圣物室与钟楼机关 → 护送伊莲 → 击败罗兰 → 点燃誓约誓火",
-	"C2-B03": "白鹿镇东门 → 140 赤烬驿道 → 进入赤烬海岸 → 点亮灯塔 → 取得透镜并校准铜镜 → 取得潮门钥匙 → 击败斯卡 → 点燃海潮誓火",
+	"C2-B01": "白鹿镇南门 → 白桦径 → 修复前哨木桥 → 击败莫尔 → 点燃林地誓火",
+	"C2-B02": "白鹿镇北门 → 失誓朝圣路 → 进入修道院 → 完成圣物室与钟楼机关 → 护送伊莲 → 击败罗兰 → 点燃誓约誓火",
+	"C2-B03": "白鹿镇东门 → 赤烬驿道 → 进入赤烬海岸 → 点亮灯塔 → 取得透镜并校准铜镜 → 取得潮门钥匙 → 击败斯卡 → 点燃海潮誓火",
 	"C2-MQ02": "完成白桦林、修道院、赤烬海岸三处誓火 → 返回白鹿镇冒险者公会 → 向米拉汇报",
 	"C2-MQ03": "从公会出发 → 前往白鹿镇东南码头 → 确认最终航线出航条件",
 	"C3-MQ01": "从白鹿镇东南码头出海 → 驾驶小船避开黑礁 → 抵达烬冠岛",
@@ -426,7 +426,7 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 					_show_dialog(
 						hud,
 						"补给箱",
-						"获得职业武器、见习者皮甲、生命药水 ×2、法力药水 ×2、草药 ×2与银誓徽记。\n用 [%s] / [%s] 切换右下角物品。选中武器时按 [%s] 普通攻击，选中消耗品时长按同一按键使用。\n职业技能需在白鹿镇冒险者公会用贡献点兑换；兑换后按 [%s] / [%s] / [%s] 释放。" % [
+						"获得职业武器、见习者皮甲、血药 ×4、法力药水 ×2与银誓徽记。\n用 [%s] / [%s] 切换右下角物品。选中武器时按 [%s] 普通攻击，选中消耗品时长按同一按键使用。\n职业技能需在白鹿镇冒险者公会用贡献点兑换；兑换后按 [%s] / [%s] / [%s] 释放。" % [
 							Settings.binding_text("slot_prev"),
 							Settings.binding_text("slot_next"),
 							Settings.binding_text("action"),
@@ -455,9 +455,8 @@ func grant_starter_supply(player: Node) -> void:
 	if int(Global.inventory.get("recruit_armor", 0)) <= 0 and str(Global.equipment["chest"].get("id", "")).is_empty():
 		Global.add_item("recruit_armor", 1)
 		Global.move_item_to_equipment("chest", {"kind": "inventory_item", "item_id": "recruit_armor"})
-	Global.add_item("potion", 2)
+	Global.add_item("potion", 4)
 	Global.add_item("mana_potion", 2)
-	Global.add_item("herb", 2)
 	if int(Global.inventory.get("silver_oath_sigil", 0)) <= 0:
 		Global.add_item("silver_oath_sigil", 1)
 	Global.ensure_hotbar_defaults()
@@ -603,14 +602,14 @@ func _gareth_hint() -> String:
 	elif _quest_done("C1-MQ05"):
 		hint = "东门已经安全了。难得回来，去村里走走吧。"
 	elif not _quest_done("C1-MQ02"):
-		hint = "沿村庄北面的 101 · 神谕山径前往山谷，职业石碑会回应你。"
+		hint = "沿村庄北面的神谕山径前往山谷，职业石碑会回应你。"
 	elif not _quest_done("C1-MQ03"):
 		hint = _training_objective() + "。"
 	elif not _quest_done("C1-MQ04"):
 		hint = "东门正在告警。击退两波翼蜥，守住村庄。"
 	else:
-		hint = "沿 110 · 灰鹿古道前往白鹿镇，把这里的消息带给冒险者公会。"
-	return "%s\n地图按 [%s] 查看，任务按 [%s] 查看；当前目标会显示在小地图下方。" % [
+		hint = "沿灰鹿古道前往白鹿镇，把这里的消息带给冒险者公会。"
+	return "%s\n地图按 [%s] 查看，点击已解锁的休息点图标即可传送；任务按 [%s] 查看，当前目标会显示在小地图下方。" % [
 		hint,
 		Settings.binding_text("world_map"),
 		Settings.binding_text("quest_log"),
@@ -618,7 +617,7 @@ func _gareth_hint() -> String:
 
 
 func gareth_intro_text() -> String:
-	return "丰收祭到了，孩子。数百年前，人类与赤冠之龙瓦洛斯立下誓约；如今封印正在衰弱。先去神谕山谷触摸职业石碑，选定道路后，我会告诉你该怎样握紧第一把武器。\n先记住两样东西：按 [%s] 打开地图。地图会先显示你所在的区域，返回地区总览后能查看各条道路；靠近休息点即可解锁，之后点击已解锁的休息点图标就能传送。\n按 [%s] 打开任务日志，主线、悬赏和晋升进度都在里面；当前该做什么也会显示在小地图下方。" % [
+	return "丰收祭到了，孩子。数百年前，人类与赤冠之龙瓦洛斯立下誓约；如今封印正在衰弱。先去神谕山谷触摸职业石碑，选定道路后，我会告诉你该怎样握紧第一把武器。\n先记住两样东西：按 [%s] 打开地图。地图会先显示你所在的区域，返回地区总览后能查看各条道路。靠近休息点即可解锁；打开地图后，点击已解锁的休息点图标就能传送，被精英追猎时无法传送。\n按 [%s] 打开任务日志，主线、悬赏和晋升进度都在里面；当前该做什么也会显示在小地图下方。" % [
 		Settings.binding_text("world_map"),
 		Settings.binding_text("quest_log"),
 	]
@@ -627,11 +626,17 @@ func gareth_intro_text() -> String:
 func profession_intro_text(profession_id: String) -> String:
 	var profession_name := str({"warrior": "战士", "ranger": "游侠", "mage": "法师"}.get(profession_id, "冒险者"))
 	var resource_name := str({"warrior": "战意", "ranger": "专注", "mage": "奥能"}.get(profession_id, "职业资源"))
+	var profession_trait := str({
+		"warrior": "近战承伤与击退，护甲最厚；战意过半后攻击加快，高战意时获得减伤。",
+		"ranger": "中远程机动输出，普通攻击不消耗法力；专注提高远程伤害，满值时下一箭穿透。",
+		"mage": "远程范围爆发，护甲最低；奥能会降低技能法力消耗，满值进入短暂充盈。",
+	}.get(profession_id, "各职业拥有独立定位与战斗资源。"))
 	var passive_id := SkillCatalog.resource_passive_for(profession_id)
 	var passive_name := SkillCatalog.skill_name(passive_id) if not passive_id.is_empty() else "职业被动"
 	var passive_desc := str(SkillCatalog.get_skill(passive_id).get("description", "")) if not passive_id.is_empty() else ""
-	return "你选择了%s之路。左上角从上到下四条状态分别是：\n生命（红）归零会倒下；法力（蓝）释放职业技能时消耗，不会自动回复；护甲（青）优先吸收伤害，脱战 5 秒后每秒恢复 1 点；%s（第 4 条）会随战斗积累并强化职业技能。\n你的职业被动「%s」已自动生效：%s\n按 [%s] 打开技能界面，可查看并配置底部三个技能槽；主动技能需在白鹿镇冒险者公会用贡献点兑换，装配后按 [%s] / [%s] / [%s] 释放，武器特技按 [%s]。" % [
+	return "你选择了%s之路。职业特点：%s\n左上角从上到下四条状态分别是：\n生命（红）归零会倒下；法力（蓝）释放职业技能时消耗，不会自动回复；护甲（青）优先吸收伤害，脱战 5 秒后每秒恢复 1 点；%s（第 4 条）会随战斗积累并强化职业技能。\n你的职业被动「%s」已自动生效：%s\n按 [%s] 打开技能界面，可查看并配置底部三个技能槽；主动技能需在白鹿镇冒险者公会用贡献点兑换，装配后按 [%s] / [%s] / [%s] 释放，武器特技按 [%s]。" % [
 		profession_name,
+		profession_trait,
 		resource_name,
 		passive_name,
 		passive_desc,
@@ -644,7 +649,7 @@ func profession_intro_text(profession_id: String) -> String:
 
 
 func mira_registration_text() -> String:
-	return "赤冠之龙瓦洛斯的封印正在崩坏，边境的三座誓火石碑就是最后的警戒。\n白鹿镇向南通往白桦林地，向北通往失誓修道院，向东通往赤烬海岸。击败守护者并亲手点燃石碑，顺序由你决定。\n公会左侧墙边的委托板会在你晋升青铜级后开放；可接取道路悬赏，完成后回到委托板提交并换取贡献点。"
+	return "赤冠之龙瓦洛斯的封印正在崩坏，边境的三座誓火石碑就是最后的警戒。\n白鹿镇向南通往白桦林地，向北通往失誓修道院，向东通往赤烬海岸。击败守护者并亲手点燃石碑，顺序由你决定。\n每完成一章，都可以回公会补给角领取章节补给（血药与法力药水）。\n公会左侧墙边的委托板会在你晋升青铜级后开放；可接取道路悬赏，完成后回到委托板提交并换取贡献点。"
 
 
 func _mira_hint() -> String:
@@ -660,6 +665,8 @@ func _mira_hint() -> String:
 		hint = "暂无可接任务。"
 	if Global.guild_registered and rank_id() == "novice" and not story_finished():
 		hint += "\n公会左侧墙边有委托板；晋升青铜级后可接取悬赏。"
+	if has_pending_chapter_supply():
+		hint += "\n第%d章补给已经备好，可在公会补给角领取。" % pending_chapter_supply_number()
 	return hint
 
 
@@ -817,8 +824,8 @@ func notify_final_boss_phase(phase: int) -> void:
 
 
 func notify_final_boss_defeated() -> void:
-	final_boss_phase = 2
-	Global.valos_phase = 2
+	final_boss_phase = 3
+	Global.valos_phase = 3
 	Global.valos_defeated = true
 	sync_from_flags()
 	SaveGame.save_game("赤冠终焉")

@@ -12,16 +12,17 @@ const CLAW_RADIUS := 98.0
 const CLAW_ARC := 0.48
 const POUNCE_WIDTH := 42.0
 
-@export var max_health := 540
+@export var max_health := 500
 @export var move_speed := 44.0
 @export var claw_damage := 2
 @export var charge_damage := 1
 @export var fire_damage := 1
 @export var pool_damage := 1
 
-var health := 540
+var health := 500
 var base_move_speed := 44.0
 var phase := 1
+var current_segment := 0
 var active := false
 var dead := false
 var player: Node2D
@@ -96,7 +97,7 @@ func _build_ui() -> void:
 	ui_layer.add_child(root)
 	ui_panel = BossMeter.new()
 	root.add_child(ui_panel)
-	ui_panel.setup("赤烬龙裔 · 斯卡", max_health, [0.5])
+	ui_panel.setup("赤烬龙裔 · 斯卡", max_health, [], 2, 1)
 	ui_bar = ui_panel.bar
 	ui_panel.visible = false
 
@@ -119,6 +120,7 @@ func reset_fight() -> void:
 	active = false
 	state = "idle"
 	health = max_health
+	current_segment = 0
 	phase = 1
 	phase_two_done = false
 	move_speed = base_move_speed
@@ -128,7 +130,7 @@ func reset_fight() -> void:
 	attack_number = 0
 	skill = ""
 	velocity = Vector2.ZERO
-	ui_bar.get_theme_stylebox("fill").bg_color = BossMeter.RED
+	ui_panel.set_fill_color(BossMeter.RED)
 	global_position = start_position
 	_clear_warnings()
 	ui_panel.visible = false
@@ -221,14 +223,14 @@ func _prepare(id: String, duration: float, pose: int) -> void:
 
 
 func _start_claw() -> void:
-	_prepare("claw", 0.8, 4)
+	_prepare("claw", 0.64, 4)
 	var swipe = Mark.make(self, global_position, Mark.FIRE, cast_timer)
 	swipe.sector(CLAW_RADIUS, charge_dir, CLAW_ARC)
 	marks.append(swipe)
 
 
 func _start_fire() -> void:
-	_prepare("fire", 0.84, 2)
+	_prepare("fire", 0.68, 2)
 	mouth = global_position + Vector2(51 if facing_right else -51, -52)
 	var axis := mouth.direction_to(player.global_position + Vector2(0, -12))
 	if axis == Vector2.ZERO:
@@ -243,7 +245,7 @@ func _start_fire() -> void:
 
 
 func _start_charge() -> void:
-	_prepare("charge", 0.84, 4)
+	_prepare("charge", 0.68, 4)
 	var reach := 178.0 if phase == 2 else 140.0
 	var target := global_position + charge_dir * minf(reach, global_position.distance_to(player.global_position) + 30)
 	landing = ARENA_CENTER + (target - ARENA_CENTER).limit_length(ARENA_SAFE_RADIUS - 24.0)
@@ -256,7 +258,7 @@ func _start_charge() -> void:
 
 
 func _start_pools() -> void:
-	_prepare("pools", 0.95, 2)
+	_prepare("pools", 0.76, 2)
 	pools.clear()
 	for offset in [0, -72, 72]:
 		var target: Vector2 = player.global_position + charge_dir.orthogonal() * offset
@@ -362,9 +364,12 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 	sprite.modulate = Color.WHITE
 	var tween := create_tween()
 	tween.tween_property(sprite, "modulate", Color(1.0, 0.78, 0.62) if phase == 2 else Color.WHITE, 0.12)
-	if health > 0 and health <= max_health * 0.5 and phase == 1 and not phase_two_done:
-		_enter_phase_two()
 	if health <= 0:
+		if current_segment < 1:
+			current_segment = 1
+			health = max_health
+			_enter_phase_two()
+			return
 		_die()
 
 
@@ -376,7 +381,7 @@ func _enter_phase_two() -> void:
 	move_speed += 6.0
 	attack_cd = 0.9
 	sprite.modulate = Color(1.0, 0.78, 0.62)
-	ui_bar.get_theme_stylebox("fill").bg_color = Color("e85425")
+	ui_panel.set_fill_color(Color("e85425"))
 	_update_ui()
 	phase_changed.emit(2)
 	Sfx.play("danger", 0.45, 2.0)
@@ -384,7 +389,7 @@ func _enter_phase_two() -> void:
 
 func _update_ui() -> void:
 	if ui_bar != null:
-		ui_panel.refresh(health, max_health, phase)
+		ui_panel.refresh(health, max_health, phase, current_segment)
 
 
 func _die() -> void:

@@ -6,6 +6,14 @@ const ISLAND_CENTER := Vector2(520, 1200)
 const ISLAND_RX := 490.0
 const ISLAND_RY := 280.0
 const FINAL_BOSS_NAME := "赤冠之龙 · 瓦洛斯"
+const ENEMY_SCENE: PackedScene = preload("res://scenes/enemy/enemy.tscn")
+const BOSS_ADD_INTERVAL := 5.0
+const BOSS_ADD_CAP := 4
+const BOSS_ADD_RECT := Rect2(290, 1060, 470, 330)
+const BOSS_ADD_POINTS: Array[Vector2] = [
+	Vector2(380, 1120), Vector2(660, 1120), Vector2(320, 1240), Vector2(720, 1240),
+	Vector2(430, 1340), Vector2(620, 1300), Vector2(520, 1080),
+]
 
 # Keep the entire island below units, including Valos's extended wings and projectiles.
 const GROUND_Z := -4
@@ -40,6 +48,8 @@ var ignition_tween: Tween
 var duel_camera: Camera2D
 var normal_zoom: Vector2
 var normal_offset: Vector2
+var _boss_add_timer := 2.4
+var _boss_adds: Array[Node] = []
 
 
 func _s(pos: Vector2) -> Vector2:
@@ -73,6 +83,83 @@ func _refresh_guidance() -> void:
 
 func on_scene_process(delta: float) -> void:
 	_update_phase_visuals(delta)
+	_update_boss_adds(delta)
+
+
+func _update_boss_adds(delta: float) -> void:
+	var boss := get_node_or_null("Layers/Boss") as Node2D
+	if boss == null or Global.valos_defeated or not bool(boss.get("active")) or bool(boss.get("dead")):
+		_clear_boss_adds()
+		_boss_add_timer = 2.4
+		return
+	_boss_adds = _live_boss_adds()
+	_boss_add_timer -= delta
+	if _boss_add_timer > 0.0 or _boss_adds.size() >= BOSS_ADD_CAP:
+		return
+	_boss_add_timer = BOSS_ADD_INTERVAL
+	var spot := _find_boss_add_spot(boss.global_position)
+	if spot != Vector2.INF:
+		_spawn_boss_add(spot)
+
+
+func _live_boss_adds() -> Array[Node]:
+	var alive: Array[Node] = []
+	for node in _boss_adds:
+		if is_instance_valid(node) and not bool(node.get("dead")):
+			alive.append(node)
+	return alive
+
+
+func _find_boss_add_spot(boss_pos: Vector2) -> Vector2:
+	var start := randi() % BOSS_ADD_POINTS.size()
+	for offset in BOSS_ADD_POINTS.size():
+		var pos := BOSS_ADD_POINTS[(start + offset) % BOSS_ADD_POINTS.size()]
+		if not BOSS_ADD_RECT.has_point(pos) or not contains_landing(pos):
+			continue
+		if player != null and pos.distance_to(player.global_position) < 62.0:
+			continue
+		if pos.distance_to(boss_pos) < 72.0:
+			continue
+		var occupied := false
+		for node in _boss_adds:
+			if is_instance_valid(node) and pos.distance_to((node as Node2D).global_position) < 42.0:
+				occupied = true
+				break
+		if occupied:
+			continue
+		var shape := CircleShape2D.new()
+		shape.radius = 10.0
+		var query := PhysicsShapeQueryParameters2D.new()
+		query.shape = shape
+		query.transform = Transform2D(0, pos)
+		query.collision_mask = 1
+		query.collide_with_areas = false
+		if get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty():
+			return pos
+	return Vector2.INF
+
+
+func _spawn_boss_add(pos: Vector2) -> void:
+	var enemy := ENEMY_SCENE.instantiate() as Node2D
+	if enemy == null or objects == null:
+		return
+	enemy.set("enemy_type", randi() % 2)
+	enemy.set("region_tier", 2)
+	enemy.set("health_multiplier", 1.8)
+	enemy.position = pos
+	objects.add_child(enemy)
+	enemy.global_position = pos
+	enemy.set("aggro_timer", 999.0)
+	enemy.add_to_group("BossAdds")
+	enemy.add_to_group("FinalIslandBossAdds")
+	_boss_adds.append(enemy)
+
+
+func _clear_boss_adds() -> void:
+	for node in _boss_adds:
+		if is_instance_valid(node):
+			node.queue_free()
+	_boss_adds.clear()
 
 
 func _update_phase_visuals(delta: float) -> void:
@@ -115,6 +202,7 @@ func _update_phase_visuals(delta: float) -> void:
 
 func on_after_revive() -> void:
 	player.global_position = SPAWN
+	_clear_boss_adds()
 	_update_phase_visuals(0.0)
 
 

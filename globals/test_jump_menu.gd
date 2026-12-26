@@ -636,14 +636,9 @@ func _prepare_state(profession: String, spawn: Vector2, map_id: String) -> void:
 	Global.move_item_to_hotbar(0, {"kind": "inventory_item", "item_id": weapon})
 	Global.add_item("recruit_armor", 1)
 	Global.move_item_to_equipment("chest", {"kind": "inventory_item", "item_id": "recruit_armor"})
-	Global.add_item("herb", 5)
 	Global.add_item("potion", 5)
 	Global.add_item("mana_potion", 3)
 	Global.add_item("silver_oath_sigil", 1)
-	Global.add_item("gland", 20)
-	Global.add_item("shell", 20)
-	Global.add_item("slime", 20)
-	Global.add_item("vine", 20)
 	Global.ensure_hotbar_defaults()
 
 	SaveGame.pending_player_data = {

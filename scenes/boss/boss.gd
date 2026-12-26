@@ -27,10 +27,10 @@ const GLOW_TEX := preload("res://graphics/fx/glow_white.png")
 const DUST_TEX := preload("res://graphics/fx/fog_particle_light.png")
 
 const COOLDOWN := {"claw": 3.0, "orb": 4.0, "root": 4.5, "slam": 5.5}
-const WINDUP := {"claw": 0.8, "orb": 1.0, "root": 0.7, "slam": 1.1}
+const WINDUP := {"claw": 0.64, "orb": 0.80, "root": 0.56, "slam": 0.88}
 const SUMMON_THRESHOLDS := [0.72, 0.46, 0.20]
 
-@export var max_health := 420
+@export var max_health := 500
 @export var move_speed := 22.0
 @export var claw_damage := 2
 @export var orb_damage := 1
@@ -53,7 +53,7 @@ const SUMMON_THRESHOLDS := [0.72, 0.46, 0.20]
 
 var player
 var arena_curtain
-var health := 420
+var health := 500
 var active := false
 var dead := false
 var state := "idle"
@@ -80,6 +80,8 @@ var ui_bar: ProgressBar
 var player_connected := false
 var summon_count := 0
 var reset_timer := 0.0
+var total_segments := 1
+var current_segment := 0
 
 
 func _ready() -> void:
@@ -548,6 +550,12 @@ func take_damage(amount: int) -> void:
 			summon_count += 1
 			_summon_cubs()
 	if health <= 0:
+		if current_segment < total_segments - 1:
+			current_segment += 1
+			health = max_health
+			summon_count = 0
+			_update_ui()
+			return
 		_die()
 		return
 	sprite.modulate = Color(1.0, 0.55, 0.55)
@@ -703,6 +711,7 @@ func _reset_fight() -> void:
 	active = false
 	state = "idle"
 	health = max_health
+	current_segment = 0
 	cooldowns = {"claw": 0.0, "orb": 0.0, "root": 0.0, "slam": 0.0}
 	decision_timer = 1.0
 	pose_col = -1
@@ -721,7 +730,15 @@ func _reset_fight() -> void:
 
 # ---------------- boss UI ----------------
 
-func _build_ui(boss_name := "裂牙格鲁姆", marks: Array[float] = []) -> void:
+func _build_ui(
+	boss_name := "裂牙格鲁姆",
+	marks: Array[float] = [],
+	segments: int = -1,
+	phase_segments: int = 0,
+	phase_groups: Array[int] = []
+) -> void:
+	if segments > 0:
+		total_segments = segments
 	ui_layer = CanvasLayer.new()
 	ui_layer.layer = 2
 	add_child(ui_layer)
@@ -731,7 +748,7 @@ func _build_ui(boss_name := "裂牙格鲁姆", marks: Array[float] = []) -> void
 	ui_layer.add_child(root)
 	ui_panel = BossMeter.new()
 	root.add_child(ui_panel)
-	ui_panel.setup(boss_name, max_health, marks)
+	ui_panel.setup(boss_name, max_health, marks, total_segments, phase_segments, phase_groups)
 	ui_bar = ui_panel.bar
 	ui_layer.visible = false
 
@@ -749,4 +766,4 @@ func _hide_ui() -> void:
 
 func _update_ui() -> void:
 	if ui_bar != null:
-		ui_panel.refresh(health, max_health)
+		ui_panel.refresh(health, max_health, 0, current_segment)

@@ -2,22 +2,20 @@ extends "res://scenes/boss/boss.gd"
 
 const ASCENDANT := preload("res://scenes/visual/assets/valos/valos_ascendant.png")
 const SHATTERED := preload("res://scenes/visual/assets/valos/valos_shattered.png")
-const PHASE_TWO_RATIO := 0.45
-const BROKEN_WING_RATIO := 0.15
 const AirAttack := preload("res://scenes/boss/valos_air_attack.gd")
 const AWAKEN_TIME := 2.5
 const TRACK_TIME := 0.8
-const SWEEP_TIME := 0.9
+const SWEEP_TIME := 0.72
 const BOSS_NAME := "赤冠之龙 · 瓦洛斯"
 
 @export_group("Phase 2")
 @export_range(0.4, 1.5) var takeoff_duration := 0.8
 @export_range(30, 90) var flight_height := 54.0
 @export_range(3, 8) var meteor_count := 5
-@export_range(1, 3) var meteor_damage := 1
-@export_range(1, 3) var breath_damage := 2
+@export_range(1, 4) var meteor_damage := 2
+@export_range(1, 4) var breath_damage := 3
 @export_range(350, 900) var dive_speed := 650.0
-@export_range(0.6, 1.5) var dive_warning_time := 0.8
+@export_range(0.4, 1.2) var dive_warning_time := 0.64
 @export_range(35, 65) var landing_radius := 52.0
 @export_range(3, 8) var landing_stun_time := 5.0
 
@@ -49,10 +47,12 @@ func _ready() -> void:
 	add_to_group("Enemies")
 	player = get_tree().get_first_node_in_group("Player")
 	arena_curtain = get_parent().get_node_or_null("ArenaCurtain")
+	total_segments = 5
+	current_segment = 0
 	health = max_health
 	reset_on_leave = false
 	move_bounds = Rect2(282, 1046, 490, 364)
-	_build_ui(BOSS_NAME, [PHASE_TWO_RATIO, BROKEN_WING_RATIO])
+	_build_ui(BOSS_NAME, [], 5, 2, [2, 2, 1])
 	title = ui_panel.status
 	_hide_glows()
 	_set_frame(F_IDLE_A)
@@ -138,21 +138,38 @@ func get_hit_boxes() -> Array:
 func take_damage(amount: int) -> void:
 	if dead or airborne or amount <= 0:
 		return
-	var threshold := int(max_health * PHASE_TWO_RATIO)
-	# Clamp the crossing hit before the parent can kill or summon. Enter immediately
-	# so the next hit of a multi-shot in this same physics tick also sees immunity.
-	if quest_phase < 2 and health - amount <= threshold:
+	if not active:
+		_activate()
 		if not active:
-			_activate()
-			if not active:
-				return
-		summon_count = SUMMON_THRESHOLDS.size()
-		super.take_damage(health - threshold)
-		_awaken()
+			return
+	summon_count = SUMMON_THRESHOLDS.size()
+	health = maxi(health - amount, 0)
+	_update_ui()
+	Global.spawn_damage_number(global_position + Vector2(randf_range(-10.0, 10.0), -160.0), amount)
+	if health <= 0:
+		if current_segment < total_segments - 1:
+			current_segment += 1
+			health = max_health
+			_advance_valos_segment()
+			return
+		current_segment = total_segments - 1
+		_die()
 		return
-	super.take_damage(amount)
-	if not dead and not broken and health <= int(max_health * BROKEN_WING_RATIO):
-		_break_wings()
+	sprite.modulate = Color(1.0, 0.55, 0.55)
+	var t := create_tween()
+	t.tween_property(sprite, "modulate", Color.WHITE, 0.15)
+
+
+func _advance_valos_segment() -> void:
+	if current_segment == 2 and quest_phase < 2:
+		_awaken()
+		_update_ui()
+		return
+	if current_segment == 4:
+		_enter_phase_three()
+		return
+	_set_frame(F_IDLE_A)
+	_update_ui()
 
 
 func _summon_cubs() -> void:
@@ -176,7 +193,7 @@ func _set_airborne(value: bool) -> void:
 		remove_from_group("AirborneBoss")
 		add_to_group("Enemies")
 	collision_layer = 0 if value else ground_layer
-	ui_bar.get_theme_stylebox("fill").bg_color = Color("83788d") if value else Color("e85425")
+	ui_panel.set_fill_color(Color("83788d") if value else Color("e85425"))
 	queue_redraw()
 
 
@@ -350,19 +367,41 @@ func _sweep() -> void:
 	_takeoff()
 
 
-func _break_wings() -> void:
+func _enter_phase_three() -> void:
+	quest_phase = 3
 	broken = true
+	velocity = Vector2.ZERO
+	moving = false
+	skill = ""
+	pose_col = -1
+	pose_timer = 0.0
+	_clear_warnings()
+	_clear_effects()
+	_clear_summons()
+	air.begin("")
+	wings.hide()
+	sprite.show()
+	_set_airborne(false)
 	sprite.texture = SHATTERED
 	move_speed = base_speed * 1.2
-	if get_tree().current_scene.has_method("contains_landing"):
+	var arena := get_tree().current_scene
+	if arena != null and arena.has_method("contains_landing"):
 		# The original patrol rectangle covers only the altar, not the full shore.
 		move_bounds = Rect2(0, 860, 1080, 700)
+	direction_row = ROW_FRONT
+	state = "idle"
+	decision_timer = 0.55
+	title.text = "第三阶段"
+	_set_frame(F_IDLE_A)
+	_update_ui()
 	_fx_burst(global_position + Vector2.UP * 100, Color.ORANGE, true, 24)
 	_shake(3.5, 0.2)
-	if state != "grounded":
-		_resume_ground_ai()
-	else:
-		title.text = "断翼虚弱"
+	if QuestSystem.final_boss_phase < 3:
+		QuestSystem.notify_final_boss_phase(3)
+	var hud := get_tree().get_first_node_in_group("HUD")
+	if hud != null:
+		hud.call("show_banner", BOSS_NAME, "第三阶段 · 断翼残王", 1.8, "boss")
+	Sfx.play("danger", 0.7, -3.0)
 
 
 func _resume_ground_ai() -> void:
@@ -402,7 +441,8 @@ func _reset_fight() -> void:
 		move_speed = base_speed
 		move_bounds = Rect2(282, 1046, 490, 364)
 		title.text = "第一阶段"
-		ui_bar.get_theme_stylebox("fill").bg_color = BossMeter.RED
+		ui_panel.set_fill_color(BossMeter.RED)
+		_update_ui()
 		sprite.texture = sealed_sheet
 		_set_frame(F_IDLE_A)
 

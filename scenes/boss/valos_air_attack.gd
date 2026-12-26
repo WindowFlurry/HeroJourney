@@ -3,9 +3,9 @@ extends Node2D
 # All points are in world space. A single physics clock drives both the warnings
 # and the hits, so pausing or cancelling the attack cannot leave timers behind.
 const DROP_INTERVAL := 0.45
-const DROP_WARNING := 0.9
+const DROP_WARNING := 0.72
 const DROP_RADIUS := 26.0
-const BREATH_WARNING := 1.1
+const BREATH_WARNING := 0.88
 const BREATH_TRAVEL := 1.4
 const BREATH_LINGER := 0.6
 const BREATH_HALF_WIDTH := 28.0

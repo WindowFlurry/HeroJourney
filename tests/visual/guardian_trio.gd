@@ -29,7 +29,7 @@ func _run() -> void:
 		await _shot(folder + id)
 		if before:
 			continue
-		boss.call("take_damage", int(boss.get("max_health") * 0.51))
+		boss.call("take_damage", int(boss.get("max_health")))
 		_check(boss.get("phase") == 2, id + " phase")
 		await create_timer(2.85).timeout
 		match id:
@@ -44,6 +44,7 @@ func _run() -> void:
 		boss.call("_reset_fight" if id == "boss_birch" else "reset_fight")
 		_check(boss.get("phase") == 1 and boss.get("health") == boss.get("max_health"), id + " reset")
 		boss.call("_activate" if id == "boss_birch" else "activate")
+		boss.call("take_damage", 999)
 		boss.call("take_damage", 999)
 		var flag: String = {"boss_birch": "boss_defeated", "boss_roland": "roland_defeated", "boss_ska": "ska_defeated"}[id]
 		_check(root.get_node("Global").get(flag) and boss.get("dead"), id + " victory")

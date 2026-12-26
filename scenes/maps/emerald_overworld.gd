@@ -10,18 +10,18 @@ const ROUTE_140 := "res://scenes/maps/route_140_overworld.tscn"
 const RED_ASH_COAST := "res://scenes/maps/red_ash_coast_overworld.tscn"
 
 const MAP_TITLES := {
-	"route_101": "101 · 神谕山径",
+	"route_101": "神谕山径",
 	"sacred_valley": "神谕山谷",
-	"route_120": "120 · 白桦径",
-	"route_130": "130 · 失誓朝圣路",
-	"route_140": "140 · 赤烬驿道",
+	"route_120": "白桦径",
+	"route_130": "失誓朝圣路",
+	"route_140": "赤烬驿道",
 }
 
 const MAP_DATA := {
 	"route_101": {
 		"default": Vector2(480, 380),
 		"spawns": {"south": Vector2(480, 380), "north": Vector2(480, 132)},
-		"objective": "穿过 101 · 神谕山径",
+		"objective": "穿过神谕山径",
 		"exits": [
 			{"rect": Rect2(428.0, 394.0, 104.0, 72.0), "target": "res://scenes/maps/grayfir_village_overworld.tscn", "spawn": "route101"},
 			{"rect": Rect2(425.0, 54.0, 108.0, 68.0), "target": SACRED_VALLEY, "spawn": "south"},
@@ -38,7 +38,7 @@ const MAP_DATA := {
 	"route_120": {
 		"default": Vector2(470, 130),
 		"spawns": {"north": Vector2(470, 130), "south": Vector2(470, 490)},
-		"objective": "沿 120 · 白桦径前进",
+		"objective": "沿白桦径前进",
 		"exits": [
 			{"rect": Rect2(426.0, 30.0, 88.0, 65.0), "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_120", "prompt": "前往白鹿镇"},
 			{"rect": Rect2(426.0, 500.0, 88.0, 40.0), "target": BIRCH_WOODLAND, "spawn": "north", "prompt": "前往白桦林地"},
@@ -47,7 +47,7 @@ const MAP_DATA := {
 	"route_130": {
 		"default": Vector2(470, 490),
 		"spawns": {"south": Vector2(470, 490), "north": Vector2(470, 132)},
-		"objective": "沿 130 · 失誓朝圣路前进",
+		"objective": "沿失誓朝圣路前进",
 		"exits": [
 			{"rect": Rect2(426.0, 500.0, 88.0, 40.0), "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_130", "prompt": "前往白鹿镇"},
 			{"rect": Rect2(420.0, 40.0, 100.0, 82.0), "target": OATHBREAK_ABBEY, "spawn": "south", "prompt": "前往失誓修道院"},
@@ -56,7 +56,7 @@ const MAP_DATA := {
 	"route_140": {
 		"default": Vector2(76, 290),
 		"spawns": {"west": Vector2(76, 290), "east": Vector2(884, 290)},
-		"objective": "沿 140 · 赤烬驿道前进",
+		"objective": "沿赤烬驿道前进",
 		"exits": [
 			{"rect": Rect2(0.0, 252.0, 42.0, 88.0), "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_140", "prompt": "前往白鹿镇"},
 			{"rect": Rect2(918.0, 252.0, 42.0, 88.0), "target": RED_ASH_COAST, "spawn": "west", "prompt": "前往赤烬海岸"},
@@ -93,7 +93,7 @@ func _refresh_guidance() -> void:
 		if Global.profession.is_empty():
 			objective = "触摸职业石碑，选择职业"
 		else:
-			objective = "从南门返回 101 · 神谕山径"
+			objective = "从南门返回神谕山径"
 			tip = "职业石碑可供重新选择职业"
 	elif map_id == "route_101":
 		objective = "向北前往神谕山谷" if Global.profession.is_empty() else "向南返回灰杉村"

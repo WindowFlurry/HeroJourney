@@ -140,12 +140,12 @@ func _update_stele_interaction() -> void:
 		return
 	var near := player.global_position.distance_to(Vector2(558, 304)) <= 54.0
 	if near:
-		var prompt := "阅读 101 碑文"
+		var prompt := "阅读神谕碑文"
 		if stele_read:
-			prompt = "重读 101 碑文"
+			prompt = "重读神谕碑文"
 		hud.call("show_interaction", "[%s] %s" % [_interact_key(), prompt])
 		if Input.is_action_just_pressed("interact"):
-			hud.call("show_dialog", "101 石碑", STELE_TEXT)
+			hud.call("show_dialog", "神谕石碑", STELE_TEXT)
 			stele_read = true
 		was_near_stele = true
 	elif was_near_stele:
