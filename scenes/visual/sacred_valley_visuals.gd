@@ -45,8 +45,6 @@ var select_dim_color := Color(0, 0, 0, 0)
 
 func _ready() -> void:
 	_hide_legacy_profession_stone()
-	# Leave room above the player for the tall stone and the floating class emblem.
-	_walker.get_node("Camera2D").position.y = -46
 	_terrain(GROUND, "SacredValleyGround")
 	_water(POND, Vector2(480, 180), 0.32)
 	ritual_shade = Polygon2D.new()

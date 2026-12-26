@@ -7,6 +7,7 @@ extends SceneTree
 
 const SAVE_PATH := "user://savegame.json"
 const SAVE_BACKUP := "user://map_banner_labels_smoke_save_backup.json"
+const HUD_LAYOUT := preload("res://scenes/ui/hud_layout.gd")
 
 var failures: Array[String] = []
 var had_save := false
@@ -182,6 +183,8 @@ func _load(path: String, expected_title: String) -> void:
 		return
 	var title_label = hud.get("banner_label")
 	var subtitle_label = hud.get("banner_subtitle")
+	var banner_root = hud.get("_banner") as Control
+	_check(banner_root != null and banner_root.position.is_equal_approx(HUD_LAYOUT.TITLE_NOTICE_POSITION), "%s map title uses title/notice position" % expected_title)
 	_check(title_label is Label and (title_label as Label).visible, "%s shows map title banner" % expected_title)
 	if title_label is Label:
 		_check((title_label as Label).text == expected_title, "%s banner title matches (got %s)" % [expected_title, (title_label as Label).text])

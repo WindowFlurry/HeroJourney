@@ -59,18 +59,6 @@ corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ju2qj"]
-bg_color = Color(0.04, 0.035, 0.03, 0.78)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.73, 0.55, 0.24, 0.68)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dqtic"]
 bg_color = Color(0.04, 0.03, 0.025, 0.92)
 border_width_left = 1
@@ -417,28 +405,6 @@ theme_override_font_sizes/font_size = 6
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ObjectivePanel" type="Panel" parent="Root" unique_id=1709363685]
-layout_mode = 0
-offset_left = 100.0
-offset_top = 6.0
-offset_right = 380.0
-offset_bottom = 40.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_ju2qj")
-
-[node name="ObjectiveLabel" type="Label" parent="Root/ObjectivePanel" unique_id=446899800]
-layout_mode = 0
-anchor_right = 1.0
-anchor_bottom = 1.0
-theme_override_colors/font_color = Color(1, 0.9, 0.64, 1)
-theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
-theme_override_constants/outline_size = 2
-theme_override_fonts/font = SubResource("SystemFont_6uqkx")
-theme_override_font_sizes/font_size = 7
-text = "序章 · 灰杉村的黎明"
-horizontal_alignment = 1
-vertical_alignment = 1
-
 [node name="InteractionLabel" type="Label" parent="Root" unique_id=1644346152]
 visible = false
 layout_mode = 0
@@ -457,9 +423,9 @@ horizontal_alignment = 1
 visible = false
 layout_mode = 0
 offset_left = 110.0
-offset_top = 44.0
+offset_top = 98.0
 offset_right = 370.0
-offset_bottom = 64.0
+offset_bottom = 118.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_3346s")
 
@@ -478,10 +444,10 @@ vertical_alignment = 1
 [node name="BannerTitle" type="Label" parent="Root" unique_id=1633650044]
 visible = false
 layout_mode = 0
-offset_left = 40.0
-offset_top = 92.0
-offset_right = 440.0
-offset_bottom = 127.0
+offset_left = 30.0
+offset_top = 93.0
+offset_right = 450.0
+offset_bottom = 123.0
 theme_override_colors/font_color = Color(1, 0.76, 0.4, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
 theme_override_constants/outline_size = 2
@@ -492,10 +458,10 @@ horizontal_alignment = 1
 [node name="BannerSubtitle" type="Label" parent="Root" unique_id=990930653]
 visible = false
 layout_mode = 0
-offset_left = 60.0
-offset_top = 128.0
-offset_right = 420.0
-offset_bottom = 151.0
+offset_left = 32.0
+offset_top = 119.0
+offset_right = 448.0
+offset_bottom = 137.0
 theme_override_colors/font_color = Color(0.96, 0.88, 0.72, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 0.95)
 theme_override_constants/outline_size = 2
@@ -510,7 +476,7 @@ layout_mode = 0
 offset_left = 80.0
 offset_top = 216.0
 offset_right = 400.0
-offset_bottom = 259.0
+offset_bottom = 260.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_uvevw")
 
 [node name="DialogTitle" type="Label" parent="Root/DialogPanel" unique_id=133108464]

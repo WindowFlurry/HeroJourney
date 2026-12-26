@@ -83,8 +83,6 @@ func _update_phase_visuals(delta: float) -> void:
 	var boss := get_node_or_null("Layers/Boss")
 	if boss == null:
 		return
-	# The quest tracker and the boss bar occupy the same HUD slot.
-	hud.objective_panel.visible = not boss.active
 	var hot := int(boss.get("quest_phase")) >= 2
 	if hot:
 		# At 1080p this is a 3x pixel grid. Keep the player in view while making

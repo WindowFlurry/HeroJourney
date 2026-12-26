@@ -233,7 +233,7 @@ func refresh_objective() -> void:
 		elif bell_defense_active:
 			bell_shown_second = -1
 			bell_shown_leaving = false
-			_sync_bell_task_bar(true)
+			_sync_bell_countdown(true)
 		else:
 			set_objective("回到钟楼重新守钟")
 			set_tutorial("在钟楼中央按 [%s] 重新开始" % Settings.binding_text("interact"))
@@ -763,8 +763,7 @@ func _bell_countdown_seconds() -> int:
 	return int(ceil(maxf(bell_defense_timer, 0.0)))
 
 
-func _sync_bell_task_bar(force: bool = false) -> void:
-	# 守钟倒计时统一显示在游戏正上方的任务栏里，不再单独叠加左上角面板。
+func _sync_bell_countdown(force: bool = false) -> void:
 	if not bell_defense_active or hud == null:
 		return
 	var seconds := _bell_countdown_seconds()
@@ -774,11 +773,9 @@ func _sync_bell_task_bar(force: bool = false) -> void:
 	bell_shown_second = seconds
 	bell_shown_leaving = leaving
 	if leaving:
-		set_objective("回到钟楼房间内！")
-		set_tutorial("守钟暂停 · 剩余 %d 秒 · 离开超过 3 秒会失败" % seconds)
+		hud.call("show_hint", "守钟暂停 · 剩余 %d 秒 · 离开超过 3 秒会失败" % seconds)
 	else:
-		set_objective("守住钟楼 · 剩余 %d 秒" % seconds)
-		set_tutorial("留在钟楼房间内，离开超过 3 秒会失败")
+		hud.call("show_hint", "守住钟楼 · 剩余 %d 秒 · 离开超过 3 秒会失败" % seconds)
 
 
 func _ring_bell(index: int) -> void:
@@ -829,7 +826,7 @@ func _start_bell_defense() -> void:
 	bell_shown_leaving = false
 	_refresh_bell_visuals()
 	hud.call("clear_interaction")
-	# 三钟敲对后，先在屏幕中央给出守钟玩法说明；倒计时随后显示在顶部任务栏。
+	# 三钟敲对后，先在屏幕中央给出守钟玩法说明；倒计时随后显示在下方提示条。
 	hud.call("show_banner", "钟声齐鸣 · 守住钟楼", "留在钟楼房间内 35 秒；离开超过 3 秒会失败", 2.8)
 	refresh_objective()
 
@@ -840,7 +837,7 @@ func _update_bell_defense(delta: float) -> void:
 		return
 	if not BELL_ROOM_RECT.has_point(player.global_position):
 		bell_leave_timer += delta
-		_sync_bell_task_bar()
+		_sync_bell_countdown()
 		if bell_leave_timer >= BELL_LEAVE_LIMIT:
 			_fail_bell_defense()
 		return
@@ -848,7 +845,7 @@ func _update_bell_defense(delta: float) -> void:
 	bell_leave_timer = 0.0
 	bell_defense_timer -= delta
 	_update_bell_spawner(delta)
-	_sync_bell_task_bar()
+	_sync_bell_countdown()
 	if bell_defense_timer <= 0.0:
 		_complete_bell_defense()
 
@@ -938,6 +935,7 @@ func _fail_bell_defense() -> void:
 	bell_shown_leaving = false
 	_clear_bell_enemies()
 	_refresh_bell_visuals()
+	hud.call("hide_hint")
 	hud.call("show_notice", "离开钟楼太久，守钟失败；回到钟楼中央按 [%s] 重新开始" % Settings.binding_text("interact"))
 	refresh_objective()
 
@@ -954,6 +952,7 @@ func _complete_bell_defense() -> void:
 	_clear_bell_enemies()
 	_refresh_bell_visuals()
 	_open_courtyard_gate()
+	hud.call("hide_hint")
 	hud.call("show_banner", "钟楼封印解除", "东侧钟楼庭院闸门正在开启", 2.6)
 	_try_open_chapel()
 	refresh_objective()

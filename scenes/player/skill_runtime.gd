@@ -8,6 +8,7 @@ signal warrior_action(kind: StringName, direction: Vector2, point: Vector2, radi
 signal ranged_action(kind: StringName, direction: Vector2, point: Vector2)
 
 const RangedMarker := preload("res://scenes/player/ranged_marker.gd")
+const HUD_LAYOUT := preload("res://scenes/ui/hud_layout.gd")
 
 const SLOT_COUNT := 3
 const ARMOR_CAP_RATIO := 1.5
@@ -1435,10 +1436,10 @@ func _build_hud() -> void:
 	slots_panel.anchor_right = 0.5
 	slots_panel.anchor_top = 1.0
 	slots_panel.anchor_bottom = 1.0
-	slots_panel.offset_left = -74.0
-	slots_panel.offset_right = 74.0
-	slots_panel.offset_top = -50.0
-	slots_panel.offset_bottom = -16.0
+	slots_panel.offset_left = HUD_LAYOUT.SKILL_BAR_RECT.position.x - HUD_LAYOUT.SCREEN_CENTER.x
+	slots_panel.offset_right = HUD_LAYOUT.SKILL_BAR_RECT.end.x - HUD_LAYOUT.SCREEN_CENTER.x
+	slots_panel.offset_top = HUD_LAYOUT.SKILL_BAR_RECT.position.y - HUD_LAYOUT.SCREEN_SIZE.y
+	slots_panel.offset_bottom = HUD_LAYOUT.SKILL_BAR_RECT.end.y - HUD_LAYOUT.SCREEN_SIZE.y
 	slots_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slots_panel.add_theme_stylebox_override("panel", _hud_style(Color(0.04, 0.032, 0.025, 0.9), Color(0.58, 0.44, 0.24, 0.82)))
 	_hud_root.add_child(slots_panel)
