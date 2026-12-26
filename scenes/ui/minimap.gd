@@ -15,6 +15,8 @@ const C_SAFE_REGION := Color(0.4078, 0.6157, 0.3490, 1.0)
 @onready var task_panel: Panel = $TaskPanel
 @onready var task_label: Label = $TaskPanel/TaskLabel
 
+var _task_title: Label
+var _journal_key: Label
 var _boss_active := false
 var _encounter_locked := false
 var _danger_border := false
@@ -31,6 +33,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	gui_input.connect(_on_gui_input)
+	task_panel.add_theme_stylebox_override("panel", FieldSkin.style())
+	task_panel.draw.connect(_draw_task_trim)
+	_task_title = FieldSkin.label(task_panel, Rect2(14, 3, 56, 11), 7, FieldSkin.GOLD)
+	_journal_key = FieldSkin.keycap(task_panel, Vector2(0, 4), 5, Vector2(10, 9))
 	Settings.bindings_changed.connect(_refresh_map_hint)
 	_refresh_map_hint()
 	set_process(true)
@@ -38,6 +44,9 @@ func _ready() -> void:
 
 
 func _refresh_map_hint() -> void:
+	FieldSkin.set_key(_journal_key, Settings.binding_text("quest_log"), 39, 5, 10)
+	_journal_key.position.x = task_panel.size.x - _journal_key.size.x - 5
+	_fit_task_title()
 	var hint: Label = $FooterHint
 	hint.text = "%s 地区总览" % Settings.binding_text("world_map")
 	var width := hint.get_theme_font("font").get_string_size(hint.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 5).x
@@ -58,7 +67,7 @@ func set_state(value: Dictionary) -> void:
 	title_label.text = str(region.get("name", "地图"))
 	mode_label.text = "局部"
 	footer_exit_label.text = str(value.get("footer_exit", ""))
-	set_objective_hint(str(value.get("objective_hint", "")))
+	set_objective_hint(str(value.get("objective_hint", "")), str(value.get("objective_title", "当前目标")))
 	var active := bool(value.get("boss_active", false))
 	_encounter_locked = bool(value.get("encounter_locked", false))
 	_danger_border = bool(value.get("danger_border", false))
@@ -71,10 +80,31 @@ func set_state(value: Dictionary) -> void:
 	queue_redraw()
 
 
-func set_objective_hint(text_value: String) -> void:
-	var clean := text_value.strip_edges()
-	task_panel.visible = not clean.is_empty()
-	task_label.text = "◆ %s" % clean if not clean.is_empty() else ""
+func set_objective_hint(text_value: String, heading := "当前目标") -> void:
+	if task_label.text == text_value and heading == _task_title.text:
+		return
+	task_panel.visible = not text_value.is_empty()
+	_task_title.text = heading
+	_fit_task_title()
+	task_label.text = text_value
+	task_label.add_theme_font_size_override("font_size", 5 if text_value.length() > 23 else 6)
+
+
+func _fit_task_title() -> void:
+	var available := _journal_key.position.x - 16
+	var font := _task_title.get_theme_font("font")
+	var pixels := 7
+	while pixels > 5 and font.get_string_size(_task_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x > available:
+		pixels -= 1
+	_task_title.add_theme_font_size_override("font_size", pixels)
+	_task_title.size.x = available
+
+
+func _draw_task_trim() -> void:
+	var points := PackedVector2Array([Vector2(9, 5), Vector2(13, 9), Vector2(9, 13), Vector2(5, 9), Vector2(9, 5)])
+	task_panel.draw_polyline(points, FieldSkin.GOLD, 1)
+	task_panel.draw_rect(Rect2(8, 8, 2, 2), FieldSkin.GOLD)
+	task_panel.draw_rect(Rect2(6, 15, task_panel.size.x - 12, 1), Color("745b39"))
 
 
 func _draw() -> void:

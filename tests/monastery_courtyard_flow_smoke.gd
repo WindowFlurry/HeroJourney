@@ -2,7 +2,7 @@ extends SceneTree
 
 # 修道院钟楼庭院 / 守钟流程冒烟测试：
 # 1. 钟楼庭院面积约为原来一半，守钟完成前由闸门封锁，动画结束后才可进入。
-# 2. 守钟开始后中央出现玩法说明，倒计时显示在顶部任务栏（旧左上角倒计时 UI 已删除）。
+# 2. 守钟开始后中央出现玩法说明，倒计时显示在小地图下方和底部提示条（旧左上角倒计时 UI 已删除）。
 # 3. 严格顺序：守钟完成前守墓人 NPC 不出现，完成后才出现护送任务。
 
 const SCENE_PATH := "res://scenes/maps/oathbreak_abbey_overworld.tscn"
@@ -157,6 +157,10 @@ func _test_flow() -> void:
 	_check(banner_label != null and banner_label.visible and banner_label.text.contains("守住钟楼"), "center banner explains bell defense (got %s)" % (banner_label.text if banner_label != null else "null"))
 	_check(banner_subtitle != null and banner_subtitle.visible and banner_subtitle.text.contains("35") and banner_subtitle.text.contains("3 秒"), "center banner subtitle explains rules (got %s)" % (banner_subtitle.text if banner_subtitle != null else "null"))
 
+	var controller := root.get_node("MinimapController")
+	controller.refresh_now()
+	var task: Label = controller.minimap_view.task_label
+	_check(task.text.contains("剩余 35 秒"), "minimap task shows active bell defense")
 	var hint_root := hud.get("_hint") as Control
 	var hint_label := hud.get("_hint_text") as Label
 	_check(hint_root != null and hint_root.visible and hint_label != null and hint_label.text.contains("守住钟楼") and hint_label.text.contains("剩余 35 秒"), "lower hint shows bell countdown (got %s)" % (hint_label.text if hint_label != null else "null"))
@@ -165,6 +169,7 @@ func _test_flow() -> void:
 
 	# 倒计时每秒更新；离开房间时给出暂停警告。
 	await create_timer(1.15).timeout
+	_check(task.text.contains("剩余 34 秒"), "minimap task follows the live timer")
 	_check(hint_label != null and hint_label.text.contains("剩余 34 秒"), "lower hint countdown ticks down (got %s)" % (hint_label.text if hint_label != null else "null"))
 	player.global_position = Vector2(888, 1000)
 	for i in 6:

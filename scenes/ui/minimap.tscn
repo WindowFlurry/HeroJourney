@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/minimap.gd" id="1_minimap"]
 [ext_resource type="Script" path="res://scenes/ui/minimap_canvas.gd" id="2_canvas"]
@@ -8,18 +8,6 @@ font_names = PackedStringArray("Microsoft YaHei", "KaiTi")
 
 [sub_resource type="SystemFont" id="SystemFont_bold"]
 font_names = PackedStringArray("Microsoft YaHei Bold", "Microsoft YaHei", "KaiTi")
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_task"]
-bg_color = Color(0.0784, 0.0627, 0.0471, 0.92)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.4, 0.2902, 0.1529, 0.95)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
 
 [node name="Minimap" type="Control"]
 anchors_preset = 1
@@ -98,30 +86,27 @@ vertical_alignment = 1
 
 [node name="TaskPanel" type="Panel" parent="."]
 visible = false
-offset_left = 0.0
-offset_top = 72.0
-offset_right = 89.0
-offset_bottom = 110.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_task")
-
-[node name="TaskLabel" type="Label" parent="TaskPanel"]
-anchors_preset = 15
+anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 4.0
-offset_top = 2.0
-offset_right = -4.0
-offset_bottom = -2.0
-grow_horizontal = 2
-grow_vertical = 2
+offset_top = 3.0
+offset_bottom = 41.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.941, 0.882, 0.741, 1)
+
+[node name="TaskLabel" type="Label" parent="TaskPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 14.0
+offset_right = -5.0
+offset_bottom = -3.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.83, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.016, 0.012, 0.95)
 theme_override_constants/outline_size = 1
 theme_override_constants/line_spacing = 0
 theme_override_fonts/font = SubResource("SystemFont_body")
 theme_override_font_sizes/font_size = 6
-text = "当前目标"
 autowrap_mode = 3
+horizontal_alignment = 1
 vertical_alignment = 1

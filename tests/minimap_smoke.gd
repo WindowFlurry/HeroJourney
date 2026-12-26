@@ -291,6 +291,18 @@ func _test_grayfir_runtime() -> void:
 	var task_panel := controller.minimap_view.get_node("TaskPanel") as Control
 	var task_label := task_panel.get_node("TaskLabel") as Label
 	_check(task_panel.visible and task_panel.position.y >= controller.minimap_view.size.y, "task hint sits below the minimap")
+	_check(task_panel.position.x == 0 and task_panel.size.x == controller.minimap_view.size.x, "task edges align with map")
+	var old_keys := InputMap.action_get_events("quest_log")
+	var new_key := InputEventKey.new()
+	new_key.keycode = KEY_K
+	InputMap.action_erase_events("quest_log")
+	InputMap.action_add_event("quest_log", new_key)
+	settings.bindings_changed.emit()
+	_check(controller.minimap_view._journal_key.text == "K", "quest key follows bindings")
+	InputMap.action_erase_events("quest_log")
+	for event in old_keys:
+		InputMap.action_add_event("quest_log", event)
+	settings.bindings_changed.emit()
 	_check(task_label.text.contains("加雷斯"), "task hint shows the current objective")
 	_check(_has_marker(state, "exit", "north"), "grayfir minimap shows north exit")
 	_check(_has_marker(state, "safe", "home"), "grayfir minimap shows home save point")
@@ -312,10 +324,13 @@ func _test_grayfir_runtime() -> void:
 		_check(global.is_rest_point_unlocked("grayfir_village", "plaza_fire"), "entering safe point unlocks fast travel")
 
 	global.gareth_talked = true
+	controller.refresh_now()
+	_check(task_label.text.contains("神谕山径") and not task_label.text.contains("101"), "task uses the unnumbered route name")
 	global.profession = "warrior"
 	controller.refresh_now()
 	state = controller.get_state()
 	_check(str((state.get("objective", {}) as Dictionary).get("name", "")) == "训练木桩", "objective marker updates with quest flags")
+	_check(task_label.text.contains("训练木桩"), "training replaces first objective immediately")
 	global.village_attack_started = true
 	global.east_gate_cleared = false
 	controller.refresh_now()
@@ -555,12 +570,24 @@ func _test_rest_point_teleport() -> void:
 	await process_frame
 	await process_frame
 	var unlocked_candidate: Dictionary = await _wait_for_marker_candidate(detail_canvas, "plaza_fire", "safe")
+	var travel := controller.full_map_view.get_node("Panel/TeleportButton") as Button
+	_check(hover_info.text.is_empty() and not travel.visible, "detail opens without selection")
 	_check(not unlocked_candidate.is_empty() and bool(unlocked_candidate.get("unlocked", false)), "unlocked rest point is marked teleportable")
 	if not unlocked_candidate.is_empty():
+		var motion := InputEventMouseMotion.new()
+		motion.position = unlocked_candidate.screen_pos
+		detail_canvas.emit_signal("gui_input", motion)
+		_check(hover_info.text.is_empty() and not travel.visible, "hover does not select")
+		detail_canvas.emit_signal("gui_input", _mouse_click(motion.position))
+		detail_canvas.emit_signal("mouse_exited")
+		_check(hover_info.text.contains(unlocked_candidate.name) and travel.visible and controller.is_full_map_open(), "selection persists without teleport")
+		detail_canvas.emit_signal("gui_input", _mouse_click(Vector2.ZERO))
+		_check(hover_info.text.is_empty() and not travel.visible, "blank click clears selection")
 		detail_canvas.emit_signal("gui_input", _mouse_click(unlocked_candidate.get("screen_pos", Vector2.ZERO)))
+		travel.pressed.emit()
 		await process_frame
 		await process_frame
-	_check(not controller.is_full_map_open(), "clicking an unlocked rest point closes the map")
+	_check(not controller.is_full_map_open(), "teleport button closes the map")
 	_check(player.global_position.distance_to(Vector2(560, 249)) <= 12.0, "same-region rest point teleports the player")
 	_check(not paused, "same-region teleport leaves the game running")
 
@@ -577,6 +604,8 @@ func _test_rest_point_teleport() -> void:
 	_check(not white_candidate.is_empty() and bool(white_candidate.get("unlocked", false)), "other-area unlocked rest point is clickable")
 	if not white_candidate.is_empty():
 		detail_canvas.emit_signal("gui_input", _mouse_click(white_candidate.get("screen_pos", Vector2.ZERO)))
+		_check(travel.visible and controller.is_full_map_open(), "cross-area selection waits for teleport button")
+		travel.pressed.emit()
 		_check(await _wait_scene(WHITE_DEER), "rest-point teleport loads the target area")
 		for i in 6:
 			await process_frame
@@ -610,6 +639,8 @@ func _test_rest_point_teleport() -> void:
 	_check(not road_candidate.is_empty() and bool(road_candidate.get("unlocked", false)), "unlocked road rest point is clickable from another area")
 	if not road_candidate.is_empty():
 		detail_canvas.emit_signal("gui_input", _mouse_click(road_candidate.get("screen_pos", Vector2.ZERO)))
+		_check(travel.visible and controller.is_full_map_open(), "road selection waits for teleport button")
+		travel.pressed.emit()
 		_check(await _wait_scene(ROUTE_110), "road rest-point teleport loads the road scene")
 		for i in 6:
 			await process_frame
@@ -631,6 +662,18 @@ func _test_white_deer_details() -> void:
 	if not loaded:
 		return
 	await create_timer(0.3).timeout
+	var task := controller.minimap_view.get_node("TaskPanel") as Panel
+	var text := task.get_node("TaskLabel") as Label
+	global.valos_defeated = true
+	controller.refresh_now()
+	_check(text.text.contains("米拉"), "epilogue overrides cached guardian guidance")
+	global.all_main_completed = true
+	controller.refresh_now()
+	_check(not task.visible and text.text.is_empty(), "finished story clears task")
+	global.all_main_completed = false
+	global.valos_defeated = false
+	controller.refresh_now()
+	_check(task.visible and text.text.contains("林地"), "remaining guardian directions return")
 	_check(get_nodes_in_group("Enemies").is_empty(), "route_101 has no enemies")
 	_check(
 		not bounty_catalog.REGIONS.has("route_101") and bounty_catalog.templates_for_region("route_101").is_empty(),
