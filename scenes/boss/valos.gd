@@ -90,7 +90,7 @@ func _activate() -> void:
 			QuestSystem.notify_final_boss_phase(1)
 		var hud := get_tree().get_first_node_in_group("HUD")
 		if hud != null:
-			hud.call("show_banner", "赤冠之龙 · 瓦洛斯", "第一阶段 · 赤冠苏醒", 2.4)
+			hud.call("show_banner", "赤冠之龙 · 瓦洛斯", "第一阶段 · 赤冠苏醒", 2.4, "boss")
 
 
 func _physics_process(delta: float) -> void:
@@ -207,7 +207,7 @@ func _awaken() -> void:
 		QuestSystem.notify_final_boss_phase(2)
 	var hud := get_tree().get_first_node_in_group("HUD")
 	if hud != null:
-		hud.call("show_banner", BOSS_NAME, "第二阶段 · 赤冠焚天", 1.8)
+		hud.call("show_banner", BOSS_NAME, "第二阶段 · 赤冠焚天", 1.8, "boss")
 	Sfx.play("danger", 0.8, -3.0)
 
 
@@ -437,7 +437,7 @@ func _die() -> void:
 	death_fog.emitting = true
 	var hud := get_tree().get_first_node_in_group("HUD")
 	if hud != null:
-		hud.call("show_banner", "赤冠之龙 · 瓦洛斯倒下了", "银誓的最后一枚火印正在熄灭", 3.2)
+		hud.call("show_banner", "赤冠之龙 · 瓦洛斯倒下了", "银誓的最后一枚火印正在熄灭", 3.2, "victory")
 	var player_node := get_tree().get_first_node_in_group("Player")
 	if player_node != null and player_node.has_method("set_input_locked"):
 		player_node.call("set_input_locked", false)

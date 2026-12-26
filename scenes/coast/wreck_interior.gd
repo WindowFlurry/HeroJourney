@@ -113,7 +113,7 @@ func _pick_lens() -> void:
 	Global.coast_lens_found = true
 	SaveGame.save_game("沉船内部")
 	lens_sprite.visible = false
-	hud.call("show_notice", "获得灯塔透镜，从船尾的门返回海岸")
+	hud.call("show_item", "灯塔透镜", LENS, 1)
 	_refresh_objective()
 	Sfx.play("craft", 1.0, 1.5)
 

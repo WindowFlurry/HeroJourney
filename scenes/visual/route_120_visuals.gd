@@ -30,7 +30,6 @@ func _ready() -> void:
 	_light(Vector2(330, 169), Color(1.0, 0.72, 0.31), 0.43, 0.88, true)
 	_glow(Vector2(330, 169), Vector2(1.0, 0.85), Color(1.0, 0.68, 0.30, 0.18))
 	_add_atmosphere()
-	_direction_sign("120", "↑ 白鹿镇", "↓ 白桦林地", Vector2(531, 326))
 
 
 func _add_atmosphere() -> void:

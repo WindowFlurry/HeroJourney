@@ -103,7 +103,7 @@ func _test_campfire_prompt_without_crafting() -> void:
 	await get_tree().process_frame
 	campfire.set("near", true)
 	campfire.call("_process", 0.05)
-	var expected_hint := "按 %s 休整补给" % Settings.binding_text("interact")
+	var expected_hint := "[%s] 休整补给" % Settings.binding_text("interact")
 	_check(hud.hint_text == expected_hint, "campfire shows restock text prompt")
 	_check(not hud.hint_text.contains("熔炼") and not hud.hint_text.contains("合成"), "campfire prompt no longer mentions crafting")
 	_check(not InputMap.has_action("craft"), "crafting input action is removed")

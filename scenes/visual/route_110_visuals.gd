@@ -31,7 +31,6 @@ func _ready() -> void:
 	var anim := create_tween().set_loops()
 	anim.tween_property(fire, "frame", 5, 0.55).from(0)
 	_add_atmosphere()
-	_direction_sign("110", "← 灰杉村", "白鹿镇 →", Vector2(389, 385))
 
 
 func _add_river() -> void:

@@ -248,11 +248,7 @@ func _add_nameplates() -> void:
 	_nameplate("冒险者公会", Vector2(720, 90), 72, 9)
 	_nameplate("商店", Vector2(205, 360), 40, 9)
 	_nameplate("铁匠铺", Vector2(740, 357), 48, 9)
-	_nameplate("↑ 失誓修道院", Vector2(470, 5), 88, 9)
-	_nameplate("↓ 白桦林地", Vector2(380, 496), 78, 9)
-	_nameplate("赤烬海岸 →", Vector2(888, 263), 78, 9)
 	_nameplate("白鹿镇码头", Vector2(936, 421), 72, 9)
-	_nameplate("← 110 · 灰鹿古道", Vector2(58, 263), 92, 9)
 
 
 func _nameplate(text_value: String, center: Vector2, width: float, font_size: int) -> void:
