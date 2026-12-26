@@ -231,7 +231,7 @@ func _build_skill_page() -> void:
 	skill_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	skill_page.add_child(skill_status)
 
-	var hint := _label("作弊授予不受贡献点限制；空槽会自动装配", 5, Color(0.6, 0.56, 0.48))
+	var hint := _label("作弊授予不受贡献点限制；被动立即生效，主动自动装入空槽", 5, Color(0.6, 0.56, 0.48))
 	hint.position = Vector2(0, 190)
 	hint.size = Vector2(360, 10)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

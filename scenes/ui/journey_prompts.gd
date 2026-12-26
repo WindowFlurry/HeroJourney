@@ -19,6 +19,10 @@ const CRESTS := {
 }
 const GOLD := Color("e1b875")
 const IVORY := Color("fff3db")
+const VITALS_PANEL_RECT := Rect2(8.0, 8.0, 90.0, 58.0)
+const VITALS_NAME_RECT := Rect2(5.0, 1.0, 79.0, 11.0)
+const VITALS_BAR_RECT := Rect2(16.0, 14.0, 64.0, 7.0)
+const HUD_LAYOUT := preload("res://scenes/ui/hud_layout.gd")
 enum Symbol { INFO, SUCCESS, WARNING, FAILURE, DOOR, HAMMER, STAR }
 
 var banner_label: Label
@@ -55,6 +59,7 @@ var _action_icon: TextureRect
 var _last_hint := ""
 var _actor: Node2D
 var _hint_tween: Tween
+var _deferred_toasts: Array[Dictionary] = []
 var channel_root: Panel
 var channel_label: Label
 var channel_fill: ColorRect
@@ -85,8 +90,10 @@ func _setup_prompts(prompt: Label) -> void:
 	banner_subtitle.reparent(_banner, false)
 	_format(banner_label, Rect2(-210, -15, 420, 30), 18, Color("fff0c8"), _serif, 4)
 	_format(banner_subtitle, Rect2(-208, 11, 416, 18), 9, IVORY, _body, 3)
-	_format(area_label, Rect2(50, 72, 380, 22), 12, Color("ffebbd"), _serif, 3)
+	_format(area_label, HUD_LAYOUT.title_notice_rect(Vector2(380, 22)), 12, Color("ffebbd"), _serif, 3)
 	_image(area_label, RULE, Rect2(110, 17, 160, 12))
+	notice_panel.size = Vector2(260, 20)
+	notice_panel.position = HUD_LAYOUT.title_notice_rect_position(notice_panel.size)
 	_frame(notice_panel, FRAME)
 	notice_panel.hide()
 	_mark = _image(notice_panel, _symbol(Symbol.INFO), Rect2(6, 4, 16, 16))
@@ -132,6 +139,38 @@ func _box(id: String, dimensions: Vector2) -> Panel:
 	panel.hide()
 	add_child(panel)
 	return panel
+
+
+func _apply_shared_vitals_layout(panel: Control, name_label: Label, bar: Control, value_label: Control) -> void:
+	if panel == null:
+		return
+	panel.anchor_left = 0.0
+	panel.anchor_top = 0.0
+	panel.anchor_right = 0.0
+	panel.anchor_bottom = 0.0
+	panel.offset_left = VITALS_PANEL_RECT.position.x
+	panel.offset_top = VITALS_PANEL_RECT.position.y
+	panel.offset_right = VITALS_PANEL_RECT.end.x
+	panel.offset_bottom = VITALS_PANEL_RECT.end.y
+	for node in [name_label, bar, value_label]:
+		if node is Control:
+			var control := node as Control
+			control.anchor_left = 0.0
+			control.anchor_top = 0.0
+			control.anchor_right = 0.0
+			control.anchor_bottom = 0.0
+	if name_label != null:
+		name_label.offset_left = VITALS_NAME_RECT.position.x
+		name_label.offset_top = VITALS_NAME_RECT.position.y
+		name_label.offset_right = VITALS_NAME_RECT.end.x
+		name_label.offset_bottom = VITALS_NAME_RECT.end.y
+	for node in [bar, value_label]:
+		if node is Control:
+			var control := node as Control
+			control.offset_left = VITALS_BAR_RECT.position.x
+			control.offset_top = VITALS_BAR_RECT.position.y
+			control.offset_right = VITALS_BAR_RECT.end.x
+			control.offset_bottom = VITALS_BAR_RECT.end.y
 
 
 func _format(label: Label, rect: Rect2, pixels: int, color: Color, font: Font, outline := 1) -> void:
@@ -214,16 +253,12 @@ func show_banner(title: String, subtitle := "", duration := 2.4, kind := "event"
 func _play_banner(title: String, sub: String, duration: float, kind: String, chapter := "") -> void:
 	if _banner_tween and _banner_tween.is_valid():
 		_banner_tween.kill()
+	_cancel_toast()
 	area_label.hide()
 	_current_banner = {"title": title, "subtitle": sub, "duration": duration, "kind": kind, "chapter": chapter}
 	var danger := kind == "boss"
 	var victory := kind == "victory"
-	var y := 78.0 if _map_title_active or danger else 91.0
-	if victory and not dialog_active and not _hint.visible and not channel_root.visible:
-		y = 177
-	elif notice_panel.visible:
-		y = 108
-	_banner.position = Vector2(240, y)
+	_banner.position = HUD_LAYOUT.TITLE_NOTICE_POSITION
 	_banner.modulate.a = 0.0
 	_banner.show()
 	_veil.modulate = Color(1.9, 0.54, 0.75) if danger else Color.WHITE
@@ -240,7 +275,6 @@ func _play_banner(title: String, sub: String, duration: float, kind: String, cha
 	banner_subtitle.text = sub
 	_banner_tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	_banner_tween.tween_property(_banner, "modulate:a", 1.0, 0.24)
-	_banner_tween.tween_property(banner_label, "position:y", -15.0, 0.25).from(-12.0)
 	_banner_tween.tween_property(_crest, "scale:x", 1.0, 0.32).set_ease(Tween.EASE_OUT)
 	for i in _stars.size():
 		var star := _stars[i]
@@ -262,6 +296,11 @@ func _finish_banner() -> void:
 	if not _pending.is_empty():
 		var next: Dictionary = _pending.pop_front()
 		_play_banner(next.title, next.subtitle, next.duration, next.kind, next.chapter)
+		return
+	if not _deferred_toasts.is_empty():
+		var deferred: Dictionary = _deferred_toasts.pop_front()
+		_mark.texture = deferred.get("icon") as Texture2D
+		_toast(str(deferred.get("text", "")), float(deferred.get("duration", 2.4)), str(deferred.get("quantity", "")))
 
 
 func show_center_tip(title: String, body: String, duration := 4.2) -> void:
@@ -303,6 +342,14 @@ func show_item(item: String, icon: Texture2D, count := 1, duration := 2.4) -> vo
 
 
 func _toast(text: String, duration: float, quantity: String) -> void:
+	if _banner.visible:
+		_deferred_toasts.append({
+			"text": text,
+			"duration": duration,
+			"quantity": quantity,
+			"icon": _mark.texture,
+		})
+		return
 	if _notice_tween and _notice_tween.is_valid():
 		_notice_tween.kill()
 	var item := not quantity.is_empty()
@@ -311,7 +358,7 @@ func _toast(text: String, duration: float, quantity: String) -> void:
 	var height := _line_height(text, width, 28 if item else 24)
 	var length := width + (85 if item else 50)
 	notice_panel.size = Vector2(length, height)
-	notice_panel.position = Vector2(roundf(240 - length / 2), 44)
+	notice_panel.position = HUD_LAYOUT.title_notice_rect_position(notice_panel.size)
 	_mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_mark.size = Vector2(20, 20) if item else Vector2(16, 16)
 	_mark.position = Vector2(6, (height - _mark.size.y) * 0.5)
@@ -326,22 +373,29 @@ func _toast(text: String, duration: float, quantity: String) -> void:
 	notice_panel.show()
 	notice_label.show()
 	area_label.hide()
-	if _banner.visible and _banner.position.y < 120:
-		_banner.position.y = 81 + height
 	_notice_tween = create_tween()
 	_notice_tween.tween_property(notice_panel, "modulate:a", 1.0, 0.13).from(0.0)
-	_notice_tween.parallel().tween_property(notice_panel, "position:y", 48.0, 0.16).set_trans(Tween.TRANS_SINE)
 	_notice_tween.tween_interval(maxf(0.1, duration))
 	_notice_tween.tween_property(notice_panel, "modulate:a", 0.0, 0.2)
 	_notice_tween.tween_callback(_finish_toast)
 
 
+func _cancel_toast() -> void:
+	if _notice_tween and _notice_tween.is_valid():
+		_notice_tween.kill()
+	_notice_tween = null
+	_after_item = Callable()
+	if notice_panel != null:
+		notice_panel.hide()
+		notice_label.hide()
+
+
 func _finish_toast() -> void:
 	notice_panel.hide()
+	_notice_tween = null
 	if _after_item.is_valid():
 		var follow_up := _after_item
 		_after_item = Callable()
-		_notice_tween = null
 		follow_up.call()
 
 
@@ -351,20 +405,25 @@ func _line_height(text: String, width: float, minimum: int) -> float:
 
 
 func _draw_pointer() -> void:
-	var tip := Vector2(_hint.size.x / 2, _hint.size.y - 1)
-	_hint.draw_colored_polygon(PackedVector2Array([tip + Vector2(-4, 0), tip + Vector2(4, 0), tip + Vector2(0, 4)]), GOLD)
+	var top := Vector2(_hint.size.x / 2.0, 1.0)
+	_hint.draw_colored_polygon(PackedVector2Array([top + Vector2(-4, 0), top + Vector2(4, 0), top + Vector2(0, -4)]), GOLD)
 
 
 func _position_hint() -> void:
 	if not is_instance_valid(_actor):
 		_actor = get_tree().get_first_node_in_group("Player") as Node2D
-	var pos := Vector2(240, 135)
+	var pos := HUD_LAYOUT.SCREEN_CENTER
 	if _actor != null:
 		pos = _actor.get_global_transform_with_canvas().origin
-	var y := pos.y - 40 - _hint.size.y
-	if y < 47 or (_banner.visible and y < 128) or (notice_panel.visible and y < 86):
-		y = minf(pos.y + 12, 209 - _hint.size.y)
-	_hint.position = Vector2(clampf(pos.x - _hint.size.x / 2, 5, 475 - _hint.size.x), y).round()
+	_hint.position = HUD_LAYOUT.interaction_prompt_position(pos, _hint.size)
+	_hint.queue_redraw()
+
+
+func _is_transition_prompt(message: String) -> bool:
+	for prefix in ["进入", "离开", "前往", "返回", "上船"]:
+		if message.begins_with(prefix):
+			return true
+	return false
 
 
 func show_interaction(text: String) -> void:
@@ -373,21 +432,21 @@ func show_interaction(text: String) -> void:
 		return
 	if dialog_active or channel_root.visible:
 		return
+	var closing := text.find("] ")
+	var keyed := text.begins_with("[") and closing > 1
+	var message := text.substr(closing + 2) if keyed else text
+	var door := _is_transition_prompt(message)
 	if _hint.visible and text == _last_hint:
 		_position_hint()
 		return
 	_last_hint = text
 	area_label.hide()
-	var closing := text.find("] ")
-	var keyed := text.begins_with("[") and closing > 1
 	_key.visible = keyed
 	_key.text = text.substr(1, closing - 1) if keyed else ""
-	var message := text.substr(closing + 2) if keyed else text
 	var offset := 6.0
 	if keyed:
 		_key.size.x = maxf(16, ceilf(_body.get_string_size(_key.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x) + 8)
 		offset += _key.size.x + 4
-	var door := message.begins_with("进入") or message.begins_with("离开") or message.begins_with("前往") or message.begins_with("返回")
 	_action_icon.texture = _symbol(Symbol.DOOR if door else Symbol.STAR)
 	_action_icon.position.x = offset
 	offset += 18
@@ -400,8 +459,8 @@ func show_interaction(text: String) -> void:
 	_key.position.y = roundf((height - _key.size.y) / 2)
 	_action_icon.position.y = roundf((height - _action_icon.size.y) / 2)
 	_hint.size = Vector2(offset + width + 9, height)
-	_hint.queue_redraw()
 	_position_hint()
+	_hint.queue_redraw()
 	if not _hint.visible:
 		_hint.show()
 		if _hint_tween and _hint_tween.is_valid():

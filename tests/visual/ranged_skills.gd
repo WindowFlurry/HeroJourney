@@ -182,7 +182,7 @@ func _mage() -> void:
 
 func _passive(role: String) -> void:
 	var g := root.get_node("Global")
-	g.set_skill_slot(role, 2, catalog.resource_passive_for(role))
+	g.learn_skill(catalog.resource_passive_for(role), false)
 	skills.refresh_loadout()
 	player.position = Vector2(288, 192)
 	await _wait(0.7)

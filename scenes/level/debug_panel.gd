@@ -312,7 +312,8 @@ func _change_item(id: String, delta: int) -> void:
 		return
 	if id == "material":
 		target = mini(target, 1)
-	target = mini(target, Global.item_cap(id))
+	if Global.has_item_cap(id):
+		target = mini(target, Global.item_cap(id))
 	if target == current:
 		return
 	Global.add_item(id, target - current)
@@ -334,7 +335,7 @@ func _refresh_items() -> void:
 	for id in count_labels:
 		var label: Label = count_labels[id]
 		var count := int(Global.inventory.get(id, 0))
-		if Global.ITEM_CAPS.has(id):
+		if Global.has_item_cap(id):
 			label.text = "%d/%d" % [count, Global.item_cap(id)]
 		else:
 			label.text = str(count)

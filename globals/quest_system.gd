@@ -59,7 +59,7 @@ const CHAPTER_ORDER := ["chapter_1", "chapter_2", "chapter_3"]
 const QUEST_FLOW_HINTS := {
 	"C1-MQ01": "在灰杉村找到加雷斯爵士 → 听取村庄危机 → 接下任务",
 	"C1-MQ02": "离开灰杉村北门 → 沿 101 神谕山径 → 抵达神谕山谷 → 在职业石碑处选择职业",
-	"C1-MQ03": "回到灰杉村训练场 → 完成普通攻击训练 → 完成职业技能训练 → 打开新手补给箱",
+	"C1-MQ03": "回到灰杉村训练场 → 完成普通攻击训练 → 打开新手补给箱",
 	"C1-MQ04": "前往灰杉村东门 → 击退两波翼蜥 → 守住东门",
 	"C1-MQ05": "离开灰杉村 → 沿 110 灰鹿古道向东 → 抵达白鹿镇",
 	"C2-MQ01": "前往白鹿镇 → 进入冒险者公会 → 与米拉交谈登记",
@@ -166,6 +166,7 @@ var adventure_rank := {}
 var chapter2_reported := false
 var ending_complete := false
 var final_boss_phase := 0
+var claimed_chapter_supply_id := ""
 var log_open := false
 var log_tab := "main"
 var chapter_expanded := {}
@@ -237,6 +238,7 @@ func reset_state(announce: bool = false) -> void:
 	chapter2_reported = false
 	ending_complete = false
 	final_boss_phase = 0
+	claimed_chapter_supply_id = ""
 	_last_announced_chapter = ""
 	_last_eligible_rank = -1
 	promotion_open = false
@@ -451,7 +453,7 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 					_show_dialog(
 						hud,
 						"补给箱",
-						"获得职业武器与补给。\n用 [%s] / [%s] 切换右下角物品。选中武器时按 [%s] 普通攻击，选中消耗品时长按同一按键使用。\n用 [%s] / [%s] / [%s] 释放已装配的职业技能。" % [
+						"获得职业武器与补给。\n用 [%s] / [%s] 切换右下角物品。选中武器时按 [%s] 普通攻击，选中消耗品时长按同一按键使用。\n职业技能需在白鹿镇冒险者公会用贡献点兑换；兑换后按 [%s] / [%s] / [%s] 释放。" % [
 							Settings.binding_text("slot_prev"),
 							Settings.binding_text("slot_next"),
 							Settings.binding_text("action"),
@@ -556,7 +558,7 @@ func _on_profession_selected(profession_id: String) -> void:
 	_show_dialog(
 		hud,
 		"%s职业石碑" % profession_name,
-		"你选择了%s之路。\n初始职业技能已进入技能槽。" % profession_name,
+		"你选择了%s之路。\n职业被动已自动生效；主动技能需在白鹿镇冒险者公会消耗贡献点兑换。" % profession_name,
 	)
 
 
@@ -820,6 +822,50 @@ func current_chapter_id() -> String:
 func current_chapter_title() -> String:
 	var data: Dictionary = CHAPTERS[current_chapter_id()]
 	return "第%d章 · %s" % [int(data["number"]), str(data["title"])]
+
+
+func highest_completed_chapter() -> String:
+	for i in range(CHAPTER_ORDER.size() - 1, -1, -1):
+		var chapter_id := str(CHAPTER_ORDER[i])
+		if str(chapter_states.get(chapter_id, "locked")) == "completed":
+			return chapter_id
+	return ""
+
+
+func pending_chapter_supply_id() -> String:
+	var highest := highest_completed_chapter()
+	if highest.is_empty() or highest == claimed_chapter_supply_id:
+		return ""
+	return highest
+
+
+func pending_chapter_supply_number() -> int:
+	var chapter_id := pending_chapter_supply_id()
+	if chapter_id.is_empty():
+		return 0
+	return int((CHAPTERS.get(chapter_id, {}) as Dictionary).get("number", 0))
+
+
+func has_pending_chapter_supply() -> bool:
+	return not pending_chapter_supply_id().is_empty()
+
+
+func claim_chapter_supply() -> Dictionary:
+	var chapter_id := pending_chapter_supply_id()
+	if chapter_id.is_empty():
+		return {"ok": false, "reason": "当前没有可领取的章节补给"}
+	var number := int((CHAPTERS.get(chapter_id, {}) as Dictionary).get("number", 0))
+	claimed_chapter_supply_id = chapter_id
+	Global.add_item("potion", 2)
+	Global.add_item("mana_potion", 2)
+	state_changed.emit()
+	return {
+		"ok": true,
+		"chapter_id": chapter_id,
+		"number": number,
+		"potion": 2,
+		"mana_potion": 2,
+	}
 
 
 func current_objective_text() -> String:
@@ -1264,6 +1310,7 @@ func export_state() -> Dictionary:
 		"chapter2_reported": chapter2_reported,
 		"ending_complete": ending_complete,
 		"final_boss_phase": final_boss_phase,
+		"claimed_chapter_supply_id": claimed_chapter_supply_id,
 	}
 
 
@@ -1276,6 +1323,11 @@ func import_state(data: Dictionary) -> void:
 	if saved_chapters is Dictionary:
 		for chapter_id in chapter_states:
 			chapter_states[chapter_id] = str(saved_chapters.get(chapter_id, chapter_states[chapter_id]))
+	if data.has("claimed_chapter_supply_id"):
+		var saved_supply = data.get("claimed_chapter_supply_id")
+		claimed_chapter_supply_id = str(saved_supply) if saved_supply is String else ""
+	else:
+		claimed_chapter_supply_id = highest_completed_chapter()
 	var saved_quests = data.get("quests", {})
 	if saved_quests is Dictionary:
 		for quest_id in QUEST_ORDER:

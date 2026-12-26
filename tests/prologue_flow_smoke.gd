@@ -1,6 +1,6 @@
 extends Node
 
-# Headless check for the East Gate Z unlock and the no-Z training flow.
+# Headless check for passive-on-selection and active skills requiring guild acquisition.
 
 var failures: Array[String] = []
 
@@ -33,20 +33,22 @@ func _run() -> void:
 	_check(player != null, "East Gate player exists")
 	if player != null:
 		player.call("setup_profession", "warrior")
+		_check(Global.has_learned_skill("warrior_war_intent", "warrior"), "profession selection grants passive")
+		_check(not Global.has_learned_skill("warrior_breach_charge", "warrior"), "profession selection does not grant active")
 		player.call("set_input_locked", false)
 		player.set("dead", false)
-		player.set("dash_timer", 0.0)
-		player.set("dash_cd_timer", 0.0)
-		player.call("_trigger_skill")
-		_check(float(player.get("dash_timer")) <= 0.0, "Z unavailable before East Gate clears")
+		var runtime = player.get_node("SkillRuntime")
+		_check(not bool(runtime.call("cast_slot", 0)), "empty active slot cannot cast")
 		east.call("_finish_assault")
-		_check(Global.profession_skill_unlocked, "East Gate clear unlocks Z")
-		player.set("dash_timer", 0.0)
-		player.set("dash_cd_timer", 0.0)
+		_check(Global.profession_skill_unlocked, "East Gate clear enables profession skill flag")
 		player.set("dead", false)
 		player.call("set_input_locked", false)
-		player.call("_trigger_skill")
-		_check(float(player.get("dash_timer")) > 0.0, "Z available after East Gate clears")
+		_check(not bool(runtime.call("cast_slot", 0)), "empty active slot still cannot cast after East Gate")
+		Global.learn_skill("warrior_breach_charge", true)
+		player.set("dead", false)
+		player.call("set_input_locked", false)
+		runtime.call("refresh_loadout")
+		_check(bool(runtime.call("cast_slot", 0)), "active skill casts after being acquired")
 	if failures.is_empty():
 		print("PROLOGUE_FLOW_OK")
 	else:

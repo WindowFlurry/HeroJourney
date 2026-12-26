@@ -7,6 +7,7 @@ const STILL_SWORN_SCENE: PackedScene = preload("res://scenes/monastery/still_swo
 
 const GRAYFIR_SCENE := "res://scenes/maps/grayfir_village_overworld.tscn"
 const SACRED_VALLEY_SCENE := "res://scenes/maps/sacred_valley_overworld.tscn"
+const WHITE_DEER_SCENE := "res://scenes/maps/white_deer_town_overworld.tscn"
 const ROUTE_101_SCENE := "res://scenes/maps/route_101_overworld.tscn"
 const GUILD_SCENE := "res://scenes/town/guild_interior.tscn"
 const GARETH_HOUSE_SCENE := "res://scenes/prologue/gareth_house.tscn"
@@ -27,6 +28,7 @@ func _ready() -> void:
 	_test_boss_health_ui()
 	await _test_npc_y_sort()
 	await _test_forest_y_sort()
+	await _test_player_camera_center()
 	await _test_random_forage_removed()
 	_restore_save()
 
@@ -205,6 +207,34 @@ func _test_forest_y_sort() -> void:
 		_check(sorted_tree, "%s trees share the player sorting layer" % path.get_file())
 		_check(hud != null and hud.layer == 3, "%s HUD renders above the boss bar" % path.get_file())
 		_check(boss_layer != null and boss_layer.layer < hud.layer, "%s boss bar renders below HUD panels" % path.get_file())
+		map.queue_free()
+		await get_tree().process_frame
+
+
+func _test_player_camera_center() -> void:
+	for path in [GRAYFIR_SCENE, SACRED_VALLEY_SCENE, WHITE_DEER_SCENE]:
+		Global.reset_state()
+		_prepare_prologue_state()
+		Global.gareth_talked = true
+		Global.sacred_valley_intro_seen = true
+		Global.white_deer_intro_seen = true
+		var map := await _spawn_scene(path)
+		for i in 2:
+			await get_tree().physics_frame
+		var player := get_tree().get_first_node_in_group("Player") as Node2D
+		var camera: Camera2D = null
+		if player != null:
+			camera = player.get_node_or_null("Camera2D") as Camera2D
+		_check(camera != null, "%s player camera exists" % path.get_file())
+		if camera != null:
+			_check(camera.position.is_equal_approx(Vector2.ZERO), "%s player camera is centered" % path.get_file())
+			_check(camera.offset.is_equal_approx(Vector2.ZERO), "%s player camera has no gameplay offset" % path.get_file())
+			var viewport_center := get_viewport().get_visible_rect().size * 0.5
+			var player_screen_position := player.get_global_transform_with_canvas().origin
+			_check(
+				player_screen_position.distance_to(viewport_center) <= 1.0,
+				"%s player renders at the viewport center" % path.get_file()
+			)
 		map.queue_free()
 		await get_tree().process_frame
 

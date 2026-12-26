@@ -24,10 +24,6 @@ var health_panel: Control
 var _vitals := preload("res://scenes/ui/field_vitals.gd").new()
 var _vitals_clock := 0.0
 
-var objective_panel: Panel
-var objective_label: Label
-var objective_tip_label: Label
-var _tutorial_text := ""
 var dialog_pages: Array[String] = []
 var dialog_page := 0
 var dialog_queue: Array[Dictionary] = []
@@ -45,8 +41,6 @@ var death_overlay: Control
 var death_panel: Control
 var death_open := false
 
-var _objective_timer := 0.0
-var _current_objective := ""
 var test_menu_open := false
 
 
@@ -68,7 +62,6 @@ func _ready() -> void:
 	ui_font_bold = UISkin.title_font()
 	_vitals.refresh(player)
 	_build_banner()
-	_build_objective()
 	_build_guidance_panels()
 	_build_dialog()
 	_build_area_label()
@@ -77,18 +70,11 @@ func _ready() -> void:
 	_build_consumable_panel()
 	_setup_prompts(hint_label)
 	_build_death_overlay()
-	_refresh_objective()
-	_refresh_objective_tip()
 
 
 func _process(delta: float) -> void:
 	if player == null:
 		player = get_tree().get_first_node_in_group("Player")
-	_objective_timer -= delta
-	if _objective_timer <= 0.0:
-		_objective_timer = 0.35
-		_refresh_objective()
-		_refresh_objective_tip()
 	_refresh_heal_hint()
 	_vitals_clock -= delta
 	if _vitals_clock <= 0.0:
@@ -120,86 +106,16 @@ func _make_label(text: String, font_size: int, color: Color) -> Label:
 
 func _build_banner() -> void:
 	banner_label = _make_label("", 20, Color(1.0, 0.76, 0.4))
-	banner_label.anchor_left = 0.0
-	banner_label.anchor_right = 0.0
-	banner_label.anchor_top = 0.0
-	banner_label.anchor_bottom = 0.0
-	banner_label.position = Vector2(40, 92)
-	banner_label.size = Vector2(400, 35)
-	banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	banner_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	banner_label.add_theme_constant_override("outline_size", 4)
 	banner_label.visible = false
 	add_child(banner_label)
 	banner_subtitle = _make_label("", 8, Color(0.96, 0.88, 0.72))
-	banner_subtitle.anchor_left = 0.0
-	banner_subtitle.anchor_right = 0.0
-	banner_subtitle.anchor_top = 0.0
-	banner_subtitle.anchor_bottom = 0.0
-	banner_subtitle.position = Vector2(60, 128)
-	banner_subtitle.size = Vector2(360, 18)
-	banner_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner_subtitle.visible = false
 	add_child(banner_subtitle)
 
 
-func _build_objective() -> void:
-	objective_panel = Panel.new()
-	objective_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	objective_panel.anchor_left = 0.5
-	objective_panel.anchor_right = 0.5
-	objective_panel.offset_left = -140.0
-	objective_panel.offset_right = 140.0
-	objective_panel.offset_top = 6.0
-	objective_panel.offset_bottom = 40.0
-	UISkin.apply_panel(objective_panel, "slim")
-	add_child(objective_panel)
-
-	objective_label = _make_label("◆ 离开营地，探索岛屿", 7, Color(1.0, 0.9, 0.64))
-	objective_label.anchor_right = 1.0
-	objective_label.offset_left = 6.0
-	objective_label.offset_top = 1.0
-	objective_label.offset_right = -6.0
-	objective_label.offset_bottom = 17.0
-	objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	objective_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	objective_panel.add_child(objective_label)
-
-	objective_tip_label = _make_label("", 5, Color(0.82, 0.78, 0.68))
-	objective_tip_label.anchor_right = 1.0
-	objective_tip_label.offset_left = 6.0
-	objective_tip_label.offset_top = 17.0
-	objective_tip_label.offset_right = -6.0
-	objective_tip_label.offset_bottom = 32.0
-	objective_tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	objective_tip_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	objective_tip_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	objective_tip_label.visible = false
-	objective_panel.add_child(objective_tip_label)
-
-
 func _build_guidance_panels() -> void:
-	# 与序章 HUD 使用同一套引导文字样式，避免不同关卡切换时观感不一致。
-	hint_label.anchor_left = 0.0
-	hint_label.anchor_top = 0.0
-	hint_label.anchor_right = 0.0
-	hint_label.anchor_bottom = 0.0
-	hint_label.position = Vector2(80, 196)
-	hint_label.size = Vector2(320, 12)
-	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hint_label.add_theme_font_override("font", ui_font)
-	hint_label.add_theme_font_size_override("font_size", 7)
-	hint_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.62))
-	hint_label.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.01, 0.95))
-	hint_label.add_theme_constant_override("outline_size", 2)
-	hint_label.visible = false
-
 	notice_panel = Panel.new()
-	notice_panel.position = Vector2(110, 44)
-	notice_panel.size = Vector2(260, 20)
 	notice_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UISkin.apply_panel(notice_panel, "slim")
 	notice_panel.visible = false
 	add_child(notice_panel)
 	if notice_label.get_parent() != null:
@@ -216,17 +132,6 @@ func _build_guidance_panels() -> void:
 
 func _build_area_label() -> void:
 	area_label = _make_label("", 16, Color(1.0, 0.94, 0.82))
-	area_label.anchor_left = 0.0
-	area_label.anchor_right = 1.0
-	area_label.anchor_top = 0.35
-	area_label.anchor_bottom = 0.35
-	area_label.offset_left = 0.0
-	area_label.offset_right = 0.0
-	area_label.offset_top = -14.0
-	area_label.offset_bottom = 14.0
-	area_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	area_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	area_label.add_theme_constant_override("outline_size", 4)
 	area_label.visible = false
 	add_child(area_label)
 
@@ -339,39 +244,6 @@ func _on_character_closed() -> void:
 	get_tree().paused = false
 	if player != null:
 		player.call("set_input_locked", false)
-
-
-func _refresh_objective() -> void:
-	var text := _compute_objective()
-	if text == _current_objective:
-		return
-	_current_objective = text
-	objective_label.text = "◆ " + text
-	objective_label.modulate = Color(1.5, 1.25, 0.8)
-	var t := create_tween()
-	t.tween_property(objective_label, "modulate", Color.WHITE, 0.45)
-
-
-func _compute_objective() -> String:
-	if Global.first_stele_lit:
-		return "白桦林地已净化"
-	if Global.boss_defeated:
-		return "点燃林地誓火"
-	if Global.bridge_repaired:
-		return "击败灰袍守林人莫尔"
-	var stage := int(Global.bridge_repair_stage)
-	var materials := int(Global.inventory.get("material", 0))
-	if materials >= 3:
-		return "建材已集齐：尽快赶往断桥抢修"
-	if stage > 0:
-		if materials <= 0:
-			return "寻找建材，继续抢修前哨木桥（已完成 %d/3）" % stage
-		return "继续抢修前哨木桥（已完成 %d/3，可再修 %d 段）" % [stage, mini(materials, 3 - stage)]
-	if materials > 0:
-		return "已有建材 %d 份：到前哨木桥抢修第 1 段" % materials
-	if Global.bridge_tracking_done:
-		return "收集剩余建材（0/3）"
-	return "收集建材，追踪伐木队留下的血迹"
 
 
 func _refresh_stats() -> void:
@@ -614,35 +486,12 @@ func _advance_dialog() -> void:
 	dialog_finished.emit()
 
 
-func set_objective(text: String) -> void:
-	if text == _current_objective and objective_label != null and objective_label.text == "◆ " + text:
-		return
-	_current_objective = text
-	if objective_label != null:
-		objective_label.text = "◆ " + text
-		objective_label.modulate = Color(1.30, 1.12, 0.78)
-		var tw := create_tween()
-		tw.tween_property(objective_label, "modulate", Color.WHITE, 0.30)
-	if objective_panel != null:
-		objective_panel.visible = true
+func set_objective(_text: String) -> void:
+	pass
 
 
-func show_tutorial(text: String) -> void:
-	_tutorial_text = text.strip_edges()
-	_refresh_objective_tip()
-
-
-func _refresh_objective_tip() -> void:
-	if objective_tip_label == null:
-		return
-	var text := ""
-	if not _tutorial_text.is_empty():
-		text = _tutorial_text
-	elif QuestSystem != null and QuestSystem.has_method("tracker_line"):
-		text = str(QuestSystem.call("tracker_line"))
-	if objective_tip_label.text != text:
-		objective_tip_label.text = text
-	objective_tip_label.visible = not text.is_empty()
+func show_tutorial(_text: String) -> void:
+	pass
 
 
 func open_profession_select(_current_id: String = "", _allow_cancel: bool = false) -> void:

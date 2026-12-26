@@ -139,7 +139,7 @@ func _test_flow() -> void:
 	_check(blocked != null, "closed gate blocks player from entering courtyard")
 	_check(player.global_position.x < 1770.0, "player stays outside courtyard while gate closed (x=%.1f)" % player.global_position.x)
 
-	# ---- 敲响三钟：屏幕中央玩法说明 + 任务栏倒计时 ----
+	# ---- 敲响三钟：屏幕中央玩法说明 + 下方提示条倒计时 ----
 	player.global_position = Vector2(1440, 650)
 	player.call("debug_set_health", 100)
 	await physics_frame
@@ -157,24 +157,23 @@ func _test_flow() -> void:
 	_check(banner_label != null and banner_label.visible and banner_label.text.contains("守住钟楼"), "center banner explains bell defense (got %s)" % (banner_label.text if banner_label != null else "null"))
 	_check(banner_subtitle != null and banner_subtitle.visible and banner_subtitle.text.contains("35") and banner_subtitle.text.contains("3 秒"), "center banner subtitle explains rules (got %s)" % (banner_subtitle.text if banner_subtitle != null else "null"))
 
-	var objective_label := hud.get("objective_label") as Label
-	var tutorial_label := hud.get("objective_tip_label") as Label
-	_check(objective_label != null and objective_label.text.contains("守住钟楼") and objective_label.text.contains("剩余 35 秒"), "task bar top line shows countdown (got %s)" % (objective_label.text if objective_label != null else "null"))
-	_check(tutorial_label != null and tutorial_label.visible and tutorial_label.text.contains("离开超过 3 秒"), "task bar second line shows defense rule (got %s)" % (tutorial_label.text if tutorial_label != null else "null"))
-	_check(objective_label != null and objective_label.get_parent() == hud.get("objective_panel"), "countdown lives in the existing top task bar")
+	var hint_root := hud.get("_hint") as Control
+	var hint_label := hud.get("_hint_text") as Label
+	_check(hint_root != null and hint_root.visible and hint_label != null and hint_label.text.contains("守住钟楼") and hint_label.text.contains("剩余 35 秒"), "lower hint shows bell countdown (got %s)" % (hint_label.text if hint_label != null else "null"))
+	_check(hint_label != null and hint_label.text.contains("离开超过 3 秒"), "lower hint shows defense rule (got %s)" % (hint_label.text if hint_label != null else "null"))
+	_check(hud.get("objective_panel") == null, "monastery HUD has no top task bar")
 
-	# 倒计时每秒更新，且在任务栏内；离开房间时给出暂停警告。
+	# 倒计时每秒更新；离开房间时给出暂停警告。
 	await create_timer(1.15).timeout
-	_check(objective_label != null and objective_label.text.contains("剩余 34 秒"), "task bar countdown ticks down (got %s)" % (objective_label.text if objective_label != null else "null"))
+	_check(hint_label != null and hint_label.text.contains("剩余 34 秒"), "lower hint countdown ticks down (got %s)" % (hint_label.text if hint_label != null else "null"))
 	player.global_position = Vector2(888, 1000)
 	for i in 6:
 		await physics_frame
-	_check(objective_label != null and objective_label.text.contains("回到钟楼房间内"), "leaving room warning replaces countdown in task bar (got %s)" % (objective_label.text if objective_label != null else "null"))
-	_check(tutorial_label != null and tutorial_label.text.contains("守钟暂停"), "leaving room shows paused warning in task bar")
+	_check(hint_label != null and hint_label.text.contains("守钟暂停") and hint_label.text.contains("剩余"), "leaving room shows paused warning in lower hint (got %s)" % (hint_label.text if hint_label != null else "null"))
 	player.global_position = Vector2(1440, 650)
 	for i in 6:
 		await physics_frame
-	_check(objective_label != null and objective_label.text.contains("剩余") and objective_label.text.contains("守住钟楼"), "re-entering room restores countdown task bar")
+	_check(hint_label != null and hint_label.text.contains("剩余") and hint_label.text.contains("守住钟楼"), "re-entering room restores lower-hint countdown")
 
 	# ---- 35 秒完成：先播放闸门开启动画，动画期间仍不可进入 ----
 	monastery.set("bell_defense_timer", 0.05)
@@ -198,11 +197,10 @@ func _test_flow() -> void:
 	var after_open = player.move_and_collide(Vector2(120.0, 0.0))
 	_check(after_open == null and player.global_position.x > 1792.0, "player can enter courtyard after gate opens (x=%.1f)" % player.global_position.x)
 
-	# ---- 守钟完成后才出现守墓人 NPC，任务栏切换到护送任务 ----
+	# ---- 守钟完成后才出现守墓人 NPC，并清空倒计时提示 ----
 	_check(objects.get_node_or_null("EscortIlyne") != null, "escort NPC appears after bell defense completes")
 	_check(not bool(root.get_node("Global").monastery_chapel_open), "chapel remains closed until escort completes")
-	_check(objective_label != null and objective_label.text.contains("护送守墓人伊莲"), "task bar switches consistently to escort objective (got %s)" % (objective_label.text if objective_label != null else "null"))
-	_check(objective_label != null and not objective_label.text.contains("剩余"), "countdown cleared from task bar after defense")
+	_check(hint_root != null and not hint_root.visible, "countdown hint cleared after bell defense")
 
 
 func _check(condition: bool, label: String) -> void:

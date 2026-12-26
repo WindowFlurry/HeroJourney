@@ -79,10 +79,11 @@ func _build_town_dock() -> void:
 func on_scene_process(_delta: float) -> void:
 	# 四向出口都需要按交互键确认；西侧 110 回灰杉村不受公会登记限制。
 	if player_in_zone(WEST_EXIT_ZONE):
-		_clear_exit_prompt()
+		exit_zone_name = "route_110"
+		exit_prompt_active = true
 		hud.call("show_interaction", "[%s] 前往灰杉村" % Settings.binding_text("interact"))
 		if Input.is_action_just_pressed("interact"):
-			hud.call("clear_interaction")
+			_clear_exit_prompt()
 			travel_to(ROUTE_110, "white_deer")
 		return
 
@@ -117,9 +118,8 @@ func on_scene_process(_delta: float) -> void:
 		exit_prompt_active = false
 
 	if not Global.guild_registered:
-		if not exit_prompt_active:
-			hud.call("show_interaction", "先与公会接待员米拉交谈")
-			exit_prompt_active = true
+		hud.call("show_interaction", "先与公会接待员米拉交谈")
+		exit_prompt_active = true
 		if Input.is_action_just_pressed("interact"):
 			hud.call("show_notice", "先与公会接待员米拉交谈，才能前往三处誓火所在的区域", 2.6)
 		return
@@ -127,9 +127,8 @@ func on_scene_process(_delta: float) -> void:
 	var target := _stage_target(zone)
 	if target.is_empty():
 		return
-	if not exit_prompt_active:
-		hud.call("show_interaction", "[%s] 前往%s" % [Settings.binding_text("interact"), str(target["name"])])
-		exit_prompt_active = true
+	hud.call("show_interaction", "[%s] 前往%s" % [Settings.binding_text("interact"), str(target["name"])])
+	exit_prompt_active = true
 	if Input.is_action_just_pressed("interact"):
 		_clear_exit_prompt()
 		travel_to(str(target["scene"]))

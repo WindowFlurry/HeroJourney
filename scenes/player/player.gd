@@ -1657,7 +1657,6 @@ func revive_at_camp() -> void:
 	_cancel_slot_hold()
 	slot_action_armed = true
 	if not prologue_mode:
-		Global.restock_consumables()
 		SaveGame.save_game("营地")
 
 

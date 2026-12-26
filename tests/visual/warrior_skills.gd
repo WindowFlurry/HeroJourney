@@ -131,8 +131,7 @@ func _verify() -> void:
 	_check(not fx.guarding and model.texture != fx.SHEET, "guard expires")
 	_audio([], "no false parry")
 	var g := root.get_node("Global")
-	g.learn_skill("warrior_war_intent", true)
-	g.set_skill_slot("warrior", 2, "warrior_war_intent")
+	g.learn_skill("warrior_war_intent", false)
 	skills.refresh_loadout()
 	player.aim_direction = Vector2.RIGHT
 	player.mouse_direction = Vector2.RIGHT

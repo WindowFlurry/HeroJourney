@@ -8,6 +8,7 @@ signal warrior_action(kind: StringName, direction: Vector2, point: Vector2, radi
 signal ranged_action(kind: StringName, direction: Vector2, point: Vector2)
 
 const RangedMarker := preload("res://scenes/player/ranged_marker.gd")
+const HUD_LAYOUT := preload("res://scenes/ui/hud_layout.gd")
 
 const SLOT_COUNT := 3
 const ARMOR_CAP_RATIO := 1.5
@@ -126,10 +127,9 @@ func initialize(profession_value: String) -> void:
 
 
 func _refresh_passives() -> void:
-	var slots := _slots()
-	has_war_intent = "warrior_war_intent" in slots
-	has_focus = "ranger_focus" in slots
-	has_arcane = "mage_ember_sigil" in slots
+	has_war_intent = _passive_active("warrior_war_intent")
+	has_focus = _passive_active("ranger_focus")
+	has_arcane = _passive_active("mage_ember_sigil")
 	if not has_war_intent and profession_id == "warrior":
 		resource_value = 0.0
 	if not has_focus and profession_id == "ranger":
@@ -337,8 +337,12 @@ func _tick_pending_casts(delta: float) -> void:
 		entry["executed_at"] = now
 
 
-func _passive_equipped(skill_id: String) -> bool:
-	return skill_id in _slots()
+func _passive_active(skill_id: String) -> bool:
+	var data := SkillCatalog.get_skill(skill_id)
+	if data.is_empty() or str(data.get("type", "")) != "passive":
+		return false
+	var owner_id := str(data.get("profession_id", ""))
+	return owner_id == profession_id and Global.has_learned_skill(skill_id, owner_id)
 
 
 func _weapon_damage() -> int:
@@ -446,7 +450,7 @@ func cast_slot(slot_index: int) -> bool:
 		_notice("该技能尚未获得")
 		return false
 	if str(data.get("type", "")) == "passive":
-		_notice("%s 是被动技能，装配后自动生效" % str(data.get("name", skill_id)))
+		_notice("%s 是被动技能，已自动生效" % str(data.get("name", skill_id)))
 		return false
 	if cooldowns[slot_index] > 0.0:
 		return false
@@ -790,7 +794,7 @@ func _deal_damage(target: Node2D, base_damage: int, source_id: String, tags: Arr
 	var entry := _status_entry(target)
 	var multiplier := 1.0 + float(entry.get("mark_vulnerability", 0.0)) + float(entry.get("defense_break", 0.0))
 	multiplier *= _boss_vulnerability_multiplier(target)
-	if source_id.begins_with("ranger_") and _passive_equipped("ranger_focus") and resource_value >= 60.0:
+	if source_id.begins_with("ranger_") and _passive_active("ranger_focus") and resource_value >= 60.0:
 		multiplier *= 1.15
 	var final_damage := maxi(1, int(round(float(base_damage) * multiplier)))
 	if target.has_method("take_damage_from"):

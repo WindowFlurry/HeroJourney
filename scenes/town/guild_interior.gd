@@ -340,9 +340,14 @@ func on_scene_process(delta: float) -> void:
 		return
 
 	if pos.distance_to(SUPPLY_POS) <= 30.0:
-		_show_prompt("%s 整理补给 · 补满药水" % key)
-		if Input.is_action_just_pressed("interact"):
-			_restock_from_supply_corner()
+		if QuestSystem.has_pending_chapter_supply():
+			_show_prompt("%s 领取第%d章补给" % [key, QuestSystem.pending_chapter_supply_number()])
+			if Input.is_action_just_pressed("interact"):
+				_claim_chapter_supply()
+		else:
+			_show_prompt("%s 查看寄存补给" % key)
+			if Input.is_action_just_pressed("interact"):
+				hud.call("show_notice", "当前没有可领取的章节补给", 1.8)
 		return
 
 	_clear_prompt()
@@ -359,17 +364,13 @@ func _clear_prompt() -> void:
 		prompt_active = false
 
 
-func _restock_from_supply_corner() -> void:
-	var added := Global.restock_consumables()
-	if int(added.get("potion", 0)) + int(added.get("mana_potion", 0)) > 0:
-		hud.call("show_notice", "休整完毕：生命药水 ×%d、法力药水 ×%d" % [
-			Global.owned_item_count("potion"),
-			Global.owned_item_count("mana_potion"),
-		], 2.2)
-		Sfx.play("heal")
-		SaveGame.save_game("白鹿镇公会")
-	else:
-		hud.call("show_notice", "药水已满", 1.6)
+func _claim_chapter_supply() -> void:
+	var result := QuestSystem.claim_chapter_supply()
+	if not bool(result.get("ok", false)):
+		hud.call("show_notice", "当前没有可领取的章节补给", 1.8)
+		return
+	SaveGame.save_game("白鹿镇公会")
+	hud.call("show_notice", "获得第%d章补给：生命药水 ×2、法力药水 ×2" % int(result.get("number", 0)), 2.6)
 
 
 func _open_bounty_board() -> void:

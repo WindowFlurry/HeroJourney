@@ -44,7 +44,7 @@ const EXPECTED := {
 	"has_weapon_skill": true,
 	"skill_name": "战术翻滚",
 	"skill_cooldown": 4.5,
-	"skill_slots": ["ranger_evasive_roll", "ranger_triple_shot", "", ""],
+	"skill_slots": ["ranger_evasive_roll", "ranger_triple_shot", ""],
 	"weapon_damage_runtime": 9,
 	"max_mana": 90.0,
 	"cast_pause": 0.6,
@@ -164,6 +164,8 @@ func _prepare_profile(pos: Vector2) -> void:
 	g.guild_registered = true
 	g.profession = "ranger"
 	g.set_profession("ranger", true)
+	g.learn_skill("ranger_evasive_roll", true)
+	g.learn_skill("ranger_triple_shot", true)
 	root.get_node("SaveGame").pending_player_data = {
 		"position": [pos.x, pos.y],
 		"health": 9,
@@ -276,7 +278,7 @@ func _snapshot(player: CharacterBody2D) -> Dictionary:
 	if runtime == null:
 		return {}
 	var slots: Array = []
-	for i in 4:
+	for i in 3:
 		slots.append(str(runtime.call("get_slot_skill", i)))
 	return {
 		"speed": float(player.get("speed")),

@@ -23,8 +23,6 @@ var _skiff: Sprite2D
 
 
 func _ready() -> void:
-	# Keep tall landmarks clear of the quest banner when approaching from the south.
-	_player.get_node("Camera2D").position.y = -46
 	_sprite(GROUND, ORIGIN, Vector2.ZERO, -20).name = "TownGround"
 	_add_player_shadow()
 	_add_buildings()

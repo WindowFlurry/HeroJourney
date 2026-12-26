@@ -20,7 +20,6 @@ var mist_bases: Array[Vector2] = []
 
 
 func _ready() -> void:
-	_walker.get_node("Camera2D").position.y = -35
 	_hide_npc_labels()
 	_terrain(GROUND, "GrayfirGround")
 	_trees(SPRUCE, [Vector2(20, 205), Vector2(57, 245), Vector2(215, 174), Vector2(470, 137),

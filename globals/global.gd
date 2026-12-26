@@ -30,10 +30,7 @@ const ITEM_NAMES := {
 # 有携带上限的道具
 const ITEM_CAPS := {
 	"herb": 5,
-	"potion": 5,
-	"mana_potion": 3,
 }
-const RESTOCK_ITEMS := ["potion", "mana_potion"]
 const HOTBAR_SIZE := 4
 const EQUIPMENT_SLOTS := ["helmet", "chest", "pants", "shoes"]
 const SKILL_SLOT_COUNT := 3
@@ -115,11 +112,6 @@ var skill_slots := {
 	"warrior": ["", "", ""],
 	"ranger": ["", "", ""],
 	"mage": ["", "", ""],
-}
-var initial_skill_grants := {
-	"warrior": false,
-	"ranger": false,
-	"mage": false,
 }
 var first_stele_lit := false
 var roland_defeated := false
@@ -252,18 +244,18 @@ func set_profession(profession_id: String, grant_initial: bool = true) -> bool:
 		return false
 	profession = profession_id
 	if grant_initial:
-		grant_initial_skills(profession_id)
+		grant_profession_passive(profession_id)
 	skill_state_changed.emit()
 	return true
 
 
-func grant_initial_skills(profession_id: String) -> void:
-	if not PROFESSION_IDS.has(profession_id) or bool(initial_skill_grants.get(profession_id, false)):
-		return
-	initial_skill_grants[profession_id] = true
-	for skill_id in SkillCatalog.initial_skills(profession_id):
-		learn_skill(skill_id, true)
-	skill_state_changed.emit()
+func grant_profession_passive(profession_id: String) -> bool:
+	if not PROFESSION_IDS.has(profession_id):
+		return false
+	var passive_id := SkillCatalog.resource_passive_for(profession_id)
+	if passive_id.is_empty():
+		return false
+	return learn_skill(passive_id, false)
 
 
 func has_learned_skill(skill_id: String, profession_id: String = "") -> bool:
@@ -281,7 +273,7 @@ func learn_skill(skill_id: String, auto_equip: bool = true) -> bool:
 	if not learned_skills.has(owner_id) or has_learned_skill(skill_id, owner_id):
 		return false
 	learned_skills[owner_id].append(skill_id)
-	if auto_equip:
+	if auto_equip and SkillCatalog.is_active_skill(skill_id):
 		var slots: Array = skill_slots[owner_id]
 		for i in SKILL_SLOT_COUNT:
 			if str(slots[i]).is_empty():
@@ -296,7 +288,7 @@ func set_skill_slot(profession_id: String, slot_index: int, skill_id: String) ->
 		return false
 	if not skill_id.is_empty():
 		var data := SkillCatalog.get_skill(skill_id)
-		if data.is_empty() or str(data.get("profession_id", "")) != profession_id:
+		if data.is_empty() or str(data.get("profession_id", "")) != profession_id or not SkillCatalog.is_active_skill(skill_id):
 			return false
 		if not has_learned_skill(skill_id, profession_id):
 			return false
@@ -312,12 +304,12 @@ func purchase_skill(skill_id: String) -> bool:
 	if not guild_registered:
 		return false
 	var data := SkillCatalog.get_skill(skill_id)
-	if data.is_empty() or str(data.get("profession_id", "")) != profession:
+	if data.is_empty() or str(data.get("profession_id", "")) != profession or not SkillCatalog.is_active_skill(skill_id):
 		return false
 	if has_learned_skill(skill_id, profession):
 		return false
-	var cost := int(data.get("contribution_cost", -1))
-	if cost < 0 or guild_contribution_points < cost:
+	var cost := int(data.get("contribution_cost", 0))
+	if cost <= 0 or guild_contribution_points < cost:
 		return false
 	guild_contribution_points -= cost
 	return learn_skill(skill_id, true)
@@ -327,7 +319,6 @@ func export_skill_state() -> Dictionary:
 	return {
 		"learned": learned_skills.duplicate(true),
 		"slots": skill_slots.duplicate(true),
-		"grants": initial_skill_grants.duplicate(true),
 		"contribution_points": guild_contribution_points,
 	}
 
@@ -358,23 +349,19 @@ func import_skill_state(data: Dictionary, fallback_profession: String = "") -> v
 			if entries is Array:
 				for i in mini(entries.size(), SKILL_SLOT_COUNT):
 					var skill_id := str(entries[i])
-					if skill_id.is_empty() or has_learned_skill(skill_id, profession_id):
+					if skill_id.is_empty() or (SkillCatalog.is_active_skill(skill_id) and has_learned_skill(skill_id, profession_id)):
 						skill_slots[profession_id][i] = skill_id
-	var saved_grants = data.get("grants", {})
-	if saved_grants is Dictionary:
-		for profession_id in PROFESSION_IDS:
-			initial_skill_grants[profession_id] = bool(saved_grants.get(profession_id, false))
 	guild_contribution_points = maxi(int(data.get("contribution_points", 0)), 0) + legacy_refund
 	if not fallback_profession.is_empty():
 		set_profession(fallback_profession, true)
-	skill_state_changed.emit()
+	else:
+		skill_state_changed.emit()
 
 
 func _reset_skill_state_only() -> void:
 	for profession_id in PROFESSION_IDS:
 		learned_skills[profession_id] = []
 		skill_slots[profession_id] = ["", "", ""]
-		initial_skill_grants[profession_id] = false
 	guild_contribution_points = 0
 
 
@@ -393,8 +380,12 @@ func oath_count_for_boss(boss_id: String) -> int:
 	return count
 
 
+func has_item_cap(id: String) -> bool:
+	return ITEM_CAPS.has(id)
+
+
 func item_cap(id: String) -> int:
-	return int(ITEM_CAPS.get(id, 999999))
+	return int(ITEM_CAPS.get(id, 0))
 
 
 func owned_item_count(id: String) -> int:
@@ -405,24 +396,16 @@ func owned_item_count(id: String) -> int:
 	return total
 
 
-func restock_consumables() -> Dictionary:
-	var added := {}
-	for id in RESTOCK_ITEMS:
-		var deficit := maxi(item_cap(id) - owned_item_count(id), 0)
-		if deficit > 0:
-			add_item(id, deficit)
-		added[id] = deficit
-	return added
-
-
 func is_item_full(id: String) -> bool:
+	if not has_item_cap(id):
+		return false
 	return owned_item_count(id) >= item_cap(id)
 
 
 func add_item(id: String, amount: int = 1, ignore_cap: bool = false) -> void:
 	var current := int(inventory.get(id, 0))
 	var target := current + amount
-	if not ignore_cap:
+	if not ignore_cap and has_item_cap(id):
 		var remaining := maxi(item_cap(id) - owned_item_count(id), 0)
 		target = current + mini(amount, remaining)
 	inventory[id] = target

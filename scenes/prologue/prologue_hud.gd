@@ -59,10 +59,6 @@ var root: Control
 var health_bar: ProgressBar
 var health_text: Label
 var profession_label: Label
-var objective_panel: Panel
-var objective_label: Label
-var objective_tip_label: Label
-var _tutorial_text := ""
 var interaction_label: Label
 var select_overlay: Control
 var select_cards: HBoxContainer
@@ -108,7 +104,6 @@ func _ready() -> void:
 		_build()
 	health_panel = health_bar.get_parent()
 	_vitals.setup(health_bar, health_text, profession_label)
-	_layout_task_bar()
 	_apply_skin()
 	_build_area_label()
 	_setup_prompts(interaction_label)
@@ -117,7 +112,6 @@ func _ready() -> void:
 	Settings.bindings_changed.connect(_sync_profession_cards_text)
 	_build_heal_hint()
 	_build_consumable_panel()
-	_refresh_objective_tip()
 	player = get_tree().get_first_node_in_group("Player")
 	_vitals.refresh(player)
 	if player != null:
@@ -131,8 +125,6 @@ func _bind_static_ui() -> void:
 	health_bar = root.find_child("HealthBar", true, false)
 	health_text = root.find_child("HealthText", true, false)
 	profession_label = root.find_child("Profession", true, false)
-	objective_panel = root.find_child("ObjectivePanel", true, false)
-	objective_label = root.find_child("ObjectiveLabel", true, false)
 	interaction_label = root.find_child("InteractionLabel", true, false)
 	notice_panel = root.find_child("NoticePanel", true, false)
 	notice_label = root.find_child("NoticeLabel", true, false)
@@ -171,7 +163,6 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	_vitals.refresh(player)
-	_refresh_objective_tip()
 
 
 func _style(bg: Color, border: Color, _radius: int = 3) -> StyleBoxFlat:
@@ -203,9 +194,8 @@ func _button(text: String, font_size: int = 7) -> Button:
 
 
 func _apply_skin() -> void:
-	for p in [objective_panel, notice_panel]:
-		if p != null:
-			UISkin.apply_panel(p, "slim")
+	if notice_panel != null:
+		UISkin.apply_panel(notice_panel, "slim")
 	if dialog_panel != null:
 		UISkin.apply_panel(dialog_panel, "frame")
 	if dialog_title != null:
@@ -280,77 +270,6 @@ func _build_consumable_panel() -> void:
 	add_child(consumable_panel)
 
 
-func _layout_task_bar() -> void:
-	if objective_panel == null:
-		return
-	objective_panel.anchor_left = 0.0
-	objective_panel.anchor_top = 0.0
-	objective_panel.anchor_right = 0.0
-	objective_panel.anchor_bottom = 0.0
-	objective_panel.offset_left = 100.0
-	objective_panel.offset_top = 6.0
-	objective_panel.offset_right = 380.0
-	objective_panel.offset_bottom = 40.0
-	UISkin.apply_panel(objective_panel, "slim")
-	if objective_label != null:
-		objective_label.anchor_left = 0.0
-		objective_label.anchor_top = 0.0
-		objective_label.anchor_right = 1.0
-		objective_label.anchor_bottom = 0.0
-		objective_label.offset_left = 6.0
-		objective_label.offset_top = 1.0
-		objective_label.offset_right = -6.0
-		objective_label.offset_bottom = 17.0
-		objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		objective_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	if objective_tip_label == null:
-		objective_tip_label = _label("", 5, Color(0.82, 0.78, 0.68))
-		objective_tip_label.anchor_left = 0.0
-		objective_tip_label.anchor_top = 0.0
-		objective_tip_label.anchor_right = 1.0
-		objective_tip_label.anchor_bottom = 0.0
-		objective_tip_label.offset_left = 6.0
-		objective_tip_label.offset_top = 17.0
-		objective_tip_label.offset_right = -6.0
-		objective_tip_label.offset_bottom = 32.0
-		objective_tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		objective_tip_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		objective_tip_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		objective_tip_label.visible = false
-		objective_panel.add_child(objective_tip_label)
-	if notice_panel != null:
-		notice_panel.anchor_left = 0.0
-		notice_panel.anchor_top = 0.0
-		notice_panel.anchor_right = 0.0
-		notice_panel.anchor_bottom = 0.0
-		notice_panel.offset_left = 110.0
-		notice_panel.offset_top = 44.0
-		notice_panel.offset_right = 370.0
-		notice_panel.offset_bottom = 64.0
-	if interaction_label != null:
-		interaction_label.anchor_left = 0.0
-		interaction_label.anchor_top = 0.0
-		interaction_label.anchor_right = 0.0
-		interaction_label.anchor_bottom = 0.0
-		interaction_label.offset_left = 80.0
-		interaction_label.offset_top = 194.0
-		interaction_label.offset_right = 400.0
-		interaction_label.offset_bottom = 206.0
-
-
-func _refresh_objective_tip() -> void:
-	if objective_tip_label == null:
-		return
-	var text := ""
-	if not _tutorial_text.is_empty():
-		text = _tutorial_text
-	elif QuestSystem != null and QuestSystem.has_method("tracker_line"):
-		text = str(QuestSystem.call("tracker_line"))
-	if objective_tip_label.text != text:
-		objective_tip_label.text = text
-	objective_tip_label.visible = not text.is_empty()
-
-
 func _build() -> void:
 	root = Control.new()
 	root.name = "Root"
@@ -358,7 +277,6 @@ func _build() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	_build_health()
-	_build_objective()
 	_build_prompts()
 	_build_banner()
 	_build_dialog()
@@ -398,35 +316,14 @@ func _build_health() -> void:
 	panel.add_child(health_text)
 
 
-func _build_objective() -> void:
-	objective_panel = Panel.new()
-	objective_panel.name = "ObjectivePanel"
-	objective_panel.position = Vector2(100, 6)
-	objective_panel.size = Vector2(280, 34)
-	objective_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	objective_panel.add_theme_stylebox_override("panel", _style(Color(0.04, 0.035, 0.03, 0.78), Color(0.73, 0.55, 0.24, 0.68)))
-	root.add_child(objective_panel)
-	objective_label = _label("序章 · 灰杉村的黎明", 7, Color(1.0, 0.9, 0.64))
-	objective_label.name = "ObjectiveLabel"
-	objective_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	objective_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	objective_panel.add_child(objective_label)
-
-
 func _build_prompts() -> void:
 	interaction_label = _label("", 7, Color(1.0, 0.9, 0.62))
 	interaction_label.name = "InteractionLabel"
-	interaction_label.position = Vector2(80, 211)
-	interaction_label.size = Vector2(320, 12)
-	interaction_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	interaction_label.visible = false
 	root.add_child(interaction_label)
 
 	notice_panel = Panel.new()
 	notice_panel.name = "NoticePanel"
-	notice_panel.position = Vector2(110, 44)
-	notice_panel.size = Vector2(260, 20)
 	notice_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notice_panel.add_theme_stylebox_override("panel", _style(Color(0.035, 0.025, 0.02, 0.35), Color(0.82, 0.58, 0.24, 0.45)))
 	notice_panel.visible = false
@@ -441,16 +338,10 @@ func _build_prompts() -> void:
 func _build_banner() -> void:
 	banner_label = _label("", 20, Color(1.0, 0.76, 0.4))
 	banner_label.name = "BannerTitle"
-	banner_label.position = Vector2(40, 92)
-	banner_label.size = Vector2(400, 35)
-	banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner_label.visible = false
 	root.add_child(banner_label)
 	banner_subtitle = _label("", 8, Color(0.96, 0.88, 0.72))
 	banner_subtitle.name = "BannerSubtitle"
-	banner_subtitle.position = Vector2(60, 128)
-	banner_subtitle.size = Vector2(360, 18)
-	banner_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner_subtitle.visible = false
 	root.add_child(banner_subtitle)
 
@@ -460,18 +351,6 @@ func _build_area_label() -> void:
 		return
 	area_label = _label("", 16, Color(1.0, 0.94, 0.82))
 	area_label.name = "AreaLabel"
-	area_label.anchor_left = 0.0
-	area_label.anchor_right = 1.0
-	area_label.anchor_top = 0.35
-	area_label.anchor_bottom = 0.35
-	area_label.offset_left = 0.0
-	area_label.offset_right = 0.0
-	area_label.offset_top = -14.0
-	area_label.offset_bottom = 14.0
-	area_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	area_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	area_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	area_label.add_theme_constant_override("outline_size", 4)
 	area_label.visible = false
 	root.add_child(area_label)
 
@@ -510,7 +389,7 @@ func _build_dialog() -> void:
 	dialog_panel = Panel.new()
 	dialog_panel.name = "DialogPanel"
 	dialog_panel.position = Vector2(80, 216)
-	dialog_panel.size = Vector2(320, 43)
+	dialog_panel.size = Vector2(320, 44)
 	dialog_panel.z_index = 40
 	dialog_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	dialog_panel.add_theme_stylebox_override("panel", _style(Color(0.035, 0.028, 0.022, 0.98), Color(0.72, 0.53, 0.25), 3))
@@ -610,13 +489,10 @@ func _profession_card_body(card_data: Dictionary) -> String:
 	var weapon_name := str(Global.ITEM_NAMES.get(weapon_item, "")) if not weapon_item.is_empty() else ""
 	if not weapon_name.is_empty():
 		lines.append("武器：" + weapon_name)
-	var skill_ids := SkillCatalog.initial_skills(str(card_data["id"]))
-	if not skill_ids.is_empty():
-		var skill_parts: Array[String] = []
-		for i in skill_ids.size():
-			var key_text := Settings.binding_text("skill_%d" % (i + 1))
-			skill_parts.append("%s %s" % [key_text, SkillCatalog.skill_name(skill_ids[i])])
-		lines.append("  ".join(skill_parts))
+	var passive_id := SkillCatalog.resource_passive_for(str(card_data["id"]))
+	if not passive_id.is_empty():
+		lines.append("被动：" + SkillCatalog.skill_name(passive_id))
+	lines.append("主动：公会贡献兑换")
 	return "\n".join(lines)
 
 
@@ -678,16 +554,12 @@ func _build_death() -> void:
 	death_overlay.connect("revive_requested", _on_revive_pressed)
 
 
-func set_objective(text: String) -> void:
-	objective_label.text = "◆ " + text
-	objective_label.modulate = Color(1.45, 1.15, 0.72)
-	var tween := create_tween()
-	tween.tween_property(objective_label, "modulate", Color.WHITE, 0.35)
+func set_objective(_text: String) -> void:
+	pass
 
 
-func show_tutorial(text: String) -> void:
-	_tutorial_text = text.strip_edges()
-	_refresh_objective_tip()
+func show_tutorial(_text: String) -> void:
+	pass
 
 
 func show_dialog(speaker: String, text: String) -> void:

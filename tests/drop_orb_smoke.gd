@@ -3,6 +3,7 @@ extends Node2D
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 const ENEMY_SCENE: PackedScene = preload("res://scenes/enemy/enemy.tscn")
 const CAMPFIRE_SCENE: PackedScene = preload("res://scenes/level/craft_campfire.tscn")
+const ENEMY_DROPS_SCRIPT: Script = preload("res://scenes/level/enemy_drops.gd")
 const MANA_ORB_TEX: Texture2D = preload("res://graphics/items/mana_orb.png")
 const HEALTH_ORB_TEX: Texture2D = preload("res://graphics/items/health_orb.png")
 
@@ -37,9 +38,10 @@ func _ready() -> void:
 	_check(MANA_ORB_TEX.get_width() == 5 and MANA_ORB_TEX.get_height() == 5, "mana orb texture is 5x5 pixels")
 	_check(HEALTH_ORB_TEX.get_width() == 5 and HEALTH_ORB_TEX.get_height() == 5, "health orb texture is 5x5 pixels")
 
-	await _test_normal_enemy_drops_mana_only()
+	await _test_normal_enemy_drops()
+	await _test_enemy_drops_probability()
 	await _test_elite_enemy_drops_both()
-	await _test_campfire_prompt_without_crafting()
+	await _test_campfire_heals_without_restock()
 
 	if failures.is_empty():
 		print("DROP_ORB_SMOKE_OK")
@@ -50,7 +52,7 @@ func _ready() -> void:
 	get_tree().quit(0 if failures.is_empty() else 1)
 
 
-func _test_normal_enemy_drops_mana_only() -> void:
+func _test_normal_enemy_drops() -> void:
 	_clear_orbs()
 	player.set("health", int(player.get("max_health")))
 	var runtime = player.get_node("SkillRuntime")
@@ -61,14 +63,41 @@ func _test_normal_enemy_drops_mana_only() -> void:
 	add_child(enemy)
 	enemy.call("_die")
 	var orbs := get_tree().get_nodes_in_group("ResourceOrbs")
-	_check(orbs.size() == 1, "normal enemy drops exactly one orb")
-	if orbs.size() == 1:
-		_check(str(orbs[0].get("orb_kind")) == "mana", "normal enemy drops a mana orb")
+	_check(orbs.size() >= 1 and orbs.size() <= 2, "normal enemy drops one or two orbs")
+	var normal_kinds: Array[String] = []
+	for orb in orbs:
+		normal_kinds.append(str(orb.get("orb_kind")))
+	_check(normal_kinds.has("mana"), "normal enemy always drops a mana orb")
+	_check(not normal_kinds.has("potion") and not normal_kinds.has("mana_potion"), "normal enemy never drops potion items")
 	_check(int(Global.inventory.get("gland", 0)) == 0 and int(Global.inventory.get("shell", 0)) == 0 and int(Global.inventory.get("slime", 0)) == 0, "normal enemy drops no materials")
 	await get_tree().create_timer(0.45).timeout
 	_check(get_tree().get_nodes_in_group("ResourceOrbs").is_empty(), "mana orb is absorbed automatically")
 	_check(int(round(float(runtime.get("mana")))) == 10, "absorbed mana orb restores mana")
 	_check(int(player.get("health")) == int(player.get("max_health")), "mana orb does not change health")
+
+
+func _test_enemy_drops_probability() -> void:
+	_check(ENEMY_DROPS_SCRIPT.should_drop_normal_health_orb(0.0), "health orb chance accepts roll zero")
+	_check(ENEMY_DROPS_SCRIPT.should_drop_normal_health_orb(0.0999), "health orb chance accepts roll below ten percent")
+	_check(not ENEMY_DROPS_SCRIPT.should_drop_normal_health_orb(0.10), "health orb chance rejects roll at ten percent")
+	_check(not ENEMY_DROPS_SCRIPT.should_drop_normal_health_orb(-0.1), "health orb chance rejects negative roll")
+
+	_clear_orbs()
+	ENEMY_DROPS_SCRIPT.spawn(self, player.position, 0, false, 0.05)
+	var lucky := get_tree().get_nodes_in_group("ResourceOrbs")
+	var lucky_kinds: Array[String] = []
+	for orb in lucky:
+		lucky_kinds.append(str(orb.get("orb_kind")))
+	_check(lucky.size() == 2 and lucky_kinds.has("mana") and lucky_kinds.has("health"), "normal enemy luck roll drops mana and health orbs")
+	_clear_orbs()
+	await get_tree().process_frame
+
+	ENEMY_DROPS_SCRIPT.spawn(self, player.position, 0, false, 0.10)
+	var plain := get_tree().get_nodes_in_group("ResourceOrbs")
+	_check(plain.size() == 1 and str(plain[0].get("orb_kind")) == "mana", "normal enemy miss roll drops mana orb only")
+	_check(int(Global.inventory.get("potion", 0)) == 0 and int(Global.inventory.get("mana_potion", 0)) == 0, "enemy drops never add potion items")
+	_clear_orbs()
+	await get_tree().process_frame
 
 
 func _test_elite_enemy_drops_both() -> void:
@@ -94,17 +123,23 @@ func _test_elite_enemy_drops_both() -> void:
 	_check(int(player.get("health")) == 11, "elite health orb restores health")
 
 
-func _test_campfire_prompt_without_crafting() -> void:
+func _test_campfire_heals_without_restock() -> void:
 	var hud := HintHud.new()
 	hud.add_to_group("HUD")
 	add_child(hud)
 	var campfire := CAMPFIRE_SCENE.instantiate()
 	add_child(campfire)
 	await get_tree().process_frame
+	player.set("health", 1)
+	Global.inventory["potion"] = 3
+	Global.inventory["mana_potion"] = 2
 	campfire.set("near", true)
-	campfire.call("_process", 0.05)
-	var expected_hint := "[%s] 休整补给" % Settings.binding_text("interact")
-	_check(hud.hint_text == expected_hint, "campfire shows restock text prompt")
+	campfire.call("_process", 1.0)
+	_check(int(player.get("health")) > 1, "campfire still restores health")
+	_check(int(Global.inventory["potion"]) == 3 and int(Global.inventory["mana_potion"]) == 2, "campfire does not restock potions")
+	_check(hud.hint_text.is_empty(), "campfire shows no restock prompt")
+	_check(hud.notice_text.is_empty(), "campfire shows no restock notice")
+	_check(not campfire.has_method("_restock"), "campfire restock method is removed")
 	_check(not hud.hint_text.contains("熔炼") and not hud.hint_text.contains("合成"), "campfire prompt no longer mentions crafting")
 	_check(not InputMap.has_action("craft"), "crafting input action is removed")
 	var has_craft_setting := false
