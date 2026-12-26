@@ -208,6 +208,7 @@ func _test_bow_tiers() -> void:
 	_reset_profile("ranger")
 	_set_forge_tier("windstring_bow", 2)
 	player.call("set_equipped_weapon_item", "windstring_bow")
+	Global.learn_skill("ranger_evasive_roll", true)
 	runtime.call("refresh_loadout")
 	var first := _spawn_target(player.global_position + Vector2(150, 0))
 	var second := _spawn_target(first.global_position + Vector2(80, 0))

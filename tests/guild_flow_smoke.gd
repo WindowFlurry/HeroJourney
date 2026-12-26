@@ -3,7 +3,7 @@ extends SceneTree
 # 冒险者公会流程冒烟测试：
 # 1. 白鹿镇门口按 F 进入公会，公会门口按 F 回到白鹿镇。
 # 2. 两个场景都使用 HOMELAND 背景音乐，切换时不重播。
-# 3. prologue HUD 在扣血且有草药时显示 Q 回血提示，满血或无草药时隐藏。
+# 3. 公会寄存补给角可领取章节补给。
 
 const TOWN := "res://scenes/maps/white_deer_town_overworld.tscn"
 const GUILD := "res://scenes/town/guild_interior.tscn"
@@ -16,6 +16,7 @@ var had_save := false
 var finished := false
 var global
 var music
+var quests
 
 
 func _initialize() -> void:
@@ -29,8 +30,9 @@ func _run() -> void:
 	)
 	global = root.get_node_or_null("Global")
 	music = root.get_node_or_null("Music")
-	if global == null or music == null:
-		_finish("autoloads missing (Global=%s Music=%s)" % [global != null, music != null])
+	quests = root.get_node_or_null("QuestSystem")
+	if global == null or music == null or quests == null:
+		_finish("autoloads missing (Global=%s Music=%s QuestSystem=%s)" % [global != null, music != null, quests != null])
 		return
 	global.white_deer_intro_seen = true
 	global.prologue_completed = true
@@ -90,6 +92,26 @@ func _run() -> void:
 	if player == null:
 		_finish()
 		return
+
+	# --- 公会补给角：领取已完成章节奖励 ---
+	quests.chapter_states["chapter_1"] = "completed"
+	quests.claimed_chapter_supply_id = ""
+	global.inventory["potion"] = 0
+	global.inventory["mana_potion"] = 0
+	player.global_position = Vector2(440, 212)
+	for i in 10:
+		await physics_frame
+	await process_frame
+	hud = get_first_node_in_group("HUD")
+	label = null
+	if hud != null:
+		label = hud.get("interaction_label") as Label
+	_check(label != null and label.visible and label.text.contains("领取第1章补给"), "chapter supply prompt missing")
+	await _press_interact()
+	await create_timer(0.2).timeout
+	_check(int(global.inventory.get("potion", 0)) == 2 and int(global.inventory.get("mana_potion", 0)) == 2, "guild supply corner grants chapter potions")
+	_check(not bool(quests.call("has_pending_chapter_supply")), "guild supply claim records chapter reward")
+
 	player.global_position = Vector2(240, 198)
 	Input.action_press("down")
 	await create_timer(1.2).timeout
@@ -117,34 +139,6 @@ func _run() -> void:
 	if failures.size() > 0:
 		_finish()
 		return
-
-	# --- Q 回血提示：扣血 + 有草药显示，满血或无草药隐藏 ---
-	player = _player()
-	_check(player != null, "player missing after returning to town")
-	if player == null:
-		_finish()
-		return
-	global.inventory["herb"] = 3
-	player.call("debug_set_health", 40)
-	await create_timer(0.4).timeout
-	hud = get_first_node_in_group("HUD")
-	var heal_root: Control = null
-	if hud != null:
-		heal_root = hud.get("heal_root") as Control
-	_check(heal_root != null, "prologue HUD heal hint was not built")
-	if heal_root != null:
-		_check(heal_root.visible, "heal hint hidden while damaged with herbs")
-
-	player.call("debug_set_health", int(player.max_health))
-	await create_timer(0.3).timeout
-	if heal_root != null:
-		_check(not heal_root.visible, "heal hint visible at full health")
-
-	player.call("debug_set_health", 40)
-	global.inventory["herb"] = 0
-	await create_timer(0.3).timeout
-	if heal_root != null:
-		_check(not heal_root.visible, "heal hint visible without herbs")
 
 	_finish()
 

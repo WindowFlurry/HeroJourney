@@ -850,13 +850,10 @@ func _profession_card_body(card_data: Dictionary) -> String:
 	var weapon_name := str(Global.ITEM_NAMES.get(weapon_item, "")) if not weapon_item.is_empty() else ""
 	if not weapon_name.is_empty():
 		lines.append("武器：" + weapon_name)
-	var skill_ids := SkillCatalog.initial_skills(str(card_data["id"]))
-	if not skill_ids.is_empty():
-		var skill_parts: Array[String] = []
-		for i in skill_ids.size():
-			var key_text := Settings.binding_text("skill_%d" % (i + 1))
-			skill_parts.append("%s %s" % [key_text, SkillCatalog.skill_name(skill_ids[i])])
-		lines.append("  ".join(skill_parts))
+	var passive_id := SkillCatalog.resource_passive_for(str(card_data["id"]))
+	if not passive_id.is_empty():
+		lines.append("被动：" + SkillCatalog.skill_name(passive_id))
+	lines.append("主动：公会贡献兑换")
 	return "\n".join(lines)
 
 

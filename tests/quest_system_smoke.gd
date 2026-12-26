@@ -87,6 +87,7 @@ func _ready() -> void:
 	_check(QuestSystem.chapter_states["chapter_1"] == "active", "chapter 1 starts active")
 	_check(QuestSystem.chapter_states["chapter_2"] == "locked", "chapter 2 starts locked")
 	_check(QuestSystem.quest_state("C2-B01") == "locked", "guardian quests start locked")
+	_check(QuestSystem.claimed_chapter_supply_id == "" and not QuestSystem.has_pending_chapter_supply(), "new game has no chapter supply reward")
 
 	Global.gareth_talked = true
 	Global.profession = "warrior"
@@ -207,6 +208,9 @@ func _ready() -> void:
 	QuestSystem.import_state(legacy_save)
 	_check(QuestSystem.rank_id() == "bronze", "legacy save without task records migrates to bronze")
 	_check(QuestSystem.has_adventure_task("C1-MQ01"), "legacy completed main quest is restored to the task id set")
+	_check(QuestSystem.claimed_chapter_supply_id == "chapter_1", "legacy save treats highest completed chapter as claimed")
+	_check(not QuestSystem.has_pending_chapter_supply(), "legacy save does not grant historical chapter supply")
+	_check_chapter_supply_rules()
 
 	if failures.is_empty():
 		print("QUEST_SYSTEM_SMOKE_OK")
@@ -220,3 +224,74 @@ func _ready() -> void:
 func _check(condition: bool, label: String) -> void:
 	if not condition:
 		failures.append(label)
+
+
+func _check_chapter_supply_rules() -> void:
+	Global.reset_state()
+	QuestSystem.reset_state(false)
+	Global.inventory["potion"] = 0
+	Global.inventory["mana_potion"] = 0
+	QuestSystem._complete_chapter("chapter_1")
+	_check(QuestSystem.pending_chapter_supply_id() == "chapter_1", "chapter 1 completion creates pending supply")
+	_check(QuestSystem.pending_chapter_supply_number() == 1, "pending supply reports chapter 1")
+	var claimed := QuestSystem.claim_chapter_supply()
+	_check(bool(claimed.get("ok", false)) and int(claimed.get("number", 0)) == 1, "chapter 1 supply claims once")
+	_check(int(Global.inventory["potion"]) == 2 and int(Global.inventory["mana_potion"]) == 2, "chapter supply grants two red and two blue potions")
+	_check(QuestSystem.claimed_chapter_supply_id == "chapter_1" and not QuestSystem.has_pending_chapter_supply(), "claimed chapter is recorded")
+	_check(not bool(QuestSystem.claim_chapter_supply().get("ok", true)), "claimed chapter cannot be claimed again")
+	_check(int(Global.inventory["potion"]) == 2 and int(Global.inventory["mana_potion"]) == 2, "duplicate claim does not add potions")
+
+	Global.reset_state()
+	QuestSystem.reset_state(false)
+	QuestSystem._complete_chapter("chapter_1")
+	QuestSystem._complete_chapter("chapter_2")
+	_check(QuestSystem.pending_chapter_supply_id() == "chapter_2", "unclaimed chapter 1 is replaced by chapter 2")
+	var overwritten := QuestSystem.claim_chapter_supply()
+	_check(int(overwritten.get("number", 0)) == 2, "overwritten reward uses newest chapter")
+	_check(int(Global.inventory["potion"]) == 2 and int(Global.inventory["mana_potion"]) == 2, "overwritten reward does not stack")
+
+	Global.reset_state()
+	QuestSystem.reset_state(false)
+	QuestSystem._complete_chapter("chapter_1")
+	QuestSystem._complete_chapter("chapter_2")
+	QuestSystem._complete_chapter("chapter_3")
+	_check(QuestSystem.pending_chapter_supply_id() == "chapter_3", "unclaimed chapter 2 is replaced by chapter 3")
+	var exported := QuestSystem.export_state()
+	_check(str(exported.get("claimed_chapter_supply_id", "missing")) == "", "unclaimed supply exports empty claimed id")
+	QuestSystem.import_state(exported)
+	_check(QuestSystem.pending_chapter_supply_id() == "chapter_3", "unclaimed supply survives export and import")
+	QuestSystem.claim_chapter_supply()
+	exported = QuestSystem.export_state()
+	_check(str(exported.get("claimed_chapter_supply_id", "")) == "chapter_3", "claimed supply exports chapter id")
+	QuestSystem.reset_state(false)
+	QuestSystem.import_state(exported)
+	_check(QuestSystem.claimed_chapter_supply_id == "chapter_3" and not QuestSystem.has_pending_chapter_supply(), "claimed supply survives export and import")
+
+	Global.reset_state()
+	QuestSystem.reset_state(false)
+	QuestSystem.import_state({
+		"chapters": {"chapter_1": "completed", "chapter_2": "locked", "chapter_3": "locked"},
+		"quests": {},
+		"chapter_2": {"bosses": {}, "oathstones": {}},
+		"claimed_chapter_supply_id": "",
+	})
+	_check(QuestSystem.claimed_chapter_supply_id == "" and QuestSystem.pending_chapter_supply_id() == "chapter_1", "explicit empty claimed id remains claimable")
+
+	Global.reset_state()
+	QuestSystem.reset_state(false)
+	QuestSystem.import_state({
+		"chapters": {"chapter_1": "completed", "chapter_2": "completed", "chapter_3": "active"},
+		"quests": {},
+		"chapter_2": {"bosses": {}, "oathstones": {}},
+	})
+	_check(QuestSystem.claimed_chapter_supply_id == "chapter_2", "missing legacy claimed id migrates to highest completed chapter")
+	_check(not QuestSystem.has_pending_chapter_supply(), "legacy completed chapters grant no backlog supply")
+
+	Global.reset_state()
+	QuestSystem.reset_state(false)
+	QuestSystem.import_state({
+		"chapters": {"chapter_1": "active", "chapter_2": "locked", "chapter_3": "locked"},
+		"quests": {},
+		"chapter_2": {"bosses": {}, "oathstones": {}},
+	})
+	_check(QuestSystem.claimed_chapter_supply_id == "" and not QuestSystem.has_pending_chapter_supply(), "legacy save with no completed chapter has no supply")

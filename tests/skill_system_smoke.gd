@@ -20,7 +20,9 @@ func _ready() -> void:
 	for profession_id in ["warrior", "ranger", "mage"]:
 		_check(SkillCatalog.active_skills(profession_id).size() == 4, "%s has 4 active skills" % profession_id)
 		_check(SkillCatalog.passive_skills(profession_id).size() == 1, "%s has 1 passive skill" % profession_id)
-		_check(SkillCatalog.initial_skills(profession_id).size() == 2, "%s has 2 initial skills" % profession_id)
+		_check(not SkillCatalog.resource_passive_for(profession_id).is_empty(), "%s has a profession passive" % profession_id)
+		for skill_id in SkillCatalog.active_skills(profession_id):
+			_check(int(SkillCatalog.get_skill(skill_id).get("contribution_cost", 0)) > 0, "%s active %s costs contribution" % [profession_id, skill_id])
 
 	player = PLAYER_SCENE.instantiate()
 	add_child(player)
@@ -71,6 +73,12 @@ func _check_profession(profession_id: String) -> void:
 	player.set("input_locked", false)
 	player.set("sailing_mode", false)
 	player.call("setup_profession", profession_id)
+	var passive_id := SkillCatalog.resource_passive_for(profession_id)
+	_check(Global.has_learned_skill(passive_id, profession_id), "%s passive is granted on profession selection" % profession_id)
+	_check(not Global.set_skill_slot(profession_id, 0, passive_id), "%s passive cannot occupy a skill slot" % profession_id)
+	_check(Global.skill_slots[profession_id] == ["", "", ""], "%s skill slots start empty" % profession_id)
+	for active_id in SkillCatalog.active_skills(profession_id):
+		_check(not Global.has_learned_skill(active_id, profession_id), "%s does not grant active %s for free" % [profession_id, active_id])
 	for skill_id in SkillCatalog.profession_skills(profession_id):
 		Global.learn_skill(skill_id, true)
 		_check(Global.has_learned_skill(skill_id, profession_id), "%s learned %s" % [profession_id, skill_id])
@@ -95,13 +103,15 @@ func _check_profession(profession_id: String) -> void:
 		var data := SkillCatalog.get_skill(skill_id)
 		_check(str(data.get("description", "")) != "", "%s has description" % skill_id)
 	Global.import_skill_state({}, "warrior")
-	_check(Global.has_learned_skill("warrior_breach_charge", "warrior"), "legacy migration grants initial skill 1")
-	_check(Global.has_learned_skill("warrior_horizontal_slash", "warrior"), "legacy migration grants initial skill 2")
+	_check(Global.has_learned_skill("warrior_war_intent", "warrior"), "legacy migration grants profession passive")
+	_check(not Global.has_learned_skill("warrior_breach_charge", "warrior"), "legacy migration does not grant active skills")
+	_check(Global.skill_slots["warrior"] == ["", "", ""], "legacy migration leaves active slots empty")
 	Global.reset_state()
 	Global.guild_registered = true
 	Global.guild_contribution_points = 100
 	Global.set_profession("mage", true)
 	var points_before := Global.guild_contribution_points
+	_check(not Global.purchase_skill("mage_ember_sigil"), "passive cannot be purchased from guild")
 	_check(Global.purchase_skill("mage_frost_nova"), "guild purchase unlocks skill")
 	_check(Global.guild_contribution_points < points_before, "guild purchase spends contribution points")
 	_check(not Global.purchase_skill("mage_frost_nova"), "guild purchase cannot duplicate skill")
@@ -206,18 +216,23 @@ func _check_armor_and_migration() -> void:
 	_check(absf(float(overflow_result.get("hp", 0.0)) - 3.0) < 0.01, "HP takes damage only after armor is depleted")
 	_check(float(overflow_result.get("absorbed", 0.0)) >= remaining_armor - 0.01, "remaining armor absorbs the last hit before overflow")
 	_check(int(SaveGame.CURRENT_VERSION) == 6, "save version is 6")
+	Global.learn_skill("warrior_breach_charge", true)
 	var exported: Dictionary = Global.export_skill_state()
 	Global.import_skill_state(exported, "warrior")
 	_check(Global.has_learned_skill("warrior_breach_charge", "warrior"), "skill state round-trip preserves learned skills")
+	_check(Global.has_learned_skill("warrior_war_intent", "warrior"), "skill state round-trip preserves passive")
 	_check(Global.skill_slots["warrior"].size() == 3, "skill slots are fixed to three entries")
 	Global.import_skill_state({
-		"learned": {"warrior": ["warrior_guard_step", "warrior_counter_stance"], "ranger": [], "mage": [], "weapon": []},
-		"slots": {"warrior": ["warrior_counter_stance", "", "", ""], "ranger": ["", "", "", ""], "mage": ["", "", "", ""], "weapon": ["", "", "", ""]},
+		"learned": {"warrior": ["warrior_guard_step", "warrior_counter_stance", "warrior_war_intent"], "ranger": [], "mage": [], "weapon": []},
+		"slots": {"warrior": ["warrior_war_intent", "warrior_counter_stance", "", ""], "ranger": ["", "", "", ""], "mage": ["", "", "", ""], "weapon": ["", "", "", ""]},
 		"grants": {"warrior": true, "ranger": false, "mage": false},
 		"contribution_points": 3,
 	}, "warrior")
 	_check(not Global.has_learned_skill("warrior_guard_step", "warrior"), "removed legacy skill is discarded on load")
 	_check(Global.has_learned_skill("warrior_counter_stance", "warrior"), "kept skill survives old-save migration")
+	_check(Global.has_learned_skill("warrior_war_intent", "warrior"), "old save keeps learned passive")
+	_check(not Global.skill_slots["warrior"].has("warrior_war_intent"), "old save clears passive from skill slots")
+	_check(Global.skill_slots["warrior"][1] == "warrior_counter_stance", "old save keeps active skill in slot")
 	_check(Global.guild_contribution_points == 9, "removed legacy skill refunds contribution points once")
 	var exchange := (load("res://scenes/ui/skill_exchange.tscn") as PackedScene).instantiate() as Control
 	add_child(exchange)
@@ -225,7 +240,7 @@ func _check_armor_and_migration() -> void:
 	_check(exchange.get("list_box") != null, "guild skill exchange scene builds")
 	exchange.call("open", player)
 	_check(str(exchange.get("title_label").text).contains("技能兑换"), "guild skill exchange opens")
-	_check(exchange.get("list_box").get_child_count() == 5, "skill exchange lists all 5 profession skills")
+	_check(exchange.get("list_box").get_child_count() == 4, "skill exchange lists only 4 active profession skills")
 	exchange.call("close")
 	_check(not get_tree().paused, "skill exchange closes without leaving the game paused")
 	exchange.queue_free()
@@ -238,10 +253,11 @@ func _check_statuses_and_boss_stability() -> void:
 	runtime = player.get_node("SkillRuntime")
 	for skill_id in SkillCatalog.profession_skills("mage"):
 		Global.learn_skill(skill_id, true)
-	Global.set_skill_slot("mage", 0, "mage_ember_sigil")
-	Global.set_skill_slot("mage", 1, "mage_blink")
-	Global.set_skill_slot("mage", 2, "mage_frost_nova")
+	Global.set_skill_slot("mage", 0, "mage_blink")
+	Global.set_skill_slot("mage", 1, "mage_frost_nova")
 	runtime.call("initialize", "mage")
+	runtime.call("refresh_loadout")
+	_check(bool(runtime.get("has_arcane")), "learned passive is active without occupying a slot")
 	runtime.call("clear_skill_effects")
 	var effect_node := Node2D.new()
 	effect_node.global_position = Vector2(12, 12)

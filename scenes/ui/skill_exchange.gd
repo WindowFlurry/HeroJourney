@@ -128,7 +128,7 @@ func _refresh() -> void:
 	for child in list_box.get_children():
 		child.queue_free()
 	_buttons.clear()
-	for skill_id in SkillCatalog.profession_skills(profession_id):
+	for skill_id in SkillCatalog.active_skills(profession_id):
 		var data := SkillCatalog.get_skill(skill_id)
 		var owned := Global.has_learned_skill(skill_id, profession_id)
 		var button := _button("%s%s" % [str(data.get("name", skill_id)), " · 已拥有" if owned else " · %d 点" % int(data.get("contribution_cost", 0))], 7)
@@ -166,8 +166,8 @@ func _show_skill_detail(skill_id: String) -> void:
 
 func _clear_detail() -> void:
 	detail_title.text = "选择技能"
-	detail_type.text = "公会提供本职业技能兑换"
-	detail_body.text = "左侧显示本职业可兑换技能。兑换成功后自动学会，并放入第一个空槽。"
+	detail_type.text = "公会提供本职业主动技能兑换"
+	detail_body.text = "左侧显示本职业可兑换的主动技能。兑换成功后直接学会；有空技能槽时自动装配。"
 	purchase_button.disabled = true
 	purchase_button.text = "兑换"
 

@@ -26,6 +26,10 @@ class TestHud extends Node:
 	var diary_open := false
 	var crafting_open := false
 	var death_open := false
+	var notice_text := ""
+
+	func show_notice(text: String, _duration: float = 2.0) -> void:
+		notice_text = text
 
 
 func _ready() -> void:
@@ -38,11 +42,12 @@ func _ready() -> void:
 	_test_hidden_slot_ring()
 	_test_consumable_hold()
 	_test_independent_cooldowns()
-	_test_restock_and_revive()
+	_test_revive_and_chapter_supply()
+	_test_coast_checkpoint_without_restock()
 	_test_input_bindings()
 	await _test_panel_states_and_input()
 	await _test_recipe_cleanup()
-	await _test_blacksmith_supply_chest_and_restock()
+	await _test_blacksmith_supply_chest_without_restock()
 	_finish()
 
 
@@ -50,12 +55,13 @@ func _test_data_and_direct_settlement() -> void:
 	Global.reset_state()
 	_check(Global.ITEM_NAMES.has("mana_potion"), "mana potion has display name")
 	_check(Global.inventory.has("mana_potion"), "mana potion exists in inventory")
-	_check(int(Global.ITEM_CAPS.get("potion", 0)) == 5, "health potion cap is five")
-	_check(int(Global.ITEM_CAPS.get("mana_potion", 0)) == 3, "mana potion cap is three")
+	_check(not Global.has_item_cap("potion"), "health potion has no cap")
+	_check(not Global.has_item_cap("mana_potion"), "mana potion has no cap")
 	Global.add_item("potion", 10)
 	Global.add_item("mana_potion", 10)
-	_check(int(Global.inventory["potion"]) == 5, "health potion count clamps to cap")
-	_check(int(Global.inventory["mana_potion"]) == 3, "mana potion count clamps to cap")
+	Global.add_item("potion", 2)
+	_check(int(Global.inventory["potion"]) == 12, "health potion accumulates above old cap")
+	_check(int(Global.inventory["mana_potion"]) == 10, "mana potion accumulates above old cap")
 
 	_prepare("warrior")
 	player.set("health", 1)
@@ -125,8 +131,8 @@ func _test_data_and_direct_settlement() -> void:
 	Global.hotbar[0] = "potion"
 	Global.hotbar_counts[0] = 5
 	Global.add_item("potion", 2)
-	_check(Global.owned_item_count("potion") == 5 and int(Global.inventory["potion"]) == 0, "legacy hotbar potions count against the cap")
-	_check(Global.is_item_full("potion"), "legacy hotbar full state blocks further acquisitions")
+	_check(Global.owned_item_count("potion") == 7 and int(Global.inventory["potion"]) == 2, "uncapped potion adds alongside legacy hotbar")
+	_check(not Global.is_item_full("potion"), "uncapped potion never reports full")
 
 	Global.reset_state()
 	player.set("profession", "")
@@ -138,6 +144,8 @@ func _test_data_and_direct_settlement() -> void:
 
 	Global.apply_save_data({"inventory": {"herb": 2}})
 	_check(int(Global.inventory.get("mana_potion", -1)) == 0, "old save loads missing mana potion as zero")
+	Global.apply_save_data({"inventory": {"potion": 9, "mana_potion": 7}})
+	_check(int(Global.inventory["potion"]) == 9 and int(Global.inventory["mana_potion"]) == 7, "old save preserves over-cap potion counts")
 
 
 func _test_hidden_slot_ring() -> void:
@@ -397,57 +405,70 @@ func _test_independent_cooldowns() -> void:
 	_step_physics(FRAME)
 
 
-func _test_restock_and_revive() -> void:
-	Global.reset_state()
-	Global.inventory["potion"] = 0
-	Global.inventory["mana_potion"] = 0
-	var unchanged := {"herb": 2, "vine": 1, "gland": 3}
-	for id in unchanged:
-		Global.inventory[id] = int(unchanged[id])
-	var added := Global.restock_consumables()
-	_check(int(added.get("potion", 0)) == 5 and int(added.get("mana_potion", 0)) == 3, "restock fills both potions from zero")
-	_check(int(Global.inventory["potion"]) == 5 and int(Global.inventory["mana_potion"]) == 3, "restock reaches potion caps")
-	var others_unchanged := true
-	for id in unchanged:
-		if int(Global.inventory.get(id, -1)) != int(unchanged[id]):
-			others_unchanged = false
-	_check(others_unchanged, "restock leaves unrelated items unchanged")
-
-	Global.reset_state()
-	Global.inventory["potion"] = 3
-	Global.inventory["mana_potion"] = 1
-	added = Global.restock_consumables()
-	_check(int(added.get("potion", 0)) == 2 and int(added.get("mana_potion", 0)) == 2, "restock only adds the deficit")
-	_check(int(Global.inventory["potion"]) == 5 and int(Global.inventory["mana_potion"]) == 3, "restock applies deficit correctly")
-
-	added = Global.restock_consumables()
-	_check(int(added.get("potion", 0)) == 0 and int(added.get("mana_potion", 0)) == 0, "full restock adds nothing")
-
-	Global.reset_state()
-	Global.hotbar[0] = "potion"
-	Global.hotbar_counts[0] = 2
-	Global.inventory["mana_potion"] = 2
-	added = Global.restock_consumables()
-	_check(Global.owned_item_count("potion") == 5 and int(Global.inventory["potion"]) == 3, "restock counts legacy hotbar red potions")
-	_check(Global.owned_item_count("mana_potion") == 3 and int(Global.inventory["mana_potion"]) == 3, "restock fills blue potion alongside legacy hotbar")
-
+func _test_revive_and_chapter_supply() -> void:
+	_check(not Global.has_method("restock_consumables"), "infinite consumable restock API is removed")
 	_prepare("warrior")
 	player.set("prologue_mode", false)
 	player.set("health", 1)
+	Global.inventory["potion"] = 4
+	Global.inventory["mana_potion"] = 2
 	player.set("selected_slot", 2)
 	player.set("slot_action_armed", false)
 	player.call("revive_at_camp")
-	_check(Global.owned_item_count("potion") == 5 and Global.owned_item_count("mana_potion") == 3, "mainline revive restocks both potions")
+	_check(Global.owned_item_count("potion") == 4 and Global.owned_item_count("mana_potion") == 2, "mainline revive does not restock potions")
 	_check(int(player.get("health")) == int(player.get("max_health")), "mainline revive restores health")
 	_check(int(player.get("selected_slot")) == 0 and bool(player.get("slot_action_armed")), "mainline revive selects weapon and rearms action")
 
 	_prepare("warrior")
 	player.set("prologue_mode", true)
+	Global.inventory["potion"] = 1
+	Global.inventory["mana_potion"] = 1
 	player.set("selected_slot", 2)
 	player.call("revive_at_camp")
-	_check(Global.owned_item_count("potion") == 0 and Global.owned_item_count("mana_potion") == 0, "prologue revive does not restock potions")
+	_check(Global.owned_item_count("potion") == 1 and Global.owned_item_count("mana_potion") == 1, "prologue revive does not restock potions")
 	_check(int(player.get("selected_slot")) == 0, "prologue revive selects weapon")
 	player.set("prologue_mode", false)
+
+	Global.reset_state()
+	QuestSystem.reset_state(false)
+	Global.inventory["potion"] = 1
+	Global.inventory["mana_potion"] = 1
+	_check(not QuestSystem.has_pending_chapter_supply(), "new game has no pending chapter supply")
+	QuestSystem._complete_chapter("chapter_1")
+	_check(QuestSystem.pending_chapter_supply_id() == "chapter_1", "chapter 1 creates pending supply")
+	var claimed := QuestSystem.claim_chapter_supply()
+	_check(bool(claimed.get("ok", false)) and int(claimed.get("number", 0)) == 1, "chapter 1 supply can be claimed")
+	_check(int(Global.inventory["potion"]) == 3 and int(Global.inventory["mana_potion"]) == 3, "chapter supply adds two of each potion")
+	_check(QuestSystem.claimed_chapter_supply_id == "chapter_1" and not QuestSystem.has_pending_chapter_supply(), "claimed chapter supply is recorded")
+	_check(not bool(QuestSystem.claim_chapter_supply().get("ok", true)), "chapter supply cannot be claimed twice")
+	_check(int(Global.inventory["potion"]) == 3 and int(Global.inventory["mana_potion"]) == 3, "duplicate chapter claim adds no potions")
+
+	QuestSystem.reset_state(false)
+	Global.inventory["potion"] = 0
+	Global.inventory["mana_potion"] = 0
+	QuestSystem._complete_chapter("chapter_1")
+	QuestSystem._complete_chapter("chapter_2")
+	_check(QuestSystem.pending_chapter_supply_id() == "chapter_2", "newer chapter overwrites unclaimed supply")
+	var overwritten := QuestSystem.claim_chapter_supply()
+	_check(int(overwritten.get("number", 0)) == 2, "overwritten supply reports chapter 2")
+	_check(int(Global.inventory["potion"]) == 2 and int(Global.inventory["mana_potion"]) == 2, "overwritten supply does not stack potions")
+
+
+func _test_coast_checkpoint_without_restock() -> void:
+	_prepare("warrior")
+	Global.inventory["potion"] = 3
+	Global.inventory["mana_potion"] = 2
+	var coast = load("res://scenes/coast/coast.gd").new()
+	var hud := TestHud.new()
+	add_child(hud)
+	coast.player = player
+	coast.hud = hud
+	coast.checkpoint_pos = Vector2.ZERO
+	coast.call("_set_checkpoint")
+	_check(int(Global.inventory["potion"]) == 3 and int(Global.inventory["mana_potion"]) == 2, "coast checkpoint does not restock potions")
+	_check(hud.notice_text == "已记录检查点", "coast checkpoint only reports checkpoint saved")
+	coast.free()
+	hud.free()
 
 
 func _test_input_bindings() -> void:
@@ -599,7 +620,7 @@ func _test_recipe_cleanup() -> void:
 	await get_tree().process_frame
 
 
-func _test_blacksmith_supply_chest_and_restock() -> void:
+func _test_blacksmith_supply_chest_without_restock() -> void:
 	_prepare("warrior")
 	Global.tutorial_weapon_skill_done = true
 	Global.prologue_chest_opened = false
@@ -612,10 +633,7 @@ func _test_blacksmith_supply_chest_and_restock() -> void:
 	smith.call("_open_chest")
 	_check(int(Global.inventory["potion"]) == 2, "blacksmith supply chest grants two health potions")
 	_check(int(Global.inventory["mana_potion"]) == 2, "blacksmith supply chest grants two mana potions")
-	Global.inventory["potion"] = 0
-	Global.inventory["mana_potion"] = 0
-	smith.call("_restock")
-	_check(Global.owned_item_count("potion") == 5 and Global.owned_item_count("mana_potion") == 3, "blacksmith restock fills both potions")
+	_check(not smith.has_method("_restock"), "blacksmith no longer restocks potions")
 	smith.free()
 	prologue_hud.queue_free()
 	await get_tree().process_frame

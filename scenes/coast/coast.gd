@@ -1505,7 +1505,7 @@ func on_scene_process(delta: float) -> void:
 		return
 
 	if player.global_position.distance_to(CHECKPOINT) <= 42.0:
-		hud.call("show_interaction", "%s 检查营火 · 休整补给" % interact_text)
+		hud.call("show_interaction", "%s 检查营火 · 记录检查点" % interact_text)
 		if Input.is_action_just_pressed("interact"):
 			_set_checkpoint()
 		return
@@ -1545,14 +1545,8 @@ func on_scene_process(delta: float) -> void:
 func _set_checkpoint() -> void:
 	checkpoint_pos = CHECKPOINT
 	player.set_spawn_position(CHECKPOINT)
-	var added := Global.restock_consumables()
-	var restocked := int(added.get("potion", 0)) + int(added.get("mana_potion", 0)) > 0
 	SaveGame.save_game("赤烬海岸灯塔")
-	if restocked:
-		Sfx.play("heal")
-		hud.call("show_notice", "已记录检查点，药水已补满")
-	else:
-		hud.call("show_notice", "已记录检查点")
+	hud.call("show_notice", "已记录检查点")
 
 
 func _start_boss() -> void:

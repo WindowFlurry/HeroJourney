@@ -552,6 +552,10 @@ func _assign_skill(skill_id: String) -> void:
 	if not Global.has_learned_skill(skill_id, profession):
 		_show_skill_notice("%s 尚未解锁" % str(SkillCatalog.get_skill(skill_id).get("name", skill_id)))
 		return
+	if SkillCatalog.is_passive_skill(skill_id):
+		_show_skill_notice("%s 是被动技能，已自动生效，无需装配" % str(SkillCatalog.get_skill(skill_id).get("name", skill_id)))
+		_show_skill_detail(skill_id)
+		return
 	var runtime = player.get_node_or_null("SkillRuntime")
 	if runtime == null or not bool(runtime.call("can_configure_skills")):
 		_show_skill_notice("当前状态无法配置技能")
@@ -584,8 +588,12 @@ func _show_skill_detail(skill_id: String) -> void:
 	var extra := ""
 	if active:
 		extra = " · 法力 %d · 冷却 %.1f 秒" % [int(data.get("mana_cost", 0)), float(data.get("cooldown", 0.0))]
-	if player != null and not Global.has_learned_skill(skill_id, str(player.get("profession"))):
-		extra += " · 未解锁"
+	if player != null:
+		var learned := Global.has_learned_skill(skill_id, str(player.get("profession")))
+		if not learned:
+			extra += " · 未解锁"
+		elif not active:
+			extra += " · 已自动生效"
 	skill_detail_title.text = str(data.get("name", skill_id))
 	skill_detail_type.text = "%s · %s%s" % [
 		"主动" if active else "被动",
@@ -600,7 +608,7 @@ func _show_board_hint() -> void:
 		return
 	skill_detail_title.text = "技能配置"
 	skill_detail_type.text = "先点上方技能槽，再点下方技能图标"
-	skill_detail_body.text = "亮色为已学会技能，灰色为未解锁。重复装配会自动从其他槽位移除。"
+	skill_detail_body.text = "主动技能可装入技能槽；被动技能学会后自动生效，不占用技能槽。"
 
 
 func _set_tab(tab: String) -> void:
@@ -672,7 +680,12 @@ func _refresh_skill_board() -> void:
 		var lock := cell.get_node("Lock") as Label
 		lock.visible = not learned
 		var equipped := cell.get_node("Equipped") as Label
-		equipped.visible = slots.has(skill_id)
+		if SkillCatalog.is_passive_skill(skill_id):
+			equipped.text = "效"
+			equipped.visible = learned
+		else:
+			equipped.text = "★"
+			equipped.visible = slots.has(skill_id)
 	var selected_id := str(slots[selected_slot]) if selected_slot < slots.size() else ""
 	if selected_id.is_empty():
 		_show_board_hint()
