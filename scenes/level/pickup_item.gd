@@ -41,6 +41,8 @@ func collect() -> void:
 	if item_id == "material" and int(Global.inventory.get("material", 0)) >= 3 and not Global.bridge_repaired:
 		if hud != null:
 			hud.call("show_notice", "三份建材已集齐，尽快赶往断桥！")
+	elif item_id == "material" and icon.texture != null and hud != null and hud.has_method("show_item"):
+		hud.call("show_item", item_name, icon.texture, 1)
 	elif not pickup_notice.is_empty():
 		if hud != null:
 			hud.call("show_notice", pickup_notice)

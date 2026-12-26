@@ -118,7 +118,7 @@ func _process(delta: float) -> void:
 	if near_repair and not repaired:
 		if materials > 0:
 			if hud != null:
-				hud.call("show_hint", "按住 %s 抢修木桥（%d/%d · 4.5 秒）" % [
+				hud.call("show_hint", "[%s] 按住抢修木桥（%d/%d · 4.5 秒）" % [
 					Settings.binding_text("interact"),
 					repair_stage + 1,
 					REQUIRED_STAGES,

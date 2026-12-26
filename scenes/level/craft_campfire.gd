@@ -43,7 +43,7 @@ func _process(delta: float) -> void:
 		hud = get_tree().get_first_node_in_group("HUD")
 	if hud == null:
 		return
-	hud.call("show_hint", "按 %s 休整补给" % Settings.binding_text("interact"))
+	hud.call("show_hint", "[%s] 休整补给" % Settings.binding_text("interact"))
 	if Input.is_action_just_pressed("interact"):
 		_restock()
 

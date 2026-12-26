@@ -45,6 +45,7 @@
 - **一次只做一小步**：Mood 控制器 → 篝火光照 → 水面 shader → 装饰层 → 粒子 → 后期。每步结束后报告。
 - 每步必须提供：`git diff --stat`、截图路径、实际运行过的命令和输出。
 - 不覆盖用户已有的未提交修改；不主动 commit，除非用户明确要求。
+- **提交中禁止出现 Claude**：任何 GitHub 提交的 commit message、author、committer、Co-Authored-By 等贡献者信息中，都不允许出现 Claude（或 Claude Code）；不要添加 Claude 署名/贡献者 trailer。
 - 不改战斗、碰撞、任务、存档逻辑。
 - 不依赖 godot MCP（当前连接不稳定）；直接编辑 `.tscn`/`.gd`，用 Godot headless 验证。
 - 测试前备份 `user://savegame.json`，测试后恢复。

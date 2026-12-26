@@ -134,6 +134,7 @@ var coast_lens_found := false
 var coast_falcon_defeated := false
 var coast_tide_guardian_defeated := false
 var coast_tide_key := false
+var coast_tide_fence_hint_seen := false
 var coast_lighthouse_guards_defeated := false
 var coast_lighthouse_lit := false
 var coast_mirror_cliff_guard := false
@@ -855,6 +856,7 @@ func reset_state() -> void:
 	coast_falcon_defeated = false
 	coast_tide_guardian_defeated = false
 	coast_tide_key = false
+	coast_tide_fence_hint_seen = false
 	coast_lighthouse_guards_defeated = false
 	coast_lighthouse_lit = false
 	coast_mirror_cliff_guard = false

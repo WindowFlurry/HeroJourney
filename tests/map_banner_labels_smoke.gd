@@ -3,7 +3,7 @@ extends SceneTree
 # 地图进入标题与场景文字标签冒烟测试：
 # 1. 进入每张地图后中央显示当前地图名称，几秒后消失；
 # 2. 横幅在快速连续切换时平滑替换，不会被旧动画提前隐藏或互相打架；
-# 3. 无道具支撑的说明性文字已移除，路牌/道具标签保留。
+# 3. 无道具支撑的说明性文字与方向指引已移除，地图名/道具/设施标签保留。
 
 const SAVE_PATH := "user://savegame.json"
 const SAVE_BACKUP := "user://map_banner_labels_smoke_save_backup.json"
@@ -31,17 +31,17 @@ func _test_map_titles_and_labels() -> void:
 	# 灰杉村
 	_prepare()
 	await _load("res://scenes/level/game.tscn", "灰杉村")
-	_check_labels("grayfir", ["灰杉村", "主角住宅", "加雷斯宅", "铁匠铺", "村庄商店"], ["101 · 神谕山径", "110 · 灰鹿古道", "新手补给", "加雷斯爵士", "训练木桩"])
+	_check_labels("grayfir", ["灰杉村", "主角住宅", "加雷斯宅", "铁匠铺", "村庄商店", "101 · 神谕山径", "110 · 灰鹿古道"], ["新手补给", "加雷斯爵士", "训练木桩"])
 
 	# 灰杉村东门
 	_prepare()
 	await _load("res://scenes/prologue/east_gate.tscn", "灰杉村东门")
-	_check_labels("east_gate", ["灰杉村东门"], ["← 灰杉村", "白鹿镇 →"])
+	_check_labels("east_gate", ["灰杉村东门", "← 灰杉村", "白鹿镇 →"], [])
 
 	# 神谕山径
 	_prepare()
 	await _load("res://scenes/maps/route_101_overworld.tscn", "101 · 神谕山径")
-	_check_labels("route_101", ["101 · 神谕山径", "↓ 灰杉村", "↑ 神谕山谷"], ["101"])
+	_check_labels("route_101", ["101 · 神谕山径", "↓ 灰杉村", "↑ 神谕山谷", "101"], [])
 
 	# 神谕山谷
 	_prepare()
@@ -51,19 +51,17 @@ func _test_map_titles_and_labels() -> void:
 	# 灰鹿古道
 	_prepare()
 	await _load("res://scenes/maps/route_110_overworld.tscn", "110 · 灰鹿古道")
-	_check_labels("route_110", ["110 · 灰鹿古道", "白鹿镇 2里"], ["← 灰杉村", "白鹿镇 →"])
-	_check_center_sign("route_110", ["← 灰杉村", "白鹿镇 →"])
+	_check_labels("route_110", ["110 · 灰鹿古道", "白鹿镇 2里", "← 灰杉村", "白鹿镇 →"], [])
 
 	# 白鹿镇
 	_prepare()
 	await _load("res://scenes/maps/white_deer_town_overworld.tscn", "白鹿镇")
-	_check_labels("white_deer", ["白鹿镇", "教会"], ["旅馆", "冒险者公会", "商店", "铁匠铺", "↑ 失誓修道院", "↓ 白桦林地", "赤烬海岸 →", "白鹿镇码头", "← 110 · 灰鹿古道"])
+	_check_labels("white_deer", ["白鹿镇", "教会", "↑ 失誓修道院", "↓ 白桦林地", "赤烬海岸 →", "← 110 · 灰鹿古道"], ["旅馆", "冒险者公会", "商店", "铁匠铺", "白鹿镇码头"])
 
 	# 白桦径
 	_prepare()
 	await _load("res://scenes/maps/route_120_overworld.tscn", "120 · 白桦径")
-	_check_labels("route_120", ["120 · 白桦径"], ["↑ 白鹿镇", "↓ 白桦林地", "120"])
-	_check_center_sign("route_120", ["↑ 白鹿镇", "↓ 白桦林地"])
+	_check_labels("route_120", ["120 · 白桦径", "↑ 白鹿镇", "↓ 白桦林地", "120"], [])
 
 	# 白桦林地
 	_prepare()
@@ -73,24 +71,22 @@ func _test_map_titles_and_labels() -> void:
 	# 失誓朝圣路
 	_prepare()
 	await _load("res://scenes/maps/route_130_overworld.tscn", "130 · 失誓朝圣路")
-	_check_labels("route_130", ["130 · 失誓朝圣路"], ["↓ 白鹿镇", "↑ 失誓修道院"])
-	_check_center_sign("route_130", ["↓ 白鹿镇", "↑ 失誓修道院"])
+	_check_labels("route_130", ["130 · 失誓朝圣路", "↓ 白鹿镇", "↑ 失誓修道院"], [])
 
 	# 失誓修道院
 	_prepare()
 	await _load("res://scenes/maps/oathbreak_abbey_overworld.tscn", "失誓修道院")
-	_check_labels("monastery", ["礼拜堂", "圣物室", "钟楼", "回廊花园", "钟楼庭院", "塔窗"], ["← 圣物室", "钟楼 →", "补给", "老骑士手记", "存档点", "彩窗：中 → 左 → 右"])
+	_check_labels("monastery", ["礼拜堂", "圣物室", "钟楼", "回廊花园", "钟楼庭院", "塔窗", "← 圣物室", "钟楼 →", "彩窗：中 → 左 → 右"], ["补给", "老骑士手记", "存档点"])
 
 	# 赤烬驿道
 	_prepare()
 	await _load("res://scenes/maps/route_140_overworld.tscn", "140 · 赤烬驿道")
-	_check_labels("route_140", ["140 · 赤烬驿道"], ["← 白鹿镇", "赤烬海岸 →"])
-	_check_center_sign("route_140", ["← 白鹿镇", "赤烬海岸 →"])
+	_check_labels("route_140", ["140 · 赤烬驿道", "← 白鹿镇", "赤烬海岸 →"], [])
 
 	# 赤烬海岸
 	_prepare()
 	await _load("res://scenes/maps/red_ash_coast_overworld.tscn", "赤烬海岸")
-	_check_labels("coast", ["灰烬崖", "鲸骨地", "玄武岩高台", "赤潮浅滩", "海滩营地", "沉船湾", "沉船宝库", "龙骨祭坛", "守塔人小屋", "潮门钥匙", "击败熔岩蛇蜥后解锁", "守关：熔岩蛇蜥", "只有击败它才能取得潮门钥匙", "潮门", "灯塔", "灯塔营地", "海蚀洞", "守卫镇守 · 击败后才能转动"], ["迷途的朝圣者", "沉船湾 →", "灯塔 ↑", "沉船入口", "海蚀洞宝箱", "守夜人残记"])
+	_check_labels("coast", ["灰烬崖", "鲸骨地", "玄武岩高台", "赤潮浅滩", "海滩营地", "沉船湾", "沉船宝库", "龙骨祭坛", "守塔人小屋", "潮门钥匙", "击败熔岩蛇蜥后解锁", "守关：熔岩蛇蜥", "只有击败它才能取得潮门钥匙", "潮门", "灯塔", "灯塔营地", "海蚀洞", "守卫镇守 · 击败后才能转动", "崖顶标记", "海蚀洞标记", "龙骨山标记", "沉船湾 →", "灯塔 ↑"], ["迷途的朝圣者", "沉船入口", "海蚀洞宝箱", "守夜人残记"])
 
 	# 室内与海路 / 最终岛
 	_prepare()
@@ -216,32 +212,6 @@ func _check_labels(scene_key: String, removed: Array, kept: Array) -> void:
 		_check(not texts.has(str(text)), "%s label '%s' should be removed" % [scene_key, str(text)])
 	for text in kept:
 		_check(texts.has(str(text)), "%s label '%s' should be kept" % [scene_key, str(text)])
-
-
-func _check_center_sign(scene_key: String, texts: Array) -> void:
-	if current_scene == null:
-		return
-	var center_band := Rect2(300.0, 140.0, 360.0, 260.0)
-	var found := {}
-	_collect_label_positions(current_scene, found)
-	for text in texts:
-		var positions: Array = found.get(str(text), [])
-		_check(positions.size() == 1, "%s center sign text '%s' should appear once (got %d)" % [scene_key, str(text), positions.size()])
-		for pos in positions:
-			_check(center_band.has_point(pos), "%s center sign text '%s' should sit in mid-road (got %s)" % [scene_key, str(text), str(pos)])
-
-
-func _collect_label_positions(node: Node, found: Dictionary) -> void:
-	if node is CanvasLayer:
-		return
-	if node is Label:
-		var label := node as Label
-		if label.text.strip_edges() != "":
-			if not found.has(label.text):
-				found[label.text] = []
-			found[label.text].append(label.get_global_rect().get_center())
-	for child in node.get_children():
-		_collect_label_positions(child, found)
 
 
 func _collect_label_texts(node: Node, out: Array[String]) -> void:

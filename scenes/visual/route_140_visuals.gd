@@ -13,7 +13,6 @@ const RUNE_WAYSTONE := preload("res://scenes/visual/assets/route_140/rune_waysto
 func _ready() -> void:
 	_road(GROUND)
 	_add_roadside_details()
-	_direction_sign("140", "← 白鹿镇", "赤烬海岸 →", Vector2(451, 388))
 	_light(Vector2(616, 207), Color(1.0, 0.56, 0.20), 0.65, 1.25, true)
 	_light(Vector2(76, 250), Color(1.0, 0.72, 0.36), 0.24, 0.80)
 	var frames := SpriteFrames.new()

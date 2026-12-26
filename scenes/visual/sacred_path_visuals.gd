@@ -23,7 +23,6 @@ func _ready() -> void:
 	_water(STREAM, Vector2(0, 160), 0.54)
 	_trees(ALPINE, [Vector2(365, 173), Vector2(611, 167), Vector2(365, 412),
 		Vector2(612, 390), Vector2(332, 528), Vector2(645, 565)])
-	_text_label("101", Vector2(558, 245), 10, Color(0.86, 0.97, 1.0))
 	_add_lights()
 	_add_atmosphere()
 
@@ -159,22 +158,3 @@ func _interact_key() -> String:
 	if settings != null:
 		return str(settings.call("binding_text", "interact"))
 	return "E"
-
-
-func _text_label(text_value: String, center: Vector2, font_size: int, color: Color) -> void:
-	var label := Label.new()
-	label.text = text_value
-	label.position = center - Vector2(50, 7)
-	label.size = Vector2(100, 14)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
-	label.add_theme_font_override("font", font)
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color(0.03, 0.05, 0.07))
-	label.add_theme_constant_override("outline_size", 2)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.z_index = 30
-	add_child(label)

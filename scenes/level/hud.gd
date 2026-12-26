@@ -1,12 +1,10 @@
-extends CanvasLayer
+extends "res://scenes/ui/journey_prompts.gd"
 
 signal dialog_finished
 
 @onready var health_bar: ProgressBar = $HealthUI/HealthBar
 @onready var health_text: Label = $HealthUI/HealthText
 @onready var hint_label: Label = $HintLabel
-@onready var notice_label: Label = $NoticeLabel
-@onready var notice_timer: Timer = $NoticeTimer
 @onready var crafting_ui = $CraftingUI
 
 const CHARACTER_UI_SCENE: PackedScene = preload("res://scenes/prologue/character_ui.tscn")
@@ -42,31 +40,11 @@ var objective_panel: Panel
 var objective_label: Label
 var objective_tip_label: Label
 var _tutorial_text := ""
-var _center_tip_text := ""
-var _center_tip_until := 0.0
-var _notice_tween: Tween
-var dialog_panel: Panel
-var dialog_title: Label
-var dialog_body: Label
-var dialog_button: Button
-var dialog_active := false
 var dialog_pages: Array[String] = []
 var dialog_page := 0
 var dialog_queue: Array[Dictionary] = []
 var _dialog_consumed_frame := -1
 var _dialog_paused_tree := false
-var notice_panel: Panel
-var area_label: Label
-var banner_label: Label
-var banner_subtitle: Label
-var _banner_tween: Tween
-var _map_title_active := false
-var _map_title_token := 0
-var _queued_banner := {}
-var channel_root: Control
-var channel_panel: Panel
-var channel_fill: ColorRect
-var channel_label: Label
 var _area_name := ""
 var _area_tween: Tween
 var heal_root: Control
@@ -91,8 +69,8 @@ func _ready() -> void:
 		player.died.connect(_on_player_died)
 		_on_player_health_changed(player.health, player.max_health)
 	hint_label.visible = false
+	notice_label = $NoticeLabel
 	notice_label.visible = false
-	notice_timer.timeout.connect(_on_notice_timer_timeout)
 	crafting_ui.closed.connect(_on_crafting_closed)
 
 	ui_font = SystemFont.new()
@@ -110,7 +88,7 @@ func _ready() -> void:
 	_build_character_ui()
 	_build_heal_hint()
 	_build_consumable_panel()
-	_build_channel_bar()
+	_setup_prompts(hint_label)
 	_build_death_overlay()
 	_refresh_objective()
 	_refresh_objective_tip()
@@ -266,15 +244,6 @@ func _build_area_label() -> void:
 	add_child(area_label)
 
 
-func _spaced_name(value: String) -> String:
-	var out := ""
-	for i in value.length():
-		if i > 0:
-			out += "  "
-		out += value[i]
-	return out
-
-
 func _area_display_name() -> String:
 	if player == null:
 		return ""
@@ -301,13 +270,13 @@ func _area_display_name() -> String:
 
 
 func _update_area_label() -> void:
-	if player == null or area_label == null:
+	if player == null or area_label == null or banner_label.visible or dialog_active or notice_panel.visible or channel_root.visible or _hint.visible:
 		return
 	var area_text := _area_display_name()
 	if area_text == "" or area_text == _area_name:
 		return
 	_area_name = area_text
-	area_label.text = _spaced_name(area_text)
+	area_label.text = area_text
 	area_label.visible = true
 	area_label.modulate.a = 0.0
 	if _area_tween != null and _area_tween.is_valid():
@@ -466,61 +435,6 @@ func _build_heal_hint() -> void:
 	heal_text_label = _make_label("回血", 5, Color(1.0, 0.32, 0.28))
 	heal_text_label.position = Vector2(13.0, 2.0)
 	heal_root.add_child(heal_text_label)
-
-
-func _build_channel_bar() -> void:
-	channel_root = Control.new()
-	channel_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	channel_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	channel_root.visible = false
-	add_child(channel_root)
-
-	channel_label = _make_label("", 9, Color(1.0, 0.9, 0.66))
-	channel_label.anchor_left = 0.5
-	channel_label.anchor_right = 0.5
-	channel_label.anchor_top = 1.0
-	channel_label.anchor_bottom = 1.0
-	channel_label.offset_left = -130.0
-	channel_label.offset_right = 130.0
-	channel_label.offset_top = -140.0
-	channel_label.offset_bottom = -122.0
-	channel_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	channel_root.add_child(channel_label)
-
-	channel_panel = Panel.new()
-	channel_panel.anchor_left = 0.5
-	channel_panel.anchor_right = 0.5
-	channel_panel.anchor_top = 1.0
-	channel_panel.anchor_bottom = 1.0
-	channel_panel.offset_left = -88.0
-	channel_panel.offset_right = 88.0
-	channel_panel.offset_top = -118.0
-	channel_panel.offset_bottom = -105.0
-	channel_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UISkin.apply_panel(channel_panel, "slim")
-	channel_root.add_child(channel_panel)
-
-	channel_fill = ColorRect.new()
-	channel_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	channel_fill.position = Vector2(4.0, 3.0)
-	channel_fill.size = Vector2(168.0, 7.0)
-	channel_fill.color = Color(0.9, 0.68, 0.28, 1.0)
-	channel_panel.add_child(channel_fill)
-
-
-func show_channel(progress: float, text: String) -> void:
-	if channel_root == null:
-		return
-	channel_root.visible = true
-	channel_label.text = text
-	var p := clampf(progress, 0.0, 1.0)
-	channel_fill.size = Vector2(172.0 * p, 9.0)
-	channel_fill.visible = p > 0.001
-
-
-func hide_channel() -> void:
-	if channel_root != null:
-		channel_root.visible = false
 
 
 func _refresh_heal_hint() -> void:
@@ -831,132 +745,12 @@ func _build_dialog() -> void:
 	dialog_panel.add_child(dialog_button)
 
 
-func show_center_tip(title: String, body: String, duration: float = 4.2) -> void:
-	var text := body if title.is_empty() else "%s：%s" % [title, body]
-	_center_tip_text = text.strip_edges()
-	_center_tip_until = Time.get_ticks_msec() / 1000.0 + maxf(duration, 0.5)
-	_refresh_objective_tip()
-
-
-func show_hint(text: String) -> void:
-	if dialog_active:
-		return
-	hint_label.text = text
-	hint_label.visible = true
-
-
-func hide_hint() -> void:
-	hint_label.visible = false
-
-
-func show_notice(text: String, duration: float = 2.4) -> void:
-	notice_label.text = text
-	notice_label.visible = true
-	if notice_panel != null:
-		notice_panel.visible = true
-		notice_panel.modulate.a = 0.0
-		if _notice_tween != null and _notice_tween.is_valid():
-			_notice_tween.kill()
-		_notice_tween = create_tween()
-		_notice_tween.tween_property(notice_panel, "modulate:a", 1.0, 0.12)
-	notice_timer.wait_time = maxf(duration, 0.1)
-	notice_timer.start()
-
-
-func show_map_title(title: String, duration: float = 2.4) -> void:
-	_map_title_active = true
-	_map_title_token += 1
-	var token := _map_title_token
-	_queued_banner = {}
-	_start_banner(title, "", duration)
-	get_tree().create_timer(duration + 0.65).timeout.connect(_on_map_title_timeout.bind(token))
-
-
-func _on_map_title_timeout(token: int) -> void:
-	if not is_inside_tree() or token != _map_title_token:
-		return
-	_map_title_active = false
-	if not _queued_banner.is_empty():
-		var queued: Dictionary = _queued_banner
-		_queued_banner = {}
-		_start_banner(str(queued.get("title", "")), str(queued.get("subtitle", "")), float(queued.get("duration", 2.4)))
-
-
-func show_banner(title: String, subtitle: String = "", duration: float = 2.4) -> void:
-	if _map_title_active:
-		_queued_banner = {"title": title, "subtitle": subtitle, "duration": duration}
-		return
-	_start_banner(title, subtitle, duration)
-
-
-func _start_banner(title: String, subtitle: String, duration: float) -> void:
-	if banner_label == null:
-		return
-	if banner_label.visible and banner_label.text == title and banner_subtitle.text == subtitle:
-		return
-	if area_label != null:
-		area_label.visible = false
-	if _banner_tween != null and _banner_tween.is_valid():
-		_banner_tween.kill()
-	# 旧横幅先淡出，再换文字淡入，快速来回切换时不会让两段动画抢同一组文字。
-	_banner_tween = create_tween()
-	if banner_label.visible and banner_label.modulate.a > 0.01:
-		_banner_tween.tween_property(banner_label, "modulate:a", 0.0, 0.12)
-		_banner_tween.parallel().tween_property(banner_subtitle, "modulate:a", 0.0, 0.12)
-		_banner_tween.tween_callback(func() -> void:
-			_apply_banner_text(title, subtitle)
-		)
-	else:
-		_apply_banner_text(title, subtitle)
-	_banner_tween.tween_property(banner_label, "modulate:a", 1.0, 0.25)
-	_banner_tween.parallel().tween_property(banner_subtitle, "modulate:a", 1.0, 0.25)
-	_banner_tween.tween_interval(duration)
-	_banner_tween.tween_property(banner_label, "modulate:a", 0.0, 0.35)
-	_banner_tween.parallel().tween_property(banner_subtitle, "modulate:a", 0.0, 0.35)
-	_banner_tween.tween_callback(func() -> void:
-		banner_label.visible = false
-		banner_subtitle.visible = false
-	)
-
-
-func _apply_banner_text(title: String, subtitle: String) -> void:
-	banner_label.text = title
-	banner_subtitle.text = subtitle
-	banner_label.visible = true
-	banner_subtitle.visible = not subtitle.is_empty()
-	banner_label.modulate.a = 0.0
-	banner_subtitle.modulate.a = 0.0
-
-
-func _on_notice_timer_timeout() -> void:
-	if notice_panel != null:
-		if _notice_tween != null and _notice_tween.is_valid():
-			_notice_tween.kill()
-		_notice_tween = create_tween()
-		_notice_tween.tween_property(notice_panel, "modulate:a", 0.0, 0.18)
-		_notice_tween.tween_callback(func() -> void:
-			notice_label.visible = false
-			if notice_panel != null:
-				notice_panel.visible = false
-		)
-	else:
-		notice_label.visible = false
-
-
-func show_interaction(text: String) -> void:
-	show_hint(text)
-
-
-func clear_interaction() -> void:
-	hide_hint()
-
-
 func show_dialog(speaker: String, text: String) -> void:
 	var clean := text.strip_edges()
 	if clean.is_empty() or death_panel.visible:
 		return
 	if dialog_active:
-		if dialog_title.text == speaker and dialog_body.text == clean:
+		if dialog_title.text == speaker and _dialog_view.source_text == clean:
 			return
 		if not dialog_queue.is_empty():
 			var last: Dictionary = dialog_queue[dialog_queue.size() - 1]
@@ -971,7 +765,7 @@ func _begin_dialog(speaker: String, text: String) -> void:
 	if health_panel != null:
 		health_panel.visible = false
 	hide_hint()
-	dialog_pages = _dialog_pages_for(text)
+	dialog_pages = _dialog_view.prepare(speaker, text)
 	dialog_page = 0
 	dialog_title.text = speaker
 	dialog_body.text = dialog_pages[0]
@@ -1037,31 +831,6 @@ func _advance_dialog() -> void:
 	dialog_finished.emit()
 
 
-func _dialog_pages_for(text: String) -> Array[String]:
-	var pages: Array[String] = []
-	var remaining := text.replace("\n", " ").strip_edges()
-	var max_chars := 90
-	while remaining.length() > max_chars:
-		var cut := -1
-		for i in range(max_chars, maxi(max_chars - 40, 1), -1):
-			if _is_dialog_break(remaining[i - 1]):
-				cut = i
-				break
-		if cut <= 0:
-			cut = max_chars
-		pages.append(remaining.substr(0, cut).strip_edges())
-		remaining = remaining.substr(cut).strip_edges()
-	if not remaining.is_empty():
-		pages.append(remaining)
-	if pages.is_empty():
-		pages.append("")
-	return pages
-
-
-func _is_dialog_break(ch: String) -> bool:
-	return "。！？；…，、,.!?;:".contains(ch)
-
-
 func set_objective(text: String) -> void:
 	if text == _current_objective and objective_label != null and objective_label.text == "◆ " + text:
 		return
@@ -1084,9 +853,7 @@ func _refresh_objective_tip() -> void:
 	if objective_tip_label == null:
 		return
 	var text := ""
-	if not _center_tip_text.is_empty() and Time.get_ticks_msec() / 1000.0 < _center_tip_until:
-		text = _center_tip_text
-	elif not _tutorial_text.is_empty():
+	if not _tutorial_text.is_empty():
 		text = _tutorial_text
 	elif QuestSystem != null and QuestSystem.has_method("tracker_line"):
 		text = str(QuestSystem.call("tracker_line"))

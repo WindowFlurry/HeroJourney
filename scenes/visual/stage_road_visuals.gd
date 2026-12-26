@@ -76,42 +76,6 @@ func _light(pos: Vector2, color: Color, energy: float, light_scale: float, flick
 		_pulse_lights[light] = energy
 
 
-func _direction_sign(number: String, line_a: String, line_b: String, foot: Vector2) -> void:
-	var sign := Node2D.new()
-	sign.name = "RoadSign"
-	sign.position = foot
-	sign.z_index = 5
-	add_child(sign)
-	var post := ColorRect.new()
-	post.position = Vector2(-3, -49)
-	post.size = Vector2(6, 49)
-	post.color = Color("4e352a")
-	post.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sign.add_child(post)
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
-	for i in 3:
-		var width := 34 if i == 0 else 72
-		var plank := Label.new()
-		plank.text = [number, line_a, line_b][i]
-		plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		plank.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		plank.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("302328") if i == 0 else Color("493427")
-		style.border_color = Color("e5b465") if i == 0 else Color("946844")
-		style.set_border_width_all(1)
-		plank.add_theme_stylebox_override("normal", style)
-		plank.add_theme_font_override("font", font)
-		plank.add_theme_font_size_override("font_size", 9)
-		plank.add_theme_color_override("font_color", Color("ffe7aa"))
-		plank.add_theme_color_override("font_outline_color", Color("1e171e"))
-		plank.add_theme_constant_override("outline_size", 2)
-		sign.add_child(plank)
-		plank.size = Vector2(width, 16)
-		plank.position = Vector2(-width * 0.5, -60 + 16 * i)
-
-
 func _fade(color: Color) -> Gradient:
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.18, 1.0])

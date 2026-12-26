@@ -31,7 +31,6 @@ func _run() -> void:
 	Global.first_stele_lit = true
 	QuestSystem.sync_from_flags()
 
-	QuestSystem._hide_stamp_label()
 	QuestSystem.log_open = true
 	QuestSystem._sync_chapter_dropdown_default(true)
 	QuestSystem._refresh_ui()
