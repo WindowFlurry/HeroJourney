@@ -125,15 +125,8 @@ func travel_to(scene_path: String, spawn_id: String = "") -> void:
 	SaveGame.pending_player_data = player.call("get_save_data")
 	Global.prologue_scene_spawn = spawn_id
 	Global.prologue_travel = true
-	var err := get_tree().change_scene_to_file(scene_path)
-	if err != OK:
-		# 场景加载失败时恢复状态，避免关卡切换后卡死在黑屏/无输入状态。
-		transitioning = false
-		Global.prologue_travel = false
-		Global.prologue_scene_spawn = ""
-		push_error("无法切换场景 %s：%s" % [scene_path, error_string(err)])
-		if hud != null:
-			hud.call("show_notice", "无法进入下一个区域")
+	# 转场内部负责黑场扫过、切场与失败复位；这里不再同步判断返回值。
+	TransitionController.play_to_scene(scene_path)
 
 
 func show_tip_later(title: String, body: String, delay: float = 3.2) -> void:

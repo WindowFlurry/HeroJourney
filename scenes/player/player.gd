@@ -59,7 +59,7 @@ const PROFESSION_DATA := {
 	"warrior": {
 		"name": "战士",
 		"position": "近战、正面承伤与击退",
-		"max_health": 12,
+		"max_health": 3,
 		"defense": 3,
 		"weapon": "旧铁长剑",
 		"weapon_item": "warrior_weapon",
@@ -74,7 +74,7 @@ const PROFESSION_DATA := {
 	"ranger": {
 		"name": "游侠",
 		"position": "中距离、机动与持续输出",
-		"max_health": 9,
+		"max_health": 3,
 		"defense": 2,
 		"weapon": "猎弓",
 		"weapon_item": "ranger_weapon",
@@ -89,7 +89,7 @@ const PROFESSION_DATA := {
 	"mage": {
 		"name": "法师",
 		"position": "远程、爆发与位移",
-		"max_health": 8,
+		"max_health": 3,
 		"defense": 1,
 		"weapon": "见习法杖",
 		"weapon_item": "mage_weapon",
@@ -103,7 +103,7 @@ const PROFESSION_DATA := {
 	},
 }
 
-@export var max_health := 100
+@export var max_health := 3
 @export var invulnerable_time := 0.5
 @export var pickup_radius := 40.0
 @export var herb_heal_amount := 20
@@ -132,7 +132,7 @@ var ritual_direction := Vector2.ZERO
 var ritual_offset := Vector2.ZERO
 var mouse_direction := Vector2.DOWN
 var speed := BASE_MOVE_SPEED
-var health := 100
+var health := 3
 var attack_cooldown := 0.0
 var invulnerable_timer := 0.0
 var spawn_position: Vector2
@@ -474,7 +474,7 @@ func _attack_as_profession() -> void:
 	if sailing_mode:
 		return
 	var data: Dictionary = PROFESSION_DATA[profession]
-	if profession in ["ranger", "mage"] and not bool(skill_runtime.call("spend_mana", 1.0)):
+	if profession == "mage" and not bool(skill_runtime.call("spend_mana", 1.0)):
 		attack_cooldown = maxf(float(data["attack_interval"]), 0.3)
 		_notice("法力不足")
 		return
@@ -1124,7 +1124,8 @@ func take_damage(amount: int, from_boss: bool = false) -> void:
 
 
 func _trigger_survival_oath() -> void:
-	if Global.has_oath("roland_survival") and health > 0 and oath_shield_cd <= 0.0 and health <= int(float(max_health) * 0.3):
+	var threshold := maxi(1, int(float(max_health) * 0.3))
+	if Global.has_oath("roland_survival") and health > 0 and oath_shield_cd <= 0.0 and health <= threshold:
 		oath_shield = 2
 		oath_shield_cd = 60.0
 		_spawn_oath_burst(global_position, 28.0, Color(0.55, 0.82, 1.0, 0.9))
@@ -1315,7 +1316,8 @@ func has_weapon_skill() -> bool:
 
 func apply_oath_stats(oath_id: String) -> void:
 	if oath_id == "moir_risk":
-		max_health = maxi(1, int(round(float(max_health) * 0.92)))
+		var reduction := maxi(1, int(round(float(max_health) * 0.08)))
+		max_health = maxi(1, max_health - reduction)
 		health = mini(health, max_health)
 		health_changed.emit(health, max_health)
 	elif oath_id == "ska_risk":

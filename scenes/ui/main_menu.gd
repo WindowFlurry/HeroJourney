@@ -2,6 +2,7 @@ extends Control
 
 const SETTINGS_PANEL := preload("res://scenes/ui/settings_panel.tscn")
 const CONTROLS_PANEL := preload("res://scenes/ui/controls_panel.tscn")
+const NEW_GAME_CONFIRM := preload("res://scenes/ui/new_game_confirm.tscn")
 const TITLE := preload("res://scenes/visual/assets/menu/title.png")
 const CREST := preload("res://scenes/visual/assets/menu/crest.png")
 const FOOTER := preload("res://scenes/visual/assets/menu/footer.png")
@@ -17,7 +18,6 @@ var _font_bold: SystemFont
 var _menu_font := SystemFont.new()
 var _highlight: TextureRect
 var _selection := -1
-var _cancel: Button
 var _menu_buttons: Array[Button] = []
 var _continue_button: Button
 var _save_info: Label
@@ -46,15 +46,6 @@ func _fit_stage() -> void:
 	_stage.position = (size - _stage.size * _stage.scale) * 0.5
 
 
-func _style(bg: Color, border: Color, radius: int = 3) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = border
-	s.set_border_width_all(1)
-	s.set_corner_radius_all(radius)
-	return s
-
-
 func _label(text: String, font_size: int, color: Color = Color(0.9, 0.86, 0.78)) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -65,14 +56,6 @@ func _label(text: String, font_size: int, color: Color = Color(0.9, 0.86, 0.78))
 	l.add_theme_constant_override("outline_size", 2)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
-
-
-func _button(text: String, font_size: int = 8) -> Button:
-	var b := Button.new()
-	b.text = text
-	UISkin.apply_button(b, font_size, font_size >= 10)
-	b.custom_minimum_size = Vector2(0, 26)
-	return b
 
 
 func _ornament(parent: Control, texture: Texture2D, center: Vector2) -> TextureRect:
@@ -152,51 +135,10 @@ func _build() -> void:
 	_navigation.add_child(_save_info)
 
 	# 新游戏确认
-	_confirm = Control.new()
-	_confirm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_confirm.visible = false
+	_confirm = NEW_GAME_CONFIRM.instantiate()
 	_stage.add_child(_confirm)
-
-	var cdim := ColorRect.new()
-	cdim.color = Color(0, 0, 0, 0.66)
-	cdim.mouse_filter = Control.MOUSE_FILTER_STOP
-	cdim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_confirm.add_child(cdim)
-
-	var cpanel := Panel.new()
-	cpanel.anchor_left = 0.5
-	cpanel.anchor_right = 0.5
-	cpanel.anchor_top = 0.5
-	cpanel.anchor_bottom = 0.5
-	cpanel.offset_left = -130.0
-	cpanel.offset_top = -58.0
-	cpanel.offset_right = 130.0
-	cpanel.offset_bottom = 58.0
-	cpanel.add_theme_stylebox_override("panel", _style(Color(0.07, 0.06, 0.05, 1.0), Color(0.72, 0.58, 0.32)))
-	_confirm.add_child(cpanel)
-
-	var ctitle := _label("开始新游戏？", 10, Color(1.0, 0.86, 0.5))
-	ctitle.position = Vector2(14, 10)
-	cpanel.add_child(ctitle)
-
-	var cbody := _label("这会覆盖上一次的存档进度，无法恢复。", 6, Color(0.85, 0.8, 0.72))
-	cbody.position = Vector2(14, 34)
-	cpanel.add_child(cbody)
-
-	var cyes := _button("确定", 7)
-	cyes.position = Vector2(30, 78)
-	cyes.size = Vector2(80, 24)
-	cyes.custom_minimum_size = Vector2(80, 24)
-	cyes.pressed.connect(_start_new_game)
-	cpanel.add_child(cyes)
-
-	var cno := _button("取消", 7)
-	cno.position = Vector2(140, 78)
-	cno.size = Vector2(80, 24)
-	cno.custom_minimum_size = Vector2(80, 24)
-	cno.pressed.connect(_cancel_new_game)
-	cpanel.add_child(cno)
-	_cancel = cno
+	_confirm.confirmed.connect(_start_new_game)
+	_confirm.closed.connect(_on_overlay_closed)
 
 	# 子面板
 	_settings_panel = SETTINGS_PANEL.instantiate()
@@ -217,16 +159,11 @@ func _refresh() -> void:
 	_continue_button.focus_mode = Control.FOCUS_NONE if _continue_button.disabled else Control.FOCUS_ALL
 	_continue_button.mouse_default_cursor_shape = Control.CURSOR_ARROW if _continue_button.disabled else Control.CURSOR_POINTING_HAND
 	if has_save:
-		var info := SaveGame.get_save_info()
-		var location := str(info.get("location", "未知"))
-		var rank := str(info.get("adventure_rank", ""))
-		var stamp := str(info.get("timestamp", ""))
-		var time_text := stamp.substr(11, 5) if stamp.length() >= 16 else stamp
 		if outdated:
 			_save_info.text = "存档无法读取或版本不兼容"
 			_save_info.add_theme_color_override("font_color", Color(0.88, 0.48, 0.34))
 		else:
-			_save_info.text = "%s  ·  %s  ·  %s" % [location, rank, time_text]
+			_save_info.text = _save_summary()
 			_save_info.add_theme_color_override("font_color", Color("ded0a9"))
 	else:
 		_save_info.text = "暂无存档"
@@ -247,29 +184,28 @@ func _on_continue() -> void:
 		var scene_path := SaveGame.pending_scene_path
 		if scene_path.is_empty():
 			scene_path = SaveGame.DEFAULT_SCENE
-		var err := get_tree().change_scene_to_file(scene_path)
-		if err != OK and scene_path != SaveGame.DEFAULT_SCENE:
-			get_tree().change_scene_to_file(SaveGame.DEFAULT_SCENE)
+		TransitionController.play_to_scene(scene_path)
 
 
 func _on_new_game() -> void:
 	if SaveGame.has_save():
 		_set_menu_enabled(false)
-		_confirm.visible = true
-		_cancel.grab_focus()
+		_confirm.call("open", "当前进度：%s" % _save_summary())
 	else:
 		_start_new_game()
 
 
-func _cancel_new_game() -> void:
-	_confirm.visible = false
-	_on_overlay_closed()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if _confirm.visible and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		_cancel_new_game()
+func _save_summary() -> String:
+	if not SaveGame.has_save():
+		return ""
+	if SaveGame.is_outdated():
+		return "无法读取或版本不兼容"
+	var info := SaveGame.get_save_info()
+	var location := str(info.get("location", "未知"))
+	var rank := str(info.get("adventure_rank", ""))
+	var stamp := str(info.get("timestamp", ""))
+	var time_text := stamp.substr(11, 5) if stamp.length() >= 16 else stamp
+	return "%s  ·  %s  ·  %s" % [location, rank, time_text]
 
 
 func _start_new_game() -> void:
@@ -279,7 +215,7 @@ func _start_new_game() -> void:
 	BountySystem.reset_state(false)
 	SaveGame.pending_player_data = {}
 	Global.prologue_started = true
-	get_tree().change_scene_to_file(SaveGame.DEFAULT_SCENE)
+	TransitionController.play_to_scene(SaveGame.DEFAULT_SCENE)
 
 
 func _open_settings() -> void:

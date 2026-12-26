@@ -46,7 +46,7 @@ func _run() -> void:
 	await _cast(2, "shield", 0.10)
 	_audio(["hit_blunt", "hurt_shield"], "shield impact")
 	if not before:
-		_check(player.warrior_fx.shock_radius == 90 and skills.base_armor == 5, "expanded shield")
+		_check(player.warrior_fx.shock_radius == 90 and skills.base_armor == 0, "expanded shield")
 	g.set_skill_slot("warrior", 2, "warrior_counter_stance")
 	skills.refresh_loadout()
 	await _cast(2, "guard", 0.20)

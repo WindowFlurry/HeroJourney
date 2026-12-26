@@ -20,6 +20,15 @@ func _check(condition: bool, message: String) -> void:
 func _run() -> void:
 	Engine.time_scale = 1.0
 	Global.reset_state()
+	var grayfir_script := load("res://scenes/maps/grayfir_overworld.gd") as Script
+	var intro_lines: Array = grayfir_script.get_script_constant_map().get("INTRO_LINES", [])
+	var controls_intro := false
+	for line in intro_lines:
+		var text := str(line)
+		if text.contains("WASD") and text.contains("左键") and text.contains("长按"):
+			controls_intro = true
+			break
+	_check(controls_intro, "start intro teaches WASD movement, left-click attack, and hold-to-attack")
 	Global.gareth_talked = true
 	Global.profession = "warrior"
 	Global.tutorial_attack_done = true

@@ -25,6 +25,13 @@ class HintHud extends Node:
 		notice_text = text
 
 
+class OrbIntroHud extends Node:
+	var dialog_text := ""
+
+	func show_dialog(_speaker: String, text: String) -> void:
+		dialog_text = text
+
+
 func _ready() -> void:
 	Global.reset_state()
 	Global.set_profession("warrior", true)
@@ -54,6 +61,9 @@ func _ready() -> void:
 
 func _test_normal_enemy_drops() -> void:
 	_clear_orbs()
+	var intro_hud := OrbIntroHud.new()
+	intro_hud.add_to_group("HUD")
+	add_child(intro_hud)
 	player.set("health", int(player.get("max_health")))
 	var runtime = player.get_node("SkillRuntime")
 	runtime.set("mana", 0.0)
@@ -74,6 +84,13 @@ func _test_normal_enemy_drops() -> void:
 	_check(get_tree().get_nodes_in_group("ResourceOrbs").is_empty(), "mana orb is absorbed automatically")
 	_check(int(round(float(runtime.get("mana")))) == 10, "absorbed mana orb restores mana")
 	_check(int(player.get("health")) == int(player.get("max_health")), "mana orb does not change health")
+	_check(Global.orb_intro_seen, "first orb absorption records the tutorial as seen")
+	_check(
+		intro_hud.dialog_text.contains("生命球") and intro_hud.dialog_text.contains("法力球"),
+		"first orb absorption introduces both health and mana orbs"
+	)
+	intro_hud.remove_from_group("HUD")
+	intro_hud.queue_free()
 
 
 func _test_enemy_drops_probability() -> void:
@@ -120,7 +137,7 @@ func _test_elite_enemy_drops_both() -> void:
 	await get_tree().create_timer(0.45).timeout
 	_check(get_tree().get_nodes_in_group("ResourceOrbs").is_empty(), "elite orbs are absorbed automatically")
 	_check(int(round(float(runtime.get("mana")))) == 10, "elite mana orb restores mana")
-	_check(int(player.get("health")) == 11, "elite health orb restores health")
+	_check(int(player.get("health")) == int(player.get("max_health")), "elite health orb restores health")
 
 
 func _test_campfire_heals_without_restock() -> void:

@@ -51,6 +51,9 @@ func _run() -> void:
 	await _wait_frames(4)
 	await _capture("minimap_grayfir_local")
 	controller.open_full_map()
+	await _wait_frames(2)
+	await _capture("detail_current_grayfir")
+	controller.back_to_overview()
 	await _wait_frames(4)
 	await _capture("overview_grayfir")
 	controller.close_full_map()
@@ -63,6 +66,7 @@ func _run() -> void:
 	await _load_scene(ROUTE_101)
 	controller.refresh_now()
 	controller.open_full_map()
+	controller.back_to_overview()
 	await _wait_frames(4)
 	await _capture("overview_route_101")
 	controller.close_full_map()
@@ -83,6 +87,7 @@ func _run() -> void:
 		player.set("mouse_direction", Vector2(0.0, -1.0))
 	controller.refresh_now()
 	controller.open_full_map()
+	controller.back_to_overview()
 	await _wait_frames(4)
 	await _capture("overview_white_deer")
 	await _capture("overview_final_locked")
@@ -101,6 +106,7 @@ func _run() -> void:
 	global.final_route_unlocked = true
 	global.explored_regions["final_island"] = [0, 1, 2]
 	controller.open_full_map()
+	controller.back_to_overview()
 	controller.show_region_detail("final_island")
 	await _wait_frames(4)
 	await _capture("detail_ember")
@@ -158,6 +164,7 @@ func _capture_tour() -> void:
 		controller.refresh_now()
 		var region_id: String = controller.get_current_region_id()
 		controller.open_full_map()
+		controller.back_to_overview()
 		var route_id: String = minimap_data.route_id_for_region(region_id)
 		if not route_id.is_empty():
 			controller.show_route_detail(route_id)

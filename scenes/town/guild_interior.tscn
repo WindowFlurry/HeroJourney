@@ -366,6 +366,22 @@ position = Vector2(214, 57)
 texture = ExtResource("9_d8nmk")
 offset = Vector2(0, 21)
 
+[node name="Label_委托板_01" type="Label" parent="Objects"]
+z_index = 20
+offset_left = 164.0
+offset_top = 58.0
+offset_right = 226.0
+offset_bottom = 70.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.89, 0.72, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.01, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("SystemFont_l8424")
+theme_override_font_sizes/font_size = 7
+text = "委托板"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="Tapestry_01" type="Sprite2D" parent="Objects" unique_id=306780746]
 z_index = -14
 texture_filter = 1

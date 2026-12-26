@@ -15,6 +15,27 @@ func _ready() -> void:
 	await get_tree().process_frame
 	Global.reset_state()
 	QuestSystem.reset_state(false)
+	var gareth_intro := QuestSystem.gareth_intro_text()
+	_check(
+		gareth_intro.contains("地图") and gareth_intro.contains(Settings.binding_text("world_map")),
+		"Gareth introduces the map function and its binding"
+	)
+	_check(
+		gareth_intro.contains("任务日志") and gareth_intro.contains(Settings.binding_text("quest_log")),
+		"Gareth introduces the quest function and its binding"
+	)
+	var warrior_intro := QuestSystem.profession_intro_text("warrior")
+	_check(
+		warrior_intro.contains("生命") and warrior_intro.contains("法力") and warrior_intro.contains("护甲") and warrior_intro.contains("战意"),
+		"profession intro explains all four top-left bars"
+	)
+	_check(
+		warrior_intro.contains("被动") and warrior_intro.contains("技能界面") and warrior_intro.contains(Settings.binding_text("character_menu")),
+		"profession intro explains passive and skill interface"
+	)
+	_check(QuestSystem.profession_intro_text("ranger").contains("专注"), "ranger intro names its resource bar")
+	_check(QuestSystem.profession_intro_text("mage").contains("奥能"), "mage intro names its resource bar")
+	_check(QuestSystem.mira_registration_text().contains("委托板"), "Mira registration dialogue introduces the bounty board")
 	var main_button := QuestSystem.find_child("MainTabButton", true, false) as Button
 	var bounty_button := QuestSystem.find_child("BountyTabButton", true, false) as Button
 	var main_text := QuestSystem.find_child("MainLogText", true, false) as RichTextLabel

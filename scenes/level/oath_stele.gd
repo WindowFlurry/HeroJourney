@@ -27,6 +27,7 @@ var glow: Sprite2D
 var announced := false
 var lit_visual := false
 var allow_interact := false
+var hint_active := false
 var glow_tween: Tween
 var contract_active := false
 var contract_time := 0.0
@@ -107,10 +108,12 @@ func _process(delta: float) -> void:
 	if player == null or hud == null:
 		return
 	if player.global_position.distance_to(global_position) <= 44.0:
+		hint_active = true
 		hud.call("show_hint", "[%s] 点燃誓火石碑" % Settings.binding_text("interact"))
 		if Input.is_action_just_pressed("interact"):
 			_light()
-	else:
+	elif hint_active:
+		hint_active = false
 		hud.call("hide_hint")
 
 
@@ -128,6 +131,7 @@ func _light() -> void:
 	SaveGame.save_game(victory_location)
 	_set_lit_visual()
 	if hud != null:
+		hint_active = false
 		hud.call("hide_hint")
 		if rank_up:
 			hud.call("show_notice", WeaponForge.build_rank_up_message(rank_after), 3.2)

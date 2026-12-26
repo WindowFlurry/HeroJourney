@@ -106,6 +106,7 @@ func save_game(location: String) -> void:
 		"explored_regions": Global.explored_regions.duplicate(true),
 		"minimap_mode": "local",
 		"last_safe_marker": Global.last_safe_marker,
+		"unlocked_rest_points": Global.unlocked_rest_points.duplicate(),
 		"flags": {
 			"bridge_repaired": Global.bridge_repaired,
 			"bridge_repair_stage": Global.bridge_repair_stage,
@@ -123,6 +124,7 @@ func save_game(location: String) -> void:
 			"sea_route_intro_seen": Global.sea_route_intro_seen,
 			"coast_intro_seen": Global.coast_intro_seen,
 			"sacred_valley_intro_seen": Global.sacred_valley_intro_seen,
+			"orb_intro_seen": Global.orb_intro_seen,
 			"player_title": Global.player_title,
 			"gareth_talked": Global.gareth_talked,
 			"profession": Global.profession,

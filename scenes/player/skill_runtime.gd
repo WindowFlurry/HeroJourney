@@ -22,13 +22,13 @@ const ARMOR_REGEN_RATE := 1.0
 
 const PROFESSION_STATS := {
 	"warrior": {
-		"mana": 60.0, "armor": 6.0, "cast_pause": 0.8,
+		"mana": 50.0, "armor": 1.0, "cast_pause": 0.8,
 	},
 	"ranger": {
-		"mana": 90.0, "armor": 4.0, "cast_pause": 0.6,
+		"mana": 50.0, "armor": 1.0, "cast_pause": 0.6,
 	},
 	"mage": {
-		"mana": 130.0, "armor": 2.0, "cast_pause": 0.5,
+		"mana": 50.0, "armor": 1.0, "cast_pause": 0.5,
 	},
 }
 
@@ -43,11 +43,11 @@ const ELEMENT_COLORS := {
 
 var player: CharacterBody2D
 var profession_id := ""
-var max_mana := 60.0
-var mana := 60.0
+var max_mana := 50.0
+var mana := 50.0
 var cast_pause := 0.8
-var base_armor_max := 60.0
-var base_armor := 60.0
+var base_armor_max := 1.0
+var base_armor := 1.0
 var temporary_armor := 0.0
 var temporary_armor_time := 0.0
 var armor_regen_rate := ARMOR_REGEN_RATE

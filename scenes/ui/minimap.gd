@@ -12,6 +12,8 @@ const C_SAFE_REGION := Color(0.4078, 0.6157, 0.3490, 1.0)
 @onready var title_label: Label = $Title
 @onready var mode_label: Label = $ModeLabel
 @onready var footer_exit_label: Label = $FooterExit
+@onready var task_panel: Panel = $TaskPanel
+@onready var task_label: Label = $TaskPanel/TaskLabel
 
 var _boss_active := false
 var _encounter_locked := false
@@ -56,6 +58,7 @@ func set_state(value: Dictionary) -> void:
 	title_label.text = str(region.get("name", "地图"))
 	mode_label.text = "局部"
 	footer_exit_label.text = str(value.get("footer_exit", ""))
+	set_objective_hint(str(value.get("objective_hint", "")))
 	var active := bool(value.get("boss_active", false))
 	_encounter_locked = bool(value.get("encounter_locked", false))
 	_danger_border = bool(value.get("danger_border", false))
@@ -66,6 +69,12 @@ func set_state(value: Dictionary) -> void:
 	_boss_phase = phase
 	_safe_zone = bool(value.get("safe_zone", false))
 	queue_redraw()
+
+
+func set_objective_hint(text_value: String) -> void:
+	var clean := text_value.strip_edges()
+	task_panel.visible = not clean.is_empty()
+	task_label.text = "◆ %s" % clean if not clean.is_empty() else ""
 
 
 func _draw() -> void:

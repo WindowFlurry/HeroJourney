@@ -85,9 +85,24 @@ func _absorb() -> void:
 			if restored > 0.5:
 				Global.spawn_float_text(global_position + Vector2(0, -22), "+%d" % int(round(restored)), Color(0.45, 0.72, 1.0), 9, 16.0, 0.6)
 	Sfx.play("pickup", 1.35 if orb_kind == "mana" else 1.05, -8.0)
+	_maybe_show_intro()
 	set_process(false)
 	var tween := create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(self, "scale", Vector2(1.35, 1.35), 0.16)
 	tween.tween_property(self, "modulate:a", 0.0, 0.16)
 	tween.chain().tween_callback(queue_free)
+
+
+func _maybe_show_intro() -> void:
+	if Global.orb_intro_seen:
+		return
+	var hud := get_tree().get_first_node_in_group("HUD")
+	if hud == null or not hud.has_method("show_dialog"):
+		return
+	Global.orb_intro_seen = true
+	hud.call(
+		"show_dialog",
+		"旁白",
+		"击败怪物会掉落资源球，靠近即可自动吸收：\n蓝色法力球恢复法力，红色生命球恢复生命。\n普通怪必掉法力球，精英怪还会额外掉落生命球。",
+	)

@@ -28,6 +28,9 @@ var _selected_world_id := ""
 var _selected_region_id := ""
 var _paused_before_map := false
 var _music_paused_for_map := false
+var _pending_teleport: Dictionary = {}
+var _teleport_in_progress := false
+var _region_objective_hints: Dictionary = {}
 
 
 func _ready() -> void:
@@ -53,6 +56,7 @@ func _ready() -> void:
 	full_map_view.visible = false
 	full_map_view.connect("back_requested", Callable(self, "back_to_overview"))
 	full_map_view.connect("world_clicked", Callable(self, "_on_world_clicked"))
+	full_map_view.connect("marker_clicked", Callable(self, "_on_full_map_marker_clicked"))
 
 
 func _input(event: InputEvent) -> void:
@@ -100,6 +104,8 @@ func _process(delta: float) -> void:
 	var scene := get_tree().current_scene
 	if scene != _last_scene_ref:
 		_on_scene_changed(scene)
+	if _teleport_in_progress:
+		return
 	_state_clock -= delta
 	if _state_clock <= 0.0 and not _full_map_open:
 		_state_clock = STATE_INTERVAL
@@ -122,7 +128,12 @@ func _on_scene_changed(scene: Node) -> void:
 	_selected_region_id = ""
 	_state_clock = 0.0
 	_fog_clock = 0.0
+	if _teleport_in_progress:
+		minimap_view.visible = false
+		full_map_view.call("close")
+		return
 	if current_region_id.is_empty():
+		_region_objective_hints.clear()
 		minimap_view.visible = false
 		full_map_view.call("close")
 		return
@@ -132,7 +143,7 @@ func _on_scene_changed(scene: Node) -> void:
 
 
 func _refresh_state(force_reveal: bool) -> void:
-	if current_region_id.is_empty():
+	if current_region_id.is_empty() or _teleport_in_progress:
 		return
 	var region: Dictionary = MinimapData.get_region(current_region_id)
 	if region.is_empty():
@@ -177,6 +188,11 @@ func _refresh_state(force_reveal: bool) -> void:
 			"category": "主线目标",
 			"target_world_id": "monastery",
 		}
+	var objective_hint := str(_region_objective_hints.get(current_region_id, "")).strip_edges()
+	if objective_hint.is_empty() and objective is Dictionary and not (objective as Dictionary).is_empty():
+		objective_hint = str((objective as Dictionary).get("name", "")).strip_edges()
+	if objective_hint.is_empty() and QuestSystem != null and QuestSystem.has_method("current_objective_text"):
+		objective_hint = str(QuestSystem.call("current_objective_text")).strip_edges()
 	var boss_present := false
 	for marker in markers:
 		if str(marker.get("kind", "")) == "boss":
@@ -213,6 +229,7 @@ func _refresh_state(force_reveal: bool) -> void:
 		"player_dead": player_dead,
 		"markers": markers,
 		"objective": objective,
+		"objective_hint": objective_hint,
 		"boss_active": bool(boss_info.get("active", false)),
 		"boss_present": boss_present,
 		"boss_phase": int(boss_info.get("phase", 1)),
@@ -260,10 +277,16 @@ func _update_last_safe(region: Dictionary, player_pos: Vector2) -> void:
 		var safe: Dictionary = raw
 		var radius := float(safe.get("radius", 26.0))
 		var safe_pos: Vector2 = safe.get("pos", Vector2.INF)
-		if player_pos.distance_to(safe_pos) <= radius:
-			var marker_id := "%s:%s" % [current_region_id, str(safe.get("id", ""))]
+		var arrival_value = safe.get("arrival", safe_pos)
+		var trigger_pos: Vector2 = arrival_value if arrival_value is Vector2 else safe_pos
+		if player_pos.distance_to(safe_pos) <= radius or player_pos.distance_to(trigger_pos) <= radius:
+			var safe_id := str(safe.get("id", ""))
+			var newly_unlocked := Global.unlock_rest_point(current_region_id, safe_id)
+			var marker_id := "%s:%s" % [current_region_id, safe_id]
 			if Global.last_safe_marker != marker_id:
 				Global.last_safe_marker = marker_id
+			if newly_unlocked:
+				SaveGame.save_game(str(region.get("name", "休息点")))
 			return
 
 
@@ -337,10 +360,12 @@ func open_full_map() -> void:
 	if _state.is_empty():
 		return
 	_world_state = MinimapData.build_world_overview_state(current_region_id, _state.get("objective", {}))
-	_detail_state = {}
-	_selected_world_id = ""
-	_selected_region_id = ""
-	_full_map_level = "overview"
+	_detail_state = MinimapData.build_region_detail_state(current_region_id, _state)
+	if _detail_state.is_empty():
+		return
+	_selected_world_id = MinimapData.world_area_id_for_region(current_region_id)
+	_selected_region_id = current_region_id
+	_full_map_level = "detail"
 	_full_map_open = true
 	minimap_view.visible = false
 	_paused_before_map = get_tree().paused
@@ -350,7 +375,7 @@ func open_full_map() -> void:
 		if Music != null and Music.has_method("set_ui_paused"):
 			Music.set_ui_paused(true)
 			_music_paused_for_map = true
-	full_map_view.call("open", _world_state)
+	full_map_view.call("open_detail", _world_state, _detail_state)
 
 
 func close_full_map() -> void:
@@ -413,7 +438,10 @@ func show_region_detail(world_id: String) -> bool:
 func show_route_detail(route_id: String) -> bool:
 	if not _full_map_open or _full_map_level != "overview":
 		return false
-	if route_id.is_empty() or route_id != MinimapData.route_id_for_region(current_region_id):
+	if not can_open_route_detail(route_id):
+		var route := MinimapData.get_world_route(route_id)
+		if not route.is_empty():
+			full_map_view.call("show_notice", "路线 · %s · 未解锁 · 完成三处誓火后开放" % str(route.get("label", "")))
 		return false
 	var detail_state: Dictionary = MinimapData.build_region_detail_state(route_id, _state)
 	if detail_state.is_empty():
@@ -445,20 +473,26 @@ func handle_region_click(local_position: Vector2) -> bool:
 	return show_region_detail(world_id)
 
 
-func handle_current_route_click(local_position: Vector2 = Vector2(-1.0, -1.0)) -> bool:
+func handle_route_click(local_position: Vector2) -> bool:
 	if not _full_map_open or _full_map_level != "overview":
 		return false
-	var current_route_id := MinimapData.route_id_for_region(current_region_id)
-	if current_route_id.is_empty():
+	var raw = full_map_view.call("world_route_at", local_position)
+	if not (raw is Dictionary) or (raw as Dictionary).is_empty():
 		return false
-	if local_position.x >= 0.0 and local_position.y >= 0.0:
-		var raw = full_map_view.call("world_route_at", local_position)
-		if not (raw is Dictionary) or (raw as Dictionary).is_empty():
-			return false
-		var route: Dictionary = raw
-		if str(route.get("id", "")) != current_route_id or not bool(route.get("current", false)):
-			return false
-	return show_route_detail(current_route_id)
+	var route: Dictionary = raw
+	var route_id := str(route.get("id", ""))
+	if not can_open_route_detail(route_id):
+		full_map_view.call("show_notice", "路线 · %s · 未解锁 · 完成三处誓火后开放" % str(route.get("label", "")))
+		return false
+	return show_route_detail(route_id)
+
+
+func can_open_route_detail(route_id: String) -> bool:
+	if route_id.is_empty() or MinimapData.get_world_route(route_id).is_empty():
+		return false
+	if route_id == MinimapData.route_id_for_region(current_region_id):
+		return true
+	return MinimapData.is_world_route_unlocked(route_id)
 
 
 func _on_world_clicked(local_position: Vector2) -> void:
@@ -471,15 +505,164 @@ func _on_world_clicked(local_position: Vector2) -> void:
 	var raw_route = full_map_view.call("world_route_at", local_position)
 	if not (raw_route is Dictionary) or (raw_route as Dictionary).is_empty():
 		return
-	var route: Dictionary = raw_route
-	if bool(route.get("current", false)):
-		handle_current_route_click(local_position)
+	handle_route_click(local_position)
+
+
+func _on_full_map_marker_clicked(region_id: String, marker: Dictionary) -> void:
+	if str(marker.get("kind", "")) != "safe":
 		return
-	var state_text := "未解锁" if not bool(route.get("unlocked", true)) else "未到达"
-	full_map_view.call("show_notice", "路线 · %s · 仅当前道路可查看细节（%s）" % [
-		str(route.get("label", "")),
-		state_text,
-	])
+	teleport_to_rest_point(region_id, str(marker.get("id", "")))
+
+
+func teleport_to_rest_point(region_id: String, safe_id: String) -> bool:
+	if _teleport_in_progress or region_id.is_empty() or safe_id.is_empty():
+		return false
+	if not Global.is_rest_point_unlocked(region_id, safe_id):
+		_show_teleport_feedback("休息点尚未解锁")
+		return false
+	var safe := MinimapData.get_safe_marker(region_id, safe_id)
+	var target_scene := MinimapData.scene_path_for_region(region_id)
+	if safe.is_empty() or target_scene.is_empty():
+		_show_teleport_feedback("无法前往该休息点")
+		return false
+	var player := get_tree().get_first_node_in_group("Player") as Node2D
+	if player == null or bool(player.get("dead")):
+		_show_teleport_feedback("当前无法传送")
+		return false
+	if BountySystem != null and not BountySystem.can_change_scene():
+		_show_teleport_feedback("精英仍在追猎，无法传送")
+		return false
+	var arrival := MinimapData.rest_point_arrival_position(region_id, safe_id)
+	if arrival == Vector2.INF:
+		_show_teleport_feedback("无法前往该休息点")
+		return false
+	var safe_name := str(safe.get("name", "休息点"))
+	Global.unlock_rest_point(region_id, safe_id)
+	Global.last_safe_marker = Global.rest_point_key(region_id, safe_id)
+	if region_id == current_region_id:
+		if _full_map_open:
+			close_full_map()
+		get_tree().paused = false
+		_apply_teleport_arrival(player, arrival)
+		_refresh_state(true)
+		SaveGame.save_game(safe_name)
+		_show_hud_notice("已传送至 %s" % safe_name)
+		return true
+	var save_data: Dictionary = player.call("get_save_data")
+	save_data["position"] = [arrival.x, arrival.y]
+	SaveGame.pending_player_data = save_data
+	Global.prologue_scene_spawn = ""
+	Global.prologue_travel = false
+	Global.town_return_pending = false
+	if _full_map_open:
+		close_full_map()
+	get_tree().paused = false
+	_pending_teleport = {
+		"region_id": region_id,
+		"safe_id": safe_id,
+		"safe_name": safe_name,
+		"arrival": arrival,
+		"target_scene": target_scene,
+	}
+	_teleport_in_progress = true
+	# 转场内部负责黑场扫过、切场与失败复位；_finish_pending_teleport 收尾落地位置。
+	TransitionController.play_to_scene(target_scene)
+	call_deferred("_finish_pending_teleport")
+	return true
+
+
+func _finish_pending_teleport() -> void:
+	if _pending_teleport.is_empty():
+		return
+	var target_scene := str(_pending_teleport.get("target_scene", ""))
+	var loaded := false
+	for i in 240:
+		await get_tree().process_frame
+		var scene := get_tree().current_scene
+		if scene != null and scene.scene_file_path == target_scene:
+			loaded = true
+			break
+	if not loaded:
+		_pending_teleport = {}
+		_teleport_in_progress = false
+		_show_hud_notice("无法前往该休息点")
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var scene := get_tree().current_scene
+	if scene != null and scene.scene_file_path == target_scene and scene != _last_scene_ref:
+		_on_scene_changed(scene)
+	if _pending_teleport.is_empty():
+		return
+	var pending := _pending_teleport
+	_pending_teleport = {}
+	_teleport_in_progress = false
+	var player := get_tree().get_first_node_in_group("Player") as Node2D
+	if player == null:
+		_show_hud_notice("无法前往该休息点")
+		return
+	var region_id := str(pending.get("region_id", ""))
+	var safe_id := str(pending.get("safe_id", ""))
+	_apply_teleport_arrival(player, pending.get("arrival", Vector2.ZERO))
+	Global.unlock_rest_point(region_id, safe_id)
+	Global.last_safe_marker = Global.rest_point_key(region_id, safe_id)
+	_refresh_state(true)
+	var safe_name := str(pending.get("safe_name", "休息点"))
+	SaveGame.save_game(safe_name)
+	_show_hud_notice("已传送至 %s" % safe_name)
+
+
+func _apply_teleport_arrival(player: Node2D, arrival: Vector2) -> Vector2:
+	var resolved := Global.find_reachable_position(arrival, 96.0)
+	if resolved == Vector2.INF:
+		resolved = arrival
+	player.global_position = resolved
+	if player is CharacterBody2D:
+		(player as CharacterBody2D).velocity = Vector2.ZERO
+	if player.has_method("set_spawn_position"):
+		player.call("set_spawn_position", resolved)
+	var scene := get_tree().current_scene
+	if scene != null:
+		var checkpoint_value = scene.get("checkpoint_pos")
+		if checkpoint_value is Vector2:
+			scene.set("checkpoint_pos", resolved)
+	return resolved
+
+
+func _show_teleport_feedback(text: String) -> void:
+	if _full_map_open and full_map_view != null:
+		full_map_view.call("show_notice", text)
+	else:
+		_show_hud_notice(text)
+
+
+func _show_hud_notice(text: String) -> void:
+	var hud := get_tree().get_first_node_in_group("HUD")
+	if hud != null and hud.has_method("show_notice"):
+		hud.call("show_notice", text, 1.8)
+
+
+func set_region_objective(region_id: String, text: String) -> void:
+	if region_id.is_empty():
+		return
+	var clean := text.strip_edges()
+	if clean.is_empty():
+		_region_objective_hints.erase(region_id)
+	else:
+		_region_objective_hints[region_id] = clean
+	if region_id != current_region_id:
+		return
+	var hint := clean
+	if hint.is_empty():
+		var objective = _state.get("objective", {})
+		if objective is Dictionary and not (objective as Dictionary).is_empty():
+			hint = str((objective as Dictionary).get("name", "")).strip_edges()
+	if hint.is_empty() and QuestSystem != null and QuestSystem.has_method("current_objective_text"):
+		hint = str(QuestSystem.call("current_objective_text")).strip_edges()
+	if not _state.is_empty():
+		_state["objective_hint"] = hint
+	if minimap_view != null:
+		minimap_view.call("set_objective_hint", hint)
 
 
 func refresh_now() -> void:

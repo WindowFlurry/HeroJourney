@@ -92,6 +92,8 @@ func _run() -> void:
 	if player == null:
 		_finish()
 		return
+	var board_label := current_scene.find_child("Label_委托板_01", true, false) as Label
+	_check(board_label != null and board_label.text == "委托板", "guild bounty board has visible label")
 
 	# --- 公会补给角：领取已完成章节奖励 ---
 	quests.chapter_states["chapter_1"] = "completed"

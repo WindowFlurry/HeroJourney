@@ -486,10 +486,6 @@ func _advance_dialog() -> void:
 	dialog_finished.emit()
 
 
-func set_objective(_text: String) -> void:
-	pass
-
-
 func show_tutorial(_text: String) -> void:
 	pass
 

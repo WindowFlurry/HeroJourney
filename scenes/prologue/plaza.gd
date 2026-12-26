@@ -63,6 +63,7 @@ func on_scene_process(_delta: float) -> void:
 
 func _on_profession_selected(profession_id: String) -> void:
 	var previous := str(player.get("profession"))
+	var was_initial := previous.is_empty()
 	if not previous.is_empty() and previous != profession_id:
 		Global.profession_reselects += 1
 	player.call("setup_profession", profession_id)
@@ -75,6 +76,10 @@ func _on_profession_selected(profession_id: String) -> void:
 	player.set_spawn_position(training_center)
 	SaveGame.save_game("灰杉村中央广场")
 	refresh_objective()
+	if hud != null:
+		var profession_name := _profession_label(profession_id)
+		var text := QuestSystem.profession_intro_text(profession_id) if was_initial else "你重新选择了%s之路。\n职业被动已自动生效；主动技能可在技能界面查看和配置。" % profession_name
+		hud.call("show_dialog", "%s职业石碑" % profession_name, text)
 
 
 func _on_training_action(action_name: String) -> void:

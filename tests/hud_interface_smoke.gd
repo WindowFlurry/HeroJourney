@@ -144,6 +144,11 @@ func _check_prompt_placement(hud: Node, label: String) -> void:
 	await get_tree().process_frame
 	var shared_expected := HUD_LAYOUT.interaction_prompt_position(actor_screen_position, hint.size)
 	_check(hint.position.is_equal_approx(shared_expected), "%s non-transition prompt uses the same rule" % label)
+	for i in 8:
+		hud.call("clear_interaction")
+		hud.call("show_interaction", "[Ctrl+G] 前往灰杉村")
+		await get_tree().process_frame
+	_check(hint.visible and hint.modulate.a > 0.99, "%s repeated show after clear stays opaque" % label)
 	hud.call("clear_interaction")
 	hud.set("_actor", previous_actor)
 	actor.queue_free()

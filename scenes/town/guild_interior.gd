@@ -210,6 +210,9 @@ func _build_props() -> void:
 	# 委托板 ×2
 	_prop(QUEST_BOARD, Vector2(176, 78), 1.0, -14)
 	_prop(QUEST_BOARD, Vector2(214, 78), 1.0, -14)
+	var board_label := add_world_label("委托板", Vector2(140, 57), 7, Color(0.96, 0.89, 0.72))
+	board_label.name = "Label_委托板_01"
+	board_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# 授勋台上方的公会挂毯
 	_prop(TAPESTRY, Vector2(266, 52), 1.0, -14)
 	# 六阶徽章 + 两面盾牌（避开楼梯）

@@ -47,7 +47,7 @@ func _talk_to_gareth() -> void:
 	hud.call(
 		"show_dialog",
 		"加雷斯爵士",
-		"丰收祭开始了。先去中央广场触摸职业石碑，确定你今后的战斗方式。完成训练后，铁匠奥托会为你准备好补给。"
+		QuestSystem.gareth_intro_text()
 	)
 	refresh_objective()
 	SaveGame.save_game("加雷斯的屋子")

@@ -47,6 +47,7 @@ func _ready() -> void:
 	_test_input_bindings()
 	await _test_panel_states_and_input()
 	await _test_recipe_cleanup()
+	_test_starter_supply_grant()
 	await _test_blacksmith_supply_chest_without_restock()
 	_finish()
 
@@ -79,8 +80,8 @@ func _test_data_and_direct_settlement() -> void:
 	_check(int(player.get("health")) == 37, "survival oath boosts red potion to thirty-six")
 	Global.oaths.clear()
 
-	var expected_mana := {"warrior": 24, "ranger": 36, "mage": 52}
-	var expected_survival := {"warrior": 29, "ranger": 43, "mage": 62}
+	var expected_mana := {"warrior": 20, "ranger": 20, "mage": 20}
+	var expected_survival := {"warrior": 24, "ranger": 24, "mage": 24}
 	for profession in ["warrior", "ranger", "mage"]:
 		_prepare(profession)
 		var runtime = player.get_node("SkillRuntime")
@@ -310,7 +311,7 @@ func _test_consumable_hold() -> void:
 	player.set("selected_slot", 2)
 	Input.action_press("action")
 	_step_physics(0.52)
-	_check(int(Global.inventory["mana_potion"]) == 0 and int(round(float(runtime.get("mana")))) == 24, "mana slot hold restores twenty-four mana for warrior")
+	_check(int(Global.inventory["mana_potion"]) == 0 and int(round(float(runtime.get("mana")))) == 20, "mana slot hold restores twenty mana")
 	_check(float(player.get("mana_potion_cooldown_timer")) > 0.0 and float(player.get("potion_cooldown_timer")) == 0.0, "mana hold starts only blue cooldown")
 	Input.action_release("action")
 	_step_physics(FRAME)
@@ -637,6 +638,19 @@ func _test_blacksmith_supply_chest_without_restock() -> void:
 	smith.free()
 	prologue_hud.queue_free()
 	await get_tree().process_frame
+
+
+func _test_starter_supply_grant() -> void:
+	_prepare("warrior")
+	Global.prologue_chest_opened = false
+	QuestSystem.grant_starter_supply(player)
+	_check(int(Global.owned_item_count("warrior_weapon")) == 1, "starter supply grants the profession weapon")
+	_check(int(Global.inventory.get("potion", 0)) == 2, "starter supply grants two health potions")
+	_check(int(Global.inventory.get("mana_potion", 0)) == 2, "starter supply grants two mana potions")
+	_check(int(Global.inventory.get("herb", 0)) == 2, "starter supply keeps two herbs")
+	_check(int(Global.owned_item_count("silver_oath_sigil")) == 1, "starter supply grants the silver oath sigil")
+	_check(str(Global.equipment["chest"].get("id", "")) == "recruit_armor", "starter supply equips recruit armor")
+	_check(bool(player.get("base_armor_equipped")), "starter supply activates base armor")
 
 
 func _prepare(profession: String) -> void:

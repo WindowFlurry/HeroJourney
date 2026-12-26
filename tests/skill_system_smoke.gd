@@ -205,6 +205,8 @@ func _check_armor_and_migration() -> void:
 	Global.set_profession("warrior", true)
 	player.call("setup_profession", "warrior")
 	runtime = player.get_node("SkillRuntime")
+	runtime.set("base_armor_max", 4.0)
+	runtime.set("base_armor", 4.0)
 	var cap := float(runtime.get("base_armor_max")) * 1.5
 	runtime.call("add_temporary_armor", 999.0, 10.0)
 	_check(float(runtime.call("get_total_armor")) <= cap + 0.01, "temporary armor cap is 150%")

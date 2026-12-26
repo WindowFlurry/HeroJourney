@@ -96,6 +96,13 @@ func _draw_base(region: Dictionary) -> void:
 			base_color = Color(0.1373, 0.0941, 0.0863, 1.0)
 		_:
 			base_color = C_LAND_DARK
+	var region_id := str(region.get("id", ""))
+	if base_name == "land":
+		match region_id:
+			"route_140", "ember_crown_island":
+				base_color = Color(0.1529, 0.1059, 0.0863, 1.0)
+			"coast", "final_island":
+				base_color = Color(0.1216, 0.1725, 0.1765, 1.0)
 	draw_rect(Rect2(Vector2.ZERO, size), base_color, true)
 
 
@@ -108,8 +115,9 @@ func _draw_terrain(region: Dictionary, xform: Dictionary) -> void:
 			var top_left := _to_screen(bounds.position, xform)
 			draw_texture_rect(texture, Rect2(top_left, bounds.size * float(xform["scale"])), false)
 	var land_color: Color = region.get("land_color", C_LAND)
+	var outline := _alpha(C_ROAD_LIGHT, 0.42)
 	for polygon in region.get("land", []):
-		_draw_filled_polygon(polygon, xform, land_color, _alpha(C_ROAD_LIGHT, 0.30), 0.6)
+		_draw_filled_polygon(polygon, xform, land_color, outline, 0.7)
 	for ellipse in region.get("land_circles", []):
 		var center: Vector2 = ellipse.get("center", Vector2.ZERO)
 		var radii: Vector2 = ellipse.get("radii", Vector2.ONE * float(ellipse.get("radius", 32.0)))
@@ -195,7 +203,7 @@ func _draw_fog(region: Dictionary, xform: Dictionary) -> void:
 				Vector2(cell, cell)
 			).intersection(bounds)
 			var screen_rect := Rect2(world_cell.position * px_scale + offset, world_cell.size * px_scale)
-			draw_rect(screen_rect, _alpha(C_FOG, 0.60), true)
+			draw_rect(screen_rect, _alpha(C_FOG, 0.42), true)
 
 
 func _draw_escort_route(region: Dictionary, xform: Dictionary) -> void:
@@ -424,6 +432,7 @@ func _draw_waypoint_marker(marker: Dictionary, xform: Dictionary, k: float) -> v
 		draw_line(screen_pos + Vector2(0, -half), screen_pos + Vector2(0, half), C_EXIT, 0.8 * k, false)
 	else:
 		var last_safe := bool(marker.get("is_last_safe", false))
+		var unlocked := bool(marker.get("unlocked", last_safe))
 		var flame := PackedVector2Array([
 			screen_pos + Vector2(0.0, -3.4) * k,
 			screen_pos + Vector2(2.2, -0.2) * k,
@@ -439,18 +448,28 @@ func _draw_waypoint_marker(marker: Dictionary, xform: Dictionary, k: float) -> v
 			draw_polyline(_closed(flame), C_OBJECTIVE, 0.65 * k, false)
 			draw_circle(screen_pos + Vector2(0.0, 0.9) * k, 0.65 * k, C_OBJECTIVE)
 			_draw_check_badge(screen_pos + Vector2(3.0, -3.0) * k, 2.0, k)
+		elif unlocked:
+			draw_circle(screen_pos, 3.1 * k, _alpha(C_FOG, 0.86))
+			draw_colored_polygon(flame, C_SAFE)
+			draw_polyline(_closed(flame), C_OBJECTIVE, maxf(0.65, 0.65 * k), false)
+			draw_circle(screen_pos + Vector2(0.0, 0.9) * k, 0.65 * k, C_OBJECTIVE)
+			draw_arc(screen_pos, 4.1 * k, 0.0, TAU, 16, _alpha(C_SAFE, 0.62), maxf(0.55, 0.55 * k), false)
 		else:
 			draw_circle(screen_pos, 3.1 * k, _alpha(C_FOG, 0.72))
-			draw_polyline(_closed(flame), _alpha(C_SAFE, 0.62), 0.75 * k, true)
-			draw_circle(screen_pos + Vector2(0.0, 0.9) * k, 0.6 * k, _alpha(C_SAFE, 0.55))
-	_hover_candidates.append({
-		"id": str(marker.get("id", "")),
-		"kind": kind,
-		"name": str(marker.get("name", "")),
-		"category": str(marker.get("category", "")),
-		"screen_pos": screen_pos,
-		"radius": maxf(4.6, 5.0 * k),
-	})
+			draw_polyline(_closed(flame), _alpha(C_SAFE, 0.42), maxf(0.65, 0.75 * k), true)
+			draw_circle(screen_pos + Vector2(0.0, 0.9) * k, 0.6 * k, _alpha(C_SAFE, 0.35))
+			_draw_lock_badge(screen_pos + Vector2(2.9, -2.6) * k, maxf(0.72, 0.72 * k))
+	var candidate := marker.duplicate(true)
+	candidate["screen_pos"] = screen_pos
+	candidate["radius"] = maxf(4.6, 5.0 * k)
+	_hover_candidates.append(candidate)
+
+
+func _draw_lock_badge(center: Vector2, k: float) -> void:
+	draw_arc(center + Vector2(0.0, -1.2) * k, 1.2 * k, PI, TAU, 8, _alpha(C_UNKNOWN, 0.95), maxf(0.55, 0.55 * k), false)
+	var body := Rect2(center + Vector2(-1.8, -0.2) * k, Vector2(3.6, 3.0) * k)
+	draw_rect(body, _alpha(C_FOG, 0.95), true)
+	draw_rect(body, _alpha(C_UNKNOWN, 0.92), false, maxf(0.45, 0.45 * k))
 
 
 func _draw_boss_marker(marker: Dictionary, xform: Dictionary, k: float) -> void:

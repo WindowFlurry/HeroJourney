@@ -33,6 +33,32 @@ const SCENE_REGIONS := {
 	"res://scenes/maps/ember_crown_island_overworld.tscn": "ember_crown_island",
 }
 
+const REGION_SCENE_PATHS := {
+	"grayfir_village": "res://scenes/maps/grayfir_village_overworld.tscn",
+	"grayfir_hub": "res://scenes/prologue/grayfir_village.tscn",
+	"player_house": "res://scenes/prologue/player_house.tscn",
+	"gareth_house": "res://scenes/prologue/gareth_house.tscn",
+	"blacksmith": "res://scenes/prologue/blacksmith.tscn",
+	"plaza": "res://scenes/prologue/plaza.tscn",
+	"east_gate": "res://scenes/prologue/east_gate.tscn",
+	"route_101": "res://scenes/maps/route_101_overworld.tscn",
+	"sacred_valley": "res://scenes/maps/sacred_valley_overworld.tscn",
+	"route_110": "res://scenes/maps/route_110_overworld.tscn",
+	"white_deer_town": "res://scenes/maps/white_deer_town_overworld.tscn",
+	"guild_interior": "res://scenes/town/guild_interior.tscn",
+	"route_120": "res://scenes/maps/route_120_overworld.tscn",
+	"birch_woodland": "res://scenes/maps/birch_woodland_overworld.tscn",
+	"route_130": "res://scenes/maps/route_130_overworld.tscn",
+	"monastery": "res://scenes/maps/oathbreak_abbey_overworld.tscn",
+	"route_140": "res://scenes/maps/route_140_overworld.tscn",
+	"coast": "res://scenes/maps/red_ash_coast_overworld.tscn",
+	"lighthouse_interior": "res://scenes/coast/lighthouse_interior.tscn",
+	"wreck_interior": "res://scenes/coast/wreck_interior.tscn",
+	"sea_route": "res://scenes/coast/sea_route.tscn",
+	"final_island": "res://scenes/coast/final_island.tscn",
+	"ember_crown_island": "res://scenes/maps/ember_crown_island_overworld.tscn",
+}
+
 const SAFE_REGIONS := [
 	"grayfir_village", "grayfir_hub", "player_house", "gareth_house",
 	"blacksmith", "plaza", "east_gate", "sacred_valley",
@@ -174,6 +200,31 @@ func get_region(region_id: String) -> Dictionary:
 	return _regions.get(region_id, {})
 
 
+func scene_path_for_region(region_id: String) -> String:
+	var path := str(REGION_SCENE_PATHS.get(region_id, ""))
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return ""
+	return path
+
+
+func get_safe_marker(region_id: String, safe_id: String) -> Dictionary:
+	var region := get_region(region_id)
+	for raw in region.get("safes", []):
+		if raw is Dictionary and str((raw as Dictionary).get("id", "")) == safe_id:
+			return (raw as Dictionary).duplicate(true)
+	return {}
+
+
+func rest_point_arrival_position(region_id: String, safe_id: String) -> Vector2:
+	var safe := get_safe_marker(region_id, safe_id)
+	if safe.is_empty():
+		return Vector2.INF
+	var arrival = safe.get("arrival", safe.get("pos", Vector2.INF))
+	if arrival is Vector2:
+		return arrival
+	return Vector2.INF
+
+
 func has_region(region_id: String) -> bool:
 	return _regions.has(region_id)
 
@@ -214,6 +265,13 @@ func get_world_route(route_id: String) -> Dictionary:
 		if raw is Dictionary and str((raw as Dictionary).get("id", "")) == route_id:
 			return raw
 	return {}
+
+
+func is_world_route_unlocked(route_id: String) -> bool:
+	var route := get_world_route(route_id)
+	if route.is_empty():
+		return false
+	return _world_route_unlocked(route)
 
 
 func world_area_name(world_id: String) -> String:
@@ -300,9 +358,10 @@ func build_world_overview_state(current_region_id: String, objective: Dictionary
 		var route: Dictionary = (raw as Dictionary).duplicate(true)
 		var route_id := str(route.get("id", ""))
 		var current := route_id == current_route_id
+		var unlocked := _world_route_unlocked(route) or current
 		route["current"] = current
-		route["unlocked"] = _world_route_unlocked(route) or current
-		route["clickable"] = current
+		route["unlocked"] = unlocked
+		route["clickable"] = unlocked
 		route["pts"] = _world_route_points(route)
 		routes.append(route)
 
@@ -576,8 +635,10 @@ func _apply_last_safe_marker(region_id: String, markers: Array[Dictionary]) -> v
 	for marker in markers:
 		if str(marker.get("kind", "")) != "safe":
 			continue
-		var marker_key := prefix + str(marker.get("id", ""))
+		var safe_id := str(marker.get("id", ""))
+		var marker_key := prefix + safe_id
 		marker["is_last_safe"] = Global.last_safe_marker == marker_key
+		marker["unlocked"] = Global.is_rest_point_unlocked(region_id, safe_id)
 
 
 func _marker_condition_ok(marker: Dictionary) -> bool:
@@ -801,15 +862,19 @@ func _build_regions() -> Dictionary:
 		"local_width": 360.0,
 		"base": "land",
 		"terrain_texture": "res://graphics/ui/minimap/grayfir_village.png",
-		"land": [],
-		"roads": [],
+		"land": [
+			PackedVector2Array([Vector2(8, 8), Vector2(952, 8), Vector2(952, 532), Vector2(8, 532)]),
+		],
+		"roads": [
+			{"pts": PackedVector2Array([Vector2(300, 38), Vector2(385, 270), Vector2(902, 308)]), "width": 20.0},
+		],
 		"blocks": [],
 		"exits": [
 			{"id": "north", "kind": "exit", "pos": Vector2(300, 38), "name": "北门 · 101 · 神谕山径", "category": "区域出口"},
 			{"id": "east", "kind": "exit", "pos": Vector2(902, 308), "name": "东门 · 110 · 灰鹿古道", "category": "区域出口"},
 		],
 		"safes": [
-			{"id": "home", "kind": "safe", "pos": Vector2(167, 246), "name": "主角住宅", "category": "存档 / 休整", "radius": 95.0},
+			{"id": "home", "kind": "safe", "pos": Vector2(167, 246), "arrival": Vector2(168, 304), "name": "主角住宅", "category": "存档 / 休整", "radius": 95.0},
 			{"id": "plaza_fire", "kind": "safe", "pos": Vector2(560, 249), "name": "广场篝火", "category": "存档 / 休整", "radius": 28.0},
 		],
 		"facilities": [
@@ -835,8 +900,12 @@ func _build_regions() -> Dictionary:
 		"local_width": 360.0,
 		"base": "land",
 		"terrain_texture": "res://graphics/ui/minimap/grayfir_hub.png",
-		"land": [],
-		"roads": [],
+		"land": [
+			PackedVector2Array([Vector2(8, 8), Vector2(692, 8), Vector2(692, 442), Vector2(8, 442)]),
+		],
+		"roads": [
+			{"pts": PackedVector2Array([Vector2(125, 218), Vector2(305, 255), Vector2(586, 218), Vector2(665, 330)]), "width": 18.0},
+		],
 		"blocks": [],
 		"exits": [
 			{"id": "home", "kind": "exit", "pos": Vector2(125, 218), "name": "玩家住宅", "category": "区域出口"},
@@ -897,8 +966,12 @@ func _build_regions() -> Dictionary:
 		"local_width": 400.0,
 		"base": "land",
 		"terrain_texture": "res://graphics/ui/minimap/east_gate.png",
-		"land": [],
-		"roads": [],
+		"land": [
+			PackedVector2Array([Vector2(8, 8), Vector2(792, 8), Vector2(792, 352), Vector2(8, 352)]),
+		],
+		"roads": [
+			{"pts": PackedVector2Array([Vector2(55, 180), Vector2(735, 180)]), "width": 22.0},
+		],
 		"blocks": [],
 		"exits": [
 			{"id": "village", "kind": "exit", "pos": Vector2(55, 180), "name": "返回灰杉村", "category": "区域出口"},
@@ -925,8 +998,15 @@ func _build_regions() -> Dictionary:
 		[{"pos": Vector2(345, 82), "name": "未知地点"}],
 	)
 	regions["route_101"]["terrain_texture"] = "res://graphics/ui/minimap/route_101.png"
-	regions["route_101"]["land"] = []
-	regions["route_101"]["roads"] = []
+	regions["route_101"]["land"] = [
+		PackedVector2Array([Vector2(8, 8), Vector2(952, 8), Vector2(952, 532), Vector2(8, 532)]),
+	]
+	regions["route_101"]["water"] = [
+		PackedVector2Array([Vector2(20, 200), Vector2(462, 200), Vector2(462, 340), Vector2(20, 340)]),
+	]
+	regions["route_101"]["roads"] = [
+		{"pts": PackedVector2Array([Vector2(480, 0), Vector2(480, 540)]), "width": 26.0},
+	]
 	regions["route_101"]["blocks"] = []
 	regions["route_101"]["exits"] = [
 		{"id": "south", "kind": "exit", "pos": Vector2(480, 440), "name": "灰杉村", "category": "区域出口"},
@@ -940,9 +1020,18 @@ func _build_regions() -> Dictionary:
 		"local_width": 380.0,
 		"base": "land",
 		"terrain_texture": "res://graphics/ui/minimap/sacred_valley.png",
-		"land": [],
-		"water": [],
-		"roads": [],
+		"land": [
+			PackedVector2Array([
+				Vector2(8, 120), Vector2(200, 60), Vector2(500, 60), Vector2(700, 120),
+				Vector2(952, 120), Vector2(952, 420), Vector2(700, 480), Vector2(300, 480), Vector2(8, 420),
+			]),
+		],
+		"water": [
+			PackedVector2Array([Vector2(560, 150), Vector2(860, 150), Vector2(860, 360), Vector2(560, 360)]),
+		],
+		"roads": [
+			{"pts": PackedVector2Array([Vector2(470, 520), Vector2(480, 300), Vector2(700, 280)]), "width": 18.0},
+		],
 		"blocks": [],
 		"exits": [
 			{"id": "south", "kind": "exit", "pos": Vector2(470, 520), "name": "南门 · 101 · 神谕山径", "category": "区域出口"},
@@ -975,13 +1064,17 @@ func _build_regions() -> Dictionary:
 		],
 		[{"pos": Vector2(760, 116), "name": "未知地点"}],
 	)
-	regions["route_110"]["roads"].append_array([
-		{"pts": PackedVector2Array([Vector2(478, 0), Vector2(478, 248)]), "width": 54.0, "kind": "water"},
-		{"pts": PackedVector2Array([Vector2(478, 352), Vector2(478, 540)]), "width": 54.0, "kind": "water"},
-	])
 	regions["route_110"]["terrain_texture"] = "res://graphics/ui/minimap/route_110.png"
-	regions["route_110"]["land"] = []
-	regions["route_110"]["roads"] = []
+	regions["route_110"]["land"] = [
+		PackedVector2Array([Vector2(8, 8), Vector2(952, 8), Vector2(952, 532), Vector2(8, 532)]),
+	]
+	regions["route_110"]["water"] = [
+		PackedVector2Array([Vector2(450, 0), Vector2(506, 0), Vector2(506, 248), Vector2(450, 248)]),
+		PackedVector2Array([Vector2(450, 352), Vector2(506, 352), Vector2(506, 540), Vector2(450, 540)]),
+	]
+	regions["route_110"]["roads"] = [
+		{"pts": PackedVector2Array([Vector2(0, 300), Vector2(960, 300)]), "width": 28.0},
+	]
 	regions["route_110"]["blocks"] = []
 	regions["route_110"]["encounter_anchor"] = Vector2(610, 316)
 
@@ -992,8 +1085,13 @@ func _build_regions() -> Dictionary:
 		"local_width": 360.0,
 		"base": "land",
 		"terrain_texture": "res://graphics/ui/minimap/white_deer_town.png",
-		"land": [],
-		"roads": [],
+		"land": [
+			PackedVector2Array([Vector2(8, 8), Vector2(952, 8), Vector2(952, 532), Vector2(8, 532)]),
+		],
+		"roads": [
+			{"pts": PackedVector2Array([Vector2(0, 300), Vector2(960, 300)]), "width": 24.0},
+			{"pts": PackedVector2Array([Vector2(470, 0), Vector2(470, 540)]), "width": 24.0},
+		],
 		"blocks": [],
 		"exits": [
 			{"id": "west", "kind": "exit", "pos": Vector2(24, 300), "name": "110 · 灰鹿古道", "category": "区域出口"},
@@ -1002,7 +1100,7 @@ func _build_regions() -> Dictionary:
 			{"id": "east", "kind": "exit", "pos": Vector2(936, 300), "name": "140 · 赤烬驿道", "category": "区域出口"},
 		],
 		"safes": [
-			{"id": "inn", "kind": "safe", "pos": Vector2(188, 122), "name": "白鹿旅店", "category": "存档 / 休整", "radius": 32.0},
+			{"id": "inn", "kind": "safe", "pos": Vector2(188, 122), "arrival": Vector2(188, 166), "name": "白鹿旅店", "category": "存档 / 休整", "radius": 32.0},
 			{"id": "plaza", "kind": "safe", "pos": Vector2(470, 300), "name": "白鹿镇广场", "category": "存档 / 休整", "radius": 24.0},
 		],
 		"facilities": [
@@ -1057,12 +1155,16 @@ func _build_regions() -> Dictionary:
 		],
 		[{"pos": Vector2(720, 150), "name": "未知地点"}],
 	)
-	regions["route_120"]["roads"].append(
-		{"pts": PackedVector2Array([Vector2(205, 0), Vector2(205, 540)]), "width": 54.0, "kind": "water"}
-	)
 	regions["route_120"]["terrain_texture"] = "res://graphics/ui/minimap/route_120.png"
-	regions["route_120"]["land"] = []
-	regions["route_120"]["roads"] = []
+	regions["route_120"]["land"] = [
+		PackedVector2Array([Vector2(8, 8), Vector2(952, 8), Vector2(952, 532), Vector2(8, 532)]),
+	]
+	regions["route_120"]["water"] = [
+		PackedVector2Array([Vector2(177, 0), Vector2(233, 0), Vector2(233, 540), Vector2(177, 540)]),
+	]
+	regions["route_120"]["roads"] = [
+		{"pts": PackedVector2Array([Vector2(470, 0), Vector2(470, 540)]), "width": 26.0},
+	]
 	regions["route_120"]["blocks"] = []
 	regions["route_120"]["encounter_anchor"] = Vector2(470, 270)
 
@@ -1073,8 +1175,16 @@ func _build_regions() -> Dictionary:
 		"local_width": 430.0,
 		"base": "water",
 		"terrain_texture": "res://graphics/ui/minimap/birch_woodland.png",
-		"land": [],
-		"roads": [],
+		"land": [
+			PackedVector2Array([
+				Vector2(-340, -240), Vector2(880, -240), Vector2(880, 200),
+				Vector2(1100, 200), Vector2(1100, 1100), Vector2(820, 1100),
+				Vector2(820, 1580), Vector2(120, 1580), Vector2(120, 1300), Vector2(-340, 1300),
+			]),
+		],
+		"roads": [
+			{"pts": PackedVector2Array([Vector2(40, 90), Vector2(88, -80), Vector2(300, 300), Vector2(466, 1122), Vector2(520, 1400)]), "width": 22.0},
+		],
 		"blocks": [Rect2(160, -82, 86, 72), Rect2(164, 1032, 86, 70)],
 		"exits": [
 			{"id": "town", "kind": "exit", "pos": Vector2(40, 90), "name": "返回白鹿镇 · 120 · 白桦径", "category": "区域出口"},
@@ -1114,8 +1224,12 @@ func _build_regions() -> Dictionary:
 		[{"pos": Vector2(310, 150), "name": "未知地点"}],
 	)
 	regions["route_130"]["terrain_texture"] = "res://graphics/ui/minimap/route_130.png"
-	regions["route_130"]["land"] = []
-	regions["route_130"]["roads"] = []
+	regions["route_130"]["land"] = [
+		PackedVector2Array([Vector2(8, 8), Vector2(952, 8), Vector2(952, 532), Vector2(8, 532)]),
+	]
+	regions["route_130"]["roads"] = [
+		{"pts": PackedVector2Array([Vector2(470, 0), Vector2(470, 540)]), "width": 26.0},
+	]
 	regions["route_130"]["blocks"] = []
 	regions["route_130"]["exits"] = [
 		{"id": "south", "kind": "exit", "pos": Vector2(470, 516), "name": "白鹿镇", "category": "区域出口"},
@@ -1186,18 +1300,18 @@ func _build_regions() -> Dictionary:
 		[{"pos": Vector2(700, 110), "name": "未知地点"}],
 	)
 	regions["route_140"]["base"] = "volcano"
-	regions["route_140"]["land"] = [PackedVector2Array([
-		Vector2(8, 8), Vector2(952, 8), Vector2(952, 532), Vector2(8, 532),
-	])]
+	regions["route_140"]["terrain_texture"] = "res://graphics/ui/minimap/route_140.png"
+	regions["route_140"]["land"] = [
+		PackedVector2Array([Vector2(8, 8), Vector2(952, 8), Vector2(952, 532), Vector2(8, 532)]),
+	]
+	regions["route_140"]["roads"] = [
+		{"pts": PackedVector2Array([Vector2(0, 290), Vector2(960, 290)]), "width": 28.0},
+	]
+	regions["route_140"]["blocks"] = []
 	regions["route_140"]["hazards"] = [
 		Rect2(228, 168, 64, 24), Rect2(668, 368, 64, 24),
 		Rect2(458, 408, 64, 24), Rect2(768, 168, 64, 24),
 	]
-	regions["route_140"]["terrain_texture"] = "res://graphics/ui/minimap/route_140.png"
-	regions["route_140"]["land"] = []
-	regions["route_140"]["roads"] = []
-	regions["route_140"]["blocks"] = []
-	regions["route_140"]["hazards"] = []
 	regions["route_140"]["encounter_anchor"] = Vector2(480, 270)
 
 	regions["coast"] = {
@@ -1207,9 +1321,19 @@ func _build_regions() -> Dictionary:
 		"local_width": 760.0,
 		"base": "water",
 		"terrain_texture": "res://graphics/ui/minimap/coast.png",
-		"land": [],
-		"water": [],
-		"roads": [],
+		"land": [
+			PackedVector2Array([
+				Vector2(64, 48), Vector2(2336, 48), Vector2(2336, 900),
+				Vector2(1900, 900), Vector2(1700, 1080), Vector2(1200, 1080),
+				Vector2(1000, 1240), Vector2(500, 1240), Vector2(300, 1400), Vector2(64, 1400),
+			]),
+		],
+		"water": [
+			PackedVector2Array([Vector2(64, 1400), Vector2(2336, 1400), Vector2(2336, 1776), Vector2(64, 1776)]),
+		],
+		"roads": [
+			{"pts": PackedVector2Array([Vector2(130, 1500), Vector2(240, 1500), Vector2(500, 1300), Vector2(780, 860), Vector2(1150, 700), Vector2(1735, 700), Vector2(2040, 720)]), "width": 22.0},
+		],
 		"exits": [
 			{"id": "town", "kind": "exit", "pos": Vector2(130, 1500), "name": "返回白鹿镇 · 140 · 赤烬驿道", "category": "区域出口"},
 			{"id": "wreck", "kind": "exit", "pos": Vector2(950, 1455), "name": "沉船内部", "category": "区域出口"},

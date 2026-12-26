@@ -133,9 +133,10 @@ func _on_wave_enemy_died(active_generation: int) -> void:
 	if current_wave == "wave1":
 		Global.wave1_cleared = true
 		if not bool(player.get("dead")):
-			player.call("heal_by", int(float(player.get("max_health")) * 0.25))
+			player.call("heal_by", maxi(1, ceili(float(player.get("max_health")) * 0.25)))
 			SaveGame.save_game("灰杉村东门")
 			hud.call("show_notice", "第一波已击退，恢复部分生命并自动保存", 2.4)
+			hud.call("show_dialog", "旁白", "操作有问题按esc查看操作说明")
 		current_wave = "transition"
 		await get_tree().create_timer(0.9, false).timeout
 		if active_generation == generation:

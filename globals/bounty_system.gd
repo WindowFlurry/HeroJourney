@@ -76,8 +76,6 @@ func level_requirement_text(level_index: int) -> String:
 
 func region_unlocked(region_id: String) -> bool:
 	match region_id:
-		"route_101":
-			return Global.gareth_talked and not Global.profession.is_empty()
 		"route_110":
 			return Global.east_gate_cleared or Global.guild_registered
 		"route_120", "route_130":

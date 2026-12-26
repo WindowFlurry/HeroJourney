@@ -13,7 +13,7 @@ const PROFESSION_CARDS := [
 		"name": "战士",
 		"color": Color(0.96, 0.62, 0.3),
 		"role": "近战 / 承伤 / 击退",
-		"health": 12,
+		"health": 3,
 		"defense": 3,
 		"weapon_item": "warrior_weapon",
 	},
@@ -22,7 +22,7 @@ const PROFESSION_CARDS := [
 		"name": "游侠",
 		"color": Color(0.56, 0.88, 0.44),
 		"role": "中距 / 机动 / 持续输出",
-		"health": 9,
+		"health": 3,
 		"defense": 2,
 		"weapon_item": "ranger_weapon",
 	},
@@ -31,7 +31,7 @@ const PROFESSION_CARDS := [
 		"name": "法师",
 		"color": Color(0.55, 0.72, 1.0),
 		"role": "远程 / 爆发 / 位移",
-		"health": 8,
+		"health": 3,
 		"defense": 1,
 		"weapon_item": "mage_weapon",
 	},
@@ -552,10 +552,6 @@ func _build_death() -> void:
 	add_child(death_overlay)
 	death_overlay.move_to_front()
 	death_overlay.connect("revive_requested", _on_revive_pressed)
-
-
-func set_objective(_text: String) -> void:
-	pass
 
 
 func show_tutorial(_text: String) -> void:

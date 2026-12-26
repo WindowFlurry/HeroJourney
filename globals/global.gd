@@ -82,6 +82,7 @@ var birch_intro_seen := false
 var sea_route_intro_seen := false
 var coast_intro_seen := false
 var sacred_valley_intro_seen := false
+var orb_intro_seen := false
 var player_title := ""
 var gareth_talked := false
 var profession := ""
@@ -148,6 +149,7 @@ var town_return_pending := false
 var explored_regions: Dictionary = {}
 var minimap_mode := "local"
 var last_safe_marker := ""
+var unlocked_rest_points: Array[String] = []
 
 
 func _ready() -> void:
@@ -207,13 +209,29 @@ func return_to_white_deer_town() -> void:
 	SaveGame.pending_player_data = player.call("get_save_data")
 	prologue_scene_spawn = spawn_id
 	prologue_travel = true
-	get_tree().paused = false
-	var err := get_tree().change_scene_to_file(target)
-	if err != OK:
-		town_return_pending = false
-		prologue_travel = false
-		prologue_scene_spawn = ""
-		push_error("无法返回白鹿镇 %s：%s" % [target, error_string(err)])
+	# 转场内部负责黑场扫过、切场与失败复位；这里不再同步判断返回值。
+	TransitionController.play_to_scene(target)
+
+
+func rest_point_key(region_id: String, safe_id: String) -> String:
+	if region_id.is_empty() or safe_id.is_empty():
+		return ""
+	return "%s:%s" % [region_id, safe_id]
+
+
+func is_rest_point_unlocked(region_id: String, safe_id: String) -> bool:
+	var key := rest_point_key(region_id, safe_id)
+	if key.is_empty():
+		return false
+	return unlocked_rest_points.has(key) or last_safe_marker == key
+
+
+func unlock_rest_point(region_id: String, safe_id: String) -> bool:
+	var key := rest_point_key(region_id, safe_id)
+	if key.is_empty() or unlocked_rest_points.has(key):
+		return false
+	unlocked_rest_points.append(key)
+	return true
 
 
 func _notification(what: int) -> void:
@@ -640,7 +658,16 @@ func apply_save_data(data: Dictionary) -> void:
 				explored_regions[str(region_key)] = cells
 	# 旧存档里的 fixed/local 字段只保留兼容读取，不再驱动 HUD 行为。
 	minimap_mode = "local"
+	unlocked_rest_points.clear()
+	var saved_rest_points = data.get("unlocked_rest_points", [])
+	if saved_rest_points is Array:
+		for raw in saved_rest_points:
+			var key := str(raw).strip_edges()
+			if not key.is_empty() and not unlocked_rest_points.has(key):
+				unlocked_rest_points.append(key)
 	last_safe_marker = str(data.get("last_safe_marker", ""))
+	if not last_safe_marker.is_empty() and not unlocked_rest_points.has(last_safe_marker):
+		unlocked_rest_points.append(last_safe_marker)
 	var saved_inventory = data.get("inventory", {})
 	if saved_inventory is Dictionary:
 		for id in inventory:
@@ -667,6 +694,7 @@ func apply_save_data(data: Dictionary) -> void:
 		sea_route_intro_seen = bool(flags.get("sea_route_intro_seen", false))
 		coast_intro_seen = bool(flags.get("coast_intro_seen", false))
 		sacred_valley_intro_seen = bool(flags.get("sacred_valley_intro_seen", false))
+		orb_intro_seen = bool(flags.get("orb_intro_seen", false))
 		player_title = str(flags.get("player_title", ""))
 		gareth_talked = bool(flags.get("gareth_talked", false))
 		profession = str(flags.get("profession", ""))
@@ -805,6 +833,7 @@ func reset_state() -> void:
 	sea_route_intro_seen = false
 	coast_intro_seen = false
 	sacred_valley_intro_seen = false
+	orb_intro_seen = false
 	player_title = ""
 	gareth_talked = false
 	profession = ""
@@ -861,6 +890,7 @@ func reset_state() -> void:
 	explored_regions.clear()
 	minimap_mode = "local"
 	last_safe_marker = ""
+	unlocked_rest_points.clear()
 	if BountySystem != null:
 		BountySystem.reset_state(false)
 	var forge := get_node_or_null("/root/WeaponForge")

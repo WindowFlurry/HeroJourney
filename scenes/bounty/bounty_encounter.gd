@@ -3,10 +3,6 @@ extends Node2D
 const ENEMY_SCENE: PackedScene = preload("res://scenes/enemy/enemy.tscn")
 
 const REGION_CONFIG := {
-	"route_101": {
-		"bounds": Rect2(34, 34, 892, 448),
-		"anchors": [Vector2(270, 160), Vector2(690, 150), Vector2(300, 350), Vector2(700, 360)],
-	},
 	"route_110": {
 		"bounds": Rect2(28, 28, 904, 484),
 		"anchors": [Vector2(260, 165), Vector2(720, 160), Vector2(260, 380), Vector2(720, 385)],

@@ -1,0 +1,274 @@
+[gd_scene load_steps=24 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/new_game_confirm.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://graphics/ui/ui_confirm_frame.png" id="2_frame"]
+[ext_resource type="Texture2D" path="res://graphics/ui/ui_confirm_paper.png" id="3_paper"]
+[ext_resource type="Texture2D" path="res://graphics/ui/ui_confirm_title.png" id="4_title"]
+[ext_resource type="Texture2D" path="res://graphics/ui/ui_confirm_btn_primary_normal.png" id="5_btnp"]
+[ext_resource type="Texture2D" path="res://graphics/ui/ui_confirm_btn_primary_hover.png" id="6_btnph"]
+[ext_resource type="Texture2D" path="res://graphics/ui/ui_confirm_btn_primary_pressed.png" id="7_btnpp"]
+[ext_resource type="Texture2D" path="res://graphics/ui/ui_confirm_btn_ghost_normal.png" id="8_btng"]
+[ext_resource type="Texture2D" path="res://graphics/ui/ui_confirm_btn_ghost_hover.png" id="9_btngh"]
+[ext_resource type="Texture2D" path="res://graphics/ui/ui_confirm_warn.png" id="10_warn"]
+[ext_resource type="Texture2D" path="res://graphics/ui/ui_confirm_cursor.png" id="11_cursor"]
+
+[sub_resource type="StyleBoxTexture" id="SB_frame"]
+texture = ExtResource("2_frame")
+texture_margin_left = 12.0
+texture_margin_top = 12.0
+texture_margin_right = 12.0
+texture_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxTexture" id="SB_paper"]
+texture = ExtResource("3_paper")
+texture_margin_left = 5.0
+texture_margin_top = 5.0
+texture_margin_right = 5.0
+texture_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxTexture" id="SB_title"]
+texture = ExtResource("4_title")
+texture_margin_left = 6.0
+texture_margin_top = 5.0
+texture_margin_right = 6.0
+texture_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxTexture" id="SB_btnp_normal"]
+texture = ExtResource("5_btnp")
+texture_margin_left = 5.0
+texture_margin_top = 5.0
+texture_margin_right = 5.0
+texture_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxTexture" id="SB_btnp_hover"]
+texture = ExtResource("6_btnph")
+texture_margin_left = 5.0
+texture_margin_top = 5.0
+texture_margin_right = 5.0
+texture_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxTexture" id="SB_btnp_pressed"]
+texture = ExtResource("7_btnpp")
+texture_margin_left = 5.0
+texture_margin_top = 5.0
+texture_margin_right = 5.0
+texture_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxTexture" id="SB_btng_normal"]
+texture = ExtResource("8_btng")
+texture_margin_left = 5.0
+texture_margin_top = 5.0
+texture_margin_right = 5.0
+texture_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxTexture" id="SB_btng_hover"]
+texture = ExtResource("9_btngh")
+texture_margin_left = 5.0
+texture_margin_top = 5.0
+texture_margin_right = 5.0
+texture_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxFlat" id="SB_focus"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.85, 0.45, 1)
+expand_margin_left = 1.0
+expand_margin_top = 1.0
+expand_margin_right = 1.0
+expand_margin_bottom = 1.0
+
+[sub_resource type="StyleBoxFlat" id="SB_shadow"]
+bg_color = Color(0, 0, 0, 0.38)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+
+[sub_resource type="SystemFont" id="font_body"]
+font_names = PackedStringArray("Microsoft YaHei", "KaiTi")
+
+[sub_resource type="SystemFont" id="font_title"]
+font_names = PackedStringArray("Microsoft YaHei Bold", "Microsoft YaHei")
+
+[node name="NewGameConfirm" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0, 0, 0, 0.6)
+
+[node name="Shadow" type="Panel" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = 128.0
+offset_top = 72.0
+offset_right = 360.0
+offset_bottom = 192.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("SB_shadow")
+
+[node name="Box" type="Panel" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = 124.0
+offset_top = 68.0
+offset_right = 356.0
+offset_bottom = 188.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("SB_frame")
+
+[node name="Paper" type="Panel" parent="Box"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 220.0
+offset_bottom = 108.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("SB_paper")
+
+[node name="TitleBar" type="Panel" parent="Box"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 48.0
+offset_top = 7.0
+offset_right = 184.0
+offset_bottom = 27.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("SB_title")
+
+[node name="Title" type="Label" parent="Box/TitleBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.965, 0.925, 0.816, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+theme_override_fonts/font = SubResource("font_title")
+theme_override_font_sizes/font_size = 12
+text = "新的旅程"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="WarnIcon" type="TextureRect" parent="Box"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 18.0
+offset_top = 42.0
+offset_right = 34.0
+offset_bottom = 58.0
+mouse_filter = 2
+texture = ExtResource("10_warn")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Line1" type="Label" parent="Box"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 36.0
+offset_right = 208.0
+offset_bottom = 50.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.29, 0.2, 0.125, 1)
+theme_override_fonts/font = SubResource("font_title")
+theme_override_font_sizes/font_size = 9
+text = "发现已有存档"
+vertical_alignment = 1
+
+[node name="Line2" type="Label" parent="Box"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 52.0
+offset_right = 208.0
+offset_bottom = 64.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.41, 0.3, 0.196, 1)
+theme_override_fonts/font = SubResource("font_body")
+theme_override_font_sizes/font_size = 8
+text = "覆盖当前进度，无法恢复。"
+vertical_alignment = 1
+
+[node name="InfoLine" type="Label" parent="Box"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 64.0
+offset_right = 208.0
+offset_bottom = 74.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.478, 0.376, 0.255, 1)
+theme_override_fonts/font = SubResource("font_body")
+theme_override_font_sizes/font_size = 7
+text = ""
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="BtnOverwrite" type="Button" parent="Box"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 80.0
+offset_right = 108.0
+offset_bottom = 102.0
+focus_mode = 2
+theme_override_colors/font_color = Color(0.29, 0.2, 0.125, 1)
+theme_override_colors/font_focus_color = Color(0.29, 0.2, 0.125, 1)
+theme_override_colors/font_hover_color = Color(0.29, 0.2, 0.125, 1)
+theme_override_colors/font_pressed_color = Color(0.42, 0.29, 0.16, 1)
+theme_override_fonts/font = SubResource("font_title")
+theme_override_font_sizes/font_size = 9
+theme_override_styles/focus = SubResource("SB_focus")
+theme_override_styles/normal = SubResource("SB_btnp_normal")
+theme_override_styles/hover = SubResource("SB_btnp_hover")
+theme_override_styles/pressed = SubResource("SB_btnp_pressed")
+text = "覆盖存档"
+
+[node name="BtnBack" type="Button" parent="Box"]
+layout_mode = 0
+offset_left = 124.0
+offset_top = 80.0
+offset_right = 200.0
+offset_bottom = 102.0
+focus_mode = 2
+theme_override_colors/font_color = Color(0.29, 0.2, 0.125, 1)
+theme_override_colors/font_focus_color = Color(0.29, 0.2, 0.125, 1)
+theme_override_colors/font_hover_color = Color(0.29, 0.2, 0.125, 1)
+theme_override_colors/font_pressed_color = Color(0.42, 0.29, 0.16, 1)
+theme_override_fonts/font = SubResource("font_title")
+theme_override_font_sizes/font_size = 9
+theme_override_styles/focus = SubResource("SB_focus")
+theme_override_styles/normal = SubResource("SB_btng_normal")
+theme_override_styles/hover = SubResource("SB_btng_hover")
+theme_override_styles/pressed = SubResource("SB_btng_hover")
+text = "返回"
+
+[node name="Cursor" type="TextureRect" parent="Box"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 21.0
+offset_top = 86.0
+offset_right = 28.0
+offset_bottom = 95.0
+mouse_filter = 2
+texture = ExtResource("11_cursor")
+expand_mode = 1
+stretch_mode = 5

@@ -436,6 +436,7 @@ func show_interaction(text: String) -> void:
 	var keyed := text.begins_with("[") and closing > 1
 	var message := text.substr(closing + 2) if keyed else text
 	var door := _is_transition_prompt(message)
+	var same_hint := text == _last_hint
 	if _hint.visible and text == _last_hint:
 		_position_hint()
 		return
@@ -465,8 +466,11 @@ func show_interaction(text: String) -> void:
 		_hint.show()
 		if _hint_tween and _hint_tween.is_valid():
 			_hint_tween.kill()
-		_hint_tween = create_tween()
-		_hint_tween.tween_property(_hint, "modulate:a", 1.0, 0.12).from(0.0)
+		if same_hint:
+			_hint.modulate.a = 1.0
+		else:
+			_hint_tween = create_tween()
+			_hint_tween.tween_property(_hint, "modulate:a", 1.0, 0.12).from(0.0)
 
 
 func clear_interaction() -> void:
@@ -515,3 +519,20 @@ func show_channel(progress: float, text: String) -> void:
 
 func hide_channel() -> void:
 	channel_root.hide()
+
+
+func set_objective(text: String) -> void:
+	var controller := get_node_or_null("/root/MinimapController")
+	if controller == null or not controller.has_method("set_region_objective"):
+		return
+	var host := get_parent()
+	var region_id := ""
+	if host != null:
+		region_id = str(MinimapData.region_id_for_scene(str(host.scene_file_path), host))
+	if region_id.is_empty():
+		var scene := get_tree().current_scene
+		if scene != null:
+			region_id = str(MinimapData.region_id_for_scene(str(scene.scene_file_path), scene))
+	if region_id.is_empty():
+		return
+	controller.call("set_region_objective", region_id, text)

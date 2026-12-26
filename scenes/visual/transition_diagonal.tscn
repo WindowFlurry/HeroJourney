@@ -1,0 +1,31 @@
+[gd_scene load_steps=4 format=4]
+
+[ext_resource type="Script" path="res://scenes/visual/transition_diagonal.gd" id="1_script"]
+[ext_resource type="Shader" path="res://scenes/visual/transition_diagonal.gdshader" id="2_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_diag"]
+shader = ExtResource("2_shader")
+shader_parameter/progress = 0.0
+
+[node name="TransitionDiagonal" type="Control"]
+process_mode = 3
+visible = false
+mouse_filter = 2
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Block" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_diag")
+mouse_filter = 2
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.016, 0.014, 1)

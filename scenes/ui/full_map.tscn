@@ -195,7 +195,7 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.537, 0.494, 0.424, 1)
 theme_override_fonts/font = SubResource("SystemFont_body")
 theme_override_font_sizes/font_size = 4
-text = "◆ 目标  门 出口  火 休整  ! Boss  ? 未探索"
+text = "◆ 目标  门 出口  火 休整/传送  ! Boss  ? 未探索"
 vertical_alignment = 1
 
 [node name="CloseHint" type="Label" parent="Panel"]

@@ -600,7 +600,7 @@ theme_override_constants/outline_size = 2
 theme_override_fonts/font = SubResource("SystemFont_6uqkx")
 theme_override_font_sizes/font_size = 6
 text = "近战 / 承伤 / 击退
-生命 12  防御 3
+生命 3  防御 3
 武器：旧铁长剑
 Z 破阵冲锋  X 横斩"
 autowrap_mode = 3
@@ -648,7 +648,7 @@ theme_override_constants/outline_size = 2
 theme_override_fonts/font = SubResource("SystemFont_6uqkx")
 theme_override_font_sizes/font_size = 6
 text = "中距 / 机动 / 持续输出
-生命 9  防御 2
+生命 3  防御 2
 武器：猎弓
 Z 战术翻滚  X 三连射"
 autowrap_mode = 3
@@ -696,7 +696,7 @@ theme_override_constants/outline_size = 2
 theme_override_fonts/font = SubResource("SystemFont_6uqkx")
 theme_override_font_sizes/font_size = 6
 text = "远程 / 爆发 / 位移
-生命 8  防御 1
+生命 3  防御 1
 武器：见习法杖
 Z 闪现  X 蓄力法球"
 autowrap_mode = 3

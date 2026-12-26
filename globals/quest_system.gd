@@ -415,7 +415,7 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 				_show_dialog(
 					hud,
 					"加雷斯爵士",
-					"丰收祭到了，孩子。数百年前，人类与赤冠之龙瓦洛斯立下誓约；如今封印正在衰弱。\n先去神谕山谷触摸职业石碑。选定道路后，我会告诉你该怎样握紧第一把武器。",
+					gareth_intro_text(),
 				)
 				sync_from_flags()
 				SaveGame.save_game("灰杉村")
@@ -434,26 +434,14 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 			elif not Global.prologue_chest_opened:
 				Global.prologue_chest_opened = true
 				var player := get_tree().get_first_node_in_group("Player")
-				if player != null and player.has_method("get_profession_weapon_item"):
-					var weapon_item := str(player.call("get_profession_weapon_item"))
-					if not weapon_item.is_empty() and int(Global.inventory.get(weapon_item, 0)) <= 0:
-						Global.add_item(weapon_item, 1)
-				if int(Global.inventory.get("recruit_armor", 0)) <= 0 and str(Global.equipment["chest"].get("id", "")).is_empty():
-					Global.add_item("recruit_armor", 1)
-					Global.move_item_to_equipment("chest", {"kind": "inventory_item", "item_id": "recruit_armor"})
-				Global.add_item("herb", 2)
-				if int(Global.inventory.get("silver_oath_sigil", 0)) <= 0:
-					Global.add_item("silver_oath_sigil", 1)
-				Global.ensure_hotbar_defaults()
-				if player != null and player.has_method("equip_base_armor"):
-					player.call("equip_base_armor")
+				grant_starter_supply(player)
 				sync_from_flags()
 				SaveGame.save_game("灰杉村补给箱")
 				if hud != null:
 					_show_dialog(
 						hud,
 						"补给箱",
-						"获得职业武器与补给。\n用 [%s] / [%s] 切换右下角物品。选中武器时按 [%s] 普通攻击，选中消耗品时长按同一按键使用。\n职业技能需在白鹿镇冒险者公会用贡献点兑换；兑换后按 [%s] / [%s] / [%s] 释放。" % [
+						"获得职业武器、见习者皮甲、生命药水 ×2、法力药水 ×2、草药 ×2与银誓徽记。\n用 [%s] / [%s] 切换右下角物品。选中武器时按 [%s] 普通攻击，选中消耗品时长按同一按键使用。\n职业技能需在白鹿镇冒险者公会用贡献点兑换；兑换后按 [%s] / [%s] / [%s] 释放。" % [
 							Settings.binding_text("slot_prev"),
 							Settings.binding_text("slot_next"),
 							Settings.binding_text("action"),
@@ -470,6 +458,26 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 					_show_dialog(hud, "补给箱", "补给已经领取。沿村庄道路前往东门。")
 		"mira":
 			_talk_to_mira(hud)
+
+
+func grant_starter_supply(player: Node) -> void:
+	if player == null:
+		return
+	if player.has_method("get_profession_weapon_item"):
+		var weapon_item := str(player.call("get_profession_weapon_item"))
+		if not weapon_item.is_empty() and int(Global.inventory.get(weapon_item, 0)) <= 0:
+			Global.add_item(weapon_item, 1)
+	if int(Global.inventory.get("recruit_armor", 0)) <= 0 and str(Global.equipment["chest"].get("id", "")).is_empty():
+		Global.add_item("recruit_armor", 1)
+		Global.move_item_to_equipment("chest", {"kind": "inventory_item", "item_id": "recruit_armor"})
+	Global.add_item("potion", 2)
+	Global.add_item("mana_potion", 2)
+	Global.add_item("herb", 2)
+	if int(Global.inventory.get("silver_oath_sigil", 0)) <= 0:
+		Global.add_item("silver_oath_sigil", 1)
+	Global.ensure_hotbar_defaults()
+	if player.has_method("equip_base_armor"):
+		player.call("equip_base_armor")
 
 
 func _ensure_player_connections() -> void:
@@ -551,14 +559,16 @@ func _on_profession_selected(profession_id: String) -> void:
 	SaveGame.save_game("神谕山谷")
 	var hud := get_tree().get_first_node_in_group("HUD")
 	var profession_name: String = str({"warrior": "战士", "ranger": "游侠", "mage": "法师"}.get(profession_id, "冒险者"))
+	var was_initial := previous.is_empty()
 	if hud != null and hud.has_method("is_profession_animation_running") and bool(hud.call("is_profession_animation_running")):
 		await hud.profession_animation_finished
 		if not is_instance_valid(hud):
 			return
+	var dialog_text := profession_intro_text(profession_id) if was_initial else "你重新选择了%s之路。\n职业被动已自动生效；主动技能可在技能界面查看和配置，兑换仍需白鹿镇冒险者公会的贡献点。" % profession_name
 	_show_dialog(
 		hud,
 		"%s职业石碑" % profession_name,
-		"你选择了%s之路。\n职业被动已自动生效；主动技能需在白鹿镇冒险者公会消耗贡献点兑换。" % profession_name,
+		dialog_text,
 	)
 
 
@@ -573,7 +583,7 @@ func _talk_to_mira(hud: Node) -> void:
 		_show_dialog(
 			hud,
 			"米拉",
-			"赤冠之龙瓦洛斯的封印正在崩坏，边境的三座誓火石碑就是最后的警戒。\n白鹿镇向南通往白桦林地，向北通往失誓修道院，向东通往赤烬海岸。击败守护者并亲手点燃石碑，顺序由你决定。",
+			mira_registration_text(),
 		)
 		return
 	if _all_done(["C2-B01", "C2-B02", "C2-B03"]) and (not chapter2_reported or not Global.final_route_unlocked):
@@ -605,28 +615,70 @@ func _talk_to_mira(hud: Node) -> void:
 func _gareth_hint() -> String:
 	if not Global.gareth_talked:
 		return "先去村中找加雷斯爵士。"
+	var hint := ""
 	if story_finished():
-		return "你回来了。村里人一直盼着能当面向你道谢。"
-	if _quest_done("C1-MQ05"):
-		return "东门已经安全了。难得回来，去村里走走吧。"
-	if not _quest_done("C1-MQ02"):
-		return "沿村庄北面的 101 · 神谕山径前往山谷，职业石碑会回应你。"
-	if not _quest_done("C1-MQ03"):
-		return _training_objective() + "。"
-	if not _quest_done("C1-MQ04"):
-		return "东门正在告警。击退两波翼蜥，守住村庄。"
-	return "沿 110 · 灰鹿古道前往白鹿镇，把这里的消息带给冒险者公会。"
+		hint = "你回来了。村里人一直盼着能当面向你道谢。"
+	elif _quest_done("C1-MQ05"):
+		hint = "东门已经安全了。难得回来，去村里走走吧。"
+	elif not _quest_done("C1-MQ02"):
+		hint = "沿村庄北面的 101 · 神谕山径前往山谷，职业石碑会回应你。"
+	elif not _quest_done("C1-MQ03"):
+		hint = _training_objective() + "。"
+	elif not _quest_done("C1-MQ04"):
+		hint = "东门正在告警。击退两波翼蜥，守住村庄。"
+	else:
+		hint = "沿 110 · 灰鹿古道前往白鹿镇，把这里的消息带给冒险者公会。"
+	return "%s\n地图按 [%s] 查看，任务按 [%s] 查看；当前目标会显示在小地图下方。" % [
+		hint,
+		Settings.binding_text("world_map"),
+		Settings.binding_text("quest_log"),
+	]
+
+
+func gareth_intro_text() -> String:
+	return "丰收祭到了，孩子。数百年前，人类与赤冠之龙瓦洛斯立下誓约；如今封印正在衰弱。先去神谕山谷触摸职业石碑，选定道路后，我会告诉你该怎样握紧第一把武器。\n先记住两样东西：按 [%s] 打开地图。地图会先显示你所在的区域，返回地区总览后能查看各条道路；靠近休息点即可解锁，之后点击已解锁的休息点图标就能传送。\n按 [%s] 打开任务日志，主线、悬赏和晋升进度都在里面；当前该做什么也会显示在小地图下方。" % [
+		Settings.binding_text("world_map"),
+		Settings.binding_text("quest_log"),
+	]
+
+
+func profession_intro_text(profession_id: String) -> String:
+	var profession_name := str({"warrior": "战士", "ranger": "游侠", "mage": "法师"}.get(profession_id, "冒险者"))
+	var resource_name := str({"warrior": "战意", "ranger": "专注", "mage": "奥能"}.get(profession_id, "职业资源"))
+	var passive_id := SkillCatalog.resource_passive_for(profession_id)
+	var passive_name := SkillCatalog.skill_name(passive_id) if not passive_id.is_empty() else "职业被动"
+	var passive_desc := str(SkillCatalog.get_skill(passive_id).get("description", "")) if not passive_id.is_empty() else ""
+	return "你选择了%s之路。左上角从上到下四条状态分别是：\n生命（红）归零会倒下；法力（蓝）释放职业技能时消耗，不会自动回复；护甲（青）优先吸收伤害，脱战 5 秒后每秒恢复 1 点；%s（第 4 条）会随战斗积累并强化职业技能。\n你的职业被动「%s」已自动生效：%s\n按 [%s] 打开技能界面，可查看并配置底部三个技能槽；主动技能需在白鹿镇冒险者公会用贡献点兑换，装配后按 [%s] / [%s] / [%s] 释放，武器特技按 [%s]。" % [
+		profession_name,
+		resource_name,
+		passive_name,
+		passive_desc,
+		Settings.binding_text("character_menu"),
+		Settings.binding_text("skill_1"),
+		Settings.binding_text("skill_2"),
+		Settings.binding_text("skill_3"),
+		Settings.binding_text("weapon_skill"),
+	]
+
+
+func mira_registration_text() -> String:
+	return "赤冠之龙瓦洛斯的封印正在崩坏，边境的三座誓火石碑就是最后的警戒。\n白鹿镇向南通往白桦林地，向北通往失誓修道院，向东通往赤烬海岸。击败守护者并亲手点燃石碑，顺序由你决定。\n公会左侧墙边的委托板会在你晋升青铜级后开放；可接取道路悬赏，完成后回到委托板提交并换取贡献点。"
 
 
 func _mira_hint() -> String:
+	var hint := ""
 	match town_goal():
 		TownGoal.FREE:
-			return "誓约已经完成。想接新委托就去看看悬赏板，想出门走走也随时欢迎。"
+			hint = "誓约已经完成。想接新委托就去看看悬赏板，想出门走走也随时欢迎。"
 		TownGoal.SAIL:
-			return "从白鹿镇东南码头出海，前往烬冠岛。"
+			hint = "从白鹿镇东南码头出海，前往烬冠岛。"
 		TownGoal.GUARDIANS:
-			return "还有这些地方的誓火需要点燃：%s。三处誓火都点燃后，再回来找我。" % _remaining_regions()
-	return "暂无可接任务。"
+			hint = "还有这些地方的誓火需要点燃：%s。三处誓火都点燃后，再回来找我。" % _remaining_regions()
+	if hint.is_empty():
+		hint = "暂无可接任务。"
+	if Global.guild_registered and rank_id() == "novice" and not story_finished():
+		hint += "\n公会左侧墙边有委托板；晋升青铜级后可接取悬赏。"
+	return hint
 
 
 func story_finished() -> bool:

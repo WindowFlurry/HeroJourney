@@ -34,35 +34,50 @@ func _ready() -> void:
 
 func _test_scaled_profession_stats() -> void:
 	var expected := {
-		"warrior": {"hp": 12, "armor": 6.0},
-		"ranger": {"hp": 9, "armor": 4.0},
-		"mage": {"hp": 8, "armor": 2.0},
+		"warrior": {"hp": 3, "mana": 50.0, "armor": 1.0},
+		"ranger": {"hp": 3, "mana": 50.0, "armor": 1.0},
+		"mage": {"hp": 3, "mana": 50.0, "armor": 1.0},
 	}
 	for profession in expected:
 		Global.reset_state()
 		Global.set_profession(profession, true)
 		player.call("setup_profession", profession)
 		var runtime = player.get_node("SkillRuntime")
-		_check(int(player.get("max_health")) == int(expected[profession]["hp"]), "%s health is one tenth floored" % profession)
-		_check(is_equal_approx(float(runtime.get("base_armor_max")), float(expected[profession]["armor"])), "%s armor is one tenth floored" % profession)
+		_check(int(player.get("max_health")) == int(expected[profession]["hp"]), "%s starts with three health" % profession)
+		_check(is_equal_approx(float(runtime.get("max_mana")), float(expected[profession]["mana"])), "%s starts with fifty mana" % profession)
+		_check(is_equal_approx(float(runtime.get("base_armor_max")), float(expected[profession]["armor"])), "%s starts with one armor" % profession)
 		_check(is_equal_approx(float(runtime.get("armor_regen_rate")), 1.0), "%s armor regenerates one point per second" % profession)
 		_check(is_equal_approx(float(runtime.get("armor_regen_delay")), 5.0), "%s armor regen delay is five seconds" % profession)
 
 
 func _test_normal_attack_mana_cost() -> void:
-	for profession in ["ranger", "mage"]:
-		Global.reset_state()
-		Global.set_profession(profession, true)
-		player.call("setup_profession", profession)
-		var runtime = player.get_node("SkillRuntime")
-		runtime.set("mana", 10.0)
-		player.set("attack_cooldown", 0.0)
-		player.call("_attack_as_profession")
-		_check(is_equal_approx(float(runtime.get("mana")), 9.0), "%s normal attack spends one mana" % profession)
-		runtime.set("mana", 0.5)
-		player.set("attack_cooldown", 0.0)
-		player.call("_attack_as_profession")
-		_check(is_equal_approx(float(runtime.get("mana")), 0.5), "%s cannot attack without one mana" % profession)
+	Global.reset_state()
+	Global.set_profession("ranger", true)
+	player.call("setup_profession", "ranger")
+	var ranger_runtime = player.get_node("SkillRuntime")
+	ranger_runtime.set("mana", 10.0)
+	player.set("attack_cooldown", 0.0)
+	player.call("_attack_as_profession")
+	_check(is_equal_approx(float(ranger_runtime.get("mana")), 10.0), "ranger normal attack spends no mana")
+	ranger_runtime.set("mana", 0.0)
+	ranger_runtime.set("armor_regen_wait", 0.0)
+	player.set("attack_cooldown", 0.0)
+	player.call("_attack_as_profession")
+	_check(is_equal_approx(float(ranger_runtime.get("mana")), 0.0), "ranger can attack with zero mana")
+	_check(is_equal_approx(float(ranger_runtime.get("armor_regen_wait")), 5.0), "zero-mana ranger attack still fires")
+
+	Global.reset_state()
+	Global.set_profession("mage", true)
+	player.call("setup_profession", "mage")
+	var mage_runtime = player.get_node("SkillRuntime")
+	mage_runtime.set("mana", 10.0)
+	player.set("attack_cooldown", 0.0)
+	player.call("_attack_as_profession")
+	_check(is_equal_approx(float(mage_runtime.get("mana")), 9.0), "mage normal attack spends one mana")
+	mage_runtime.set("mana", 0.5)
+	player.set("attack_cooldown", 0.0)
+	player.call("_attack_as_profession")
+	_check(is_equal_approx(float(mage_runtime.get("mana")), 0.5), "mage cannot attack without one mana")
 
 	Global.reset_state()
 	Global.set_profession("warrior", true)
@@ -139,7 +154,9 @@ func _test_armor_regen_rules() -> void:
 		player.call("setup_profession", profession)
 		player.set("dead", false)
 		var runtime = player.get_node("SkillRuntime")
-		var max_armor := float(runtime.get("base_armor_max"))
+		var max_armor := 4.0
+		runtime.set("base_armor_max", max_armor)
+		runtime.set("base_armor", 1.0)
 		runtime.set("base_armor", max_armor - 3.0)
 		runtime.set("armor_regen_wait", 5.0)
 		runtime.set("_armor_regen_progress", 0.0)
@@ -182,7 +199,7 @@ func _test_armor_absorbs_until_depleted() -> void:
 	player.set("dash_timer", 0.0)
 	var runtime = player.get_node("SkillRuntime")
 	var armor_before := float(runtime.get("base_armor"))
-	player.call("take_damage", 3)
+	player.call("take_damage", 1)
 	_check(int(player.get("health")) == int(player.get("max_health")), "health stays full while armor absorbs the hit")
 	_check(float(runtime.get("base_armor")) < armor_before, "armor decreases when absorbing damage")
 	player.set("invulnerable_timer", 0.0)

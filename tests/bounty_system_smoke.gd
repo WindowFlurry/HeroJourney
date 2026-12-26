@@ -7,13 +7,13 @@ var failures: Array[String] = []
 
 func _ready() -> void:
 	await get_tree().process_frame
-	_check(BountyCatalog.TEMPLATES.size() == 15, "catalog contains all fifteen road species")
-	_check(BountyCatalog.REGIONS.size() == 5, "catalog contains five road encounter regions")
+	_check(BountyCatalog.TEMPLATES.size() == 12, "catalog contains all twelve road species")
+	_check(BountyCatalog.REGIONS.size() == 4, "catalog contains four road encounter regions")
 	var elite_count := 0
 	for template_id in BountyCatalog.TEMPLATES:
 		if str(BountyCatalog.get_template(template_id).get("kind", "normal")) == "elite":
 			elite_count += 1
-	_check(elite_count == 3, "catalog provides three elite bounties")
+	_check(elite_count == 2, "catalog provides two elite bounties")
 	_setup_world("silver")
 	_check(BountySystem.can_accept_level(3), "silver can accept level IV")
 	_check(not BountySystem.can_accept_level(4), "silver cannot accept level V")
@@ -44,8 +44,8 @@ func _ready() -> void:
 
 	var boar_slot := BountySystem._slot_from_template(0, "R110_BOAR_N")
 	var shroom_slot := BountySystem._slot_from_template(1, "R120_SHROOM_N")
-	var rubble_slot := BountySystem._slot_from_template(2, "R101_RUBBLE_N")
-	BountySystem.import_state({"slots": [boar_slot, shroom_slot, rubble_slot], "tracked_slot": -1})
+	var skull_slot := BountySystem._slot_from_template(2, "R130_SKULL_N")
+	BountySystem.import_state({"slots": [boar_slot, shroom_slot, skull_slot], "tracked_slot": -1})
 	var first := 0
 	_check(BountySystem.is_slot_acceptable(first), "deterministic level-I bounty is acceptable")
 	if first >= 0:
@@ -110,6 +110,15 @@ func _ready() -> void:
 	BountySystem.import_state({})
 	_check(BountySystem.slots.size() == 3, "old saves without bounty data receive initial slots")
 	_check(_unique_targets(), "old-save migration generates legal slots")
+	BountySystem.import_state({
+		"slots": [{"slot_index": 0, "state": "active", "template_id": "R101_RUBBLE_N", "region_id": "route_101"}],
+		"tracked_slot": 0,
+	})
+	var stale_route_101 := false
+	for slot in BountySystem.get_slots():
+		if str(slot.get("region_id", "")) == "route_101":
+			stale_route_101 = true
+	_check(not stale_route_101, "old route_101 bounty is discarded during load")
 
 	var elite_slot := BountySystem._slot_from_template(0, "R120_STUMP_E")
 	elite_slot["state"] = "active"
