@@ -150,11 +150,24 @@ var explored_regions: Dictionary = {}
 var minimap_mode := "local"
 var last_safe_marker := ""
 var unlocked_rest_points: Array[String] = []
+var play_seconds := 0.0
+var defeated_enemies := 0
+var partial_stats := false
 
 
 func _ready() -> void:
 	_disable_ime()
 	_show_mouse()
+
+
+func _process(delta: float) -> void:
+	if get_tree().has_group("Player"):
+		play_seconds += delta
+
+
+func record_defeat() -> void:
+	# Count before death listeners can autosave, independently of combat bonuses.
+	defeated_enemies += 1
 
 
 func quit_game() -> void:
@@ -644,6 +657,12 @@ func _clear_equipment(slot: String, return_to_inventory: bool) -> void:
 
 
 func apply_save_data(data: Dictionary) -> void:
+	var stats = data.get("journey_stats", {})
+	if not stats is Dictionary:
+		stats = {}
+	play_seconds = maxf(0.0, float(stats.get("play_seconds", 0.0)))
+	defeated_enemies = maxi(0, int(stats.get("defeated_enemies", 0)))
+	partial_stats = bool(stats.get("partial", stats.is_empty()))
 	explored_regions = {}
 	var saved_explored = data.get("explored_regions", {})
 	if saved_explored is Dictionary:
@@ -810,6 +829,9 @@ func apply_save_data(data: Dictionary) -> void:
 
 
 func reset_state() -> void:
+	play_seconds = 0.0
+	defeated_enemies = 0
+	partial_stats = false
 	for id in inventory:
 		inventory[id] = 0
 	for i in HOTBAR_SIZE:

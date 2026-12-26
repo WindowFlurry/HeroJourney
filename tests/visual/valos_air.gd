@@ -24,6 +24,7 @@ func _run() -> void:
 	g.reset_state()
 	g.profession = "warrior"
 	g.prologue_completed = true
+	g.guild_registered = true
 	root.get_node("SaveGame").pending_player_data = {}
 	if change_scene_to_file("res://scenes/coast/final_island.tscn") != OK:
 		_restore_save()
@@ -131,8 +132,15 @@ func _exercise() -> void:
 	_until("idle")
 	boss.take_damage(135)
 	_check(boss.dead and root.get_node("Global").valos_defeated, "final kill sets story flag")
-	await create_timer(2.6).timeout
-	_check(current_scene != null and current_scene.scene_file_path.ends_with("white_deer_town_overworld.tscn"), "final kill returns to town")
+	var ending := current_scene.get_node_or_null("JourneyEnding")
+	_check(ending != null and paused and player.input_locked, "final kill immediately opens settlement")
+	if ending == null:
+		return
+	await create_timer(1.4).timeout
+	_check(ending._choices[0].has_focus(), "continue is selected")
+	ending._choices[0].pressed.emit()
+	await scene_changed
+	_check(not paused and current_scene.scene_file_path.ends_with("white_deer_town_overworld.tscn"), "continue returns to town")
 
 
 func _capture() -> void:

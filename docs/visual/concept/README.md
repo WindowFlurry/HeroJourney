@@ -13,7 +13,7 @@
 ## 相关文档
 
 - 视觉总方案：`docs/视觉美化总体方案.md`
-- 各区域视觉说明：`docs/视觉美化_*.md`
-- 当前实机截图：`docs/visual/captures/`（保留 12-11 之后的功能/UI 验收图，以及视觉基准 `spawn_final.png`、`coast_edge.png`、`spawn_compare.png`、`boss_compare.png`）
+- 各区域视觉说明：[美术与音频](../../03_美术与音频/)，公会内饰方案保留在 `docs/` 根目录。
+- 实机截图输出：`docs/visual/captures/`（本地生成；历史截图已移至项目外备份）。
 - 视觉基准图：`docs/visual/lookdev/10_dusk.png`
 - 怪物定稿总览：`docs/enemy_final_contact_sheet.png`

@@ -802,7 +802,7 @@ func _birch_objective() -> Dictionary:
 		return _objective(Vector2(520, 1400), "灰袍守林人 · 莫尔")
 	if not Global.first_stele_lit:
 		return _objective(Vector2(420, 1370), "林地誓火")
-	return _objective(Vector2(40, 90), "返回白鹿镇", "white_deer")
+	return _objective(Vector2(88, -128), "返回 120 · 白桦径", "white_deer")
 
 
 func _monastery_objective() -> Dictionary:
@@ -816,7 +816,7 @@ func _monastery_objective() -> Dictionary:
 		return _objective(Vector2(888, 230), "失誓骑士 · 罗兰")
 	if not Global.second_stele_lit:
 		return _objective(Vector2(888, 110), "誓约誓火")
-	return _objective(Vector2(630, 1240), "返回白鹿镇", "white_deer")
+	return _objective(Vector2(888, 1300), "返回 130 · 失誓朝圣路", "white_deer")
 
 
 func _coast_objective() -> Dictionary:
@@ -838,7 +838,7 @@ func _coast_objective() -> Dictionary:
 		return _objective(Vector2(2040, 720), "赤烬龙裔 · 斯卡")
 	if not Global.third_stele_lit:
 		return _objective(Vector2(2040, 470), "海潮誓火")
-	return _objective(Vector2(130, 1500), "返回白鹿镇", "white_deer")
+	return _objective(Vector2(152, 1531), "返回 140 · 赤烬驿道", "white_deer")
 
 
 func _objective(pos: Vector2, label: String, target_world_id: String = "", clamp_to_edge: bool = true) -> Dictionary:
@@ -1187,7 +1187,7 @@ func _build_regions() -> Dictionary:
 		],
 		"blocks": [Rect2(160, -82, 86, 72), Rect2(164, 1032, 86, 70)],
 		"exits": [
-			{"id": "town", "kind": "exit", "pos": Vector2(40, 90), "name": "返回白鹿镇 · 120 · 白桦径", "category": "区域出口"},
+			{"id": "town", "kind": "exit", "pos": Vector2(88, -128), "name": "返回 120 · 白桦径", "category": "区域出口"},
 		],
 		"safes": [
 			{"id": "camp", "kind": "safe", "pos": Vector2(88, -80), "name": "白桦营地", "category": "存档 / 休整", "radius": 34.0},
@@ -1262,7 +1262,7 @@ func _build_regions() -> Dictionary:
 			{"center": Vector2(-160, 820), "radii": Vector2(90, 72)},
 		],
 		"exits": [
-			{"id": "town", "kind": "exit", "pos": Vector2(630, 1240), "name": "返回白鹿镇 · 130 · 失誓朝圣路", "category": "区域出口"},
+			{"id": "town", "kind": "exit", "pos": Vector2(888, 1300), "name": "返回 130 · 失誓朝圣路", "category": "区域出口"},
 		],
 		"safes": [
 			{"id": "checkpoint", "kind": "safe", "pos": Vector2(888, 850), "name": "中殿休整点", "category": "存档 / 休整", "radius": 38.0},
@@ -1335,7 +1335,7 @@ func _build_regions() -> Dictionary:
 			{"pts": PackedVector2Array([Vector2(130, 1500), Vector2(240, 1500), Vector2(500, 1300), Vector2(780, 860), Vector2(1150, 700), Vector2(1735, 700), Vector2(2040, 720)]), "width": 22.0},
 		],
 		"exits": [
-			{"id": "town", "kind": "exit", "pos": Vector2(130, 1500), "name": "返回白鹿镇 · 140 · 赤烬驿道", "category": "区域出口"},
+			{"id": "town", "kind": "exit", "pos": Vector2(152, 1531), "name": "返回 140 · 赤烬驿道", "category": "区域出口"},
 			{"id": "wreck", "kind": "exit", "pos": Vector2(950, 1455), "name": "沉船内部", "category": "区域出口"},
 			{"id": "lighthouse", "kind": "exit", "pos": Vector2(700, 806), "name": "灯塔灯室", "category": "区域出口"},
 		],

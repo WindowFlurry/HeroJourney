@@ -550,6 +550,7 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 
 func _die() -> void:
 	dead = true
+	Global.record_defeat()
 	velocity = Vector2.ZERO
 	if player == null or global_position.distance_to(player.global_position) <= 420.0:
 		Sfx.play("enemy_death", float(TIER_PITCH[region_tier]) * 0.92, -6.0)

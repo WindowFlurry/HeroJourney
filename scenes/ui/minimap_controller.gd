@@ -60,6 +60,8 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if get_tree().has_group("JourneyEnding"):
+		return
 	if _is_action_press(event, "world_map"):
 		if current_region_id.is_empty():
 			return

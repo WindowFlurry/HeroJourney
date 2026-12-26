@@ -3,7 +3,8 @@ extends "res://scenes/prologue/prologue_scene_base.gd"
 const GRAYFIR := "res://scenes/maps/grayfir_village_overworld.tscn"
 const WHITE_DEER := "res://scenes/maps/white_deer_town_overworld.tscn"
 const DEFAULT_SPAWN := Vector2(76, 300)
-# 路面色带 y≈268..338；东口覆盖 white_deer_gate 门楼附近 x850..930，
+# 路面色带 y≈268..338；东口覆盖 white_deer_gate 门楼附近 x850..930。
+# 右墙左移后玩家贴墙停在 x≈924，仍在东口感应区内可看到返回提示。
 # 到达点 (76,300)/(840,300) 保持在感应区外。
 const WEST_EXIT_ZONE := Rect2(0.0, 266.0, 42.0, 72.0)
 const EAST_EXIT_ZONE := Rect2(850.0, 252.0, 80.0, 88.0)

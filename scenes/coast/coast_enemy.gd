@@ -524,6 +524,7 @@ func _die() -> void:
 	if dead:
 		return
 	dead = true
+	Global.record_defeat()
 	remove_from_group("Enemies")
 	if body_shape != null:
 		body_shape.set_deferred("disabled", true)

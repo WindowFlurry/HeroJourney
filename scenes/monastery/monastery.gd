@@ -40,7 +40,6 @@ const FLOWER: Texture2D = preload("res://graphics/trees/white_birch/white_birch_
 const ENEMY_SCENE: PackedScene = preload("res://scenes/monastery/monastery_enemy.tscn")
 const BOSS_SCENE: PackedScene = preload("res://scenes/monastery/still_sworn.tscn")
 const STELE_SCENE: PackedScene = preload("res://scenes/level/oath_stele.tscn")
-const RETURN_GATE_SCRIPT: Script = preload("res://scenes/level/town_return_gate.gd")
 const BELL_NODE_SCRIPT: Script = preload("res://scenes/monastery/bell_node.gd")
 const ABBEY_VISUALS_SCRIPT: Script = preload("res://scenes/visual/abbey_visuals.gd")
 const WATER_SHADER: Shader = preload("res://scenes/visual/shaders/water.gdshader")
@@ -50,8 +49,8 @@ const NAV_MIN := Vector2(-300, 0)
 const NAV_MAX := Vector2(2400, 1400)
 
 const ENTRANCE := Vector2(888, 1270)
-const RETURN_POS := Vector2(630, 1240)
-const RETURN_ZONE := Rect2(582.0, 1184.0, 96.0, 72.0)
+const RETURN_ZONE := Rect2(832.0, 1272.0, 112.0, 56.0)
+const RETURN_LABEL := "返回 130 · 失誓朝圣路"
 const CHAPEL_TARGET := Vector2(888, 368)
 const BOSS_TARGET := Vector2(888, 230)
 const STELE_POS := Vector2(888, 110)
@@ -195,7 +194,6 @@ func on_scene_ready() -> void:
 	_build_enemies()
 	_build_boss()
 	_build_stele()
-	_build_return_gate()
 	_setup_escort_state()
 	refresh_objective()
 	if _candle_count() >= 3 and boss != null and is_instance_valid(boss):
@@ -1136,15 +1134,6 @@ func _build_stele() -> void:
 	objects.add_child(stele)
 
 
-func _build_return_gate() -> void:
-	var gate := Node2D.new()
-	gate.set_script(RETURN_GATE_SCRIPT)
-	gate.position = RETURN_POS
-	gate.set("label_text", "返回白鹿镇 · 130 · 失誓朝圣路")
-	gate.set("interactive", false)
-	objects.add_child(gate)
-
-
 func _build_nav_grid() -> void:
 	nav_walkable.clear()
 	nav_cols = int((NAV_MAX.x - NAV_MIN.x) / NAV_CELL)
@@ -1308,7 +1297,7 @@ func on_scene_process(delta: float) -> void:
 		return
 
 	if player_in_zone(RETURN_ZONE):
-		hud.call("show_interaction", "%s 返回白鹿镇 · 130 · 失誓朝圣路" % interact_text)
+		hud.call("show_interaction", "%s %s" % [interact_text, RETURN_LABEL])
 		if Input.is_action_just_pressed("interact"):
 			Global.return_to_white_deer_town()
 		return

@@ -83,10 +83,10 @@ func is_outdated() -> bool:
 	return data.is_empty()
 
 
-func save_game(location: String) -> void:
+func save_game(location: String) -> bool:
 	var player = get_tree().get_first_node_in_group("Player")
 	if player == null:
-		return
+		return false
 	var scene_path := ""
 	if get_tree().current_scene != null:
 		scene_path = get_tree().current_scene.scene_file_path
@@ -96,6 +96,11 @@ func save_game(location: String) -> void:
 		"location": location,
 		"scene": scene_path,
 		"player": player.call("get_save_data"),
+		"journey_stats": {
+			"play_seconds": Global.play_seconds,
+			"defeated_enemies": Global.defeated_enemies,
+			"partial": Global.partial_stats,
+		},
 		"inventory": Global.inventory.duplicate(),
 		"hotbar": Global.hotbar.duplicate(),
 		"hotbar_counts": Global.hotbar_counts.duplicate(),
@@ -180,11 +185,19 @@ func save_game(location: String) -> void:
 	data["quests"] = quest_state
 	data["chapters"] = quest_state["chapters"]
 	data["chapter_2"] = quest_state["chapter_2"]
-	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	# Only replace the previous save after the entire new record is on disk.
+	var temp := PATH + ".tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
-		return
-	file.store_string(JSON.stringify(data))
+		return false
+	var written := file.store_string(JSON.stringify(data))
+	file.flush()
+	var success := written and file.get_error() == OK
 	file.close()
+	if success and DirAccess.rename_absolute(temp, PATH) == OK:
+		return true
+	DirAccess.remove_absolute(temp)
+	return false
 
 
 func delete_save() -> void:
@@ -208,6 +221,9 @@ func load_into_global() -> bool:
 	pending_player_data = data.get("player", {})
 	var saved_scene := str(data.get("scene", DEFAULT_SCENE))
 	pending_scene_path = resolve_continue_scene(saved_scene)
+	# The final arena has no exit once Valos is gone. Resume after the return trip.
+	if Global.valos_defeated and pending_scene_path == "res://scenes/coast/final_island.tscn":
+		pending_scene_path = "res://scenes/maps/white_deer_town_overworld.tscn"
 	Global.prologue_travel = pending_scene_path != saved_scene
 	Global.prologue_scene_spawn = ""
 	return true

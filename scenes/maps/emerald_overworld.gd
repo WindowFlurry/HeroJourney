@@ -40,7 +40,7 @@ const MAP_DATA := {
 		"spawns": {"north": Vector2(470, 130), "south": Vector2(470, 490)},
 		"objective": "沿 120 · 白桦径前进",
 		"exits": [
-			{"rect": Rect2(426.0, 0.0, 88.0, 40.0), "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_120", "prompt": "前往白鹿镇"},
+			{"rect": Rect2(426.0, 30.0, 88.0, 65.0), "target": "res://scenes/maps/white_deer_town_overworld.tscn", "spawn": "route_120", "prompt": "前往白鹿镇"},
 			{"rect": Rect2(426.0, 500.0, 88.0, 40.0), "target": BIRCH_WOODLAND, "spawn": "north", "prompt": "前往白桦林地"},
 		],
 	},
