@@ -52,19 +52,13 @@ func _ready() -> void:
 	health = max_health
 	reset_on_leave = false
 	move_bounds = Rect2(282, 1046, 490, 364)
-	_build_ui()
-	ui_panel.offset_bottom = 28
-	ui_bar.position.y = 14
-	ui_bar.size.y = 5
+	_build_ui(BOSS_NAME, [PHASE_TWO_RATIO, BROKEN_WING_RATIO])
+	title = ui_panel.status
 	_hide_glows()
 	_set_frame(F_IDLE_A)
 	if player != null and not player_connected:
 		player.died.connect(_on_player_died)
 		player_connected = true
-	for child in ui_panel.get_children():
-		if child is Label and str(child.text).contains("裂牙格鲁姆"):
-			title = child
-			title.text = BOSS_NAME
 
 
 func _player_on_island() -> bool:
@@ -169,7 +163,7 @@ func _summon_cubs() -> void:
 func _change(next: String, caption: String) -> void:
 	state = next
 	air.begin(next)
-	title.text = BOSS_NAME + "   ·   " + caption
+	title.text = caption
 
 
 func _set_airborne(value: bool) -> void:
@@ -368,12 +362,12 @@ func _break_wings() -> void:
 	if state != "grounded":
 		_resume_ground_ai()
 	else:
-		title.text = BOSS_NAME + "   ·   断翼虚弱"
+		title.text = "断翼虚弱"
 
 
 func _resume_ground_ai() -> void:
 	air.begin("")
-	title.text = BOSS_NAME + "   ·   断翼残王"
+	title.text = "断翼残王"
 	state = "idle"
 	decision_timer = 0.55
 	_set_frame(F_IDLE_A)
@@ -407,8 +401,8 @@ func _reset_fight() -> void:
 		global_position = home
 		move_speed = base_speed
 		move_bounds = Rect2(282, 1046, 490, 364)
-		title.text = BOSS_NAME
-		ui_bar.get_theme_stylebox("fill").bg_color = Color(0.56, 0.22, 0.72)
+		title.text = "第一阶段"
+		ui_bar.get_theme_stylebox("fill").bg_color = BossMeter.RED
 		sprite.texture = sealed_sheet
 		_set_frame(F_IDLE_A)
 
@@ -417,6 +411,7 @@ func _die() -> void:
 	if dead:
 		return
 	dead = true
+	Global.record_defeat()
 	air.begin("")
 	active = false
 	state = "dying"
@@ -435,18 +430,6 @@ func _die() -> void:
 		glow.visible = true
 		glow.modulate.a = 1.0
 	death_fog.emitting = true
-	var hud := get_tree().get_first_node_in_group("HUD")
-	if hud != null:
-		hud.call("show_banner", "赤冠之龙 · 瓦洛斯倒下了", "银誓的最后一枚火印正在熄灭", 3.2, "victory")
-	var player_node := get_tree().get_first_node_in_group("Player")
-	if player_node != null and player_node.has_method("set_input_locked"):
-		player_node.call("set_input_locked", false)
-	var tween := create_tween()
-	tween.tween_property(self, "modulate:a", 0.0, 2.0)
-	tween.tween_callback(_finish_final)
-
-
-func _finish_final() -> void:
-	# 最终 Boss 倒下后回到白鹿镇，由米拉完成终章对话。
-	Global.return_to_white_deer_town()
-	queue_free()
+	var ending := preload("res://scenes/ui/journey_ending.tscn").instantiate()
+	ending.connect("explore_requested", Global.return_to_white_deer_town, CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	get_tree().current_scene.add_child(ending)

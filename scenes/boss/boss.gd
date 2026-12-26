@@ -74,9 +74,9 @@ var root_warnings: Array = []
 var root_targets: Array = []
 var warning_clock := 0.0
 var ui_layer: CanvasLayer
-var ui_panel: Panel
+const BossMeter := preload("res://scenes/ui/boss_meter.gd")
+var ui_panel: BossMeter
 var ui_bar: ProgressBar
-var ui_font: SystemFont
 var player_connected := false
 var summon_count := 0
 var reset_timer := 0.0
@@ -639,6 +639,7 @@ func _clear_summons() -> void:
 
 func _die() -> void:
 	dead = true
+	Global.record_defeat()
 	active = false
 	Global.boss_defeated = true
 	Global.enemy_killed.emit()
@@ -720,9 +721,7 @@ func _reset_fight() -> void:
 
 # ---------------- boss UI ----------------
 
-func _build_ui() -> void:
-	ui_font = SystemFont.new()
-	ui_font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
+func _build_ui(boss_name := "裂牙格鲁姆", marks: Array[float] = []) -> void:
 	ui_layer = CanvasLayer.new()
 	ui_layer.layer = 2
 	add_child(ui_layer)
@@ -730,48 +729,10 @@ func _build_ui() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_layer.add_child(root)
-	ui_panel = Panel.new()
-	ui_panel.anchor_left = 0.5
-	ui_panel.anchor_right = 0.5
-	ui_panel.anchor_top = 0.0
-	ui_panel.anchor_bottom = 0.0
-	ui_panel.offset_left = -120.0
-	ui_panel.offset_right = 120.0
-	ui_panel.offset_top = 6.0
-	ui_panel.offset_bottom = 40.0
-	ui_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.035, 0.06, 0.92)
-	style.border_color = Color(0.55, 0.3, 0.7)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(3)
-	ui_panel.add_theme_stylebox_override("panel", style)
+	ui_panel = BossMeter.new()
 	root.add_child(ui_panel)
-	var name_label := Label.new()
-	name_label.text = "裂牙格鲁姆"
-	name_label.position = Vector2(0, 1)
-	name_label.size = Vector2(240, 12)
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.add_theme_font_override("font", ui_font)
-	name_label.add_theme_font_size_override("font_size", 9)
-	name_label.add_theme_color_override("font_color", Color(0.88, 0.7, 1.0))
-	ui_panel.add_child(name_label)
-	ui_bar = ProgressBar.new()
-	ui_bar.position = Vector2(8, 18)
-	ui_bar.size = Vector2(224, 9)
-	ui_bar.max_value = max_health
-	ui_bar.value = health
-	ui_bar.show_percentage = false
-	ui_bar.add_theme_font_size_override("font_size", 1)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.12, 0.08, 0.14, 1.0)
-	bg.set_corner_radius_all(2)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.56, 0.22, 0.72, 1.0)
-	fill.set_corner_radius_all(2)
-	ui_bar.add_theme_stylebox_override("background", bg)
-	ui_bar.add_theme_stylebox_override("fill", fill)
-	ui_panel.add_child(ui_bar)
+	ui_panel.setup(boss_name, max_health, marks)
+	ui_bar = ui_panel.bar
 	ui_layer.visible = false
 
 
@@ -788,5 +749,4 @@ func _hide_ui() -> void:
 
 func _update_ui() -> void:
 	if ui_bar != null:
-		ui_bar.max_value = max_health
-		ui_bar.value = health
+		ui_panel.refresh(health, max_health)

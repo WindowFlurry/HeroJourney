@@ -24,7 +24,8 @@ func _ready() -> void:
 	_check(bounty_button != null and bounty_button.text == "悬赏", "bounty tab button exists")
 	_check(main_text != null and bounty_text != null, "both quest log content areas exist")
 	_check(bounty_count != null, "bounty count exists")
-	_check(QuestSystem.QUEST_FLOW_HINTS.size() == 16, "all sixteen quest flow hints are defined")
+	_check(QuestSystem.QUEST_FLOW_HINTS.size() == 15, "all fifteen quest flow hints are defined")
+	_check(not QuestSystem.QUESTS.has("C3-MQ02"), "legacy dragon nest quest is removed")
 	_check(QuestSystem.skill_slot_capacity() == 3, "skill slots are fixed at three")
 	_check(QuestSystem.is_skill_slot_unlocked(3) and not QuestSystem.is_skill_slot_unlocked(4), "only three skill slots exist")
 	if main_button == null or bounty_button == null or main_text == null or bounty_text == null or bounty_count == null:
@@ -170,7 +171,8 @@ func _ready() -> void:
 	_check(QuestSystem.current_objective_text().contains("白鹿镇码头"), "chapter 3 points to the playable dock")
 
 	QuestSystem.notify_area_entered("ember_crown_island")
-	QuestSystem.notify_area_entered("dragon_nest")
+	_check(QuestSystem.quest_state("C3-MQ01") == "completed", "arriving at ember crown completes the voyage task")
+	_check(QuestSystem.quest_state("C3-MQ03") == "active", "final boss task activates directly upon arriving at ember crown")
 	QuestSystem.notify_final_boss_phase(2)
 	_check(QuestSystem.promotion_target_id() == "gold", "thirteen tasks and three oathstones unlock gold promotion")
 	_check(QuestSystem.promote_adventure_rank(), "gold promotion succeeds")

@@ -65,9 +65,6 @@ func _ready() -> void:
 	_add_coast_bank()
 	_add_atmosphere()
 	_restyle_camp_gate()
-	# The map script builds the return gate in its own _ready, after child
-	# _ready; defer so the label exists when we restyle it.
-	call_deferred("_dim_gate_label")
 
 
 func _process(delta: float) -> void:
@@ -127,6 +124,9 @@ func _build_camp_boundary() -> void:
 	layers.add_child(boundary)
 	var spots: Array[Vector2] = []
 	for x in range(-170, 251, 32):
+		# North gate: keep a clear opening toward Route 120.
+		if x >= 22 and x <= 150:
+			continue
 		spots.append(Vector2(x, -145))
 	for y in range(-140, 31, 32):
 		spots.append(Vector2(-175, y))
@@ -141,7 +141,9 @@ func _build_camp_boundary() -> void:
 		var tree := _sprite(tex, p + Vector2(0, 6), 1.0, 0)
 		boundary.add_child(tree)
 	# One continuous collision wall per side, hidden inside the tree line.
-	_boundary_wall(boundary, Vector2(42, -145), Vector2(440, 10))
+	# North wall opens between x=40 and x=136 for the return pocket.
+	_boundary_wall(boundary, Vector2(-69, -145), Vector2(218, 10))
+	_boundary_wall(boundary, Vector2(199, -145), Vector2(126, 10))
 	_boundary_wall(boundary, Vector2(-175, -55), Vector2(10, 190))
 	_boundary_wall(boundary, Vector2(255, -55), Vector2(10, 190))
 
@@ -153,7 +155,9 @@ func _add_air_walls() -> void:
 	wall.name = "CampAirWalls"
 	layers.add_child(wall)
 	# Keep the player south of the camp; no looping around the tree line.
-	_boundary_wall(wall, Vector2(100, -165), Vector2(3000, 20))
+	# The north wall sits exactly on the old-camp / White Deer border (y=-128),
+	# so walking north from camp can never enter the border area.
+	_boundary_wall(wall, Vector2(100, -132), Vector2(3000, 8))
 	_boundary_wall(wall, Vector2(-210, -55), Vector2(20, 220))
 	_boundary_wall(wall, Vector2(300, -55), Vector2(20, 220))
 
@@ -638,9 +642,8 @@ func _add_wild_decor() -> void:
 		Vector2(190, -150), Vector2(190, -90), Vector2(300, -205), Vector2(300, -40),
 		Vector2(405, -160), Vector2(420, -95), Vector2(400, -30),
 		Vector2(350, 20), Vector2(300, 45),
-		Vector2(0, -185), Vector2(75, -195), Vector2(155, -180),
 		Vector2(-220, -160), Vector2(-210, -70), Vector2(-230, 20), Vector2(-200, 80),
-		Vector2(-100, -200), Vector2(-30, -205), Vector2(45, -200), Vector2(120, -195),
+		Vector2(-100, -200), Vector2(-30, -205),
 		Vector2(200, -200), Vector2(260, -200), Vector2(330, -200),
 		Vector2(440, -120), Vector2(455, -30), Vector2(430, 60),
 	]
@@ -843,15 +846,6 @@ func _restyle_camp_gate() -> void:
 	if open != null:
 		open.texture = GATE_OPEN
 		open.position = Vector2(0, -2)
-
-
-func _dim_gate_label() -> void:
-	# Keep the return gate visible so the player can see where to leave Birch.
-	# Slightly enlarge its label; the gate node still owns the proximity hint.
-	for node in get_tree().root.find_children("*", "Label", true, false):
-		var label := node as Label
-		if label != null and label.text.contains("返回白鹿镇"):
-			label.add_theme_font_size_override("font_size", 8)
 
 
 func _add_wild_scatter(parent: Node2D) -> void:

@@ -33,7 +33,7 @@ map_id = "route_120"
 [node name="World" type="Node2D" parent="."]
 
 [node name="TopBoundary" type="StaticBody2D" parent="World"]
-position = Vector2(480, 10)
+position = Vector2(480, 40)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/TopBoundary"]
 shape = SubResource("top_bound")

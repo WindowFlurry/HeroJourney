@@ -30,7 +30,6 @@ const GLOW: Texture2D = preload("res://graphics/fx/glow_white.png")
 const LIGHT_RADIAL: Texture2D = preload("res://graphics/camp/light_radial.png")
 const FOG_PARTICLE: Texture2D = preload("res://graphics/fx/fog_particle_light.png")
 
-var nest_notified := false
 var lava_light: PointLight2D
 var center_glow: Sprite2D
 var embers_particle: GPUParticles2D
@@ -73,9 +72,6 @@ func _refresh_guidance() -> void:
 
 
 func on_scene_process(delta: float) -> void:
-	if not nest_notified and player != null and player.global_position.y >= 1270.0:
-		nest_notified = true
-		QuestSystem.notify_area_entered("dragon_nest")
 	_update_phase_visuals(delta)
 
 

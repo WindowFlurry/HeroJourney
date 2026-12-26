@@ -46,9 +46,9 @@ var shield_weakened := false
 var start_position := Vector2.ZERO
 var warning: Node2D
 var ui_layer: CanvasLayer
-var ui_panel: Panel
+const BossMeter := preload("res://scenes/ui/boss_meter.gd")
+var ui_panel: BossMeter
 var ui_bar: ProgressBar
-var ui_font: SystemFont
 var charge_target := Vector2.ZERO
 
 
@@ -84,8 +84,6 @@ func _build_visual() -> void:
 
 
 func _build_ui() -> void:
-	ui_font = SystemFont.new()
-	ui_font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
 	ui_layer = CanvasLayer.new()
 	ui_layer.layer = 2
 	add_child(ui_layer)
@@ -93,48 +91,10 @@ func _build_ui() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_layer.add_child(root)
-	ui_panel = Panel.new()
-	ui_panel.anchor_left = 0.5
-	ui_panel.anchor_right = 0.5
-	ui_panel.offset_left = -118
-	ui_panel.offset_right = 118
-	ui_panel.offset_top = 40
-	ui_panel.offset_bottom = 55
-	ui_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.055, 0.045, 0.04, 0.94)
-	style.border_color = Color(0.62, 0.48, 0.25)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(3)
-	ui_panel.add_theme_stylebox_override("panel", style)
+	ui_panel = BossMeter.new()
 	root.add_child(ui_panel)
-	var name_label := Label.new()
-	name_label.text = "失誓骑士 · 罗兰"
-	name_label.position = Vector2(1, 0)
-	name_label.size = Vector2(86, 15)
-	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.add_theme_font_override("font", ui_font)
-	name_label.add_theme_font_size_override("font_size", 9)
-	name_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.48))
-	ui_panel.add_child(name_label)
-	ui_bar = ProgressBar.new()
-	ui_bar.position = Vector2(88, 4)
-	ui_bar.max_value = max_health
-	ui_bar.value = max_health
-	ui_bar.show_percentage = false
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.12, 0.08, 0.06, 1.0)
-	bg.set_corner_radius_all(2)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.62, 0.18, 0.12, 1.0)
-	fill.border_color = Color(0.95, 0.55, 0.22)
-	fill.set_border_width_all(1)
-	fill.set_corner_radius_all(2)
-	ui_bar.add_theme_stylebox_override("background", bg)
-	ui_bar.add_theme_stylebox_override("fill", fill)
-	ui_panel.add_child(ui_bar)
-	ui_bar.size = Vector2(143, 7)
+	ui_panel.setup("失誓骑士 · 罗兰", max_health, [0.5])
+	ui_bar = ui_panel.bar
 	ui_panel.visible = false
 
 
@@ -408,14 +368,14 @@ func take_damage_from(amount: int, _source_pos: Vector2) -> void:
 
 func _update_ui() -> void:
 	if ui_bar != null:
-		ui_bar.max_value = max_health
-		ui_bar.value = health
+		ui_panel.refresh(health, max_health, phase)
 
 
 func _die() -> void:
 	if dead:
 		return
 	dead = true
+	Global.record_defeat()
 	active = false
 	shielded = false
 	_clear_warnings()

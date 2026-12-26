@@ -74,7 +74,6 @@ const ENEMY_SCENE: PackedScene = preload("res://scenes/coast/coast_enemy.tscn")
 const BOSS_SCENE: PackedScene = preload("res://scenes/coast/ska.tscn")
 const STELE_SCENE: PackedScene = preload("res://scenes/level/oath_stele.tscn")
 const FENCE_GATE_SCENE: PackedScene = preload("res://scenes/coast/fence_gate.tscn")
-const RETURN_GATE_SCRIPT: Script = preload("res://scenes/level/town_return_gate.gd")
 const MIRROR_SCRIPT: Script = preload("res://scenes/coast/beam_mirror.gd")
 const COAST_VISUALS_SCRIPT: Script = preload("res://scenes/visual/coast_visuals.gd")
 
@@ -88,8 +87,8 @@ const NAV_MIN := Vector2(64, 48)
 const NAV_MAX := Vector2(2336, 1776)
 
 const ENTRANCE := Vector2(240, 1500)
-const RETURN_POS := Vector2(130, 1500)
-const RETURN_ZONE := Rect2(82.0, 1440.0, 96.0, 74.0)
+const RETURN_ZONE := Rect2(64.0, 1490.0, 176.0, 82.0)
+const RETURN_LABEL := "返回 140 · 赤烬驿道"
 const WRECK_DOOR_ZONE := Rect2(912.0, 1366.0, 76.0, 80.0)
 const LIGHTHOUSE_DOOR_ZONE := Rect2(662.0, 742.0, 76.0, 78.0)
 const CHECKPOINT := Vector2(780, 860)
@@ -294,7 +293,6 @@ func on_scene_ready() -> void:
 	checkpoint_pos = player.global_position
 	_build_objective_beacon()
 	_apply_progress_visuals()
-	_build_return_gate()
 	show_map_title("赤烬海岸")
 	if not Global.coast_intro_seen:
 		Global.coast_intro_seen = true
@@ -604,15 +602,6 @@ func _glow(pos: Vector2, color: Color, glow_scale: float = 2.0) -> void:
 	sprite.modulate = color
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	sprite.z_index = 2
-
-
-func _build_return_gate() -> void:
-	var gate_node := Node2D.new()
-	gate_node.set_script(RETURN_GATE_SCRIPT)
-	gate_node.position = RETURN_POS
-	gate_node.set("label_text", "返回白鹿镇 · 140 · 赤烬驿道")
-	gate_node.set("interactive", false)
-	objects.add_child(gate_node)
 
 
 func _build_gate() -> void:
@@ -1450,7 +1439,7 @@ func on_scene_process(delta: float) -> void:
 	var interact_text := "[%s]" % Settings.binding_text("interact")
 
 	if player_in_zone(RETURN_ZONE):
-		hud.call("show_interaction", "%s 返回白鹿镇 · 140 · 赤烬驿道" % interact_text)
+		hud.call("show_interaction", "%s %s" % [interact_text, RETURN_LABEL])
 		if Input.is_action_just_pressed("interact"):
 			Global.return_to_white_deer_town()
 		return

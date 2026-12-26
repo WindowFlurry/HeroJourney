@@ -436,6 +436,7 @@ func _die() -> void:
 	if dead:
 		return
 	dead = true
+	Global.record_defeat()
 	velocity = Vector2.ZERO
 	remove_from_group("Enemies")
 	normal_shape.set_deferred("disabled", true)

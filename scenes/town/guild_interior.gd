@@ -49,7 +49,6 @@ const DOOR_POS := Vector2(240, 230)
 const COUNTER_POS := Vector2(280, 178)
 const BOARD_POS := Vector2(176, 76)
 const DAIS_POS := Vector2(272, 116)
-const TABLE_POS := Vector2(196, 218)
 const SUPPLY_POS := Vector2(440, 212)
 
 var fire_light: PointLight2D
@@ -328,15 +327,6 @@ func on_scene_process(delta: float) -> void:
 		if Input.is_action_just_pressed("interact"):
 			hud.call("show_dialog", "阶级墙",
 				"见习、青铜、白银、黄金、秘银、龙冠。六枚徽章从旧到新排开，最右边那枚还空着位置。")
-		return
-
-	if pos.distance_to(TABLE_POS) <= 28.0:
-		_show_prompt("%s 查看三碑地图" % key)
-		if Input.is_action_just_pressed("interact"):
-			var lit := int(QuestSystem.guardian_completed_count())
-			hud.call("show_dialog", "三碑地图",
-				"地图上三处誓火标记：已共鸣 %d / 3。米拉在角落写着——「三处都亮，才谈得上烬冠岛」。"
-				% lit)
 		return
 
 	if pos.distance_to(SUPPLY_POS) <= 30.0:

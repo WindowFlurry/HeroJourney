@@ -5,13 +5,14 @@ const STUMP: Texture2D = preload("res://graphics/trees/white_birch/white_birch_s
 const LOG: Texture2D = preload("res://graphics/trees/white_birch/white_birch_log.png")
 const FLOWER: Texture2D = preload("res://graphics/trees/white_birch/white_birch_flower.png")
 const FERN: Texture2D = preload("res://graphics/trees/white_birch/white_birch_fern.png")
-const TOWN_RETURN_GATE_SCRIPT: Script = preload("res://scenes/level/town_return_gate.gd")
 const TRACKING_QUEST_SCRIPT: Script = preload("res://scenes/level/tracking_quest.gd")
 const PICKUP_SCENE: PackedScene = preload("res://scenes/level/pickup_item.tscn")
 const BRIDGE_NOTICE_SCENE: PackedScene = preload("res://scenes/level/bridge_notice.tscn")
 const MATERIAL_ICON: Texture2D = preload("res://graphics/items/material.png")
 const ENEMY_SCENE: PackedScene = preload("res://scenes/enemy/enemy.tscn")
 const BRIDGE_NOTICE_POS := Vector2(466, 1122)
+const RETURN_ZONE := Rect2(40.0, -136.0, 96.0, 44.0)
+const RETURN_LABEL := "返回 120 · 白桦径"
 const MATERIAL_CACHES := [
 	{"pos": Vector2(-140, 900), "flag": "bridge_crate_west", "label": "建材"},
 	{"pos": Vector2(500, 780), "flag": "bridge_crate_east", "label": "建材"},
@@ -53,6 +54,9 @@ const THICK_LOGS := 2
 
 var rng := RandomNumberGenerator.new()
 var objects: Node2D
+var return_player: Node2D
+var return_hud: Node
+var was_near_return := false
 var birch_rects: Array[Rect2] = []
 var thick_rects: Array[Rect2] = []
 var brown_rects: Array[Rect2] = []
@@ -69,14 +73,13 @@ func _ready() -> void:
 			hud.call("show_map_title", "白桦林地", 2.4)
 		elif hud.has_method("show_banner"):
 			hud.call("show_banner", "白桦林地", "", 2.4)
-	# 从白鹿镇道路进入时固定落在白桦林地的南侧入口；读档时保留存档位置。
+	# 从白鹿镇道路进入时固定落在白桦林地的北侧入口；读档时保留存档位置。
 	if Global.prologue_travel:
 		var player := get_node_or_null("Objects/Player") as Node2D
 		if player != null:
 			player.global_position = Vector2(88, -80)
 			if player.has_method("set_spawn_position"):
 				player.call("set_spawn_position", Vector2(88, -80))
-	_build_return_gate()
 	_build_bridge_notice()
 	_build_east_extension()
 	await _build_white_birch_forest()
@@ -89,12 +92,39 @@ func _ready() -> void:
 	SaveGame.save_game("白桦林地")
 
 
-func _build_return_gate() -> void:
-	var gate := Node2D.new()
-	gate.set_script(TOWN_RETURN_GATE_SCRIPT)
-	gate.position = Vector2(40, 90)
-	gate.set("label_text", "返回白鹿镇 · 120 · 白桦径")
-	objects.add_child(gate)
+func _process(_delta: float) -> void:
+	if return_player == null or not is_instance_valid(return_player):
+		return_player = get_tree().get_first_node_in_group("Player") as Node2D
+	if return_hud == null or not is_instance_valid(return_hud):
+		return_hud = get_tree().get_first_node_in_group("HUD")
+	if return_player == null or return_hud == null:
+		return
+	if bool(return_player.get("dead")) or _return_modal_open():
+		if was_near_return:
+			was_near_return = false
+			return_hud.call("clear_interaction")
+		return
+	if RETURN_ZONE.has_point(return_player.global_position):
+		was_near_return = true
+		return_hud.call("show_interaction", "[%s] %s" % [Settings.binding_text("interact"), RETURN_LABEL])
+		if Input.is_action_just_pressed("interact"):
+			was_near_return = false
+			Global.return_to_white_deer_town()
+	elif was_near_return:
+		was_near_return = false
+		return_hud.call("clear_interaction")
+
+
+func _return_modal_open() -> bool:
+	if return_hud == null:
+		return false
+	for property_name in ["crafting_open", "character_open", "dialog_active", "select_active", "test_menu_open", "death_open"]:
+		if return_hud.get(property_name) == true:
+			return true
+	if return_hud.has_method("dialog_blocks_input") and bool(return_hud.call("dialog_blocks_input")):
+		return true
+	var death_panel := return_hud.get("death_panel") as Control
+	return death_panel != null and death_panel.visible
 
 
 func _build_bridge_notice() -> void:

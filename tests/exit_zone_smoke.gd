@@ -116,6 +116,15 @@ func _test_route_110() -> void:
 	await _place(Vector2(900, 300))
 	_check(_scene_path() == ROUTE_110, "route_110 east exit must wait for F")
 	_check(_interaction_text().contains("前往白鹿镇"), "route_110 east exit must show F prompt")
+	var player110 := _player() as Node2D
+	if player110 != null:
+		var ray110 := PhysicsRayQueryParameters2D.create(Vector2(470, 300), Vector2(960, 300), 1)
+		var hit110 := player110.get_world_2d().direct_space_state.intersect_ray(ray110)
+		_check(not hit110.is_empty() and float(hit110.get("position").x) <= 935.0, "route_110 right wall moved left so max x stays in exit zone")
+		if not hit110.is_empty():
+			var wall_x := float(hit110.get("position").x)
+			await _place(Vector2(wall_x - 5.0, 300))
+			_check(_interaction_text().contains("前往白鹿镇"), "route_110 east exit prompt still shows at right wall")
 	await _press_interact()
 	_check(await _wait_scene(TOWN), "route_110 white deer gate opening must travel to town after F")
 	_check_near_player(Vector2(86, 300), "town route_110 spawn is before the west exit")
@@ -126,16 +135,21 @@ func _test_route_110() -> void:
 func _test_route_120() -> void:
 	_prepare()
 	await _load_scene(ROUTE_120)
-	await _place(Vector2(100, 26))
+	var player120 := _player() as Node2D
+	if player120 != null:
+		var ray120 := PhysicsRayQueryParameters2D.create(Vector2(470, 100), Vector2(470, 10), 1)
+		var hit120 := player120.get_world_2d().direct_space_state.intersect_ray(ray120)
+		_check(not hit120.is_empty() and float(hit120.get("position").y) >= 48.0, "route_120 top wall moved down to door frame")
+	await _place(Vector2(100, 55))
 	_check(_scene_path() == ROUTE_120, "route_120 north edge off road must not travel")
 	await _place(Vector2(100, 515))
 	_check(_scene_path() == ROUTE_120, "route_120 south edge off road must not travel")
-	await _place(Vector2(470, 28))
+	await _place(Vector2(470, 55))
 	_check(_scene_path() == ROUTE_120, "route_120 north exit must wait for F")
-	_check(_interaction_text().contains("前往白鹿镇"), "route_120 north exit must show F prompt")
+	_check(_interaction_text().contains("前往白鹿镇"), "route_120 north exit must show F prompt at top wall")
 	await _place(Vector2(470, 120))
 	_check(_interaction_text().is_empty(), "route_120 north exit prompt clears after leaving zone")
-	await _place(Vector2(470, 28))
+	await _place(Vector2(470, 55))
 	await _press_interact()
 	_check(await _wait_scene(TOWN), "route_120 north road must travel to town after F")
 	_check_near_player(Vector2(470, 450), "town route_120 spawn is inside the map")
@@ -156,7 +170,12 @@ func _test_route_120() -> void:
 func _test_route_130() -> void:
 	_prepare()
 	await _load_scene(ROUTE_130)
-	await _place(Vector2(100, 26))
+	var player130 := _player() as Node2D
+	if player130 != null:
+		var ray130 := PhysicsRayQueryParameters2D.create(Vector2(470, 100), Vector2(470, 10), 1)
+		var hit130 := player130.get_world_2d().direct_space_state.intersect_ray(ray130)
+		_check(not hit130.is_empty() and float(hit130.get("position").y) >= 48.0, "route_130 top wall moved down to doorway")
+	await _place(Vector2(100, 55))
 	_check(_scene_path() == ROUTE_130, "route_130 north edge off doorway must not travel")
 	await _place(Vector2(100, 515))
 	_check(_scene_path() == ROUTE_130, "route_130 south edge off road must not travel")
@@ -173,9 +192,9 @@ func _test_route_130() -> void:
 	_check(_scene_path() == TOWN, "town route_130 spawn must not bounce back")
 
 	await _load_scene(ROUTE_130)
-	await _place(Vector2(470, 100))
+	await _place(Vector2(470, 55))
 	_check(_scene_path() == ROUTE_130, "route_130 abbey doorway must wait for F")
-	_check(_interaction_text().contains("前往失誓修道院"), "route_130 north exit must show F prompt")
+	_check(_interaction_text().contains("前往失誓修道院"), "route_130 north exit must show F prompt at top wall")
 	await _press_interact()
 	_check(await _wait_scene(MONASTERY), "route_130 abbey doorway must travel to monastery after F")
 	_check_near_player(Vector2(888, 1270), "monastery spawn is inside the map")
@@ -338,13 +357,15 @@ func _test_coast_doors() -> void:
 	_prepare({"coast_lens_found": true})
 	await _load_scene(COAST)
 	await _step(10)
-	await _place(Vector2(130, 1520))
-	_check(not _interaction_text().contains("返回白鹿镇"), "coast return sign must not prompt from below")
-	await _place(Vector2(130, 1490))
+	_check(_find_birch_return_gate() == null, "coast must not contain a return gate")
+	await _place(Vector2(300, 1520))
 	await _step(4)
-	_check(_interaction_text().contains("返回白鹿镇"), "coast return sign must show F prompt inside board area")
+	_check(not _interaction_text().contains("返回 140"), "coast return must not prompt outside lamp/bridge area")
+	await _place(Vector2(150, 1545))
+	await _step(4)
+	_check(_interaction_text().contains("返回 140"), "coast return must show F prompt near lamp/bridge")
 	await _press_interact()
-	_check(await _wait_scene(ROUTE_140), "coast return sign must require F to return route_140")
+	_check(await _wait_scene(ROUTE_140), "coast return must require F to return route_140")
 	_check_near_player(Vector2(884, 290), "route_140 east spawn is inside the map")
 	await _step(8)
 	_check(_scene_path() == ROUTE_140, "route_140 east spawn must not bounce back")
@@ -403,13 +424,15 @@ func _test_monastery_return() -> void:
 	_prepare({"guild_registered": true})
 	await _load_scene(MONASTERY)
 	await _step(10)
-	await _place(Vector2(630, 1260))
-	_check(not _interaction_text().contains("返回白鹿镇"), "monastery return sign must not prompt from below")
-	await _place(Vector2(630, 1240))
+	_check(_find_birch_return_gate() == null, "monastery must not contain a return gate")
+	await _place(Vector2(888, 1260))
 	await _step(4)
-	_check(_interaction_text().contains("返回白鹿镇"), "monastery return sign must show F prompt inside board area")
+	_check(not _interaction_text().contains("返回 130"), "monastery return must not prompt north of bottom road")
+	await _place(Vector2(888, 1300))
+	await _step(4)
+	_check(_interaction_text().contains("返回 130"), "monastery return must show F prompt on bottom road")
 	await _press_interact()
-	_check(await _wait_scene(ROUTE_130), "monastery return sign must require F to return route_130")
+	_check(await _wait_scene(ROUTE_130), "monastery return must require F to return route_130")
 	_check_near_player(Vector2(470, 132), "route_130 north spawn is below the abbey doorway")
 	await _step(8)
 	_check(_scene_path() == ROUTE_130, "route_130 north spawn must not bounce back")
@@ -419,18 +442,25 @@ func _test_birch_return() -> void:
 	_prepare()
 	await _load_scene(BIRCH)
 	await _step(10)
-	var gate := _find_birch_return_gate()
-	_check(gate != null, "birch return gate exists")
-	if gate == null:
+	_check(_find_birch_return_gate() == null, "birch must not contain a return gate")
+	var player := _player()
+	if player == null:
+		_check(false, "birch player missing")
 		return
-	await _place(Vector2(40, 120))
+	var space := (player as Node2D).get_world_2d().direct_space_state
+	var boundary := PhysicsRayQueryParameters2D.create(Vector2(88, -100), Vector2(88, -160), 1)
+	_check(not space.intersect_ray(boundary).is_empty(), "birch north camp boundary must block at y=-128")
+	await _place(Vector2(88, -80))
 	await _step(4)
-	_check(not bool(gate.get("was_near")), "birch return gate must not prompt below the board")
-	await _place(Vector2(40, 88))
+	_check(not _interaction_text().contains("返回 120"), "birch return must not prompt at camp spawn")
+	await _place(Vector2(88, -123))
 	await _step(4)
-	_check(bool(gate.get("was_near")), "birch return gate must prompt inside board area")
+	_check(_interaction_text().contains("返回 120"), "birch north boundary must show return 120 prompt")
+	var hud := get_first_node_in_group("HUD")
+	if hud != null and hud.has_method("_area_display_name"):
+		_check(str(hud.call("_area_display_name")) == "银誓旧营地", "birch north boundary must stay inside old camp area")
 	await _press_interact()
-	_check(await _wait_scene(ROUTE_120), "birch return gate must require F to return route_120")
+	_check(await _wait_scene(ROUTE_120), "birch north boundary must require F to return route_120")
 	_check_near_player(Vector2(470, 490), "route_120 south spawn is inside the map")
 	await _step(8)
 	_check(_scene_path() == ROUTE_120, "route_120 south spawn must not bounce back")
@@ -561,6 +591,9 @@ func _interaction_text() -> String:
 	var label = hud.get("interaction_label")
 	if label is Label and (label as Label).visible:
 		return (label as Label).text
+	var prompt = hud.get("_hint_text")
+	if prompt is Label and (prompt as Label).visible:
+		return (prompt as Label).text
 	return ""
 
 
