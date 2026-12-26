@@ -11,7 +11,6 @@ func _ready() -> void:
 	_canopy(BELL, Vector2(330, 251), Vector2(70, 145))
 	_canopy(PILGRIM_WAYSTATION, Vector2(373, 382), Vector2(44, 100))
 	_place_detail(PILGRIM_RELICS, Vector2(560, 360), 3)
-	_direction_sign("130", "↑ 失誓修道院", "↓ 白鹿镇", Vector2(400, 315))
 	_light(Vector2(330, 243), Color(1.0, 0.66, 0.30), 0.51, 1.2, true)
 	_light(Vector2(470, 94), Color(0.54, 0.79, 1.0), 0.36, 1.38)
 	_light(Vector2(373, 331), Color(1.0, 0.70, 0.34), 0.40, 0.85, true)

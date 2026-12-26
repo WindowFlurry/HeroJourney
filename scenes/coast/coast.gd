@@ -190,7 +190,6 @@ const MIRROR_DATA := [
 		"target_facing": 3,
 		"initial": 0,
 		"label": "崖顶铜镜",
-		"marker": "崖顶标记",
 		"guard": "menhir_golem",
 		"guard_pos": Vector2(1150, 330),
 		"adds": [
@@ -209,7 +208,6 @@ const MIRROR_DATA := [
 		"target_facing": 0,
 		"initial": 1,
 		"label": "海蚀洞铜镜",
-		"marker": "海蚀洞标记",
 		"guard": "menhir_golem",
 		"guard_pos": Vector2(440, 560),
 		"adds": [
@@ -228,7 +226,6 @@ const MIRROR_DATA := [
 		"target_facing": 0,
 		"initial": 1,
 		"label": "沉船桅杆铜镜",
-		"marker": "龙骨山标记",
 		"guard": "cinder_falcon",
 		"guard_pos": Vector2(1120, 1230),
 		"adds": [
@@ -267,7 +264,6 @@ var beam: Line2D
 var key_sprite: Sprite2D
 var key_glow: Sprite2D
 var key_gate: Node2D
-var tide_fence_hint_in_range := false
 var objective_beacon: Sprite2D
 var objective_base_tip := ""
 var _objective_tip_cache := ""
@@ -648,8 +644,6 @@ func _build_props() -> void:
 	_prop(SIGNPOST, Vector2(378, 1520), 1.0)
 	_prop(PILGRIM, PILGRIM_POS, 1.0)
 	add_world_label("迷途的朝圣者", PILGRIM_POS + Vector2(-55, -75), 7, Color(0.9, 0.84, 0.68))
-	add_world_label("沉船湾 →", Vector2(330, 1486), 7, Color(1.0, 0.76, 0.46))
-	add_world_label("灯塔 ↑", Vector2(330, 1468), 7, Color(0.74, 0.86, 0.9))
 	for pos in [Vector2(600, 1530), Vector2(1080, 1545), Vector2(1480, 1520), Vector2(1780, 1545)]:
 		_prop(TIDE_POOL, pos, 1.0)
 	for pos in [Vector2(480, 1555), Vector2(1220, 1555), Vector2(1680, 1535)]:
@@ -999,7 +993,8 @@ func _on_tide_guardian_died() -> void:
 	if Global.coast_tide_guardian_defeated:
 		return
 	Global.coast_tide_guardian_defeated = true
-	tide_fence_hint_in_range = false
+	# 守关怪死亡后，围栏提示永久失效，任何情况下都不再触发。
+	Global.coast_tide_fence_hint_seen = true
 	SaveGame.save_game("赤烬海岸")
 	if key_gate != null and is_instance_valid(key_gate):
 		key_gate.call("open")
@@ -1015,7 +1010,7 @@ func _pick_tide_key() -> void:
 	SaveGame.save_game("赤烬海岸")
 	key_sprite.visible = false
 	key_glow.visible = false
-	hud.call("show_notice", "获得潮门钥匙")
+	hud.call("show_item", "潮门钥匙", TIDE_KEY, 1)
 	Sfx.play("pickup", 1.15, -2.0)
 	_try_open_tide_gate()
 	refresh_objective()
@@ -1062,7 +1057,6 @@ func _build_mirrors() -> void:
 		marker.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		marker.z_index = 2
 		mirror_markers[id] = marker
-		add_world_label(str(data["marker"]), target + Vector2(-50, -50), 7, Color(0.76, 0.86, 0.94))
 		add_world_label(str(data["label"]), data_pos + Vector2(-55, 16), 7, Color(0.88, 0.78, 0.58))
 		mirror_alarm_ready[id] = 0
 
@@ -1116,7 +1110,7 @@ func _rotate_mirror(id: String) -> void:
 		var marker = mirror_markers.get(id)
 		if marker != null and is_instance_valid(marker):
 			marker.modulate = Color(1.0, 0.82, 0.38, 0.7)
-		hud.call("show_notice", "铜镜对准了%s（%d/3）" % [str(data["marker"]), _aligned_mirror_count()])
+		hud.call("show_notice", "%s已对准光束（%d/3）" % [str(data["label"]), _aligned_mirror_count()])
 		refresh_objective()
 		_check_beam()
 		Sfx.play("craft", 1.0, 1.5)
@@ -1422,9 +1416,22 @@ func _tide_fence_open() -> bool:
 	return key_gate != null and is_instance_valid(key_gate) and bool(key_gate.get("opened"))
 
 
+func _maybe_show_tide_fence_hint() -> void:
+	if Global.coast_tide_fence_hint_seen or Global.coast_tide_guardian_defeated or Global.coast_tide_key:
+		return
+	if _tide_fence_open():
+		return
+	if player.global_position.distance_to(TIDE_FENCE_HINT_CENTER) > TIDE_FENCE_HINT_RADIUS:
+		return
+	Global.coast_tide_fence_hint_seen = true
+	hud.call("show_dialog", "旁白", "潮门钥匙被围栏锁住了。先击败高台上的熔岩蛇蜥，才能打开围栏取得钥匙。")
+
+
 func on_scene_process(delta: float) -> void:
 	if player == null:
 		return
+	# 首次靠近围栏即提示，独立于交互判定，本次运行内只触发一次。
+	_maybe_show_tide_fence_hint()
 	foam_anim_timer += delta
 	if foam_anim_timer >= 0.45:
 		foam_anim_timer = 0.0
@@ -1489,15 +1496,6 @@ func on_scene_process(delta: float) -> void:
 			travel_to("res://scenes/coast/lighthouse_interior.tscn", "entrance")
 		return
 
-	var near_locked_tide_fence: bool = not _tide_fence_open() and player.global_position.distance_to(TIDE_FENCE_HINT_CENTER) <= TIDE_FENCE_HINT_RADIUS
-	if near_locked_tide_fence:
-		if not tide_fence_hint_in_range:
-			tide_fence_hint_in_range = true
-			hud.call("show_dialog", "旁白", "潮门钥匙被围栏锁住了。先击败高台上的熔岩蛇蜥，才能打开围栏取得钥匙。")
-			return
-	elif tide_fence_hint_in_range:
-		tide_fence_hint_in_range = false
-
 	if not Global.coast_tide_key and Global.coast_tide_guardian_defeated and player.global_position.distance_to(TIDE_KEY_POS) <= 36.0:
 		hud.call("show_interaction", "%s 拾取潮门钥匙" % interact_text)
 		if Input.is_action_just_pressed("interact"):
@@ -1556,7 +1554,7 @@ func _start_boss() -> void:
 	if boss != null and is_instance_valid(boss):
 		boss.call("activate")
 	Sfx.play("danger", 0.55, 0.0)
-	hud.call("show_banner", "赤烬龙裔 · 斯卡", "赤烬海岸的守潮者", 2.2)
+	hud.call("show_banner", "赤烬龙裔 · 斯卡", "赤烬海岸的守潮者", 2.2, "boss")
 	refresh_objective()
 
 
@@ -1564,7 +1562,7 @@ func _on_boss_phase(new_phase: int) -> void:
 	boss_phase = new_phase
 	if new_phase >= 2:
 		start_boss_tide()
-		hud.call("show_banner", "赤潮上涨！", "斯卡进入第二阶段", 2.0)
+		hud.call("show_banner", "赤潮上涨！", "斯卡进入第二阶段", 2.0, "boss")
 		refresh_objective()
 
 
@@ -1577,7 +1575,7 @@ func _on_boss_died() -> void:
 			layer.modulate.a = 0.0
 	_set_gate(true)
 	SaveGame.save_game("赤烬海岸")
-	hud.call("show_banner", "斯卡倒下了", "祭坛后的誓火石碑显现了", 2.6)
+	hud.call("show_banner", "斯卡倒下了", "祭坛后的誓火石碑显现了", 2.6, "victory")
 	refresh_objective()
 	if player != null and is_instance_valid(player) and player.has_method("set_input_locked"):
 		player.call("set_input_locked", false)

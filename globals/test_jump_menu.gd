@@ -554,6 +554,7 @@ func _reset_level(map_id: String) -> void:
 			Global.coast_falcon_defeated = false
 			Global.coast_tide_guardian_defeated = false
 			Global.coast_tide_key = false
+			Global.coast_tide_fence_hint_seen = false
 			Global.coast_lighthouse_guards_defeated = false
 			Global.coast_lighthouse_lit = false
 			Global.coast_mirror_cliff_guard = false

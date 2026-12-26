@@ -544,8 +544,6 @@ func _build_props() -> void:
 	for pos in [Vector2(400, 600), Vector2(1580, 600)]:
 		_prop(VOTIVES, pos, 1.0)
 		_glow(pos, Color(1.0, 0.55, 0.2, 0.35), 1.8)
-	add_world_label("← 圣物室", Vector2(510, 584), 7, Color(0.82, 0.78, 0.66))
-	add_world_label("钟楼 →", Vector2(1168, 584), 7, Color(0.82, 0.86, 1.0))
 
 	# 存档点
 	_prop(ALTAR, CHECKPOINT, 1.0)
@@ -722,7 +720,6 @@ func _build_bell_event() -> void:
 	var east_window := add_sprite(EAST_WINDOW, Vector2(1776, 520), 1.0)
 	east_window.z_index = 1
 	east_window.modulate = Color(1.5, 1.45, 1.15)
-	add_world_label("彩窗：中 → 左 → 右", Vector2(1385, 537), 7, Color(0.8, 0.86, 1.0))
 	for i in BELL_POSITIONS.size():
 		var bell := Node2D.new()
 		bell.set_script(BELL_NODE_SCRIPT)
@@ -1666,7 +1663,7 @@ func _start_boss() -> void:
 	if boss != null:
 		boss.call("activate")
 	Sfx.play("danger", 0.55, 0.0)
-	hud.call("show_banner", "失誓骑士罗兰", "失誓修道院的守门人", 2.2)
+	hud.call("show_banner", "失誓骑士罗兰", "失誓修道院的守门人", 2.2, "boss")
 	refresh_objective()
 
 
@@ -1675,7 +1672,7 @@ func _on_boss_died() -> void:
 	boss_started = false
 	SaveGame.save_game("失誓修道院")
 	_set_chapel_door(true)
-	hud.call("show_banner", "失誓骑士罗兰倒下了", "祭坛前的誓火石碑显现了", 2.6)
+	hud.call("show_banner", "失誓骑士罗兰倒下了", "祭坛前的誓火石碑显现了", 2.6, "victory")
 	refresh_objective()
 	if player != null and is_instance_valid(player) and player.has_method("set_input_locked"):
 		player.call("set_input_locked", false)

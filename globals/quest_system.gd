@@ -183,7 +183,6 @@ var _log_bounty_tab: Button
 var _log_bounty_count: Label
 var _log_close: Button
 var _chapter_default_id := ""
-var _stamp_label: Label
 var _font: SystemFont
 var _last_announced_chapter := ""
 var _last_eligible_rank := -1
@@ -1241,7 +1240,6 @@ func _complete_chapter(chapter_id: String) -> bool:
 		return false
 	chapter_states[chapter_id] = "completed"
 	chapter_completed.emit(chapter_id)
-	_show_chapter_stamp(chapter_id)
 	_announce_chapter(chapter_id, true)
 	var next_chapter := ""
 	match chapter_id:
@@ -1283,11 +1281,11 @@ func _announce_chapter(chapter_id: String, completed: bool = false) -> void:
 	if data.is_empty():
 		return
 	_last_announced_chapter = chapter_id
-	var title := "章节完成 · 第%d章 %s" % [int(data["number"]), str(data["title"])] if completed else "第%d章 · %s" % [int(data["number"]), str(data["title"])]
-	var subtitle := str(data["subtitle"])
-	if completed and chapter_id == "chapter_3":
-		subtitle = FREE_EXPLORE
-	hud.call("show_banner", title, subtitle, 2.8)
+	var chapter := "第%s章" % ["一", "二", "三"][int(data["number"]) - 1]
+	if completed:
+		hud.call("show_banner", chapter + "完成", str(data["title"]), 2.0, "done")
+	else:
+		hud.call("show_banner", str(data["title"]), str(data["subtitle"]), 2.8, "chapter", chapter)
 
 
 func _request_autosave() -> void:
@@ -1496,20 +1494,6 @@ func _build_ui() -> void:
 	panel.add_child(_log_bounty_text)
 	_quest_text = _log_main_text
 
-	_stamp_label = _label("", 16, Color(1.0, 0.78, 0.3))
-	_stamp_label.anchor_left = 0.5
-	_stamp_label.anchor_right = 0.5
-	_stamp_label.anchor_top = 0.5
-	_stamp_label.anchor_bottom = 0.5
-	_stamp_label.offset_left = -220.0
-	_stamp_label.offset_right = 220.0
-	_stamp_label.offset_top = -30.0
-	_stamp_label.offset_bottom = 30.0
-	_stamp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_stamp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_stamp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stamp_label.visible = false
-	_ui_layer.add_child(_stamp_label)
 	_build_promotion_ui()
 	_refresh_ui()
 	_switch_log_tab("main")
@@ -1622,7 +1606,6 @@ func _can_open_log() -> bool:
 func open_log() -> void:
 	if not _can_open_log() or _ui_root == null:
 		return
-	_hide_stamp_label()
 	log_open = true
 	_sync_chapter_dropdown_default(true)
 	_refresh_ui()
@@ -1973,28 +1956,6 @@ func _training_objective() -> String:
 
 func _oath_mark(key: String) -> String:
 	return "◆" if oathstone_states.get(key, "inactive") == "activated" else "□"
-
-
-func _show_chapter_stamp(chapter_id: String) -> void:
-	# The epilogue already queues its completion banner behind the guild title.
-	if _stamp_label == null or chapter_id == "chapter_3":
-		return
-	var data: Dictionary = CHAPTERS.get(chapter_id, {})
-	if data.is_empty():
-		return
-	_stamp_label.text = "第%d章完成\n%s" % [int(data["number"]), str(data["title"])]
-	_stamp_label.modulate.a = 0.0
-	_stamp_label.visible = true
-	var tween := create_tween()
-	tween.tween_property(_stamp_label, "modulate:a", 1.0, 0.3)
-	tween.tween_interval(1.6)
-	tween.tween_property(_stamp_label, "modulate:a", 0.0, 0.6)
-	tween.tween_callback(_hide_stamp_label)
-
-
-func _hide_stamp_label() -> void:
-	if _stamp_label != null:
-		_stamp_label.visible = false
 
 
 func _panel_style(bg: Color, border: Color, radius: int = 3) -> StyleBoxFlat:

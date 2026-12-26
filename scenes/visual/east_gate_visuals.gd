@@ -21,7 +21,6 @@ func _ready() -> void:
 		_add_smoke(Vector2(704, y - 22), 5, 0.15)
 	_light(Vector2(55, 171), Color(1.0, 0.78, 0.36), 0.32, 1.2)
 	_add_atmosphere()
-	_add_nameplates()
 	_add_player_shadow()
 
 
@@ -129,43 +128,6 @@ func _add_smoke(pos: Vector2, amount: int, alpha: float) -> void:
 	m.color_ramp = ramp
 	p.process_material = m
 	add_child(p)
-
-
-func _add_nameplates() -> void:
-	_nameplate("← 灰杉村", Vector2(55, 148), 68, 9)
-	_nameplate("白鹿镇 →", Vector2(684, 244), 70, 9)
-
-
-func _nameplate(text_value: String, center: Vector2, width: float, font_size: int) -> void:
-	var panel := Panel.new()
-	panel.position = center - Vector2(width * 0.5, 8.0)
-	panel.size = Vector2(width, 16.0)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.z_index = 6
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.20, 0.15, 0.10, 0.94)
-	style.border_color = Color(0.66, 0.48, 0.28, 1.0)
-	style.set_border_width_all(1)
-	style.corner_radius_top_left = 2
-	style.corner_radius_top_right = 2
-	style.corner_radius_bottom_left = 2
-	style.corner_radius_bottom_right = 2
-	panel.add_theme_stylebox_override("panel", style)
-	var label := Label.new()
-	label.text = text_value
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
-	label.add_theme_font_override("font", font)
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", Color(0.97, 0.89, 0.69))
-	label.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02))
-	label.add_theme_constant_override("outline_size", 2)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(label)
-	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(panel)
 
 
 func _hearth(foot: Vector2) -> void:

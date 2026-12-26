@@ -138,7 +138,6 @@ func _add_east_sign() -> void:
 	sign_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sign_sprite.z_index = 1
 	objects.add_child(sign_sprite)
-	_add_cache_label("东侧林地", pos + Vector2(-55, -52))
 
 func _spawn_east_enemy(entry: Dictionary) -> void:
 	var enemy := ENEMY_SCENE.instantiate() as Node2D
@@ -398,20 +397,4 @@ func _add_forest_sign() -> void:
 		sign.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sign.z_index = 1
 		objects.add_child(sign)
-
-		var font := SystemFont.new()
-		font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
-		var label := Label.new()
-		label.text = "白桦林地"
-		label.position = pos + Vector2(-45, -55)
-		label.size = Vector2(90, 14)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_font_override("font", font)
-		label.add_theme_font_size_override("font_size", 8)
-		label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.55))
-		label.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.01, 0.95))
-		label.add_theme_constant_override("outline_size", 2)
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.z_index = 20
-		objects.add_child(label)
 		return

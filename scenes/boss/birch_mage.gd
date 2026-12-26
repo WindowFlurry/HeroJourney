@@ -143,7 +143,7 @@ func _activate() -> void:
 		arena_curtain.call("activate")
 	var hud := get_tree().get_first_node_in_group("HUD")
 	if hud != null:
-		hud.call("show_banner", "灰袍守林人 · 莫尔", "白桦林地最后的钟声", 2.6)
+		hud.call("show_banner", "灰袍守林人 · 莫尔", "白桦林地最后的钟声", 2.6, "boss")
 	Sfx.play("danger", 0.6, 0.0)
 	Music.play_boss("boss_level")
 
@@ -598,7 +598,7 @@ func _die() -> void:
 		arena_curtain.call("lift")
 	var hud := get_tree().get_first_node_in_group("HUD")
 	if hud != null:
-		hud.call("show_banner", "灰袍守林人倒下了", "白桦林地的钟声终于停下", 3.0)
+		hud.call("show_banner", "灰袍守林人倒下了", "白桦林地的钟声终于停下", 3.0, "victory")
 	Sfx.play("boss_death", 1.0, 0.0)
 	Music.end_boss()
 	died.emit()
