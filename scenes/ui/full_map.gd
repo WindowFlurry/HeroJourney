@@ -17,8 +17,8 @@ signal marker_clicked(region_id: String, marker: Dictionary)
 var _level := "closed"
 var _overview_state: Dictionary = {}
 var _detail_state: Dictionary = {}
-var _hovered: Dictionary = {}
-var _last_world_id := ""
+var _selected: Dictionary = {}
+@onready var teleport_button: Button = $Panel/TeleportButton
 
 
 func _ready() -> void:
@@ -28,9 +28,9 @@ func _ready() -> void:
 	map_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
 	world_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
 	map_canvas.gui_input.connect(_on_detail_gui_input)
-	map_canvas.mouse_exited.connect(_on_detail_mouse_exited)
 	world_canvas.gui_input.connect(_on_world_gui_input)
-	world_canvas.mouse_exited.connect(_on_world_mouse_exited)
+	teleport_button.pressed.connect(_on_teleport_pressed)
+	UISkin.apply_button(teleport_button, 6, true)
 	back_button.pressed.connect(_on_back_pressed)
 	UISkin.apply_button(back_button, 5, true)
 	back_button.focus_mode = Control.FOCUS_NONE
@@ -38,8 +38,6 @@ func _ready() -> void:
 
 func open(value: Dictionary) -> void:
 	visible = true
-	_hovered = {}
-	_last_world_id = ""
 	if value.has("areas") or str(value.get("level", "")) == "overview":
 		set_overview_state(value)
 	else:
@@ -48,15 +46,13 @@ func open(value: Dictionary) -> void:
 
 func open_detail(world_state: Dictionary, detail_state: Dictionary) -> void:
 	visible = true
-	_hovered = {}
-	_last_world_id = ""
 	_overview_state = world_state
 	set_detail_state(detail_state)
 
 
 func close() -> void:
 	visible = false
-	_hovered = {}
+	_select_marker({})
 	_level = "closed"
 
 
@@ -71,7 +67,7 @@ func set_overview_state(world_state: Dictionary) -> void:
 	_level = "overview"
 	_overview_state = world_state
 	_detail_state = {}
-	_hovered = {}
+	_select_marker({})
 	map_canvas.visible = false
 	world_canvas.visible = true
 	world_canvas.call("set_state", world_state)
@@ -81,13 +77,12 @@ func set_overview_state(world_state: Dictionary) -> void:
 	mode_label.text = "世界地区总览"
 	mode_hint_label.text = "点击地区查看细节"
 	close_hint_label.text = "%s / Esc 关闭" % Settings.binding_text("world_map")
-	_show_overview_default_info()
 
 
 func set_detail_state(detail_state: Dictionary) -> void:
 	_level = "detail"
 	_detail_state = detail_state
-	_hovered = {}
+	_select_marker({})
 	world_canvas.visible = false
 	map_canvas.visible = true
 	map_canvas.call("set_state", detail_state)
@@ -98,8 +93,6 @@ func set_detail_state(detail_state: Dictionary) -> void:
 	var world_id := MinimapData.world_area_id_for_region(region_id)
 	var world_name := MinimapData.world_area_name(world_id)
 	var is_current_region := bool(detail_state.get("is_current_region", true))
-	if not world_id.is_empty():
-		_last_world_id = world_id
 	title_label.text = region_name
 	if not world_id.is_empty():
 		breadcrumb_label.text = "世界地区总览 / %s" % world_name
@@ -112,7 +105,6 @@ func set_detail_state(detail_state: Dictionary) -> void:
 		mode_label.text = "道路地图 · 地区细节"
 	mode_hint_label.text = "Esc 返回上一层"
 	close_hint_label.text = "%s 关闭" % Settings.binding_text("world_map")
-	_show_detail_default_info()
 
 
 func show_notice(text: String) -> void:
@@ -149,126 +141,40 @@ func get_world_route_center(route_id: String) -> Vector2:
 	return world_canvas.call("world_route_center", route_id)
 
 
-func _show_overview_default_info() -> void:
-	var area := _find_overview_area(_last_world_id)
-	if not area.is_empty():
-		hover_info_label.text = "上次查看 · %s" % _world_area_hover_text(area)
+func _select_marker(marker: Dictionary) -> void:
+	_selected = marker
+	map_canvas.call("select_marker", marker)
+	teleport_button.visible = marker.get("kind") == "safe" and bool(marker.get("unlocked", false))
+	if marker.is_empty():
+		hover_info_label.text = ""
 		return
-	hover_info_label.text = "选择已到访地区查看细节"
-
-
-func _show_detail_default_info() -> void:
-	var objective = _detail_state.get("objective", {})
-	if objective is Dictionary and not (objective as Dictionary).is_empty():
-		hover_info_label.text = "◆ 主线目标  ·  %s" % str(objective.get("name", ""))
-	else:
-		hover_info_label.text = "悬停查看标记 · 点击已解锁休息点传送"
+	var parts := PackedStringArray()
+	for key in ["category", "name"]:
+		var part := str(marker.get(key, "")).strip_edges()
+		if not part.is_empty() and not parts.has(part):
+			parts.append(part)
+	if marker.get("kind") == "safe" and not teleport_button.visible:
+		parts.append("未解锁")
+	hover_info_label.text = "  ·  ".join(parts)
 
 
 func _on_world_gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
-		var mouse_event := event as InputEventMouseButton
-		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
-			accept_event()
-			world_clicked.emit(mouse_event.position)
-		return
-	if event is InputEventMouseMotion:
-		_update_world_hover((event as InputEventMouseMotion).position)
-
-
-func _on_world_mouse_exited() -> void:
-	_hovered = {}
-	_show_overview_default_info()
-
-
-func _update_world_hover(local_position: Vector2) -> void:
-	var area := world_node_at(local_position)
-	if not area.is_empty():
-		_hovered = area
-		hover_info_label.text = _world_area_hover_text(area)
-		return
-	var route := world_route_at(local_position)
-	if not route.is_empty():
-		_hovered = route
-		hover_info_label.text = _world_route_hover_text(route)
-		return
-	_hovered = {}
-	_show_overview_default_info()
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		accept_event()
+		_select_marker({})
+		world_clicked.emit(event.position)
 
 
 func _on_detail_gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
-		var mouse_event := event as InputEventMouseButton
-		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
-			accept_event()
-			var found = map_canvas.call("marker_at", mouse_event.position)
-			var marker: Dictionary = found if found is Dictionary else {}
-			if not marker.is_empty():
-				marker_clicked.emit(str(_detail_state.get("region_id", "")), marker)
-		return
-	if event is InputEventMouseMotion:
-		_update_detail_hover((event as InputEventMouseMotion).position)
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		accept_event()
+		_select_marker(map_canvas.call("marker_at", event.position))
 
 
-func _on_detail_mouse_exited() -> void:
-	_hovered = {}
-	_show_detail_default_info()
-
-
-func _update_detail_hover(local_position: Vector2) -> void:
-	var found = map_canvas.call("marker_at", local_position)
-	var hit: Dictionary = found if found is Dictionary else {}
-	if hit == _hovered:
-		return
-	_hovered = hit
-	if _hovered.is_empty():
-		_show_detail_default_info()
-	elif str(_hovered.get("kind", "")) == "safe":
-		var unlocked := bool(_hovered.get("unlocked", false))
-		hover_info_label.text = "%s  ·  %s  ·  %s" % [
-			str(_hovered.get("category", "存档 / 休整")),
-			str(_hovered.get("name", "")),
-			"点击传送" if unlocked else "未解锁",
-		]
-	else:
-		hover_info_label.text = "%s  ·  %s" % [
-			str(_hovered.get("category", "")),
-			str(_hovered.get("name", "")),
-		]
+func _on_teleport_pressed() -> void:
+	if _level == "detail" and teleport_button.is_visible_in_tree() and not _selected.is_empty():
+		marker_clicked.emit(str(_detail_state.get("region_id", "")), _selected)
 
 
 func _on_back_pressed() -> void:
 	back_requested.emit()
-
-
-func _find_overview_area(world_id: String) -> Dictionary:
-	var values = _overview_state.get("areas", [])
-	if values is Array:
-		for raw in values:
-			if raw is Dictionary and str((raw as Dictionary).get("id", "")) == world_id:
-				return raw
-	return {}
-
-
-func _world_area_hover_text(area: Dictionary) -> String:
-	var text := str(area.get("name", ""))
-	if bool(area.get("goal", false)):
-		text += " · 主线目标"
-	if not bool(area.get("current", false)) and not bool(area.get("unlocked", true)):
-		text += " · 未解锁 · 完成三处誓火后开放"
-	elif bool(area.get("current", false)):
-		text += " · 当前地区"
-	elif bool(area.get("visited", false)):
-		text += " · 已到访"
-	else:
-		text += " · 未到访"
-	return text
-
-
-func _world_route_hover_text(route: Dictionary) -> String:
-	var status := "点击查看"
-	if not bool(route.get("unlocked", true)):
-		status = "未解锁"
-	elif bool(route.get("current", false)):
-		status = "当前道路 · 点击查看"
-	return "路线 · %s · %s" % [str(route.get("label", "")), status]

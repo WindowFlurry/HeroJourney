@@ -465,18 +465,13 @@ func _build_tracker() -> void:
 	_tracker_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_tracker_layer)
 	_tracker_panel = Panel.new()
-	_tracker_panel.anchor_left = 1.0
-	_tracker_panel.anchor_right = 1.0
-	_tracker_panel.offset_left = -109.0
-	_tracker_panel.offset_right = -8.0
-	_tracker_panel.offset_top = 82.0
-	_tracker_panel.offset_bottom = 115.0
+	_tracker_panel.size = Vector2(89, 33)
 	_tracker_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tracker_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_tracker_panel.add_theme_stylebox_override("panel", FieldSkin.style())
 	_tracker_layer.add_child(_tracker_panel)
 	_rank = FieldSkin.keycap(_tracker_panel, Vector2(5, 5))
-	_tracker_label = FieldSkin.label(_tracker_panel, Rect2(22, 4, 74, 12), 6, FieldSkin.GOLD)
+	_tracker_label = FieldSkin.label(_tracker_panel, Rect2(21, 4, 63, 12), 6, FieldSkin.GOLD)
 	_tracker_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_progress = FieldSkin.label(_tracker_panel, Rect2(4, 16, 48, 12), 5)
 	_tracker_panel.visible = false
@@ -489,7 +484,14 @@ func _update_tracker() -> void:
 	if slot.is_empty():
 		_tracker_panel.visible = false
 		return
-	_tracker_panel.visible = true
+	# Short windows need the lower right corner for the consumable wheel.
+	var map := MinimapController.minimap_view
+	var bottom: float = map.task_panel.get_global_rect().end.y if map.task_panel.visible else map.get_global_rect().end.y
+	var pos := Vector2(map.position.x, bottom + 3)
+	if pos.y + _tracker_panel.size.y > get_viewport().get_visible_rect().size.y - 60:
+		pos = Vector2(7, 80)
+	_tracker_panel.position = pos
+	_tracker_panel.visible = not MinimapController.is_full_map_open()
 	FieldSkin.set_key(_rank, BountyCatalog.level_name(int(slot.get("level_index", 0))), 16)
 	_tracker_label.text = "悬赏 · " + str(slot.get("title", ""))
 	_progress.text = _slot_progress_text(slot)
@@ -505,7 +507,7 @@ func _update_tracker() -> void:
 	for i in _segments.size():
 		var segment := _segments[i]
 		segment.visible = i < count
-		var x := roundf(42.0 * i / count)
+		var x := roundf(31.0 * i / count)
 		segment.position = Vector2(53 + x, 20)
-		segment.size = Vector2(roundf(42.0 * (i + 1) / count) - x - 1, 4)
+		segment.size = Vector2(roundf(31.0 * (i + 1) / count) - x - 1, 4)
 		segment.color = FieldSkin.GOLD if (i + 1) * total <= done * count else Color("524638")

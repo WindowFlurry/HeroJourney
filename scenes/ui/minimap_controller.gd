@@ -2,6 +2,7 @@ extends Node
 
 # 小地图控制器：跨场景维护当前区域、探索网格、安全点、Boss 状态和完整地图开关。
 
+const FieldObjective := preload("res://scenes/ui/field_objective.gd")
 const MINIMAP_SCENE: PackedScene = preload("res://scenes/ui/minimap.tscn")
 const FULL_MAP_SCENE: PackedScene = preload("res://scenes/ui/full_map.tscn")
 const LOCAL_LAYER := 2
@@ -30,7 +31,8 @@ var _paused_before_map := false
 var _music_paused_for_map := false
 var _pending_teleport: Dictionary = {}
 var _teleport_in_progress := false
-var _region_objective_hints: Dictionary = {}
+var _hint_scene: Node
+var _scene_hint := ""
 
 
 func _ready() -> void:
@@ -135,7 +137,7 @@ func _on_scene_changed(scene: Node) -> void:
 		full_map_view.call("close")
 		return
 	if current_region_id.is_empty():
-		_region_objective_hints.clear()
+		_scene_hint = ""
 		minimap_view.visible = false
 		full_map_view.call("close")
 		return
@@ -181,7 +183,7 @@ func _refresh_state(force_reveal: bool) -> void:
 		var escort_value = scene.get("escort_active")
 		if escort_value != null:
 			escort_active = bool(escort_value)
-	if current_region_id == "monastery" and escort_active and not escort_complete:
+	if current_region_id == "monastery" and escort_active and not escort_complete and not QuestSystem.story_finished():
 		objective = {
 			"id": "objective",
 			"kind": "objective",
@@ -190,11 +192,19 @@ func _refresh_state(force_reveal: bool) -> void:
 			"category": "主线目标",
 			"target_world_id": "monastery",
 		}
-	var objective_hint := str(_region_objective_hints.get(current_region_id, "")).strip_edges()
-	if objective_hint.is_empty() and objective is Dictionary and not (objective as Dictionary).is_empty():
-		objective_hint = str((objective as Dictionary).get("name", "")).strip_edges()
-	if objective_hint.is_empty() and QuestSystem != null and QuestSystem.has_method("current_objective_text"):
-		objective_hint = str(QuestSystem.call("current_objective_text")).strip_edges()
+	if current_region_id == "birch_woodland" and scene != null and objective.get("name") == "追踪伐木队":
+		var trail := scene.get_node_or_null("Objects/TrackingQuest")
+		if trail != null:
+			if trail.step < trail.points.size():
+				objective["pos"] = trail.points[trail.step]
+			elif is_instance_valid(trail.cache):
+				objective["pos"] = trail.cache.global_position
+				objective["name"] = "营地建材"
+	if current_region_id == "coast" and not objective.is_empty() and not Global.third_stele_lit and scene != null and scene.has_method("_quest_target"):
+		# Use the same live target as the shore beacon, including guards and dropped keys.
+		var coast_target: Dictionary = scene.call("_quest_target")
+		objective["pos"] = coast_target["target"]
+	var task := FieldObjective.describe(current_region_id, objective, _scene_hint if scene == _hint_scene else "", scene, int(boss_info["phase"]))
 	var boss_present := false
 	for marker in markers:
 		if str(marker.get("kind", "")) == "boss":
@@ -231,7 +241,8 @@ func _refresh_state(force_reveal: bool) -> void:
 		"player_dead": player_dead,
 		"markers": markers,
 		"objective": objective,
-		"objective_hint": objective_hint,
+		"objective_title": task[0],
+		"objective_hint": task[1],
 		"boss_active": bool(boss_info.get("active", false)),
 		"boss_present": boss_present,
 		"boss_phase": int(boss_info.get("phase", 1)),
@@ -647,24 +658,11 @@ func _show_hud_notice(text: String) -> void:
 func set_region_objective(region_id: String, text: String) -> void:
 	if region_id.is_empty():
 		return
-	var clean := text.strip_edges()
-	if clean.is_empty():
-		_region_objective_hints.erase(region_id)
-	else:
-		_region_objective_hints[region_id] = clean
-	if region_id != current_region_id:
-		return
-	var hint := clean
-	if hint.is_empty():
-		var objective = _state.get("objective", {})
-		if objective is Dictionary and not (objective as Dictionary).is_empty():
-			hint = str((objective as Dictionary).get("name", "")).strip_edges()
-	if hint.is_empty() and QuestSystem != null and QuestSystem.has_method("current_objective_text"):
-		hint = str(QuestSystem.call("current_objective_text")).strip_edges()
-	if not _state.is_empty():
-		_state["objective_hint"] = hint
-	if minimap_view != null:
-		minimap_view.call("set_objective_hint", hint)
+	# A scene may publish its objective in _ready before the next map tick.
+	_hint_scene = get_tree().current_scene
+	_scene_hint = text.strip_edges()
+	if region_id == current_region_id:
+		_state_clock = 0.0
 
 
 func refresh_now() -> void:

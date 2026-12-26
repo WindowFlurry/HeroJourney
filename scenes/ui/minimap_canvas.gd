@@ -35,7 +35,24 @@ var is_full_map := false
 
 var _font: Font
 var _hover_candidates: Array[Dictionary] = []
+var _selection: Dictionary = {}
 var _terrain_textures: Dictionary = {}
+const ATLAS := {
+	"grayfir_village": preload("res://scenes/visual/assets/field_atlas/grayfir_village.png"),
+	"east_gate": preload("res://scenes/visual/assets/field_atlas/east_gate.png"),
+	"white_deer_town": preload("res://scenes/visual/assets/field_atlas/white_deer_town.png"),
+	"sacred_valley": preload("res://scenes/visual/assets/field_atlas/sacred_valley.png"),
+	"route_101": preload("res://scenes/visual/assets/field_atlas/route_101.png"),
+	"route_110": preload("res://scenes/visual/assets/field_atlas/route_110.png"),
+	"route_120": preload("res://scenes/visual/assets/field_atlas/route_120.png"),
+	"route_130": preload("res://scenes/visual/assets/field_atlas/route_130.png"),
+	"route_140": preload("res://scenes/visual/assets/field_atlas/route_140.png"),
+	"birch_woodland": preload("res://scenes/visual/assets/field_atlas/birch_woodland.png"),
+	"coast": preload("res://scenes/visual/assets/field_atlas/coast.png"),
+	"wreck_interior": preload("res://scenes/visual/assets/field_atlas/wreck_interior.png"),
+	"lighthouse_interior": preload("res://scenes/visual/assets/field_atlas/lighthouse_interior.png"),
+	"final_island": preload("res://scenes/visual/assets/field_atlas/final_island.png"),
+}
 
 
 func _ready() -> void:
@@ -47,6 +64,11 @@ func _ready() -> void:
 
 func set_state(new_state: Dictionary) -> void:
 	state = new_state
+	queue_redraw()
+
+
+func select_marker(marker: Dictionary) -> void:
+	_selection = marker
 	queue_redraw()
 
 
@@ -72,7 +94,12 @@ func _draw() -> void:
 	var xform := _transform_for(state)
 	_draw_base(region)
 	_draw_terrain(region, xform)
-	_draw_roads(region, xform)
+	if not ATLAS.has(region.id):
+		_draw_roads(region, xform)
+	elif region.id == "birch_woodland":
+		var bridge := preload("res://scenes/visual/assets/birch/bridge_whole.png") if Global.bridge_repaired else preload("res://scenes/visual/assets/birch/bridge_broken.png")
+		var extent := bridge.get_size() * float(xform.scale)
+		draw_texture_rect(bridge, Rect2(_to_screen(Vector2(400, 1216), xform) - extent * 0.5, extent), false)
 	_draw_hazards(region, xform)
 	_draw_fog(region, xform)
 	_draw_escort_route(region, xform)
@@ -81,7 +108,18 @@ func _draw() -> void:
 	_draw_all_markers(region, xform)
 	_draw_objective(xform)
 	_draw_player(xform)
+	if is_full_map and not _selection.is_empty():
+		_draw_selection(_selection.screen_pos, maxf(8, _selection.radius + 2))
 	_draw_border()
+
+
+func _draw_selection(center: Vector2, radius: float) -> void:
+	var gold := Color("ffe19a")
+	draw_circle(center, radius, Color(gold, 0.12))
+	draw_arc(center, radius, 0, TAU, 32, Color("241b14"), 3.0)
+	draw_arc(center, radius, 0, TAU, 32, gold, 1.0)
+	for axis in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+		draw_line(center + axis * radius, center + axis * (radius + 3), gold, 1.0)
 
 
 func _draw_base(region: Dictionary) -> void:
@@ -107,6 +145,13 @@ func _draw_base(region: Dictionary) -> void:
 
 
 func _draw_terrain(region: Dictionary, xform: Dictionary) -> void:
+	if ATLAS.has(region.id):
+		var area: Rect2 = region.bounds
+		var rect := Rect2(_to_screen(area.position, xform), area.size * float(xform.scale))
+		draw_rect(Rect2(Vector2.ZERO, size), Color("142022"))
+		draw_texture_rect(ATLAS[region.id], rect, false)
+		draw_rect(rect, Color("a89361"), false, 1.0)
+		return
 	var terrain_path := str(region.get("terrain_texture", ""))
 	if not terrain_path.is_empty():
 		var texture := _terrain_texture(terrain_path)
@@ -115,6 +160,10 @@ func _draw_terrain(region: Dictionary, xform: Dictionary) -> void:
 			var top_left := _to_screen(bounds.position, xform)
 			draw_texture_rect(texture, Rect2(top_left, bounds.size * float(xform["scale"])), false)
 	var land_color: Color = region.get("land_color", C_LAND)
+	if region.get("base") == "interior":
+		land_color = Color("52545a") if region.id == "monastery" else Color("73523e")
+	if region.id == "sea_route":
+		draw_texture_rect(preload("res://scenes/visual/assets/tide/swell.png"), Rect2(Vector2.ZERO, size), false, Color(0.7, 0.84, 0.88))
 	var outline := _alpha(C_ROAD_LIGHT, 0.42)
 	for polygon in region.get("land", []):
 		_draw_filled_polygon(polygon, xform, land_color, outline, 0.7)
@@ -124,6 +173,14 @@ func _draw_terrain(region: Dictionary, xform: Dictionary) -> void:
 		_draw_world_ellipse(center, radii, xform, land_color, _alpha(C_ROAD_LIGHT, 0.30))
 	for rect in region.get("land_rects", []):
 		_draw_world_rect(rect, xform, land_color, true, _alpha(C_ROAD_LIGHT, 0.34))
+		var room := Rect2(_to_screen(rect.position, xform), rect.size * float(xform.scale))
+		if room.size.x > 10 and room.size.y > 10:
+			draw_rect(room.grow(-2), Color(0.08, 0.06, 0.06, 0.42), false, 1.0)
+			for y in range(5, int(room.size.y) - 2, 5):
+				var a := room.position + Vector2(2, y)
+				draw_line(a, a + Vector2(room.size.x - 4, 0), Color(0, 0, 0, 0.14))
+				for x in range(6 + y % 10, int(room.size.x) - 4, 11):
+					draw_line(a + Vector2(x, 0), a + Vector2(x, -4), Color(0, 0, 0, 0.14))
 	for polygon in region.get("water", []):
 		_draw_filled_polygon(polygon, xform, C_WATER, _alpha(C_WATER_LIGHT, 0.72), 0.8)
 	for ellipse in region.get("water_circles", []):
@@ -135,8 +192,8 @@ func _draw_terrain(region: Dictionary, xform: Dictionary) -> void:
 	for reef in region.get("reefs", []):
 		var reef_pos := _to_screen(reef.get("center", Vector2.ZERO), xform)
 		var reef_radius := maxf(float(reef.get("radius", 80.0)) * float(xform["scale"]), 0.9)
-		draw_circle(reef_pos, reef_radius, Color(0.1451, 0.1765, 0.1961, 0.96))
-		draw_arc(reef_pos, reef_radius, 0.0, TAU, 14, Color(0.3098, 0.3529, 0.3608, 0.8), 0.7, false)
+		var extent := Vector2(2.4, 1.8) * reef_radius
+		draw_texture_rect(preload("res://scenes/visual/assets/tide/reef1.png"), Rect2(reef_pos - extent * 0.5, extent), false)
 
 
 func _draw_roads(region: Dictionary, xform: Dictionary) -> void:
@@ -165,7 +222,7 @@ func _draw_roads(region: Dictionary, xform: Dictionary) -> void:
 		draw_polyline(pts, outline, width + 1.4, false)
 		draw_polyline(pts, C_ROAD, width, false)
 		if kind != "bridge":
-			draw_polyline(pts, _alpha(C_ROAD_LIGHT, 0.56), maxf(width * 0.28, 0.65), false)
+			draw_polyline(pts, _alpha(C_ROAD_LIGHT, 0.68), maxf(width * 0.28, 0.65), false)
 
 
 func _draw_hazards(region: Dictionary, xform: Dictionary) -> void:
@@ -355,6 +412,16 @@ func _draw_all_markers(region: Dictionary, xform: Dictionary) -> void:
 		_draw_unknown_marker(marker, region, xform, icon_scale)
 
 
+func _draw_symbol(center: Vector2, rows: Array, color: Color) -> void:
+	var unit := 1.4 if is_full_map else 0.85
+	draw_circle(center, 4.6 * unit, Color("191b1e"))
+	draw_arc(center, 4.6 * unit, 0, TAU, 20, color.darkened(0.28), 0.7)
+	for y in rows.size():
+		for x in rows[y].length():
+			if rows[y][x] == "#":
+				draw_rect(Rect2(center + Vector2(x - 3.5, y - 3.5) * unit, Vector2.ONE * unit), color)
+
+
 func _draw_simple_marker(marker: Dictionary, xform: Dictionary, k: float) -> void:
 	var kind := str(marker.get("kind", ""))
 	var screen_pos := _to_screen(marker.get("pos", Vector2.ZERO), xform)
@@ -399,6 +466,10 @@ func _draw_simple_marker(marker: Dictionary, xform: Dictionary, k: float) -> voi
 				draw_circle(screen_pos, 1.45 * k, lit_color)
 				if lit:
 					draw_arc(screen_pos, 3.3 * k, 0.0, TAU, 16, _alpha(C_OBJECTIVE, 0.78), 0.9 * k, false)
+			elif marker.get("id") in ["smith", "forge"]:
+				_draw_symbol(screen_pos, [".......", "..#####", "#######", ".#####.", "...##..", "..####.", "......."], Color("ffc888"))
+			elif marker.get("id") == "shop":
+				_draw_symbol(screen_pos, ["..###..", ".#####.", "#######", ".#.#.#.", ".#...#.", ".#####.", "......."], Color("ffe199"))
 			else:
 				draw_circle(screen_pos, 1.9 * k, _alpha(C_FOG, 0.86))
 				draw_circle(screen_pos, 1.25 * k, C_FACILITY)
@@ -425,11 +496,7 @@ func _draw_waypoint_marker(marker: Dictionary, xform: Dictionary, k: float) -> v
 	if not _inside_map(screen_pos, 2.0):
 		return
 	if kind == "exit":
-		var half := 2.7 * k
-		var rect := Rect2(screen_pos - Vector2(half, half), Vector2(half * 2.0, half * 2.0))
-		draw_rect(rect, _alpha(C_FOG, 0.92), true)
-		draw_rect(rect, C_EXIT, false, 1.0 * k)
-		draw_line(screen_pos + Vector2(0, -half), screen_pos + Vector2(0, half), C_EXIT, 0.8 * k, false)
+		_draw_symbol(screen_pos, ["..###..", ".#####.", ".##.##.", ".#...#.", ".#...#.", "##...##", "......."], Color("afe6bc"))
 	else:
 		var last_safe := bool(marker.get("is_last_safe", false))
 		var unlocked := bool(marker.get("unlocked", last_safe))
@@ -650,8 +717,8 @@ func _draw_player(xform: Dictionary) -> void:
 	var dead := bool(state.get("player_dead", false))
 	var alpha := 0.52 if dead else 1.0
 	if not dead:
-		draw_circle(center, arrow_size * 1.42, _alpha(C_PLAYER, 0.13))
-		draw_arc(center, arrow_size * 1.35, 0.0, TAU, 16, _alpha(C_PLAYER, 0.34), 0.7, false)
+		draw_circle(center, arrow_size * 1.42, Color("102b36e6"))
+		draw_arc(center, arrow_size * 1.35, 0.0, TAU, 20, _alpha(C_PLAYER, 0.83), 0.8, false)
 	var points := PackedVector2Array([
 		center + direction * arrow_size,
 		center - direction * arrow_size * 0.76 + perp * arrow_size * 0.68,
@@ -671,6 +738,12 @@ func _draw_player(xform: Dictionary) -> void:
 func _draw_border() -> void:
 	draw_rect(Rect2(0.5, 0.5, size.x - 1.0, size.y - 1.0), _alpha(C_BORDER_DARK, 0.95), false, 1.0)
 	draw_rect(Rect2(1.5, 1.5, size.x - 3.0, size.y - 3.0), _alpha(C_BORDER, 0.26), false, 1.0)
+	var length := 7 if is_full_map else 4
+	for corner in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
+		var origin: Vector2 = Vector2.ONE * 1.5 + corner * (size - Vector2.ONE * 3)
+		var inward: Vector2 = Vector2.ONE - corner * 2
+		draw_line(origin, origin + Vector2.RIGHT * inward.x * length, C_OBJECTIVE, 1.0)
+		draw_line(origin, origin + Vector2.DOWN * inward.y * length, C_OBJECTIVE, 1.0)
 
 
 func _transform_for(current_state: Dictionary) -> Dictionary:
