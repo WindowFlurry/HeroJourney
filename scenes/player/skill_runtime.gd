@@ -81,15 +81,9 @@ var _status_clock := 0.0
 var _hud_clock := 0.0
 var _hud_root: Control
 var _hud_layer: CanvasLayer
-var _slot_panels: Array[Panel] = []
-var _slot_names: Array[Label] = []
-var _slot_keys: Array[Label] = []
-var _slot_cooldowns: Array[Label] = []
-var _weapon_panel: Panel
 var _weapon_label: Label
-var _weapon_fill: ColorRect
-var _config_hint: Label
-var _hud_font: SystemFont
+const FieldSkills := preload("res://scenes/ui/field_skills.gd")
+var _dock: FieldSkills
 var _hud_visibility_timer: Timer
 
 
@@ -1409,8 +1403,6 @@ func _show_resource_notice(text: String) -> void:
 func _build_hud() -> void:
 	if _hud_root != null:
 		return
-	_hud_font = SystemFont.new()
-	_hud_font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
 	_hud_layer = CanvasLayer.new()
 	_hud_layer.name = "SkillHUD"
 	_hud_layer.layer = 24
@@ -1426,77 +1418,11 @@ func _build_hud() -> void:
 	_hud_visibility_timer.process_mode = Node.PROCESS_MODE_ALWAYS
 	_hud_visibility_timer.timeout.connect(_sync_hud_visibility)
 	_hud_layer.add_child(_hud_visibility_timer)
+	_dock = FieldSkills.new()
+	_hud_root.add_child(_dock)
+	_dock.setup(SLOT_COUNT)
+	_weapon_label = _dock.weapon.caption
 
-	var slots_panel := Panel.new()
-	slots_panel.anchor_left = 0.5
-	slots_panel.anchor_right = 0.5
-	slots_panel.anchor_top = 1.0
-	slots_panel.anchor_bottom = 1.0
-	slots_panel.offset_left = -74.0
-	slots_panel.offset_right = 74.0
-	slots_panel.offset_top = -50.0
-	slots_panel.offset_bottom = -16.0
-	slots_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slots_panel.add_theme_stylebox_override("panel", _hud_style(Color(0.04, 0.032, 0.025, 0.9), Color(0.58, 0.44, 0.24, 0.82)))
-	_hud_root.add_child(slots_panel)
-	var row := HBoxContainer.new()
-	row.position = Vector2(5, 3)
-	row.size = Vector2(138, 27)
-	row.add_theme_constant_override("separation", 3)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slots_panel.add_child(row)
-	for i in SLOT_COUNT:
-		var slot := Panel.new()
-		slot.custom_minimum_size = Vector2(44, 27)
-		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		slot.add_theme_stylebox_override("panel", _hud_style(Color(0.08, 0.06, 0.04, 0.96), Color(0.34, 0.27, 0.18)))
-		row.add_child(slot)
-		var key := _make_hud_label("", Vector2(2, 0), Vector2(40, 8), 5, Color(1.0, 0.82, 0.46))
-		key.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		slot.add_child(key)
-		var skill_name := _make_hud_label("", Vector2(11, 0), Vector2(31, 16), 5, Color(0.95, 0.9, 0.78))
-		skill_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		skill_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		skill_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		slot.add_child(skill_name)
-		var cooldown := _make_hud_label("", Vector2(15, 15), Vector2(26, 10), 5, Color(0.55, 0.64, 0.72))
-		cooldown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		slot.add_child(cooldown)
-		_slot_panels.append(slot)
-		_slot_keys.append(key)
-		_slot_names.append(skill_name)
-		_slot_cooldowns.append(cooldown)
-
-	_weapon_panel = Panel.new()
-	_weapon_panel.anchor_left = 1.0
-	_weapon_panel.anchor_right = 1.0
-	_weapon_panel.anchor_top = 1.0
-	_weapon_panel.anchor_bottom = 1.0
-	_weapon_panel.offset_left = -100.0
-	_weapon_panel.offset_right = -8.0
-	_weapon_panel.offset_top = -83.0
-	_weapon_panel.offset_bottom = -59.0
-	_weapon_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_weapon_panel.add_theme_stylebox_override("panel", _hud_style(Color(0.045, 0.035, 0.025, 0.92), Color(0.62, 0.47, 0.24, 0.85)))
-	_hud_root.add_child(_weapon_panel)
-	_weapon_label = _make_hud_label("", Vector2(3, 2), Vector2(86, 15), 5, Color(1.0, 0.82, 0.46))
-	_weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_weapon_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_weapon_panel.add_child(_weapon_label)
-	_weapon_fill = _make_bar(_weapon_panel, Vector2(3, 20), Vector2(86, 3), Color(0.82, 0.56, 0.22))
-
-	_config_hint = _make_hud_label("", Vector2.ZERO, Vector2(196, 9), 5, Color(0.66, 0.62, 0.54))
-	_config_hint.anchor_left = 0.5
-	_config_hint.anchor_right = 0.5
-	_config_hint.anchor_top = 1.0
-	_config_hint.anchor_bottom = 1.0
-	_config_hint.offset_left = -98.0
-	_config_hint.offset_right = 98.0
-	_config_hint.offset_top = -13.0
-	_config_hint.offset_bottom = -4.0
-	_config_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_config_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_hud_root.add_child(_config_hint)
 	_update_hud()
 
 
@@ -1506,41 +1432,9 @@ func _update_hud() -> void:
 	_hud_root.visible = _should_show_hud()
 	if profession_id.is_empty():
 		return
-	if _config_hint != null:
-		var hint := "按 %s 进入技能配置" % Settings.binding_text("character_menu")
-		if _config_hint.text != hint:
-			_config_hint.text = hint
-	for i in SLOT_COUNT:
-		var skill_id := get_slot_skill(i)
-		var key_text := Settings.binding_text("skill_%d" % (i + 1))
-		if _slot_keys[i].text != key_text:
-			_slot_keys[i].text = key_text
-			var wide := key_text.length() > 2
-			_slot_names[i].position = Vector2(1, 8) if wide else Vector2(11, 0)
-			_slot_names[i].size = Vector2(42, 9) if wide else Vector2(31, 16)
-		if skill_id.is_empty():
-			_slot_names[i].text = "空"
-			_slot_cooldowns[i].text = ""
-			_slot_panels[i].modulate = Color(0.6, 0.6, 0.6, 0.7)
-			continue
-		var data := SkillCatalog.get_skill(skill_id)
-		var passive := str(data.get("type", "")) == "passive"
-		_slot_names[i].text = str(data.get("name", skill_id))
-		_slot_cooldowns[i].text = "被动" if passive else ("%.1f" % cooldowns[i] if cooldowns[i] > 0.0 else "")
-		_slot_panels[i].modulate = Color.WHITE
-	var weapon_id := get_weapon_skill_id()
-	if weapon_id.is_empty():
-		_weapon_panel.visible = false
-	else:
-		_weapon_panel.visible = true
-		var weapon_data := SkillCatalog.get_skill(weapon_id)
-		var passive := str(weapon_data.get("type", "")) == "passive"
-		var item_id := _equipped_weapon_item_id()
-		var tier := _equipped_weapon_tier(item_id) if WeaponForge.is_forged_item(item_id) else 0
-		var stage_text := " %s" % WeaponForge.roman_tier(tier) if tier > 0 else ""
-		_weapon_label.text = SkillCatalog.weapon_special_hint(weapon_id) + stage_text
-		_weapon_fill.visible = not passive
-		_weapon_fill.size.x = 86.0 * (1.0 - weapon_cooldown / maxf(weapon_cooldown_total, 0.01)) if not passive else 0.0
+	var item_id := _equipped_weapon_item_id()
+	var tier := _equipped_weapon_tier(item_id) if WeaponForge.is_forged_item(item_id) else 0
+	_dock.refresh(self, get_weapon_skill_id(), tier)
 
 
 func _sync_hud_visibility() -> void:
@@ -1574,42 +1468,3 @@ func _should_show_hud() -> bool:
 	if death_panel is Control and (death_panel as Control).visible:
 		return false
 	return true
-
-
-func _make_hud_label(text: String, position: Vector2, size: Vector2, font_size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.position = position
-	label.size = size
-	label.add_theme_font_override("font", _hud_font)
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color(0.02, 0.015, 0.01, 0.95))
-	label.add_theme_constant_override("outline_size", 2)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
-
-
-func _make_bar(parent: Node, position: Vector2, size: Vector2, color: Color) -> ColorRect:
-	var bg := ColorRect.new()
-	bg.position = position
-	bg.size = size
-	bg.color = Color(0.03, 0.035, 0.045, 0.95)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(bg)
-	var fill := ColorRect.new()
-	fill.position = Vector2(1, 1)
-	fill.size = Vector2(size.x - 2.0, size.y - 2.0)
-	fill.color = color
-	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg.add_child(fill)
-	return fill
-
-
-func _hud_style(bg: Color, border: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = bg
-	style.border_color = border
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(2)
-	return style

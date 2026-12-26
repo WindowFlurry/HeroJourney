@@ -435,7 +435,7 @@ func spawn_damage_number(pos: Vector2, amount: int, color: Color = Color(0, 0, 0
 	if color.a <= 0.0:
 		if amount >= 11:
 			size = 12
-			col = Color(1.0, 0.52, 0.22)
+			col = Color("ffbf51")
 		elif amount >= 8:
 			size = 10
 			col = Color(1.0, 0.84, 0.3)
@@ -460,7 +460,7 @@ func spawn_float_text(pos: Vector2, text: String, color: Color, size: int = 9, r
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.03, 1.0))
+	label.add_theme_color_override("font_outline_color", Color("141116"))
 	label.add_theme_constant_override("outline_size", 3)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.size = Vector2(52.0, 14.0)
@@ -469,7 +469,7 @@ func spawn_float_text(pos: Vector2, text: String, color: Color, size: int = 9, r
 	var tween := label.create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(label, "position:y", label.position.y - rise, duration)
-	tween.tween_property(label, "modulate:a", 0.0, duration)
+	tween.tween_property(label, "modulate:a", 0.0, duration * 0.6).set_delay(duration * 0.4)
 	tween.chain().tween_callback(label.queue_free)
 
 

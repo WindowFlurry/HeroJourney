@@ -23,6 +23,12 @@ size = Vector2(10, 500)
 [sub_resource type="RectangleShape2D" id="RectRight"]
 size = Vector2(10, 500)
 
+[sub_resource type="RectangleShape2D" id="RectWaterWest"]
+size = Vector2(440, 108)
+
+[sub_resource type="RectangleShape2D" id="RectWaterEast"]
+size = Vector2(430, 108)
+
 [node name="Route101Overworld" type="Node2D"]
 script = ExtResource("1_root")
 map_id = "route_101"
@@ -53,6 +59,22 @@ position = Vector2(955, 270)
 
 [node name="Shape" type="CollisionShape2D" parent="World/BoundaryRight"]
 shape = SubResource("RectRight")
+
+[node name="AirWalls" type="StaticBody2D" parent="World"]
+
+[node name="WaterWest" type="CollisionShape2D" parent="World/AirWalls"]
+position = Vector2(220, 242)
+shape = SubResource("RectWaterWest")
+
+[node name="WaterEast" type="CollisionShape2D" parent="World/AirWalls"]
+position = Vector2(745, 242)
+shape = SubResource("RectWaterEast")
+
+[node name="CliffLeft" type="CollisionPolygon2D" parent="World/AirWalls"]
+polygon = PackedVector2Array(0, 0, 422, 0, 422, 86, 340, 92, 300, 102, 260, 114, 228, 128, 208, 142, 198, 156, 198, 172, 205, 188, 205, 296, 240, 296, 252, 302, 226, 318, 222, 345, 224, 365, 230, 385, 256, 400, 304, 420, 350, 440, 368, 460, 365, 480, 366, 500, 365, 520, 370, 540, 0, 540)
+
+[node name="CliffRight" type="CollisionPolygon2D" parent="World/AirWalls"]
+polygon = PackedVector2Array(960, 0, 538, 0, 538, 86, 610, 92, 680, 105, 735, 120, 760, 138, 758, 155, 748, 170, 730, 188, 730, 296, 735, 302, 765, 320, 772, 340, 775, 360, 768, 380, 756, 400, 725, 418, 660, 432, 610, 440, 612, 460, 616, 480, 612, 500, 605, 520, 600, 540, 960, 540)
 
 [node name="Player" type="CharacterBody2D" parent="World" groups=["Player"] instance=ExtResource("2_player")]
 z_index = 10

@@ -8,6 +8,7 @@
 | --- | --- |
 | `guild/` | 白鹿镇冒险者公会室内成图基准 `guild_hall_4x.png`（`tools/visual/build_guild_interior_assets.py` 的色板来源） |
 | `npc_front/` | 主要 NPC 正面像素设定图（见目录内 `README.md`） |
+| `airwalls/` | 神谕山径 / 神谕山谷空气墙坐标参考图（已实装） |
 
 ## 相关文档
 

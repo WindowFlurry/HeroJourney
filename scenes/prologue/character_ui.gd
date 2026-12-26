@@ -1,5 +1,7 @@
 extends Control
 
+const Growth := preload("res://scenes/ui/growth_skin.gd")
+
 signal closed
 
 const PLAYER_TEXTURE: Texture2D = preload("res://graphics/characters/player_animations.png")
@@ -52,12 +54,10 @@ func _ready() -> void:
 		_bind_static_ui()
 	else:
 		_build()
-	var frame := get_node_or_null("Frame")
-	if frame is Control:
-		UISkin.apply_panel(frame, "frame")
-	var close_button := get_node_or_null("Close")
-	if close_button is Button:
-		UISkin.apply_button(close_button, 7, true)
+	Growth.frame_style($Frame)
+	$Dim.color = Growth.SHADE
+	Growth.close_style($Close)
+	$Close.position = Growth.FRAME.position + Vector2(357, 6)
 	_hide_inventory_page()
 	_setup_skill_board()
 	Global.inventory_changed.connect(_on_inventory_changed)
@@ -344,97 +344,36 @@ func _build_inventory_page(parent: Control) -> void:
 
 func _build_skills_page(parent: Control) -> void:
 	skill_board_built = true
-	skills_heading = _label("", 8, UISkin.GOLD)
-	skills_heading.position = Vector2(10, 0)
-	skills_heading.size = Vector2(280, 16)
-	skills_heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	skills_heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	parent.add_child(skills_heading)
-
-	skill_clear_button = _button("清空", 5)
-	skill_clear_button.position = Vector2(356, 1)
-	skill_clear_button.size = Vector2(44, 14)
-	skill_clear_button.pressed.connect(_clear_selected_slot)
-	parent.add_child(skill_clear_button)
-
-	var slot_width := 94.0
-	var slot_gap := 22.0
-	var slot_count := Global.SKILL_SLOT_COUNT
-	var slot_start_x := (402.0 - (slot_count * slot_width + (slot_count - 1) * slot_gap)) * 0.5
-	for i in slot_count:
-		var button := _make_skill_button(Vector2(slot_width, 38))
+	Growth.label(parent, "技能配置", Rect2(16, 6, 110, 19), 11, Growth.TITLE)
+	skills_heading = Growth.label(parent, "", Rect2(132, 7, 214, 17), 7, Growth.DIM)
+	skills_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	skill_clear_button = Growth.button(parent, "清空", Rect2(335, 37, 37, 15), _clear_selected_slot, false)
+	Growth.label(parent, "技能槽", Rect2(16, 37, 100, 15), 7, Growth.DIM)
+	for i in Global.SKILL_SLOT_COUNT:
+		var button := _make_skill_button(Vector2(112, 34))
 		button.name = "Slot%d" % i
-		button.position = Vector2(slot_start_x + i * (slot_width + slot_gap), 28)
+		button.position = Vector2(16 + i * 122, 57)
 		button.pressed.connect(_select_slot.bind(i))
-		var key := _label(Settings.binding_text(SKILL_KEY_ACTIONS[i]), 6, UISkin.GOLD)
-		key.name = "Key"
-		key.position = Vector2(4, 1)
-		key.size = Vector2(22, 10)
-		button.add_child(key)
-		var icon := TextureRect.new()
-		icon.name = "Icon"
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.position = Vector2(4, 12)
-		icon.size = Vector2(20, 20)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		button.add_child(icon)
-		var name_label := _label("空槽", 6, UISkin.TEXT)
-		name_label.name = "Name"
-		name_label.position = Vector2(27, 6)
-		name_label.size = Vector2(64, 20)
-		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		button.add_child(name_label)
-		var foot := _label("", 5, UISkin.MUTED)
-		foot.name = "Foot"
-		foot.position = Vector2(27, 25)
-		foot.size = Vector2(64, 10)
-		foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		button.add_child(foot)
 		parent.add_child(button)
+		var key := Growth.label(button, Settings.binding_text(SKILL_KEY_ACTIONS[i]), Rect2(4, 1, 43, 10), 6, Growth.TITLE)
+		key.name = "Key"
+		key.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		Growth.icon(button, null, Rect2(6, 10, 22, 22)).name = "Icon"
+		Growth.label(button, "空槽", Rect2(36, 4, 74, 14), 8).name = "Name"
+		Growth.label(button, "", Rect2(36, 18, 74, 12), 6, Growth.DIM).name = "Foot"
 		slot_buttons.append(button)
-
+	Growth.line(parent, 16, 99, 356)
+	Growth.label(parent, "职业技能", Rect2(16, 102, 100, 14), 7, Growth.DIM)
 	_build_skill_grid(parent)
-
-	var weapon_panel := Panel.new()
-	weapon_panel.name = "WeaponPanel"
-	weapon_panel.position = Vector2(7, 124)
-	weapon_panel.size = Vector2(402, 48)
-	weapon_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UISkin.apply_panel(weapon_panel, "slim")
-	parent.add_child(weapon_panel)
-	weapon_summary_label = _label("", 6, UISkin.TEXT)
-	weapon_summary_label.name = "WeaponSummary"
-	weapon_summary_label.position = Vector2(9, 3)
-	weapon_summary_label.size = Vector2(384, 42)
-	weapon_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	weapon_summary_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	weapon_panel.add_child(weapon_summary_label)
-
-	var detail := Panel.new()
-	detail.name = "SkillDetail"
-	detail.position = Vector2(7, 178)
-	detail.size = Vector2(402, 40)
-	detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UISkin.apply_panel(detail, "slim")
-	parent.add_child(detail)
-	skill_detail_title = _label("", 6, UISkin.GOLD)
-	skill_detail_title.position = Vector2(9, 1)
-	skill_detail_title.size = Vector2(384, 10)
-	detail.add_child(skill_detail_title)
-	skill_detail_type = _label("", 5, UISkin.MUTED)
-	skill_detail_type.position = Vector2(9, 10)
-	skill_detail_type.size = Vector2(384, 8)
-	detail.add_child(skill_detail_type)
-	skill_detail_body = _label("", 5, UISkin.TEXT)
-	skill_detail_body.position = Vector2(9, 18)
-	skill_detail_body.size = Vector2(384, 20)
+	skill_detail_title = Growth.label(parent, "", Rect2(173, 108, 198, 16), 9, Growth.TITLE)
+	skill_detail_type = Growth.label(parent, "", Rect2(173, 126, 198, 13), 6, Growth.MINT)
+	skill_detail_body = Growth.label(parent, "", Rect2(173, 143, 198, 35), 7)
 	skill_detail_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	skill_detail_body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	detail.add_child(skill_detail_body)
+	Growth.line(parent, 16, 184, 356)
+	weapon_summary_label = Growth.label(parent, "", Rect2(16, 187, 356, 29), 6, Growth.DIM)
+	weapon_summary_label.name = "WeaponSummary"
+	weapon_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 func _build_skill_grid(parent: Control) -> void:
@@ -452,55 +391,21 @@ func _build_skill_grid(parent: Control) -> void:
 	skill_cell_order = ids.duplicate()
 	for index in ids.size():
 		var skill_id := ids[index]
-		var col := index % 7
-		var row := floori(float(index) / 7.0)
-		var data := SkillCatalog.get_skill(skill_id)
-		var cell := _make_skill_button(Vector2(54, 50))
+		var col := index % 3
+		var row := floori(float(index) / 3.0)
+		var cell := _make_skill_button(Vector2(37, 30))
 		cell.name = "Cell_" + skill_id
-		cell.position = Vector2(11 + col * 57, 70 + row * 54)
+		cell.position = Vector2(16 + col * 44, 118 + row * 33)
 		cell.pressed.connect(_assign_skill.bind(skill_id))
-		var icon := TextureRect.new()
-		icon.name = "Icon"
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.position = Vector2(17, 3)
-		icon.size = Vector2(20, 20)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		icon.texture = _skill_icon(skill_id)
-		cell.add_child(icon)
-		var name_label := _label(str(data.get("name", skill_id)), 5, UISkin.TEXT)
-		name_label.name = "Name"
-		name_label.position = Vector2(2, 26)
-		name_label.size = Vector2(50, 11)
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		cell.add_child(name_label)
-		var type_label := _label("", 5, UISkin.MUTED)
-		type_label.name = "Type"
-		type_label.position = Vector2(2, 37)
-		type_label.size = Vector2(50, 10)
-		type_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		if str(data.get("type", "")) == "passive":
-			type_label.text = "被动"
-		else:
-			type_label.text = "主动 · %.0f秒" % float(data.get("cooldown", 0.0))
-		cell.add_child(type_label)
-		var equipped := _label("◆", 5, UISkin.GOLD)
-		equipped.name = "Equipped"
-		equipped.position = Vector2(2, 1)
-		equipped.size = Vector2(10, 9)
-		equipped.visible = false
-		cell.add_child(equipped)
-		var lock := _label("锁", 5, UISkin.MUTED)
-		lock.name = "Lock"
-		lock.position = Vector2(41, 1)
-		lock.size = Vector2(12, 9)
-		lock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		lock.visible = false
-		cell.add_child(lock)
 		parent.add_child(cell)
+		cell.tooltip_text = SkillCatalog.skill_name(skill_id)
+		Growth.icon(cell, _skill_icon(skill_id), Rect2(8, 4, 22, 22)).name = "Icon"
+		var equipped := Growth.label(cell, "◆", Rect2(2, 1, 9, 9), 5, Growth.TITLE)
+		equipped.name = "Equipped"
+		equipped.visible = false
+		var lock := Growth.label(cell, "锁", Rect2(28, 19, 9, 10), 6)
+		lock.name = "Lock"
+		lock.visible = false
 		skill_cells[skill_id] = cell
 
 
@@ -509,9 +414,9 @@ func _make_skill_button(size_value: Vector2) -> Button:
 	button.custom_minimum_size = size_value
 	button.size = size_value
 	button.focus_mode = Control.FOCUS_ALL
-	button.add_theme_stylebox_override("normal", UISkin.slot_style(false, false))
-	button.add_theme_stylebox_override("hover", UISkin.slot_style(true, false))
-	button.add_theme_stylebox_override("pressed", UISkin.slot_style(true, false))
+	button.add_theme_stylebox_override("normal", Growth.slot(false))
+	button.add_theme_stylebox_override("hover", Growth.slot(true))
+	button.add_theme_stylebox_override("pressed", Growth.slot(true))
 	var focus := StyleBoxFlat.new()
 	focus.bg_color = Color(0, 0, 0, 0)
 	focus.border_color = UISkin.GOLD
@@ -646,7 +551,7 @@ func _refresh_skill_board() -> void:
 	for i in slot_buttons.size():
 		var button: Button = slot_buttons[i]
 		button.get_node("Key").text = Settings.binding_text(SKILL_KEY_ACTIONS[i])
-		button.add_theme_stylebox_override("normal", UISkin.slot_style(i == selected_slot, false))
+		button.add_theme_stylebox_override("normal", Growth.slot(i == selected_slot))
 		var skill_id := str(slots[i]) if i < slots.size() else ""
 		var icon := button.get_node("Icon") as TextureRect
 		var name_label := button.get_node("Name") as Label
@@ -814,4 +719,3 @@ func _on_item_returned(drag_data: Dictionary) -> void:
 			Global.clear_hotbar_slot(int(drag_data.get("slot_index", -1)))
 		"equipment_item":
 			Global.clear_equipment_slot(str(drag_data.get("slot", "")))
-

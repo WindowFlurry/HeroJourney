@@ -1,12 +1,14 @@
 extends Control
 
+const Growth := preload("res://scenes/ui/growth_skin.gd")
+
 signal closed
 
 var player
-var font: SystemFont
 var title_label: Label
 var contribution_label: Label
 var row_panels: Array[Panel] = []
+var row_details: Array[Label] = []
 var row_info_labels: Array[Label] = []
 var row_primary_buttons: Array[Button] = []
 var row_secondary_buttons: Array[Button] = []
@@ -24,8 +26,6 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
-	font = SystemFont.new()
-	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
 	_build()
 	BountySystem.state_changed.connect(_on_bounty_state_changed)
 
@@ -58,60 +58,29 @@ func close() -> void:
 
 
 func _build() -> void:
-	var dim := ColorRect.new()
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.01, 0.009, 0.007, 0.86)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(dim)
-	var frame := Panel.new()
-	frame.position = Vector2(14, 12)
-	frame.size = Vector2(452, 246)
-	frame.add_theme_stylebox_override("panel", _style(Color(0.045, 0.038, 0.028, 0.995), Color(0.78, 0.58, 0.26), 3))
-	add_child(frame)
-	title_label = _label("冒险者公会 · 三栏委托板", Vector2(12, 7), Vector2(290, 18), 11, Color(1.0, 0.83, 0.46))
-	frame.add_child(title_label)
-	contribution_label = _label("", Vector2(288, 8), Vector2(150, 14), 7, Color(0.72, 0.9, 0.66))
+	var frame := Growth.frame(self)
+	title_label = Growth.label(frame, "公会委托", Rect2(16, 6, 160, 19), 11, Growth.TITLE)
+	contribution_label = Growth.label(frame, "", Rect2(186, 7, 160, 17), 7, Growth.DIM)
 	contribution_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	frame.add_child(contribution_label)
-	var subtitle := _label("三栏独立接取 · 同一遭遇区域最多一张 · 提交后仅刷新本栏", Vector2(13, 25), Vector2(420, 12), 6, Color(0.62, 0.58, 0.5))
-	frame.add_child(subtitle)
-
+	Growth.close_button(frame, close)
 	for i in 3:
 		var row := Panel.new()
-		row.position = Vector2(10, 42 + i * 52)
-		row.size = Vector2(432, 51)
-		row.add_theme_stylebox_override("panel", _style(Color(0.075, 0.06, 0.043, 0.98), Color(0.36, 0.28, 0.17), 2))
+		row.position = Vector2(16, 33 + i * 48)
+		row.size = Vector2(356, 47)
+		row.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		frame.add_child(row)
-		var info := _label("", Vector2(9, 3), Vector2(310, 45), 6, Color(0.9, 0.86, 0.76))
-		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.add_child(info)
-		var primary := _button("", 7)
-		primary.position = Vector2(321, 5)
-		primary.size = Vector2(49, 18)
-		primary.pressed.connect(_on_row_primary.bind(i))
-		row.add_child(primary)
-		var secondary := _button("放弃", 6)
-		secondary.position = Vector2(374, 5)
-		secondary.size = Vector2(48, 18)
-		secondary.pressed.connect(_request_abandon.bind(i))
-		row.add_child(secondary)
+		Growth.line(row, 0, 47, 356)
+		var info := Growth.label(row, "", Rect2(1, 3, 134, 41), 7)
+		var details := Growth.label(row, "", Rect2(136, 3, 121, 41), 6, Growth.DIM)
+		var primary := Growth.button(row, "", Rect2(260, 13, 46, 20), _on_row_primary.bind(i))
+		var secondary := Growth.button(row, "放弃", Rect2(311, 13, 45, 20), _request_abandon.bind(i), false)
 		row_panels.append(row)
 		row_info_labels.append(info)
+		row_details.append(details)
 		row_primary_buttons.append(primary)
 		row_secondary_buttons.append(secondary)
-
-	refresh_button = _button("刷新空缺", 7)
-	refresh_button.position = Vector2(10, 210)
-	refresh_button.size = Vector2(76, 22)
-	refresh_button.pressed.connect(_on_refresh)
-	frame.add_child(refresh_button)
-	var hint := _label("刷新免费，仅替换可接取栏位", Vector2(92, 215), Vector2(200, 12), 6, Color(0.58, 0.54, 0.46))
-	frame.add_child(hint)
-	var close_button := _button("关闭", 8)
-	close_button.position = Vector2(374, 209)
-	close_button.size = Vector2(68, 24)
-	close_button.pressed.connect(close)
-	frame.add_child(close_button)
+	refresh_button = Growth.button(frame, "刷新空缺", Rect2(16, 187, 67, 20), _on_refresh, false)
+	Growth.label(frame, "刷新免费，仅替换可接取栏位", Rect2(92, 187, 256, 20), 6, Growth.DIM)
 
 	confirm_blocker = ColorRect.new()
 	confirm_blocker.position = Vector2.ZERO
@@ -123,26 +92,16 @@ func _build() -> void:
 	frame.add_child(confirm_blocker)
 
 	confirm_panel = Panel.new()
-	confirm_panel.position = Vector2(100, 86)
-	confirm_panel.size = Vector2(280, 98)
+	confirm_panel.position = Vector2(75, 59)
+	confirm_panel.size = Vector2(238, 102)
 	confirm_panel.z_index = 10
-	confirm_panel.add_theme_stylebox_override("panel", _style(Color(0.06, 0.04, 0.028, 0.998), Color(0.92, 0.58, 0.25), 3))
+	confirm_panel.add_theme_stylebox_override("panel", Growth.style(Growth.BG, Growth.GOLD, 3))
 	frame.add_child(confirm_panel)
-	var confirm_title := _label("放弃悬赏", Vector2(12, 9), Vector2(256, 18), 10, Color(1.0, 0.72, 0.38))
-	confirm_panel.add_child(confirm_title)
-	confirm_label = _label("", Vector2(12, 29), Vector2(256, 36), 7, Color(0.9, 0.86, 0.76))
+	Growth.label(confirm_panel, "放弃悬赏", Rect2(16, 8, 206, 20), 10, Growth.TITLE)
+	confirm_label = Growth.label(confirm_panel, "", Rect2(16, 30, 206, 34), 7)
 	confirm_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	confirm_panel.add_child(confirm_label)
-	var yes := _button("确认放弃", 7)
-	yes.position = Vector2(128, 69)
-	yes.size = Vector2(68, 20)
-	yes.pressed.connect(_confirm_abandon)
-	confirm_panel.add_child(yes)
-	var no := _button("取消", 7)
-	no.position = Vector2(202, 69)
-	no.size = Vector2(58, 20)
-	no.pressed.connect(_cancel_abandon)
-	confirm_panel.add_child(no)
+	Growth.button(confirm_panel, "确认放弃", Rect2(152, 71, 71, 20), _confirm_abandon)
+	Growth.button(confirm_panel, "取消", Rect2(88, 71, 55, 20), _cancel_abandon, false)
 	confirm_panel.visible = false
 
 
@@ -153,6 +112,7 @@ func _refresh() -> void:
 		var slot := BountySystem.get_slot(i)
 		if slot.is_empty():
 			row_info_labels[i].text = "尚无委托"
+			row_details[i].text = ""
 			row_primary_buttons[i].disabled = true
 			row_secondary_buttons[i].visible = false
 			continue
@@ -163,17 +123,15 @@ func _refresh() -> void:
 		var danger := ""
 		if state == BountySystem.STATE_AVAILABLE and level == rank_index + 1:
 			danger = "  [越级委托]"
-		row_info_labels[i].text = "%s · %s%s\n%s · %s · %s\n目标：%s  奖励：%d 贡献点" % [
-			BountyCatalog.level_name(level),
-			BountyCatalog.level_title(level),
-			danger,
-			str(slot.get("title", "悬赏")),
-			BountyCatalog.region_name(str(slot.get("region_id", ""))),
-			kind,
-			str(slot.get("target_name", slot.get("target_id", ""))),
-			int(slot.get("reward", 0)),
+		row_info_labels[i].text = "%s   %s%s\n%s · %s" % [
+			BountyCatalog.level_name(level), str(slot.get("title", "悬赏")), danger,
+			BountyCatalog.region_name(str(slot.get("region_id", ""))), BountyCatalog.level_title(level),
 		]
-		row_info_labels[i].text += "\n" + progress
+		row_details[i].text = "%s · %s\n%s   +%d 贡献点" % [
+			kind, str(slot.get("target_name", slot.get("target_id", ""))), progress, int(slot.get("reward", 0)),
+		]
+		row_details[i].add_theme_color_override("font_color", Growth.MINT if state == BountySystem.STATE_READY else Growth.DIM)
+		row_primary_buttons[i].position.x = 310 if state == BountySystem.STATE_AVAILABLE else 260
 		match state:
 			BountySystem.STATE_AVAILABLE:
 				var acceptable := BountySystem.is_slot_acceptable(i)
@@ -288,39 +246,3 @@ func _notice(text: String) -> void:
 	var hud := get_tree().get_first_node_in_group("HUD")
 	if hud != null and hud.has_method("show_notice"):
 		hud.call("show_notice", text, 2.2)
-
-
-func _label(text: String, position: Vector2, size: Vector2, font_size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.position = position
-	label.size = size
-	label.add_theme_font_override("font", font)
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color(0.02, 0.015, 0.01, 0.95))
-	label.add_theme_constant_override("outline_size", 2)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
-
-
-func _button(text: String, font_size: int) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.add_theme_font_override("font", font)
-	button.add_theme_font_size_override("font_size", font_size)
-	button.add_theme_color_override("font_color", UISkin.TEXT)
-	button.add_theme_color_override("font_hover_color", UISkin.GOLD)
-	button.add_theme_stylebox_override("normal", _style(Color(0.09, 0.072, 0.048, 0.98), Color(0.4, 0.31, 0.18), 1))
-	button.add_theme_stylebox_override("hover", _style(Color(0.17, 0.12, 0.06, 1.0), Color(0.92, 0.68, 0.3), 1))
-	button.add_theme_stylebox_override("pressed", _style(Color(0.24, 0.15, 0.06, 1.0), Color(1.0, 0.78, 0.35), 1))
-	return button
-
-
-func _style(bg: Color, border: Color, radius: int = 2) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = bg
-	style.border_color = border
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(radius)
-	return style

@@ -45,6 +45,10 @@ var _anchor_cursor := 0
 var _tracker_layer: CanvasLayer
 var _tracker_panel: Panel
 var _tracker_label: Label
+const FieldSkin := preload("res://scenes/ui/field_skin.gd")
+var _rank: Label
+var _progress: Label
+var _segments: Array[ColorRect] = []
 var _tracker_clock := 0.0
 
 
@@ -467,34 +471,18 @@ func _build_tracker() -> void:
 	_tracker_panel = Panel.new()
 	_tracker_panel.anchor_left = 1.0
 	_tracker_panel.anchor_right = 1.0
-	_tracker_panel.offset_left = -154.0
+	_tracker_panel.offset_left = -109.0
 	_tracker_panel.offset_right = -8.0
-	_tracker_panel.offset_top = 44.0
-	_tracker_panel.offset_bottom = 78.0
+	_tracker_panel.offset_top = 82.0
+	_tracker_panel.offset_bottom = 115.0
 	_tracker_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.045, 0.035, 0.025, 0.9)
-	style.border_color = Color(0.72, 0.52, 0.23, 0.85)
-	style.set_border_width_all(1)
-	_tracker_panel.add_theme_stylebox_override("panel", style)
+	_tracker_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_tracker_panel.add_theme_stylebox_override("panel", FieldSkin.style())
 	_tracker_layer.add_child(_tracker_panel)
-	_tracker_label = Label.new()
-	_tracker_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_tracker_label.offset_left = 5.0
-	_tracker_label.offset_top = 2.0
-	_tracker_label.offset_right = -5.0
-	_tracker_label.offset_bottom = -2.0
-	_tracker_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_tracker_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_tracker_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var tracker_font := SystemFont.new()
-	tracker_font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
-	_tracker_label.add_theme_font_override("font", tracker_font)
-	_tracker_label.add_theme_font_size_override("font_size", 6)
-	_tracker_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.48))
-	_tracker_label.add_theme_color_override("font_outline_color", Color(0.02, 0.015, 0.01, 0.95))
-	_tracker_label.add_theme_constant_override("outline_size", 2)
-	_tracker_panel.add_child(_tracker_label)
+	_rank = FieldSkin.keycap(_tracker_panel, Vector2(5, 5))
+	_tracker_label = FieldSkin.label(_tracker_panel, Rect2(22, 4, 74, 12), 6, FieldSkin.GOLD)
+	_tracker_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_progress = FieldSkin.label(_tracker_panel, Rect2(4, 16, 48, 12), 5)
 	_tracker_panel.visible = false
 
 
@@ -506,8 +494,22 @@ func _update_tracker() -> void:
 		_tracker_panel.visible = false
 		return
 	_tracker_panel.visible = true
-	_tracker_label.text = "悬赏 %s · %s\n%s" % [
-		BountyCatalog.level_name(int(slot.get("level_index", 0))),
-		str(slot.get("title", "悬赏")),
-		_slot_progress_text(slot),
-	]
+	FieldSkin.set_key(_rank, BountyCatalog.level_name(int(slot.get("level_index", 0))), 16)
+	_tracker_label.text = "悬赏 · " + str(slot.get("title", ""))
+	_progress.text = _slot_progress_text(slot)
+	var elite: bool = slot.get("kind", "normal") == "elite"
+	var total := maxi(1, int(slot.get("elite_required", 7) if elite else slot.get("required_kills", 1)))
+	var done := int(slot.get("elite_charge", 0) if elite else slot.get("progress_kills", 0))
+	var count := mini(14, total)
+	while _segments.size() < count:
+		var segment := ColorRect.new()
+		segment.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tracker_panel.add_child(segment)
+		_segments.append(segment)
+	for i in _segments.size():
+		var segment := _segments[i]
+		segment.visible = i < count
+		var x := roundf(42.0 * i / count)
+		segment.position = Vector2(53 + x, 20)
+		segment.size = Vector2(roundf(42.0 * (i + 1) / count) - x - 1, 4)
+		segment.color = FieldSkin.GOLD if (i + 1) * total <= done * count else Color("524638")

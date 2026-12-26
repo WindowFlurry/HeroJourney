@@ -54,6 +54,17 @@ position = Vector2(955, 270)
 [node name="Shape" type="CollisionShape2D" parent="World/BoundaryRight"]
 shape = SubResource("RectRight")
 
+[node name="AirWalls" type="StaticBody2D" parent="World"]
+
+[node name="CliffTop" type="CollisionPolygon2D" parent="World/AirWalls"]
+polygon = PackedVector2Array(0, 0, 960, 0, 960, 150, 760, 150, 700, 135, 620, 125, 500, 122, 380, 128, 300, 140, 250, 150, 0, 150)
+
+[node name="CliffLeft" type="CollisionPolygon2D" parent="World/AirWalls"]
+polygon = PackedVector2Array(0, 150, 250, 150, 225, 160, 210, 180, 200, 205, 190, 235, 188, 260, 205, 280, 240, 295, 258, 315, 255, 340, 270, 360, 315, 385, 335, 405, 345, 435, 345, 465, 345, 490, 355, 515, 370, 540, 0, 540)
+
+[node name="CliffRight" type="CollisionPolygon2D" parent="World/AirWalls"]
+polygon = PackedVector2Array(960, 150, 960, 540, 552, 540, 556, 520, 565, 500, 585, 478, 620, 460, 670, 445, 720, 430, 770, 415, 810, 390, 840, 365, 855, 340, 865, 310, 870, 280, 865, 250, 855, 220, 835, 190, 800, 165, 760, 150)
+
 [node name="ProfessionStone" parent="World" instance=ExtResource("8_npc")]
 position = Vector2(480, 300)
 z_index = 10

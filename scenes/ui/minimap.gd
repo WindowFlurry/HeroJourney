@@ -1,11 +1,10 @@
 extends Control
 
 signal open_full_map_requested
+const FieldSkin := preload("res://scenes/ui/field_skin.gd")
+const COMPASS := preload("res://scenes/visual/assets/hud/north.png")
+var _frame := FieldSkin.style()
 
-const C_PANEL := Color(0.1216, 0.1020, 0.0784, 0.97)
-const C_BORDER := Color(0.7882, 0.6078, 0.3059, 1.0)
-const C_BORDER_DARK := Color(0.4000, 0.2902, 0.1529, 0.95)
-const C_GOLD_LIGHT := Color(0.9333, 0.7922, 0.4784, 1.0)
 const C_BOSS := Color(0.7569, 0.2627, 0.1922, 1.0)
 const C_SAFE_REGION := Color(0.4078, 0.6157, 0.3490, 1.0)
 
@@ -23,6 +22,10 @@ var _safe_zone := false
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	FieldSkin.image(self, COMPASS, Rect2(68, 16, 15, 15))
+	title_label.add_theme_color_override("font_color", FieldSkin.GOLD)
+	footer_exit_label.add_theme_color_override("font_color", FieldSkin.TEXT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	gui_input.connect(_on_gui_input)
@@ -35,7 +38,7 @@ func _ready() -> void:
 func _refresh_map_hint() -> void:
 	var hint: Label = $FooterHint
 	hint.text = "%s 地区总览" % Settings.binding_text("world_map")
-	var width := hint.get_theme_font("font").get_string_size(hint.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x
+	var width := hint.get_theme_font("font").get_string_size(hint.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 5).x
 	hint.offset_left = minf(58.0, hint.offset_right - ceilf(width) - 1.0)
 	footer_exit_label.offset_right = hint.offset_left - 1.0
 
@@ -66,22 +69,9 @@ func set_state(value: Dictionary) -> void:
 
 
 func _draw() -> void:
-	var outer := Rect2(0.5, 0.5, size.x - 1.0, size.y - 1.0)
-	draw_rect(Rect2(Vector2.ZERO, size), C_PANEL, true)
-	draw_rect(outer, C_BORDER, false, 1.0)
-	draw_rect(Rect2(2.0, 2.0, size.x - 4.0, size.y - 4.0), C_BORDER_DARK, false, 1.0)
-	draw_line(Vector2(4.0, 10.5), Vector2(size.x - 4.0, 10.5), C_BORDER_DARK, 1.0, false)
-	draw_line(Vector2(4.0, 52.5), Vector2(size.x - 4.0, 52.5), C_BORDER_DARK, 1.0, false)
+	draw_style_box(_frame, Rect2(Vector2.ZERO, size))
 	if _safe_zone:
-		draw_circle(Vector2(53.0, 5.0), 1.7, C_SAFE_REGION)
-	# 固定北朝上：指针永远指向屏幕上方。
-	var north := PackedVector2Array([
-		Vector2(81.0, 1.5),
-		Vector2(78.2, 6.2),
-		Vector2(81.0, 5.0),
-		Vector2(83.8, 6.2),
-	])
-	draw_colored_polygon(north, C_GOLD_LIGHT)
+		draw_circle(Vector2(62, 8), 2, C_SAFE_REGION)
 	if _alert_flash > 0.0:
 		var alpha := _alert_flash * 0.92
 		draw_rect(Rect2(1.0, 1.0, size.x - 2.0, size.y - 2.0), _alpha(C_BOSS, alpha), false, 1.7)

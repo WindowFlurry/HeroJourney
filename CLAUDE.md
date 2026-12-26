@@ -50,6 +50,7 @@
 - 不依赖 godot MCP（当前连接不稳定）；直接编辑 `.tscn`/`.gd`，用 Godot headless 验证。
 - 测试前备份 `user://savegame.json`，测试后恢复。
 - 新增素材、shader、场景放在方案文档约定的目录，不散落。
+- 生成的设计图、参考图、坐标分析图一律放进项目 `docs/visual/` 下（如 `docs/visual/concept/`），不要生成到桌面；无用的中间图及时删除。
 
 ## 验收
 

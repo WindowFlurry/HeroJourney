@@ -88,7 +88,7 @@ func _configure_visual() -> void:
 		sprite.material = preload("res://scenes/visual/actor_ink.tres")
 		sprite.position = Vector2(0, -18)
 		sprite.scale = Vector2(visual_scale, visual_scale)
-		health_bar = ENEMY_HEALTH_BAR.new(float(NORMAL_HEALTH_BAR_Y.get(enemy_kind, -52.0)))
+		health_bar = ENEMY_HEALTH_BAR.new(float(NORMAL_HEALTH_BAR_Y.get(enemy_kind, -52.0)), enemy_kind == "elite")
 		add_child(health_bar)
 	sprite.frame = 0
 	normal_shape.disabled = is_boss

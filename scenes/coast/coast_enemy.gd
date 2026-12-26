@@ -145,7 +145,7 @@ func _ready() -> void:
 	_build_visual()
 	_configure_stats()
 	health = max_health
-	health_bar = ENEMY_HEALTH_BAR.new(float(HEALTH_BAR_Y.get(enemy_kind, -48.0)))
+	health_bar = ENEMY_HEALTH_BAR.new(float(HEALTH_BAR_Y.get(enemy_kind, -48.0)), is_elite)
 	add_child(health_bar)
 	_update_health_bar()
 

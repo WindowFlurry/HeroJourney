@@ -68,6 +68,11 @@ position = Vector2(951, 270)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/RightBoundary"]
 shape = SubResource("right_bound")
 
+[node name="AirWalls" type="StaticBody2D" parent="World"]
+
+[node name="DockWater" type="CollisionPolygon2D" parent="World/AirWalls"]
+polygon = PackedVector2Array(600, 540, 632, 530, 650, 510, 670, 490, 690, 470, 710, 450, 735, 430, 755, 412, 827, 404, 827, 478, 895, 478, 895, 408, 960, 410, 960, 540)
+
 [node name="Hotel" type="StaticBody2D" parent="World"]
 position = Vector2(187.5, 116.5)
 

@@ -197,7 +197,7 @@ func _ready() -> void:
 		EnemyType.ELITE:
 			sprite.texture = TEX_ELITE
 			bar_y = -32.0
-	health_bar = ENEMY_HEALTH_BAR.new(bar_y)
+	health_bar = ENEMY_HEALTH_BAR.new(bar_y, enemy_type == EnemyType.ELITE or is_bounty_elite)
 	add_child(health_bar)
 
 	var body := CapsuleShape2D.new()
@@ -699,7 +699,7 @@ func _add_bounty_nameplate() -> void:
 	label.name = "BountyName"
 	var display_name := str(bounty_profile.get("name", bounty_enemy_id))
 	label.text = "★ " + display_name if is_bounty_elite else "⚑ " + display_name
-	label.position = Vector2(-54, -42 if is_bounty_elite else -36)
+	label.position = Vector2(-54, health_bar.position.y - (24 if is_bounty_elite or enemy_type == EnemyType.ELITE else 15))
 	label.size = Vector2(108, 12)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", 6)
