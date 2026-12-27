@@ -16,3 +16,6 @@ docs/visual/captures/
 # Python caches
 __pycache__/
 *.pyc
+
+# Local release builds
+/release/

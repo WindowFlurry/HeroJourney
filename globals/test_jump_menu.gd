@@ -50,8 +50,15 @@ var skill_description: Label
 var skill_status: Label
 
 
+func _is_packaged_build() -> bool:
+	return OS.has_feature("template") and not OS.has_feature("editor")
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if _is_packaged_build():
+		set_process_input(false)
+		return
 	_build_ui()
 	overlay.visible = false
 	Global.skill_state_changed.connect(_refresh_skill_choices)
@@ -298,6 +305,8 @@ func _button(text: String, size: int) -> Button:
 
 
 func _input(event: InputEvent) -> void:
+	if _is_packaged_build():
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := event as InputEventKey
 		if key.physical_keycode == KEY_TAB or key.keycode == KEY_TAB:
@@ -313,6 +322,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _can_open() -> bool:
+	if _is_packaged_build():
+		return false
 	var scene := get_tree().current_scene
 	if scene == null:
 		return false
@@ -331,7 +342,7 @@ func _current_profession() -> String:
 
 
 func open_menu() -> void:
-	if is_open:
+	if _is_packaged_build() or is_open:
 		return
 	is_open = true
 	was_paused = get_tree().paused
