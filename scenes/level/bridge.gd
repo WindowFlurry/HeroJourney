@@ -186,13 +186,11 @@ func _complete_stage() -> void:
 		Global.bridge_repaired = true
 		event_started = false
 		_apply_state()
-		SaveGame.save_game("前哨木桥")
 		if hud != null:
 			hud.call("show_banner", "前哨木桥修复完成", "通往守林人领域的道路已经打开", 2.6)
 			hud.call("show_notice", "木桥已修复")
 	else:
 		_apply_state()
-		SaveGame.save_game("前哨木桥")
 		if hud != null:
 			hud.call("show_notice", "木桥第 %d/%d 段已固定" % [repair_stage, REQUIRED_STAGES])
 

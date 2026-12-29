@@ -163,7 +163,6 @@ var log_tab := "main"
 var chapter_expanded := {}
 
 var _sync_timer := 0.0
-var _suppress_save := false
 var _ui_layer: CanvasLayer
 var _ui_root: Control
 var _quest_text: RichTextLabel
@@ -208,7 +207,6 @@ func _process(delta: float) -> void:
 
 
 func reset_state(announce: bool = false) -> void:
-	_suppress_save = true
 	chapter_states = {
 		"chapter_1": "active",
 		"chapter_2": "locked",
@@ -235,7 +233,6 @@ func reset_state(announce: bool = false) -> void:
 	promotion_open = false
 	if _promotion_root != null:
 		_promotion_root.visible = false
-	_suppress_save = false
 	_refresh_ui()
 	state_changed.emit()
 	if announce:
@@ -252,7 +249,6 @@ func sync_from_flags() -> void:
 	if changed:
 		_refresh_ui()
 		state_changed.emit()
-		_request_autosave()
 	_update_rank_cache()
 	var forge := get_node_or_null("/root/WeaponForge")
 	if forge != null:
@@ -403,7 +399,6 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 					gareth_intro_text(),
 				)
 				sync_from_flags()
-				SaveGame.save_game("灰杉村")
 			else:
 				_show_dialog(hud, "加雷斯爵士", _gareth_hint())
 		"profession_stone":
@@ -421,7 +416,6 @@ func interact_with_npc(npc_id: String, hud: Node = null) -> void:
 				var player := get_tree().get_first_node_in_group("Player")
 				grant_starter_supply(player)
 				sync_from_flags()
-				SaveGame.save_game("灰杉村补给箱")
 				if hud != null:
 					_show_dialog(
 						hud,
@@ -527,7 +521,6 @@ func _on_profession_selected(profession_id: String) -> void:
 	if Global.hotbar[0].is_empty() or Global.hotbar[0] in ["warrior_weapon", "ranger_weapon", "mage_weapon"]:
 		Global.move_item_to_hotbar(0, {"kind": "inventory_item", "item_id": weapon_item})
 	sync_from_flags()
-	SaveGame.save_game("神谕山谷")
 	var hud := get_tree().get_first_node_in_group("HUD")
 	var profession_name: String = str({"warrior": "战士", "ranger": "游侠", "mage": "法师"}.get(profession_id, "冒险者"))
 	var was_initial := previous.is_empty()
@@ -550,7 +543,6 @@ func _talk_to_mira(hud: Node) -> void:
 	if not Global.guild_registered:
 		Global.guild_registered = true
 		sync_from_flags()
-		SaveGame.save_game("白鹿镇公会")
 		_show_dialog(
 			hud,
 			"米拉",
@@ -563,7 +555,6 @@ func _talk_to_mira(hud: Node) -> void:
 		visited_areas.erase("white_deer_dock")
 		visited_areas.erase("red_ash_dock")
 		sync_from_flags()
-		SaveGame.save_game("白鹿镇公会")
 		_show_dialog(
 			hud,
 			"米拉",
@@ -736,7 +727,6 @@ func promote_adventure_rank() -> bool:
 	state_changed.emit()
 	_refresh_ui()
 	Sfx.play("craft", 0.72, 1.5)
-	SaveGame.save_game("冒险者授勋：%s" % previous)
 	return true
 
 
@@ -807,7 +797,6 @@ func notify_final_boss_phase(phase: int) -> void:
 	final_boss_phase = maxi(final_boss_phase, phase)
 	Global.valos_phase = final_boss_phase
 	sync_from_flags()
-	SaveGame.save_game("烬冠岛 · 龙巢")
 
 
 func notify_final_boss_defeated() -> void:
@@ -815,14 +804,12 @@ func notify_final_boss_defeated() -> void:
 	Global.valos_phase = 3
 	Global.valos_defeated = true
 	sync_from_flags()
-	SaveGame.save_game("赤冠终焉")
 
 
 func complete_ending() -> void:
 	ending_complete = true
 	Global.all_main_completed = true
 	sync_from_flags()
-	SaveGame.save_game("灰烬之后")
 
 
 func is_route_unlocked(route_id: String) -> bool:
@@ -1316,14 +1303,6 @@ func _announce_chapter(chapter_id: String, completed: bool = false) -> void:
 		hud.call("show_banner", str(data["title"]), str(data["subtitle"]), 2.8, "chapter", chapter)
 
 
-func _request_autosave() -> void:
-	if _suppress_save or get_tree().current_scene == null:
-		return
-	if get_tree().get_first_node_in_group("Player") == null:
-		return
-	SaveGame.save_game("任务进度")
-
-
 func export_state() -> Dictionary:
 	return {
 		"chapters": chapter_states.duplicate(true),
@@ -1346,7 +1325,6 @@ func import_state(data: Dictionary) -> void:
 	if data.is_empty():
 		sync_from_flags()
 		return
-	_suppress_save = true
 	var saved_chapters = data.get("chapters", {})
 	if saved_chapters is Dictionary:
 		for chapter_id in chapter_states:
@@ -1387,7 +1365,6 @@ func import_state(data: Dictionary) -> void:
 	chapter2_reported = bool(data.get("chapter2_reported", false))
 	ending_complete = bool(data.get("ending_complete", false))
 	final_boss_phase = int(data.get("final_boss_phase", 0))
-	_suppress_save = false
 	sync_from_flags()
 	_refresh_ui()
 

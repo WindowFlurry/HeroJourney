@@ -236,7 +236,6 @@ func claim_selected() -> bool:
 		str(info.get("skill_name", "")),
 		"已自动装备" if equipped else "已存入武器库",
 	]
-	SaveGame.save_game("白鹿镇铁匠铺")
 	Sfx.play("craft", 1.0, 2.0)
 	_refresh()
 	result_label.text = _result_text

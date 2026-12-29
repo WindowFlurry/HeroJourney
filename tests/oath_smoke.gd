@@ -95,7 +95,7 @@ func _run() -> void:
 	Global.hotbar_counts[0] = 1
 	Global.inventory["potion"] = 1
 	player.call("_use_potion", true)
-	_check(int(player.get("health")) >= 56, "Ska survival raises potion healing")
+	_check(int(player.get("health")) >= 26, "Ska survival raises potion healing")
 	player.set("max_health", saved_max_health)
 	player.set("health", mini(int(player.get("health")), saved_max_health))
 

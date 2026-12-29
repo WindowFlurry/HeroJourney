@@ -49,6 +49,18 @@ func _run() -> void:
 		_finish()
 		return
 	continue_button.emit_signal("pressed")
+	await process_frame
+	var slots_panel := menu.get("_save_slots_panel") as Control
+	_check(slots_panel != null and slots_panel.visible, "continue opens the save slot panel")
+	if slots_panel == null or not slots_panel.visible:
+		_finish()
+		return
+	var slot_one := slots_panel.get_node_or_null("Box/Paper/Slot1") as Button
+	_check(slot_one != null and not slot_one.disabled, "save slot 1 is selectable")
+	if slot_one == null or slot_one.disabled:
+		_finish()
+		return
+	slot_one.emit_signal("pressed")
 	for i in 300:
 		await process_frame
 		if current_scene != null and current_scene != menu and current_scene.scene_file_path != MAIN_MENU:

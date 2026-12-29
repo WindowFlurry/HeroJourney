@@ -63,7 +63,6 @@ func on_scene_ready() -> void:
 	if not Global.sea_route_intro_seen:
 		Global.sea_route_intro_seen = true
 		hud.call("show_dialog", "船夫", "用 %s 操舵，避开黑礁与沉船，驶向烬冠岛。" % _steering_keys())
-	SaveGame.save_game("外海")
 
 
 func _steering_keys() -> String:

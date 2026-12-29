@@ -57,7 +57,6 @@ func on_scene_ready() -> void:
 	if not Global.guild_registered and not Global.white_deer_intro_seen:
 		Global.white_deer_intro_seen = true
 		hud.call("show_dialog", "旁白", "白鹿镇是白鹿地区的冒险者枢纽。先去镇中的公会找米拉登记，再选择三处誓火。")
-	SaveGame.save_game("白鹿镇")
 
 
 func _refresh_guidance() -> void:

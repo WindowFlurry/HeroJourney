@@ -105,10 +105,20 @@ func _check_menu_wiring() -> void:
 	menu.call("_on_new_game")
 	await get_tree().process_frame
 
-	var dialog: Control = null
-	for child in menu.get_node("Stage").get_children():
-		if child is Control and str(child.scene_file_path).ends_with("new_game_confirm.tscn"):
-			dialog = child
+	var slots_panel := menu.get("_save_slots_panel") as Control
+	if slots_panel == null or not slots_panel.visible:
+		push_error("CONFIRM_SMOKE_FAIL 主菜单没有打开存档选择面板")
+		get_tree().quit(1)
+		return
+	var slot_one := slots_panel.get_node_or_null("Box/Paper/Slot1") as Button
+	if slot_one == null or slot_one.disabled:
+		push_error("CONFIRM_SMOKE_FAIL 已有存档槽位不可选")
+		get_tree().quit(1)
+		return
+	slot_one.pressed.emit()
+	await get_tree().process_frame
+
+	var dialog := menu.get("_confirm") as Control
 	if dialog == null or not dialog.visible:
 		push_error("CONFIRM_SMOKE_FAIL 主菜单没有弹出确认框")
 		get_tree().quit(1)

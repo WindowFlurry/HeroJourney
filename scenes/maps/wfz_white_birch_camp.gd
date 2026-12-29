@@ -72,7 +72,6 @@ func _ready() -> void:
 	if not is_inside_tree():
 		return
 	_build_level_quests()
-	SaveGame.save_game("烬冠岛 · 白桦营地")
 	QuestSystem.call_deferred("announce_current_chapter")
 
 

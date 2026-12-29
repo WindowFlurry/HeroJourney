@@ -83,7 +83,6 @@ func _on_dialog_finished() -> void:
 	Global.prologue_intro_seen = true
 	player.call("set_input_locked", false)
 	_refresh_story_objective()
-	SaveGame.save_game("灰杉村")
 
 
 func _refresh_story_objective() -> void:

@@ -46,8 +46,6 @@ func collect() -> void:
 	elif not pickup_notice.is_empty():
 		if hud != null:
 			hud.call("show_notice", pickup_notice)
-	if not flag_name.is_empty():
-		SaveGame.save_game("白桦林地")
 	Sfx.play("pickup")
 	queue_free()
 

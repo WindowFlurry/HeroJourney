@@ -593,7 +593,6 @@ func _die() -> void:
 	Global.boss_defeated = true
 	Global.enemy_killed.emit()
 	QuestSystem.sync_from_flags()
-	SaveGame.save_game("白桦林地")
 	remove_from_group("Enemies")
 	if body_shape != null:
 		body_shape.set_deferred("disabled", true)

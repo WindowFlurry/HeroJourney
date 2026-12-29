@@ -174,14 +174,12 @@ func _on_row_primary(slot_index: int) -> void:
 		var result := BountySystem.accept_slot(slot_index)
 		if bool(result.get("ok", false)):
 			_notice("已接取：%s" % str(slot.get("title", "悬赏")))
-			_save_board_state()
 		else:
 			_notice(str(result.get("reason", "无法接取")))
 	elif str(slot.get("state", "")) == BountySystem.STATE_READY:
 		var result := BountySystem.submit_slot(slot_index)
 		if bool(result.get("ok", false)):
 			_notice("提交成功，获得 %d 公会贡献点" % int(result.get("reward", 0)))
-			_save_board_state()
 	_refresh()
 
 
@@ -204,7 +202,6 @@ func _confirm_abandon() -> void:
 	confirm_panel.visible = false
 	if BountySystem.abandon_slot(index):
 		_notice("悬赏已放弃")
-		_save_board_state()
 	_refresh()
 
 
@@ -217,13 +214,7 @@ func _cancel_abandon() -> void:
 func _on_refresh() -> void:
 	if BountySystem.refresh_available():
 		_notice("空缺栏位已刷新")
-		_save_board_state()
 	_refresh()
-
-
-func _save_board_state() -> void:
-	if player != null:
-		SaveGame.save_game("公会委托板")
 
 
 func _on_bounty_state_changed() -> void:

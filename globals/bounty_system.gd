@@ -246,7 +246,6 @@ func report_kill(region_id: String, target_id: String, is_elite: bool) -> Dictio
 		slots[slot_index] = slot
 		slot_changed.emit(slot_index)
 		state_changed.emit()
-		_autosave_progress()
 		return {
 			"counted": true,
 			"ready": str(slot.get("state", "")) == STATE_READY,
@@ -261,7 +260,6 @@ func report_kill(region_id: String, target_id: String, is_elite: bool) -> Dictio
 		slots[slot_index] = slot
 		slot_changed.emit(slot_index)
 		state_changed.emit()
-		_autosave_progress()
 		return {"counted": true, "ready": true, "elite_triggered": false, "slot_index": slot_index}
 	var charge := mini(int(slot.get("elite_required", 7)), int(slot.get("elite_charge", 0)) + 1)
 	if bool(_elite_present_regions.get(region_id, false)) or int(slot.get("elite_charge", 0)) >= int(slot.get("elite_required", 7)):
@@ -271,7 +269,6 @@ func report_kill(region_id: String, target_id: String, is_elite: bool) -> Dictio
 	slots[slot_index] = slot
 	slot_changed.emit(slot_index)
 	state_changed.emit()
-	_autosave_progress()
 	var triggered := charge >= int(slot.get("elite_required", 7))
 	if triggered:
 		elite_trigger_requested.emit(region_id, slot_index)
@@ -632,15 +629,6 @@ func _validate_loaded_slots() -> void:
 				slots[i] = _empty_slot(i)
 			else:
 				accepted_regions.append(region)
-
-
-func _autosave_progress() -> void:
-	var player := get_tree().get_first_node_in_group("Player")
-	if player == null or not player.has_method("get_save_data"):
-		return
-	if get_tree().current_scene == null:
-		return
-	SaveGame.save_game("悬赏进度")
 
 
 func _enforce_level_distribution() -> void:

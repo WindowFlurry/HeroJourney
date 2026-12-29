@@ -3,6 +3,7 @@ extends Control
 const SETTINGS_PANEL := preload("res://scenes/ui/settings_panel.tscn")
 const CONTROLS_PANEL := preload("res://scenes/ui/controls_panel.tscn")
 const NEW_GAME_CONFIRM := preload("res://scenes/ui/new_game_confirm.tscn")
+const SAVE_SLOTS_PANEL := preload("res://scenes/ui/save_slots_panel.tscn")
 const TITLE := preload("res://scenes/visual/assets/menu/title.png")
 const CREST := preload("res://scenes/visual/assets/menu/crest.png")
 const FOOTER := preload("res://scenes/visual/assets/menu/footer.png")
@@ -24,6 +25,8 @@ var _save_info: Label
 var _settings_panel: Control
 var _controls_panel: Control
 var _confirm: Control
+var _save_slots_panel: Control
+var _pending_new_slot := -1
 
 
 func _ready() -> void:
@@ -137,8 +140,15 @@ func _build() -> void:
 	# 新游戏确认
 	_confirm = NEW_GAME_CONFIRM.instantiate()
 	_stage.add_child(_confirm)
-	_confirm.confirmed.connect(_start_new_game)
+	_confirm.confirmed.connect(_on_overwrite_confirmed)
 	_confirm.closed.connect(_on_overlay_closed)
+
+	# 存档选择
+	_save_slots_panel = SAVE_SLOTS_PANEL.instantiate()
+	_stage.add_child(_save_slots_panel)
+	_save_slots_panel.visible = false
+	_save_slots_panel.connect("slot_selected", _on_save_slot_selected)
+	_save_slots_panel.connect("closed", _on_overlay_closed)
 
 	# 子面板
 	_settings_panel = SETTINGS_PANEL.instantiate()
@@ -153,18 +163,17 @@ func _build() -> void:
 
 
 func _refresh() -> void:
-	var has_save := SaveGame.has_save()
-	var outdated := has_save and SaveGame.is_outdated()
-	_continue_button.disabled = not has_save or outdated
+	var any_save := SaveGame.has_any_save()
+	var has_valid_save := SaveGame.has_any_valid_save()
+	_continue_button.disabled = not has_valid_save
 	_continue_button.focus_mode = Control.FOCUS_NONE if _continue_button.disabled else Control.FOCUS_ALL
 	_continue_button.mouse_default_cursor_shape = Control.CURSOR_ARROW if _continue_button.disabled else Control.CURSOR_POINTING_HAND
-	if has_save:
-		if outdated:
-			_save_info.text = "存档无法读取或版本不兼容"
-			_save_info.add_theme_color_override("font_color", Color(0.88, 0.48, 0.34))
-		else:
-			_save_info.text = _save_summary()
-			_save_info.add_theme_color_override("font_color", Color("ded0a9"))
+	if has_valid_save:
+		_save_info.text = _save_summary()
+		_save_info.add_theme_color_override("font_color", Color("ded0a9"))
+	elif any_save:
+		_save_info.text = "存档无法读取或版本不兼容"
+		_save_info.add_theme_color_override("font_color", Color(0.88, 0.48, 0.34))
 	else:
 		_save_info.text = "暂无存档"
 		_save_info.add_theme_color_override("font_color", Color("adb2ac"))
@@ -178,38 +187,84 @@ func _refresh() -> void:
 
 
 func _on_continue() -> void:
-	if not SaveGame.has_save():
+	if not SaveGame.has_any_valid_save():
 		return
-	if SaveGame.load_into_global():
+	_set_menu_enabled(false)
+	_save_slots_panel.call("open", "load")
+
+
+func _on_new_game() -> void:
+	_pending_new_slot = -1
+	_set_menu_enabled(false)
+	_save_slots_panel.call("open", "new")
+
+
+func _on_save_slot_selected(slot: int) -> void:
+	if slot < 1 or slot > SaveGame.SLOT_COUNT:
+		_on_overlay_closed()
+		return
+	if str(_save_slots_panel.call("get_mode")) == "load":
+		if not SaveGame.load_into_global(slot):
+			_on_overlay_closed()
+			return
 		var scene_path := SaveGame.pending_scene_path
 		if scene_path.is_empty():
 			scene_path = SaveGame.DEFAULT_SCENE
 		TransitionController.play_to_scene(scene_path)
-
-
-func _on_new_game() -> void:
-	if SaveGame.has_save():
-		_set_menu_enabled(false)
-		_confirm.call("open", "当前进度：%s" % _save_summary())
+		return
+	_pending_new_slot = slot
+	if SaveGame.has_save(slot):
+		var info := SaveGame.get_save_info(slot)
+		var summary := _format_save_info(info) if not info.is_empty() else "存档无法读取或版本不兼容"
+		_confirm.call("open", "存档 %d：%s" % [slot, summary])
 	else:
-		_start_new_game()
+		_start_new_game(slot)
+
+
+func _on_overwrite_confirmed() -> void:
+	var target_slot := _pending_new_slot if _pending_new_slot > 0 else 1
+	_start_new_game(target_slot)
 
 
 func _save_summary() -> String:
-	if not SaveGame.has_save():
+	var valid_count := 0
+	var latest: Dictionary = {}
+	var latest_stamp := ""
+	for info in SaveGame.get_slot_list():
+		if not bool(info.get("valid", false)):
+			continue
+		valid_count += 1
+		var stamp := str(info.get("timestamp", ""))
+		if latest.is_empty() or stamp > latest_stamp:
+			latest = info
+			latest_stamp = stamp
+	if latest.is_empty():
 		return ""
-	if SaveGame.is_outdated():
-		return "无法读取或版本不兼容"
-	var info := SaveGame.get_save_info()
+	return "共 %d 个存档 · 最近：%s · %s · %s" % [
+		valid_count,
+		str(latest.get("location", "未知")),
+		str(latest.get("adventure_rank", "")),
+		_short_time(str(latest.get("timestamp", ""))),
+	]
+
+
+func _format_save_info(info: Dictionary) -> String:
+	if info.is_empty():
+		return "存档无法读取或版本不兼容"
 	var location := str(info.get("location", "未知"))
-	var rank := str(info.get("adventure_rank", ""))
 	var stamp := str(info.get("timestamp", ""))
-	var time_text := stamp.substr(11, 5) if stamp.length() >= 16 else stamp
-	return "%s  ·  %s  ·  %s" % [location, rank, time_text]
+	var time_text := _short_time(stamp)
+	return "%s  ·  %s" % [location, time_text]
 
 
-func _start_new_game() -> void:
-	SaveGame.delete_save()
+func _short_time(stamp: String) -> String:
+	return stamp.substr(5, 11) if stamp.length() >= 16 else stamp
+
+
+func _start_new_game(slot: int = 1) -> void:
+	var target_slot := clampi(slot, 1, SaveGame.SLOT_COUNT)
+	SaveGame.set_active_slot(target_slot)
+	SaveGame.delete_save(target_slot)
 	Global.reset_state()
 	QuestSystem.reset_state(false)
 	BountySystem.reset_state(false)
@@ -229,6 +284,7 @@ func _open_controls() -> void:
 
 
 func _on_overlay_closed() -> void:
+	_pending_new_slot = -1
 	_set_menu_enabled(true)
 
 

@@ -128,7 +128,6 @@ func _light() -> void:
 	var rank_up := rank_after > rank_before
 	if rank_up:
 		WeaponForge.queue_rank_up_notice(rank_after)
-	SaveGame.save_game(victory_location)
 	_set_lit_visual()
 	if hud != null:
 		hint_active = false

@@ -50,7 +50,6 @@ func _talk_to_gareth() -> void:
 		QuestSystem.gareth_intro_text()
 	)
 	refresh_objective()
-	SaveGame.save_game("加雷斯的屋子")
 
 
 func _on_dialog_finished() -> void:

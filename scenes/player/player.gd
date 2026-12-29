@@ -1644,8 +1644,6 @@ func revive_at_camp() -> void:
 	selected_slot = 0
 	_cancel_slot_hold()
 	slot_action_armed = true
-	if not prologue_mode:
-		SaveGame.save_game("营地")
 
 
 func ritual_pose(focus: Vector2, bow: float, lift: float) -> void:

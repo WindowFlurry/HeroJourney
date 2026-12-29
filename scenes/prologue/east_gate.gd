@@ -134,8 +134,7 @@ func _on_wave_enemy_died(active_generation: int) -> void:
 		Global.wave1_cleared = true
 		if not bool(player.get("dead")):
 			player.call("heal_by", maxi(1, ceili(float(player.get("max_health")) * 0.25)))
-			SaveGame.save_game("灰杉村东门")
-			hud.call("show_notice", "第一波已击退，恢复部分生命并自动保存", 2.4)
+			hud.call("show_notice", "第一波已击退，恢复部分生命", 2.4)
 		current_wave = "transition"
 		await get_tree().create_timer(0.9, false).timeout
 		if active_generation == generation:
@@ -166,7 +165,6 @@ func _finish_assault() -> void:
 	hud.call("show_banner", "东门守住了 · 职业试炼完成", "职业被动已生效；前往白鹿镇公会兑换主动技能", 2.8)
 	Sfx.play("danger", 0.42, 0.0)
 	open_gate()
-	SaveGame.save_game("灰杉村东门")
 	set_objective("前往白鹿镇")
 	set_tutorial("沿东侧道路离开灰杉村")
 	await get_tree().create_timer(2.8, false).timeout

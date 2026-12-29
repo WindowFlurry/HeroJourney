@@ -67,7 +67,6 @@ func _on_falcon_died() -> void:
 	if Global.coast_falcon_defeated:
 		return
 	Global.coast_falcon_defeated = true
-	SaveGame.save_game("沉船内部")
 	if lens_gate != null and is_instance_valid(lens_gate):
 		lens_gate.call("open")
 	hud.call("show_notice", "烬隼倒下了，透镜围栏打开，可以取得灯塔透镜了")
@@ -111,7 +110,6 @@ func _pick_lens() -> void:
 	if Global.coast_lens_found:
 		return
 	Global.coast_lens_found = true
-	SaveGame.save_game("沉船内部")
 	lens_sprite.visible = false
 	hud.call("show_item", "灯塔透镜", LENS, 1)
 	_refresh_objective()

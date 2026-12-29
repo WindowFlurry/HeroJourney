@@ -16,13 +16,11 @@ func _ready() -> void:
 	hud.revive_requested.connect(_on_revive_requested)
 	hud.call("show_map_title", "白鹿镇", 2.4)
 	hud.call("set_objective", "序章完成 · 白鹿镇已解锁")
-	hud.call("show_tutorial", "存档点：白鹿镇")
-	SaveGame.save_game("白鹿镇")
+	hud.call("show_tutorial", "可在暂停菜单中手动保存")
 
 
 func _on_revive_requested() -> void:
 	player.call("revive_at_camp")
 	player.call("set_input_locked", false)
-	SaveGame.save_game("白鹿镇")
 
 

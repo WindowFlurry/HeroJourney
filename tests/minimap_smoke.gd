@@ -525,6 +525,7 @@ func _test_rest_point_teleport() -> void:
 	global.gareth_talked = true
 	global.profession = "warrior"
 	global.white_deer_intro_seen = true
+	var save_snapshot := FileAccess.get_file_as_string(SAVE_PATH) if FileAccess.file_exists(SAVE_PATH) else ""
 	var loaded: bool = await _load_scene(GRAYFIR)
 	if not loaded:
 		return
@@ -558,12 +559,8 @@ func _test_rest_point_teleport() -> void:
 	player.global_position = Vector2(560, 249)
 	controller.refresh_now()
 	_check(global.is_rest_point_unlocked("grayfir_village", "plaza_fire"), "approaching a rest point unlocks it")
-	var saved_after_unlock = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	_check(
-		saved_after_unlock is Dictionary
-		and (saved_after_unlock.get("unlocked_rest_points", []) as Array).has("grayfir_village:plaza_fire"),
-		"new rest point unlock is saved immediately"
-	)
+	var save_after_unlock := FileAccess.get_file_as_string(SAVE_PATH) if FileAccess.file_exists(SAVE_PATH) else ""
+	_check(save_after_unlock == save_snapshot, "rest point unlock does not auto-save")
 	player.global_position = Vector2(760, 420)
 	controller.refresh_now()
 	controller.open_full_map()
@@ -614,12 +611,8 @@ func _test_rest_point_teleport() -> void:
 		_check(controller.get_current_region_id() == "white_deer_town", "cross-area teleport updates the current region")
 		_check(not controller.is_full_map_open() and not paused, "cross-area teleport restores gameplay state")
 		_check(global.last_safe_marker == "white_deer_town:plaza", "teleport records the target rest point as last safe")
-		var saved_after_teleport = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-		_check(
-			saved_after_teleport is Dictionary
-			and str(saved_after_teleport.get("last_safe_marker", "")) == "white_deer_town:plaza",
-			"teleport result is saved immediately"
-		)
+		var save_after_teleport := FileAccess.get_file_as_string(SAVE_PATH) if FileAccess.file_exists(SAVE_PATH) else ""
+		_check(save_after_teleport == save_snapshot, "rest point teleport does not auto-save")
 
 	# 等常驻转场遮罩完全扫开后再触发下一次传送。
 	await create_timer(1.4).timeout

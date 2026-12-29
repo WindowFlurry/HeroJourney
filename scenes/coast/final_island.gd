@@ -69,7 +69,6 @@ func on_scene_ready() -> void:
 	_refresh_guidance()
 	if not Global.valos_defeated:
 		hud.call("show_dialog", "旁白", "龙骨上的余温还没散，银誓的锁链已开始崩裂。瓦洛斯升空后，先躲开龙焰和俯冲。等他落地，便是反击的时机。")
-	SaveGame.save_game("烬冠岛")
 
 
 func _refresh_guidance() -> void:

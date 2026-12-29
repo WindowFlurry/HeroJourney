@@ -74,7 +74,6 @@ func _on_profession_selected(profession_id: String) -> void:
 	if Global.hotbar[0].is_empty() or Global.hotbar[0] in ["warrior_weapon", "ranger_weapon", "mage_weapon"]:
 		Global.move_item_to_hotbar(0, {"kind": "inventory_item", "item_id": weapon_item})
 	player.set_spawn_position(training_center)
-	SaveGame.save_game("灰杉村中央广场")
 	refresh_objective()
 	if hud != null:
 		var profession_name := _profession_label(profession_id)

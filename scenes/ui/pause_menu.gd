@@ -2,6 +2,8 @@ extends CanvasLayer
 
 const SETTINGS_PANEL := preload("res://scenes/ui/settings_panel.tscn")
 const CONTROLS_PANEL := preload("res://scenes/ui/controls_panel.tscn")
+const SAVE_SLOTS_PANEL := preload("res://scenes/ui/save_slots_panel.tscn")
+const NEW_GAME_CONFIRM := preload("res://scenes/ui/new_game_confirm.tscn")
 
 var _root: Control
 var _font: SystemFont
@@ -10,6 +12,9 @@ var _buttons: Array[Button] = []
 var _info_label: Label
 var _settings_panel: Control
 var _controls_panel: Control
+var _save_slots_panel: Control
+var _confirm: Control
+var _pending_save_slot := -1
 
 
 func _ready() -> void:
@@ -93,7 +98,7 @@ func _build() -> void:
 	var calls: Array[Callable] = [
 		Callable(self, "close"),
 		Callable(self, "_open_quests"),
-		Callable(self, "_save_and_menu"),
+		Callable(self, "_open_save_slots"),
 		Callable(self, "_open_controls"),
 		Callable(self, "_open_settings"),
 		Callable(self, "_on_quit"),
@@ -109,7 +114,7 @@ func _build() -> void:
 		_buttons.append(b)
 		y += 28
 
-	_info_label = _label("当前存档：营地", 5, Color(0.6, 0.56, 0.48))
+	_info_label = _label("当前存档 %d：营地" % SaveGame.active_slot, 5, Color(0.6, 0.56, 0.48))
 	_info_label.position = Vector2(14, 206)
 	panel.add_child(_info_label)
 
@@ -123,11 +128,27 @@ func _build() -> void:
 	_controls_panel.visible = false
 	_controls_panel.closed.connect(_restore_focus)
 
+	_save_slots_panel = SAVE_SLOTS_PANEL.instantiate()
+	add_child(_save_slots_panel)
+	_save_slots_panel.visible = false
+	_save_slots_panel.connect("slot_selected", _on_save_slot_selected)
+	_save_slots_panel.connect("closed", _on_save_overlay_closed)
+
+	_confirm = NEW_GAME_CONFIRM.instantiate()
+	add_child(_confirm)
+	_confirm.visible = false
+	_confirm.connect("confirmed", _on_save_overwrite_confirmed)
+	_confirm.connect("closed", _on_save_overlay_closed)
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("pause"):
 		return
 	if QuestSystem.log_open:
+		return
+	if _save_slots_panel != null and _save_slots_panel.visible:
+		return
+	if _confirm != null and _confirm.visible:
 		return
 	if _settings_panel != null and _settings_panel.visible:
 		return
@@ -173,7 +194,9 @@ func open() -> void:
 	Music.set_ui_paused(true)
 	var info := SaveGame.get_save_info()
 	if not info.is_empty():
-		_info_label.text = "当前存档：%s" % str(info.get("location", "未知"))
+		_info_label.text = "当前存档 %d：%s" % [SaveGame.active_slot, str(info.get("location", "未知"))]
+	else:
+		_info_label.text = "当前存档 %d：暂无记录" % SaveGame.active_slot
 	for b in _buttons:
 		b.focus_mode = Control.FOCUS_ALL
 	_buttons[0].grab_focus()
@@ -191,11 +214,74 @@ func _exit_tree() -> void:
 		Music.set_ui_paused(false)
 
 
-func _save_and_menu() -> void:
-	SaveGame.save_game("手动保存")
+func _open_save_slots() -> void:
+	if not _root.visible:
+		return
+	_root.visible = false
+	_pending_save_slot = -1
+	_save_slots_panel.call("open", "save")
+
+
+func _on_save_slot_selected(slot: int) -> void:
+	if slot < 1 or slot > SaveGame.SLOT_COUNT:
+		_on_save_overlay_closed()
+		return
+	_pending_save_slot = slot
+	if slot != SaveGame.active_slot and SaveGame.has_save(slot):
+		var info := SaveGame.get_save_info(slot)
+		var summary := _format_save_info(info) if not info.is_empty() else "存档无法读取或版本不兼容"
+		_confirm.call(
+			"open",
+			"存档 %d：%s" % [slot, summary],
+			"保存游戏",
+			"覆盖已有存档",
+			"将当前进度写入该存档，原进度无法恢复。",
+			"覆盖保存",
+		)
+	else:
+		_save_to_slot(slot)
+
+
+func _on_save_overwrite_confirmed() -> void:
+	var target_slot := _pending_save_slot if _pending_save_slot > 0 else SaveGame.active_slot
+	_save_to_slot(target_slot)
+
+
+func _on_save_overlay_closed() -> void:
+	_pending_save_slot = -1
+	if _save_slots_panel != null:
+		_save_slots_panel.visible = false
+	if _confirm != null:
+		_confirm.visible = false
+	if _root != null:
+		_root.visible = true
+		_restore_focus()
+
+
+func _save_to_slot(slot: int) -> void:
+	var target_slot := clampi(slot, 1, SaveGame.SLOT_COUNT)
+	if not SaveGame.save_game("手动保存", target_slot):
+		_pending_save_slot = -1
+		_save_slots_panel.visible = false
+		_confirm.visible = false
+		_root.visible = true
+		_info_label.text = "保存失败"
+		_restore_focus()
+		return
+	SaveGame.set_active_slot(target_slot)
+	_pending_save_slot = -1
 	# 返回主菜单时音乐由主菜单静音，不在这里恢复播放。
 	close(false)
 	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
+
+
+func _format_save_info(info: Dictionary) -> String:
+	if info.is_empty():
+		return "存档无法读取或版本不兼容"
+	var location := str(info.get("location", "未知"))
+	var stamp := str(info.get("timestamp", ""))
+	var time_text := stamp.substr(5, 11) if stamp.length() >= 16 else stamp
+	return "%s  ·  %s" % [location, time_text]
 
 
 func _restore_focus() -> void:

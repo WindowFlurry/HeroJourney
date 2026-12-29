@@ -195,7 +195,6 @@ func on_scene_ready() -> void:
 	show_map_title("失誓修道院")
 	Settings.bindings_changed.connect(refresh_objective)
 	refresh_objective()
-	SaveGame.save_game("失誓修道院")
 	if Global.second_stele_lit:
 		objective_done = true
 	await get_tree().physics_frame
@@ -710,7 +709,6 @@ func _light_candle(index: int) -> void:
 	var count := _candle_count()
 	player.call("heal_by", 20)
 	player.call("apply_holy_blessing", 60.0, 3)
-	SaveGame.save_game("失誓修道院")
 	if count >= 3:
 		if boss != null and is_instance_valid(boss):
 			boss.call("apply_shield_weakness")
@@ -803,7 +801,6 @@ func _ring_bell(index: int) -> void:
 	if bell_progress >= BELL_ORDER.size():
 		bell_puzzle_solved = true
 		Global.monastery_bell_solved = true
-		SaveGame.save_game("失誓修道院")
 		_refresh_bell_visuals()
 		_start_bell_defense()
 	else:
@@ -955,7 +952,6 @@ func _complete_bell_defense() -> void:
 	bell_shown_leaving = false
 	Global.monastery_right_seal = true
 	Global.monastery_bell_solved = true
-	SaveGame.save_game("失誓修道院")
 	_clear_bell_enemies()
 	_refresh_bell_visuals()
 	_open_courtyard_gate()
@@ -1332,7 +1328,6 @@ func on_scene_process(delta: float) -> void:
 func _open_chest() -> void:
 	Global.monastery_chest_opened = true
 	Global.add_item("potion", 2)
-	SaveGame.save_game("失誓修道院")
 	hud.call("show_notice", "圣物室封印已解除，获得血药 ×2")
 	Sfx.play("pickup", 1.0, -2.0)
 	_try_open_chapel()
@@ -1349,7 +1344,6 @@ func _try_open_chapel() -> void:
 		refresh_objective()
 		return
 	Global.monastery_chapel_open = true
-	SaveGame.save_game("失誓修道院")
 	_set_chapel_door(true)
 	Sfx.play("door", 0.9, 0.0)
 	hud.call("show_notice", "两处封印都已解除，礼拜堂大门开启")
@@ -1525,7 +1519,6 @@ func _complete_escort() -> void:
 		escort_npc.remove_from_group("EscortTarget")
 	hud.call("clear_interaction")
 	Global.monastery_escort_complete = true
-	SaveGame.save_game("失誓修道院")
 	_clear_escort_ambush()
 	_clear_escort_visuals()
 	hud.call("show_banner", "活人的誓约", "伊莲抵达东侧钟楼庭院，最后一道封印解除", 2.8)
@@ -1742,7 +1735,6 @@ func _on_boss_died() -> void:
 	Global.roland_defeated = true
 	boss_started = false
 	_clear_boss_adds()
-	SaveGame.save_game("失誓修道院")
 	_set_chapel_door(true)
 	hud.call("show_banner", "失誓骑士罗兰倒下了", "祭坛前的誓火石碑显现了", 2.6, "victory")
 	refresh_objective()

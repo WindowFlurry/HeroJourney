@@ -101,7 +101,6 @@ func _ready() -> void:
 	if hud != null and not Global.birch_intro_seen:
 		Global.birch_intro_seen = true
 		hud.call("show_dialog", "旁白", "修桥需要三份建材。戴上烬符才能穿过浓雾；雾散之后，灰袍守林人会出现。")
-	SaveGame.save_game("白桦林地")
 
 
 func _process(delta: float) -> void:

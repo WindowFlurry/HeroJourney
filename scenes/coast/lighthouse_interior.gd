@@ -78,7 +78,6 @@ func _on_guard_died() -> void:
 	if guards_remaining > 0:
 		return
 	Global.coast_lighthouse_guards_defeated = true
-	SaveGame.save_game("灯塔灯室")
 	if fence_gate != null and is_instance_valid(fence_gate):
 		fence_gate.call("open")
 	hud.call("show_notice", "灯室守卫倒下了，围栏打开，可以操作灯座了")
@@ -140,7 +139,6 @@ func _light_lighthouse() -> void:
 	if not Global.coast_lens_found or Global.coast_lighthouse_lit:
 		return
 	Global.coast_lighthouse_lit = true
-	SaveGame.save_game("灯塔灯室")
 	beam.visible = true
 	beam.create_tween().tween_property(beam, "modulate:a", 1.0, 0.45).from(0.0)
 	hud.call("show_dialog", "旁白", "灯塔重新亮起。海岸上还有三面铜镜需要校准，才能让光束贯通潮门。")

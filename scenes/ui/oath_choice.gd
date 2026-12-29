@@ -56,8 +56,6 @@ func queue_offer(boss_id: String, profession: String, delay: float = 2.0) -> voi
 	Global.pending_oath_boss = boss_id
 	Global.pending_oath_cards = OathData.offer_for(boss_id, profession)
 	show_at_msec = Time.get_ticks_msec() + int(maxf(delay, 0.0) * 1000.0)
-	# 先把待选卡组写进存档，玩家在死亡演出期间退出也不会丢奖励。
-	SaveGame.save_game("誓约待选")
 	if delay <= 0.0:
 		_show_pending()
 
@@ -70,7 +68,6 @@ func offer(boss_id: String, profession: String) -> void:
 		Global.pending_oath_boss = boss_id
 		Global.pending_oath_cards = OathData.offer_for(boss_id, profession)
 		show_at_msec = 0
-		SaveGame.save_game("誓约待选")
 	_show_pending()
 
 
@@ -165,7 +162,6 @@ func _choose(index: int) -> void:
 		player.call("apply_oath_stats", card_id)
 	Global.pending_oath_boss = ""
 	Global.pending_oath_cards.clear()
-	SaveGame.save_game("誓约：%s" % str(card.get("name", "未知誓约")))
 	visible = false
 	get_tree().paused = false
 	if player != null and player.has_method("set_input_locked"):

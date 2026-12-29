@@ -19,7 +19,6 @@ func _on_body_entered(body: Node2D) -> void:
 		var marker := get_node_or_null(respawn_marker_path) as Node2D
 		if marker != null:
 			body.call("set_spawn_position", marker.global_position)
-		SaveGame.save_game(location_name)
 
 
 func contains_point(point: Vector2, margin: float = 0.0) -> bool:

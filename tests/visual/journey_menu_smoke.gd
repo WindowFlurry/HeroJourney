@@ -60,13 +60,29 @@ func _run() -> void:
 	_check(buttons[4].has_focus(), "Up should wrap to Quit")
 	await _key(KEY_DOWN)
 	_check(buttons[first].has_focus(), "Down should skip unavailable Continue")
-	if has_save:
-		buttons[1].grab_focus()
-		buttons[1].pressed.emit()
-		_check(menu._confirm.visible and menu._cancel.has_focus(), "Cancel should be the safe default")
+	buttons[1].grab_focus()
+	buttons[1].pressed.emit()
+	await process_frame
+	var slots_panel: Control = menu.get("_save_slots_panel")
+	_check(slots_panel != null and slots_panel.visible, "New journey opens the save slot panel")
+	var slot_one: Button = null
+	if slots_panel != null:
+		slot_one = slots_panel.get_node_or_null("Box/Paper/Slot1") as Button
+	_check(slot_one != null and not slot_one.disabled, "Slot 1 can be selected in new mode")
+	await _capture("slots")
+	if has_save and slot_one != null:
+		slot_one.pressed.emit()
+		await process_frame
+		var back := menu._confirm.get_node("Box/BtnBack") as Button
+		_check(menu._confirm.visible and back != null and back.has_focus(), "Cancel should be the safe default")
 		await _capture("confirm")
 		await _key(KEY_ESCAPE)
+		await create_timer(0.3).timeout
 		_check(not menu._confirm.visible and buttons[1].has_focus(), "Dismiss overwrite dialog")
+	elif slots_panel != null:
+		await _key(KEY_ESCAPE)
+		await process_frame
+		_check(not slots_panel.visible and buttons[1].has_focus(), "Close empty save slot panel")
 	for index in [2, 3]:
 		var motion := InputEventMouseMotion.new()
 		motion.position = buttons[index].get_global_rect().get_center()

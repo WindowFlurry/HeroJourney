@@ -13,6 +13,9 @@ const BOX_POS := Vector2(124.0, 68.0)
 @onready var _dim: ColorRect = $Dim
 @onready var _shadow: Panel = $Shadow
 @onready var _box: Panel = $Box
+@onready var _title: Label = $Box/TitleBar/Title
+@onready var _line1: Label = $Box/Line1
+@onready var _line2: Label = $Box/Line2
 @onready var _info_line: Label = $Box/InfoLine
 @onready var _btn_overwrite: Button = $Box/BtnOverwrite
 @onready var _btn_back: Button = $Box/BtnBack
@@ -33,7 +36,17 @@ func _ready() -> void:
 	_follow(_btn_back)
 
 
-func open(info_text: String = "") -> void:
+func open(
+	info_text: String = "",
+	title_text: String = "新的旅程",
+	heading_text: String = "发现已有存档",
+	detail_text: String = "覆盖当前进度，无法恢复。",
+	confirm_text: String = "覆盖存档"
+) -> void:
+	_title.text = title_text
+	_line1.text = heading_text
+	_line2.text = detail_text
+	_btn_overwrite.text = confirm_text
 	_info_line.text = info_text
 	_info_line.visible = not info_text.is_empty()
 	_closing = false

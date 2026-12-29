@@ -1,8 +1,14 @@
 extends Node
 
-# 单存档：只保留上一次游戏的进度。新游戏会覆盖旧存档。
+# 多存档：最多 3 个槽位，槽位 1 兼容旧版 user://savegame.json。
 
+const SLOT_COUNT := 3
 const PATH := "user://savegame.json"
+const SLOT_PATHS := {
+	1: PATH,
+	2: "user://savegame_slot_2.json",
+	3: "user://savegame_slot_3.json",
+}
 const CURRENT_VERSION := 6
 const DEFAULT_SCENE := "res://scenes/level/game.tscn"
 const LEGACY_SCENE_ALIASES := {
@@ -46,19 +52,56 @@ const CONTINUE_SCENES := {
 
 var pending_player_data: Dictionary = {}
 var pending_scene_path := ""
+var active_slot := 1
 
 
-func has_save() -> bool:
-	return FileAccess.file_exists(PATH)
+func resolve_slot(slot: int = -1) -> int:
+	var target := active_slot if slot < 0 else slot
+	return clampi(target, 1, SLOT_COUNT)
 
 
-func get_save_info() -> Dictionary:
-	var data := _read_save()
+func slot_path(slot: int = -1) -> String:
+	return str(SLOT_PATHS.get(resolve_slot(slot), PATH))
+
+
+func set_active_slot(slot: int) -> bool:
+	if slot < 1 or slot > SLOT_COUNT:
+		return false
+	active_slot = slot
+	return true
+
+
+func has_save(slot: int = -1) -> bool:
+	return FileAccess.file_exists(slot_path(slot))
+
+
+func has_any_save() -> bool:
+	for slot in range(1, SLOT_COUNT + 1):
+		if has_save(slot):
+			return true
+	return false
+
+
+func has_valid_save(slot: int = -1) -> bool:
+	return has_save(slot) and not is_outdated(slot)
+
+
+func has_any_valid_save() -> bool:
+	for slot in range(1, SLOT_COUNT + 1):
+		if has_valid_save(slot):
+			return true
+	return false
+
+
+func get_save_info(slot: int = -1) -> Dictionary:
+	var resolved_slot := resolve_slot(slot)
+	var data := _read_save(resolved_slot)
 	if data.is_empty():
 		return {}
 	var quest_data = data.get("quests", {})
 	var rank_data = quest_data.get("adventure_rank", {}) if quest_data is Dictionary else {}
 	var rank_id := str(rank_data.get("rank_id", "")) if rank_data is Dictionary else ""
+	var journey_data = data.get("journey_stats", {})
 	var rank_names: Dictionary = {
 		"novice": "见习冒险者",
 		"bronze": "青铜级冒险者",
@@ -69,24 +112,45 @@ func get_save_info() -> Dictionary:
 	}
 	var rank_name: String = str(rank_names.get(rank_id, "青铜级冒险者"))
 	return {
+		"slot": resolved_slot,
 		"version": int(data.get("version", 1)),
 		"location": str(data.get("location", "未知")),
 		"timestamp": str(data.get("timestamp", "")),
 		"scene": str(data.get("scene", "")),
 		"adventure_rank": rank_name,
 		"adventure_tasks": int(rank_data.get("completed_count", 0)) if rank_data is Dictionary else 0,
+		"play_seconds": int(journey_data.get("play_seconds", 0)) if journey_data is Dictionary else 0,
 	}
 
 
-func is_outdated() -> bool:
-	var data := _read_save()
+func get_slot_list() -> Array[Dictionary]:
+	var slots: Array[Dictionary] = []
+	for slot in range(1, SLOT_COUNT + 1):
+		if not has_save(slot):
+			slots.append({"slot": slot, "exists": false, "valid": false, "status": "empty"})
+			continue
+		var info := get_save_info(slot)
+		if info.is_empty():
+			slots.append({"slot": slot, "exists": true, "valid": false, "status": "invalid"})
+			continue
+		info["exists"] = true
+		info["valid"] = true
+		info["status"] = "valid"
+		slots.append(info)
+	return slots
+
+
+func is_outdated(slot: int = -1) -> bool:
+	var data := _read_save(slot)
 	return data.is_empty()
 
 
-func save_game(location: String) -> bool:
+func save_game(location: String, slot: int = -1) -> bool:
 	var player = get_tree().get_first_node_in_group("Player")
 	if player == null:
 		return false
+	var target_slot := resolve_slot(slot)
+	var target_path := slot_path(target_slot)
 	var scene_path := ""
 	if get_tree().current_scene != null:
 		scene_path = get_tree().current_scene.scene_file_path
@@ -186,7 +250,7 @@ func save_game(location: String) -> bool:
 	data["chapters"] = quest_state["chapters"]
 	data["chapter_2"] = quest_state["chapter_2"]
 	# Only replace the previous save after the entire new record is on disk.
-	var temp := PATH + ".tmp"
+	var temp := target_path + ".tmp"
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
 		return false
@@ -194,24 +258,27 @@ func save_game(location: String) -> bool:
 	file.flush()
 	var success := written and file.get_error() == OK
 	file.close()
-	if success and DirAccess.rename_absolute(temp, PATH) == OK:
+	if success and DirAccess.rename_absolute(temp, target_path) == OK:
 		return true
 	DirAccess.remove_absolute(temp)
 	return false
 
 
-func delete_save() -> void:
+func delete_save(slot: int = -1) -> void:
 	pending_player_data = {}
 	pending_scene_path = ""
-	if not FileAccess.file_exists(PATH):
-		return
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+	var target_path := slot_path(slot)
+	for path in [target_path, target_path + ".tmp"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
-func load_into_global() -> bool:
-	var data := _read_save()
+func load_into_global(slot: int = -1) -> bool:
+	var target_slot := resolve_slot(slot)
+	var data := _read_save(target_slot)
 	if data.is_empty():
 		return false
+	active_slot = target_slot
 	Global.apply_save_data(data)
 	var saved_quests: Dictionary = data.get("quests", {})
 	QuestSystem.import_state(saved_quests)
@@ -240,10 +307,11 @@ func resolve_continue_scene(scene_path: String) -> String:
 	return path
 
 
-func _read_save() -> Dictionary:
-	if not FileAccess.file_exists(PATH):
+func _read_save(slot: int = -1) -> Dictionary:
+	var path := slot_path(slot)
+	if not FileAccess.file_exists(path):
 		return {}
-	var file := FileAccess.open(PATH, FileAccess.READ)
+	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return {}
 	var parsed = JSON.parse_string(file.get_as_text())

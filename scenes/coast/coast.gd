@@ -307,7 +307,6 @@ func on_scene_ready() -> void:
 		Global.coast_intro_seen = true
 		hud.call("show_dialog", "旁白", "先找回灯塔透镜，再校准崖顶、海蚀洞、沉船三面铜镜。透镜就在东边沉船里。")
 	refresh_objective()
-	SaveGame.save_game("赤烬海岸")
 	if Global.third_stele_lit:
 		objective_done = true
 	# 多等一帧，确保潮门等后添加的静态碰撞体已经进入物理空间
@@ -927,7 +926,6 @@ func _open_cave_chest() -> void:
 		return
 	Global.coast_chest_opened = true
 	Global.add_item("potion", 3)
-	SaveGame.save_game("赤烬海岸")
 	cave_chest_sprite.visible = false
 	cave_chest_label.visible = false
 	cave_chest_sprite = null
@@ -941,7 +939,6 @@ func _open_vault_chest() -> void:
 		return
 	Global.coast_vault_opened = true
 	Global.add_item("potion", 2)
-	SaveGame.save_game("赤烬海岸")
 	vault_chest_sprite.visible = false
 	vault_chest_label.visible = false
 	vault_chest_sprite = null
@@ -991,7 +988,6 @@ func _on_tide_guardian_died() -> void:
 	Global.coast_tide_guardian_defeated = true
 	# 守关怪死亡后，围栏提示永久失效，任何情况下都不再触发。
 	Global.coast_tide_fence_hint_seen = true
-	SaveGame.save_game("赤烬海岸")
 	if key_gate != null and is_instance_valid(key_gate):
 		key_gate.call("open")
 	hud.call("show_notice", "熔岩蛇蜥倒下了，钥匙围栏打开，可以取得潮门钥匙了")
@@ -1003,7 +999,6 @@ func _pick_tide_key() -> void:
 	if Global.coast_tide_key or not Global.coast_tide_guardian_defeated:
 		return
 	Global.coast_tide_key = true
-	SaveGame.save_game("赤烬海岸")
 	key_sprite.visible = false
 	key_glow.visible = false
 	hud.call("show_item", "潮门钥匙", TIDE_KEY, 1)
@@ -1080,7 +1075,6 @@ func _on_mirror_guard_died(id: String) -> void:
 	if bool(Global.get(flag)):
 		return
 	Global.set(flag, true)
-	SaveGame.save_game("赤烬海岸")
 	hud.call("show_notice", "%s的守卫倒下了，现在可以转动铜镜" % str(data["label"]))
 	refresh_objective()
 	Sfx.play("craft", 1.0, 1.5)
@@ -1102,7 +1096,6 @@ func _rotate_mirror(id: String) -> void:
 	if facing == int(data["target_facing"]):
 		mirror.call("set_aligned", true)
 		Global.set(str(data["flag"]), true)
-		SaveGame.save_game("赤烬海岸")
 		var marker = mirror_markers.get(id)
 		if marker != null and is_instance_valid(marker):
 			marker.modulate = Color(1.0, 0.82, 0.38, 0.7)
@@ -1152,7 +1145,6 @@ func _check_beam() -> void:
 	if Global.coast_beam_aligned:
 		return
 	Global.coast_beam_aligned = true
-	SaveGame.save_game("赤烬海岸")
 	_refresh_beam_visual()
 	hud.call("show_banner", "灯塔光束贯通", "三面铜镜已对准，潮门可以开启了", 2.8)
 	refresh_objective()
@@ -1639,7 +1631,6 @@ func _on_boss_died() -> void:
 		if layer != null and is_instance_valid(layer):
 			layer.modulate.a = 0.0
 	_set_gate(true)
-	SaveGame.save_game("赤烬海岸")
 	hud.call("show_banner", "斯卡倒下了", "祭坛后的誓火石碑显现了", 2.6, "victory")
 	refresh_objective()
 	if player != null and is_instance_valid(player) and player.has_method("set_input_locked"):

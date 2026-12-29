@@ -651,7 +651,6 @@ func _die() -> void:
 	active = false
 	Global.boss_defeated = true
 	Global.enemy_killed.emit()
-	SaveGame.save_game("白桦林地")
 	state = "dying"
 	remove_from_group("Enemies")
 	_clear_warnings()

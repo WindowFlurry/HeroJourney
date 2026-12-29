@@ -294,12 +294,10 @@ func _update_last_safe(region: Dictionary, player_pos: Vector2) -> void:
 		var trigger_pos: Vector2 = arrival_value if arrival_value is Vector2 else safe_pos
 		if player_pos.distance_to(safe_pos) <= radius or player_pos.distance_to(trigger_pos) <= radius:
 			var safe_id := str(safe.get("id", ""))
-			var newly_unlocked := Global.unlock_rest_point(current_region_id, safe_id)
+			Global.unlock_rest_point(current_region_id, safe_id)
 			var marker_id := "%s:%s" % [current_region_id, safe_id]
 			if Global.last_safe_marker != marker_id:
 				Global.last_safe_marker = marker_id
-			if newly_unlocked:
-				SaveGame.save_game(str(region.get("name", "休息点")))
 			return
 
 
@@ -558,7 +556,6 @@ func teleport_to_rest_point(region_id: String, safe_id: String) -> bool:
 		get_tree().paused = false
 		_apply_teleport_arrival(player, arrival)
 		_refresh_state(true)
-		SaveGame.save_game(safe_name)
 		_show_hud_notice("已传送至 %s" % safe_name)
 		return true
 	var save_data: Dictionary = player.call("get_save_data")
@@ -621,7 +618,6 @@ func _finish_pending_teleport() -> void:
 	Global.last_safe_marker = Global.rest_point_key(region_id, safe_id)
 	_refresh_state(true)
 	var safe_name := str(pending.get("safe_name", "休息点"))
-	SaveGame.save_game(safe_name)
 	_show_hud_notice("已传送至 %s" % safe_name)
 
 
