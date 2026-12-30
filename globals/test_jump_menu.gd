@@ -1,10 +1,10 @@
 extends Node
 
-# 测试模式：任意游戏场景按 Tab 打开，可切换职业身份并跳转到任意区域。
-# 只改变职业与位置，保留当前关卡的进度标记。
+# 创作者模式：编辑器默认启用；导出版按 Tab 输入密码，正确后本次运行解锁。
 
 const MAIN_MENU := "res://scenes/ui/main_menu.tscn"
 const TOWN_SCENE := "res://scenes/maps/white_deer_town_overworld.tscn"
+const CREATOR_PASSWORD := "herojourney"
 const PROFESSIONS := ["warrior", "ranger", "mage"]
 const PROFESSION_NAMES := {"warrior": "战士", "ranger": "游侠", "mage": "法师"}
 const PROFESSION_STATS := {
@@ -33,6 +33,10 @@ var layer: CanvasLayer
 var overlay: Control
 var panel: Panel
 var font: SystemFont
+var password_layer: CanvasLayer
+var password_overlay: Control
+var password_input: LineEdit
+var password_error: Label
 var profession_buttons := {}
 var map_buttons := {}
 var selected_profession := "warrior"
@@ -48,25 +52,112 @@ var skill_context_label: Label
 var skill_picker: OptionButton
 var skill_description: Label
 var skill_status: Label
+var _creator_unlocked := false
+var _simulate_packaged_build := false
+var _password_was_paused := false
+var _password_player_was_locked := false
 
 
-func _is_packaged_build() -> bool:
-	return OS.has_feature("template") and not OS.has_feature("editor")
+func _creator_tools_enabled() -> bool:
+	if _simulate_packaged_build:
+		return _creator_unlocked
+	return OS.has_feature("editor") or _creator_unlocked
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	if _is_packaged_build():
-		set_process_input(false)
+
+
+func _ensure_ui() -> void:
+	if overlay != null:
 		return
 	_build_ui()
 	overlay.visible = false
 	Global.skill_state_changed.connect(_refresh_skill_choices)
 
 
-func _build_ui() -> void:
+func _ensure_font() -> void:
+	if font != null:
+		return
 	font = SystemFont.new()
 	font.font_names = PackedStringArray(["Microsoft YaHei", "KaiTi"])
+
+
+func _ensure_password_ui() -> void:
+	if password_overlay != null:
+		return
+	_ensure_font()
+	password_layer = CanvasLayer.new()
+	password_layer.layer = 120
+	password_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(password_layer)
+	password_overlay = Control.new()
+	password_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	password_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	password_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	password_layer.add_child(password_overlay)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.72)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	password_overlay.add_child(dim)
+	var box := Panel.new()
+	box.anchor_left = 0.5
+	box.anchor_right = 0.5
+	box.anchor_top = 0.5
+	box.anchor_bottom = 0.5
+	box.offset_left = -150
+	box.offset_right = 150
+	box.offset_top = -70
+	box.offset_bottom = 70
+	box.add_theme_stylebox_override("panel", _style(Color(0.055, 0.043, 0.032, 0.98), Color(0.72, 0.55, 0.28), 3))
+	password_overlay.add_child(box)
+	var title := _label("创作者模式", 12, Color(1.0, 0.84, 0.5))
+	title.position = Vector2(0, 8)
+	title.size = Vector2(300, 18)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var hint := _label("请输入密码", 6, Color(0.78, 0.72, 0.6))
+	hint.position = Vector2(0, 28)
+	hint.size = Vector2(300, 12)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(hint)
+	password_input = LineEdit.new()
+	password_input.position = Vector2(30, 45)
+	password_input.size = Vector2(240, 24)
+	password_input.secret = true
+	password_input.max_length = 32
+	password_input.placeholder_text = "输入密码"
+	password_input.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	password_input.add_theme_font_override("font", font)
+	password_input.add_theme_font_size_override("font_size", 8)
+	password_input.add_theme_color_override("font_color", Color(0.94, 0.9, 0.8))
+	password_input.add_theme_color_override("font_placeholder_color", Color(0.45, 0.42, 0.36))
+	password_input.add_theme_stylebox_override("normal", _style(Color(0.09, 0.07, 0.045, 0.98), Color(0.55, 0.42, 0.23), 2))
+	password_input.add_theme_stylebox_override("focus", _style(Color(0.12, 0.09, 0.05, 1.0), Color(1.0, 0.8, 0.4), 2))
+	password_input.text_submitted.connect(_on_password_submitted)
+	box.add_child(password_input)
+	password_error = _label("密码错误，请重新输入", 6, Color(0.95, 0.38, 0.32))
+	password_error.position = Vector2(30, 72)
+	password_error.size = Vector2(240, 12)
+	password_error.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	password_error.visible = false
+	box.add_child(password_error)
+	var confirm := _button("确认", 7)
+	confirm.position = Vector2(30, 92)
+	confirm.size = Vector2(112, 22)
+	confirm.pressed.connect(_submit_password)
+	box.add_child(confirm)
+	var cancel := _button("取消", 7)
+	cancel.position = Vector2(158, 92)
+	cancel.size = Vector2(112, 22)
+	cancel.pressed.connect(_close_password_prompt)
+	box.add_child(cancel)
+	password_overlay.visible = false
+
+
+func _build_ui() -> void:
+	_ensure_font()
 	layer = CanvasLayer.new()
 	layer.layer = 120
 	add_child(layer)
@@ -91,7 +182,7 @@ func _build_ui() -> void:
 	panel.add_theme_stylebox_override("panel", _style(Color(0.055, 0.043, 0.032, 0.98), Color(0.72, 0.55, 0.28), 3))
 	overlay.add_child(panel)
 
-	var title := _label("测试模式", 13, Color(1.0, 0.84, 0.5))
+	var title := _label("创作者模式 · 测试跳转", 13, Color(1.0, 0.84, 0.5))
 	title.position = Vector2(0, 7)
 	title.size = Vector2(360, 18)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -305,29 +396,95 @@ func _button(text: String, size: int) -> Button:
 
 
 func _input(event: InputEvent) -> void:
-	if _is_packaged_build():
+	if not _creator_tools_enabled():
+		if event is InputEventKey and event.pressed and not event.echo:
+			var key := event as InputEventKey
+			if password_overlay != null and password_overlay.visible:
+				if _is_escape_key(key):
+					_close_password_prompt()
+					get_viewport().set_input_as_handled()
+				return
+			if (key.physical_keycode == KEY_TAB or key.keycode == KEY_TAB) and _current_scene_allows_menu():
+				_open_password_prompt()
+				get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := event as InputEventKey
 		if key.physical_keycode == KEY_TAB or key.keycode == KEY_TAB:
 			if is_open:
 				close_menu()
+				get_viewport().set_input_as_handled()
 			elif _can_open():
 				open_menu()
-			get_viewport().set_input_as_handled()
+				get_viewport().set_input_as_handled()
 			return
-		if is_open and (key.physical_keycode == KEY_ESCAPE or key.keycode == KEY_ESCAPE):
+		if is_open and _is_escape_key(key):
 			close_menu()
 			get_viewport().set_input_as_handled()
 
 
-func _can_open() -> bool:
-	if _is_packaged_build():
-		return false
+func _is_escape_key(key: InputEventKey) -> bool:
+	return key.physical_keycode == KEY_ESCAPE or key.keycode == KEY_ESCAPE
+
+
+func _current_scene_allows_menu() -> bool:
 	var scene := get_tree().current_scene
 	if scene == null:
 		return false
 	return scene.scene_file_path != MAIN_MENU
+
+
+func _can_open() -> bool:
+	return _creator_tools_enabled() and _current_scene_allows_menu()
+
+
+func _open_password_prompt() -> void:
+	if password_overlay != null and password_overlay.visible:
+		return
+	_ensure_password_ui()
+	_password_was_paused = get_tree().paused
+	var player := get_tree().get_first_node_in_group("Player")
+	_password_player_was_locked = bool(player.get("input_locked")) if player != null else false
+	password_input.text = ""
+	password_error.visible = false
+	password_overlay.visible = true
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	get_tree().paused = true
+	if player != null and player.has_method("set_input_locked"):
+		player.call("set_input_locked", true)
+	_set_hud_modal(true)
+	password_input.grab_focus()
+
+
+func _close_password_prompt() -> void:
+	if password_overlay == null or not password_overlay.visible:
+		return
+	password_overlay.visible = false
+	password_input.text = ""
+	password_error.visible = false
+	get_tree().paused = _password_was_paused
+	var player := get_tree().get_first_node_in_group("Player")
+	if player != null and player.has_method("set_input_locked"):
+		player.call("set_input_locked", _password_player_was_locked)
+	_set_hud_modal(false)
+
+
+func _on_password_submitted(_text: String) -> void:
+	_submit_password()
+
+
+func _submit_password() -> void:
+	if password_overlay == null or not password_overlay.visible:
+		return
+	if password_input.text != CREATOR_PASSWORD:
+		password_error.visible = true
+		password_input.select_all()
+		password_input.grab_focus()
+		return
+	_close_password_prompt()
+	_creator_unlocked = true
+	if _current_scene_allows_menu():
+		open_menu()
 
 
 func _current_profession() -> String:
@@ -342,8 +499,9 @@ func _current_profession() -> String:
 
 
 func open_menu() -> void:
-	if _is_packaged_build() or is_open:
+	if not _creator_tools_enabled() or is_open:
 		return
+	_ensure_ui()
 	is_open = true
 	was_paused = get_tree().paused
 	selected_profession = _current_profession()
@@ -520,6 +678,7 @@ func _apply_boss_state(boss_id: String) -> void:
 		"boss_roland":
 			Global.roland_defeated = false
 			Global.second_stele_lit = false
+			Global.monastery_chest_opened = true
 			Global.monastery_chapel_open = true
 			Global.monastery_right_seal = true
 			Global.monastery_escort_complete = true

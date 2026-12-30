@@ -165,6 +165,8 @@ func _check_cheat_skill_grants() -> void:
 
 	Global.reset_state()
 	Global.set_profession("warrior", true)
+	if TestJump.get("overlay") == null:
+		TestJump.call("_ensure_ui")
 	TestJump.set("selected_profession", "warrior")
 	TestJump.call("_refresh_skill_choices")
 	var test_picker: OptionButton = TestJump.get("skill_picker")
